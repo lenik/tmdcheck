@@ -40,6 +40,8 @@
 *.le
 *.lo
 *.lock
+!src-tauri/Cargo.lock
+!web/package-lock.json
 *.lof
 *.log
 *.log.[0-9]*

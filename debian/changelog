@@ -116,8 +116,10 @@ tmdcheck (0.1.0) unstable; urgency=medium
   * Keep source text at regular weight when a resize shows a scrollbar.
   * Show Tree, Places, and hidden files as small icons at the bottom of
     the file pane.
+  * Keep the Debian and RPM builds on the system Rust toolchain and
+    install vibe-themes from the package registry.
 
- -- Lenik (谢继雷) <lenik@bodz.net>  Thu, 17 Dec 2026 15:10:00 +0800
+ -- Lenik (谢继雷) <lenik@bodz.net>  Thu, 17 Dec 2026 16:00:00 +0800
 
 tmdcheck (0.0.1) unstable; urgency=medium
 
