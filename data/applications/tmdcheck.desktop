@@ -1,0 +1,13 @@
+[Desktop Entry]
+Name=tmdcheck
+GenericName=Todo Markdown
+Comment=Render todo-markdown and check items with a click
+Comment[zh_CN]=渲染待办 Markdown，点击即可勾选
+Exec=tmdcheck %F
+Icon=tmdcheck
+Terminal=false
+Type=Application
+Categories=Office;TextEditor;Utility;
+MimeType=text/markdown;text/x-markdown;
+StartupNotify=true
+Keywords=markdown;todo;task;checklist;

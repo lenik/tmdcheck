@@ -1,2 +1,1 @@
-src/tmdcheck.py
-src/common_lib.py
+src-tauri/src/lib.rs

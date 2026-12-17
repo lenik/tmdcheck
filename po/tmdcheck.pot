@@ -1,74 +1,124 @@
-# SOME DESCRIPTIVE TITLE.
-# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
-# This file is distributed under the same license as the PACKAGE package.
-# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+# tmdcheck CLI and tray strings.
+# Copyright (C) 2026 Lenik
+# This file is distributed under the same license as the tmdcheck package.
 #
-#, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: PACKAGE VERSION\n"
-"Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-08-20 09:03+0800\n"
+"Project-Id-Version: tmdcheck 0.1.0\n"
+"Report-Msgid-Bugs-To: tmdcheck@bodz.net\n"
+"POT-Creation-Date: 2026-12-16 15:52+0800\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "Language: \n"
 "MIME-Version: 1.0\n"
-"Content-Type: text/plain; charset=CHARSET\n"
+"Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: src/tmdcheck.py:16
+#: src-tauri/src/lib.rs:81
+msgid "Usage: tmdcheck [OPTION]... [FILE]\n"
+msgstr ""
+
+#: src-tauri/src/lib.rs:84
 msgid ""
-"Usage: tmdcheck [OPTION]... [FILE]...\n"
-"Concatenate FILE(s) to standard output. With no FILE, or when FILE is -,\n"
-"read standard input.\n"
+"Open FILE as a todo-markdown document.\n"
+"With no FILE, reopen the last document or start empty.\n"
 msgstr ""
 
-#: src/tmdcheck.py:22
-msgid "repeat for more verbose loggings\n"
+#: src-tauri/src/lib.rs:89
+msgid "start in preview mode"
 msgstr ""
 
-#: src/tmdcheck.py:24
-msgid "show less logging messages\n"
+#: src-tauri/src/lib.rs:182
+msgid "start window size"
 msgstr ""
 
-#: src/tmdcheck.py:26
-msgid "display this help and exit\n"
+#: src-tauri/src/lib.rs:184
+msgid "start window placement, default top-left"
 msgstr ""
 
-#: src/tmdcheck.py:28
-msgid "output version information and exit\n"
+#: src-tauri/src/lib.rs:186
+msgid "window without a system frame"
 msgstr ""
 
-#: src/tmdcheck.py:30
-#, python-brace-format
-msgid "Report bugs to: <{email}>\n"
+#: src-tauri/src/lib.rs:188
+msgid "window opacity, 0-1.0 or 100%"
 msgstr ""
 
-#: src/tmdcheck.py:35
-#, python-brace-format
-msgid "Copyright (C) {year} {author}\n"
+#: src-tauri/src/lib.rs:190
+msgid "keep the window above others"
 msgstr ""
 
-#: src/tmdcheck.py:36
-msgid ""
-"License AGPL-3.0-or-later: <https://www.gnu.org/licenses/agpl-3.0.html>\n"
+#: src-tauri/src/lib.rs:192
+msgid "disable tabs at start"
 msgstr ""
 
-#: src/tmdcheck.py:37
-msgid "This is free software: you are free to change and redistribute it.\n"
+#: src-tauri/src/lib.rs:91
+msgid "display this help and exit"
 msgstr ""
 
-#: src/tmdcheck.py:38
-msgid "This project opposes AI exploitation and AI hegemony.\n"
+#: src-tauri/src/lib.rs:93
+msgid "output version information and exit"
 msgstr ""
 
-#: src/tmdcheck.py:41
+#: src-tauri/src/lib.rs:97
+msgid "Report bugs to: <{email}>"
+msgstr ""
+
+#: src-tauri/src/lib.rs:105
+msgid "Copyright (C) {year} {author}"
+msgstr ""
+
+#: src-tauri/src/lib.rs:111
+msgid "License AGPL-3.0-or-later: <https://www.gnu.org/licenses/agpl-3.0.html>"
+msgstr ""
+
+#: src-tauri/src/lib.rs:115
+msgid "This is free software: you are free to change and redistribute it."
+msgstr ""
+
+#: src-tauri/src/lib.rs:117
+msgid "This project opposes AI exploitation and AI hegemony."
+msgstr ""
+
+#: src-tauri/src/lib.rs:121
 msgid ""
 "This project rejects mindless MIT-style licensing and politically naive BSD-"
-"style licensing.\n"
+"style licensing."
 msgstr ""
 
-#: src/tmdcheck.py:45
-msgid "There is NO WARRANTY, to the extent permitted by law.\n"
+#: src-tauri/src/lib.rs:126
+msgid "There is NO WARRANTY, to the extent permitted by law."
+msgstr ""
+
+#: src-tauri/src/lib.rs:153
+msgid "{prog}: unknown option {opt}"
+msgstr ""
+
+#: src-tauri/src/lib.rs:163
+msgid "{prog}: extra operand {path}"
+msgstr ""
+
+#: src-tauri/src/lib.rs:264
+msgid "{path}: no such file"
+msgstr ""
+
+#: src-tauri/src/lib.rs:377
+msgid "save cancelled"
+msgstr ""
+
+#: src-tauri/src/lib.rs:420
+msgid "no file to reload"
+msgstr ""
+
+#: src-tauri/src/lib.rs:436
+msgid "Show"
+msgstr ""
+
+#: src-tauri/src/lib.rs:437
+msgid "Open…"
+msgstr ""
+
+#: src-tauri/src/lib.rs:438
+msgid "Quit"
 msgstr ""

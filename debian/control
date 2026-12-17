@@ -1,18 +1,38 @@
 Source: tmdcheck
 Section: utils
 Priority: optional
-Maintainer: Lenik <tmdcheck@bodz.net>
-Build-Depends: debhelper-compat (= 13), meson, ninja-build, python3, gettext, asciidoctor
+Maintainer: Lenik (谢继雷) <tmdcheck@bodz.net>
+Build-Depends:
+ debhelper-compat (= 13),
+ meson,
+ ninja-build,
+ gettext,
+ asciidoctor,
+ rustc (>= 1.85),
+ cargo,
+ nodejs,
+ npm,
+ pkg-config,
+ libgtk-3-dev,
+ libwebkit2gtk-4.1-dev,
+ librsvg2-dev,
+ libayatana-appindicator3-dev,
+ libssl-dev
 Standards-Version: 4.6.0
 Homepage: https://github.com/lenik/tmdcheck
 Rules-Requires-Root: no
 
 Package: tmdcheck
 Architecture: any
-Depends: 
-    python3, 
-    ${misc:Depends}
-Description: Meson-based CLI project template with example app
- tmdcheck is a template repository for small Python command-line utilities.
- It currently ships the tmdcheck example application and Debian packaging
- metadata, and includes Python unittest integration.
+Depends:
+ ${shlibs:Depends},
+ ${misc:Depends},
+ libwebkit2gtk-4.1-0,
+ libgtk-3-0,
+ libayatana-appindicator3-1
+Description: Todo-markdown applet and daily Markdown editor
+ tmdcheck renders Markdown with GitHub-style task lists and lets you
+ click a checkbox to toggle `- [ ]` / `- [x]` in the file. It is also a
+ daily Markdown editor with a CodeMirror source view and live preview.
+ Close the window to keep the applet in the system tray; Win+Shift+T
+ shows or hides it.

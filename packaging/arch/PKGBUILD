@@ -1,14 +1,13 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# stub — align with debian/control and Meson install
 pkgname=tmdcheck
 pkgver=0.0.0
 pkgrel=1
-pkgdesc="Meson-based CLI template"
-arch=('any')
+pkgdesc="Todo-markdown applet and daily Markdown editor"
+arch=('x86_64' 'aarch64')
 url="https://github.com/lenik/tmdcheck"
 license=('AGPL-3.0-or-later')
-depends=('bash')
-makedepends=('meson' 'ninja' 'asciidoctor')
+depends=('webkit2gtk-4.1' 'gtk3' 'libayatana-appindicator')
+makedepends=('meson' 'ninja' 'asciidoctor' 'gettext' 'rust' 'cargo' 'nodejs' 'npm' 'pkgconf')
 source=()
 sha256sums=()
 

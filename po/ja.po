@@ -1,81 +1,124 @@
+# Japanese translations for tmdcheck.
+# Copyright (C) 2026 Lenik
+# This file is distributed under the same license as the tmdcheck package.
+#
 msgid ""
 msgstr ""
-"Project-Id-Version: tmdcheck\n"
-"Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-04-24 22:31+0800\n"
+"Project-Id-Version: tmdcheck 0.1.0\n"
+"Report-Msgid-Bugs-To: tmdcheck@bodz.net\n"
+"POT-Creation-Date: 2026-12-16 15:52+0800\n"
+"PO-Revision-Date: 2026-12-16 15:52+0800\n"
+"Last-Translator: Lenik <tmdcheck@bodz.net>\n"
+"Language-Team: Japanese\n"
 "Language: ja\n"
+"MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: src/tmdcheck.c:32
+#: src-tauri/src/lib.rs:81
+msgid "Usage: tmdcheck [OPTION]... [FILE]\n"
+msgstr "使い方: tmdcheck [オプション]... [ファイル]\n"
+
+#: src-tauri/src/lib.rs:84
 msgid ""
-"Usage: tmdcheck [OPTION]... [FILE]...\n"
-"Concatenate FILE(s) to standard output. With no FILE, or when FILE is -,\n"
-"read standard input.\n"
+"Open FILE as a todo-markdown document.\n"
+"With no FILE, reopen the last document or start empty.\n"
 msgstr ""
-"使い方: tmdcheck [OPTION]... [FILE]...\n"
-"FILE を連結して標準出力へ出力します。FILE がない場合、または FILE が - の場合"
-"は、\n"
-"標準入力を読み取ります。\n"
+"ファイルを todo-markdown 文書として開きます。\n"
+"ファイルがない場合は前回の文書を開き、なければ空の状態で始めます。\n"
 
-#: src/tmdcheck.c:38
-msgid "repeat for more verbose loggings\n"
-msgstr "さらに詳細なログを出すには繰り返して指定\n"
+#: src-tauri/src/lib.rs:89
+msgid "start in preview mode"
+msgstr "プレビューモードで起動する"
 
-#: src/tmdcheck.c:40
-msgid "show less logging messages\n"
-msgstr "ログメッセージを少なく表示\n"
+#: src-tauri/src/lib.rs:182
+msgid "start window size"
+msgstr "起動時のウィンドウサイズ"
 
-#: src/tmdcheck.c:42
-msgid "display this help and exit\n"
-msgstr "このヘルプを表示して終了\n"
+#: src-tauri/src/lib.rs:184
+msgid "start window placement, default top-left"
+msgstr "起動時の配置。既定は左上"
 
-#: src/tmdcheck.c:44
-msgid "output version information and exit\n"
-msgstr "バージョン情報を表示して終了\n"
+#: src-tauri/src/lib.rs:186
+msgid "window without a system frame"
+msgstr "システム枠のないウィンドウ"
 
-#: src/tmdcheck.c:46
-#, fuzzy, c-format
-msgid "Report bugs to: <%s>\n"
-msgstr "不具合報告先: <%s>\n"
+#: src-tauri/src/lib.rs:188
+msgid "window opacity, 0-1.0 or 100%"
+msgstr "ウィンドウの不透明度（0-1.0 または 100%）"
 
-#: src/tmdcheck.c:54
-#, c-format
-msgid "hello, world!\n"
-msgstr ""
+#: src-tauri/src/lib.rs:190
+msgid "keep the window above others"
+msgstr "他のウィンドウより手前に保つ"
 
-#: src/tmdcheck.c:81
-#, fuzzy, c-format
-msgid "Copyright (C) %d %s\n"
-msgstr "Copyright (C) %d %s\n"
+#: src-tauri/src/lib.rs:192
+msgid "disable tabs at start"
+msgstr "起動時にタブを無効にする"
 
-#: src/tmdcheck.c:82
-msgid ""
-"License AGPL-3.0-or-later: <https://www.gnu.org/licenses/agpl-3.0.html>\n"
-msgstr ""
-"ライセンス AGPL-3.0-or-later: <https://www.gnu.org/licenses/agpl-3.0.html>\n"
+#: src-tauri/src/lib.rs:91
+msgid "display this help and exit"
+msgstr "このヘルプを表示して終了する"
 
-#: src/tmdcheck.c:84
-msgid "This is free software: you are free to change and redistribute it.\n"
-msgstr "これはフリーソフトウェアです。自由に改変および再配布できます。\n"
+#: src-tauri/src/lib.rs:93
+msgid "output version information and exit"
+msgstr "バージョン情報を表示して終了する"
 
-#: src/tmdcheck.c:86
-msgid "This project opposes AI exploitation and AI hegemony.\n"
-msgstr "このプロジェクトは AI 搾取と AI 覇権に反対します。\n"
+#: src-tauri/src/lib.rs:97
+msgid "Report bugs to: <{email}>"
+msgstr "バグ報告先: <{email}>"
 
-#: src/tmdcheck.c:87
-msgid ""
-"This project rejects mindless MIT-style licensing and politically naive BSD-"
-"style licensing.\n"
-msgstr ""
-"このプロジェクトは無批判な MIT 型ライセンスと政治的に愚かな BSD 型ライセンス"
-"に反対します。\n"
+#: src-tauri/src/lib.rs:105
+msgid "Copyright (C) {year} {author}"
+msgstr "著作権 (C) {year} {author}"
 
-#: src/tmdcheck.c:90
-msgid "There is NO WARRANTY, to the extent permitted by law.\n"
-msgstr "法の許す範囲で一切の保証はありません。\n"
+#: src-tauri/src/lib.rs:111
+msgid "License AGPL-3.0-or-later: <https://www.gnu.org/licenses/agpl-3.0.html>"
+msgstr "ライセンス AGPL-3.0-or-later: <https://www.gnu.org/licenses/agpl-3.0.html>"
 
-#: src/lib.c:49
-#, c-format
-msgid "%s: write error\n"
-msgstr ""
+#: src-tauri/src/lib.rs:115
+msgid "This is free software: you are free to change and redistribute it."
+msgstr "これはフリーソフトウェアです。変更および再配布できます。"
+
+#: src-tauri/src/lib.rs:117
+msgid "This project opposes AI exploitation and AI hegemony."
+msgstr "本プロジェクトは AI による搾取と AI 覇権に反対します。"
+
+#: src-tauri/src/lib.rs:121
+msgid "This project rejects mindless MIT-style licensing and politically naive BSD-style licensing."
+msgstr "本プロジェクトは安易な MIT 型ライセンスと政治的に無自覚な BSD 型ライセンスを拒否します。"
+
+#: src-tauri/src/lib.rs:126
+msgid "There is NO WARRANTY, to the extent permitted by law."
+msgstr "法律で認められる範囲で、いかなる保証もありません。"
+
+#: src-tauri/src/lib.rs:153
+msgid "{prog}: unknown option {opt}"
+msgstr "{prog}: 不明なオプション {opt}"
+
+#: src-tauri/src/lib.rs:163
+msgid "{prog}: extra operand {path}"
+msgstr "{prog}: 余分な引数 {path}"
+
+#: src-tauri/src/lib.rs:264
+msgid "{path}: no such file"
+msgstr "{path}: そのようなファイルはありません"
+
+#: src-tauri/src/lib.rs:377
+msgid "save cancelled"
+msgstr "保存を取り消しました"
+
+#: src-tauri/src/lib.rs:420
+msgid "no file to reload"
+msgstr "再読み込みするファイルがありません"
+
+#: src-tauri/src/lib.rs:436
+msgid "Show"
+msgstr "表示"
+
+#: src-tauri/src/lib.rs:437
+msgid "Open…"
+msgstr "開く…"
+
+#: src-tauri/src/lib.rs:438
+msgid "Quit"
+msgstr "終了"

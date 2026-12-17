@@ -1,43 +1,81 @@
 # tmdcheck
 
-`tmdcheck` 是一个 Python + Meson 命令行应用项目模板。  
-`tmdcheck` 是此模板中的一个**示例应用**；同一仓库中可以继续添加更多应用。
+**tmd** 指带待办扩展的 Markdown（GitHub 风格任务列表）。  
+**tmdcheck** 是一个桌面小组件：渲染这类文件，点击任务项可在未完成、完成和关闭之间循环，同时也是日常使用的 Markdown 编辑器。
 
-## 仓库结构
-
-- `src/` - Python 源码（示例 `tmdcheck.py` 与共享辅助模块 `commons.py`）
-- `tests/` - Python 单元测试（`unittest`）
-- `debian/` - Debian 打包元数据
-- `po/` - gettext 翻译目录
-- `man/` - AsciiDoc man 页源文件（`man/*.adoc`）
-- `meson.build` - 安装、测试与辅助目标
-
-## 示例应用：`tmdcheck`
-
-`tmdcheck` 是一个类似 `cat` 的工具：
+## 运行
 
 ```bash
-tmdcheck [OPTION]... [FILE]...
+tmdcheck                 # 打开上次的文件，或空白缓冲区
+tmdcheck notes.md        # 以预览方式打开文档
+tmdcheck --preview notes.md
+tmdcheck --geom 720x640 --placement tl --opacity 90% notes.md
 ```
 
-- 如果未提供 `FILE`，则从 `stdin` 读取。
-- 如果某个 `FILE` 为 `-`，则在该位置从 `stdin` 读取。
-- 输出写入 `stdout`。
+- 预览默认是 **运行**：点击任务项，可按未完成、完成、关闭循环切换。已取消（`/`）的项会回到未完成。工具栏的 **设计** 开关保持铅笔图标，启动时关闭。设计模式显示光标，点击只移动光标，渲染出的文字可以直接改。设计模式里，**Tab** 和 **Shift+Tab** 增加或减少缩进，**Alt+上** 和 **Alt+下** 对调事项，**Ctrl+Alt+上** 和 **Ctrl+Alt+下** 复制所选。**Delete** 删除所选文字。
+- 预览、分栏和源码都会铺满窗口。文档边距只加在源码上，分栏里的源码一侧也一样。窗口变窄或调整大小后出现滚动条时，源码仍保持常规字重，源码框会铺满所在窗格。**Ctrl+D** 删除当前行，**Ctrl+Alt+上** 或 **Ctrl+Alt+下** 复制当前行。**Ctrl+B**、**Ctrl+I**、**Ctrl+U** 分别把所选文字加粗、设为斜体、加下划线。工具栏的 **B**、**I**、**U** 在源码和预览里都可用。**Ctrl+T** 打开新标签。
+- 工具栏可将当前项标为完成、关闭或取消。再次点击同一标记会恢复为未勾选。同一组按钮拼在一起，两端带倒角。另存为、自动保存和快捷键说明放在菜单里。设置留在视图菜单。按 **Alt** 打开菜单，再按 **F**、**E**、**I**、**T**、**V**、**H** 选择文件、编辑、插入、任务、视图和帮助。编辑菜单里是撤销、重做、剪切、复制、粘贴和删除。文件 → **最近打开…** 列出最近打开的文档。插入菜单包含任务、编号列表、项目符号、表格、图片、视频、音频和录音，并标出快捷键。
+- 窗口变窄时，工具栏会折成多行。语言和主题的小图标放在状态栏，不带边框。
+- 工具栏和文件菜单里的 **打印** 会送出当前文档。**Ctrl+P** 同样如此。文件 → **打印设置** 可选择是否按主题样式打印（默认关闭），并维护一份有序的已启用打印机列表。**添加** 打开选择打印机：先选大类 Aclas、Xprinter 或通用，再可选实际打印机，列表分别来自 `aclas list`、`xprinter list` 和系统打印队列。不选实际打印机则只保留该大类，真正打印时再检测匹配的打印机。打印会按列表顺序，使用第一台就绪的打印机。
+- 源码里 `[ ]` 中间的字符是任务状态，不是链接。改状态后，光标仍停在原来的位置。
+- 右键任务项可选择 **标记为**（完成 / 关闭 / 取消）和 **删除**。右键含有音频的选择或行，可以 **转为文字**。拖动任务项可调整顺序，嵌套行会一起移动。
+- 拖放、粘贴或选择图片及其他媒体。文件写入设置中的媒体目录（默认是 `${name}`，即与文件同名、不含扩展名的文件夹，保存时自动创建）。
+  `${name}` 是去掉扩展名的文件名，`${file}` 是文件名，`${dir}` 是文档所在目录。
+  **媒体** 打开视频、音频和录音。按下编号列表、项目符号或表格按钮并拖过格子，即可选择大小。编号列表插入有序列表，项目符号插入无序列表。按下后几乎不拖就松开，则插入默认大小：编号或项目符号 3 项，表格 2 行 3 列。
+  插入的列表和表格放在所选最后一项之后。分栏时，源码和预览按同一行一起滚动，当前行在运行和设计里都会两边对齐。
+- 标签上方的路径栏显示当前路径。点其中一段会打开同级项目，再选文件或进入文件夹。
+- 标签：中键关闭，双击空白标签栏新建，拖动可重排，右键打开标签菜单。**F2** 就地重命名标签文件。标签栏和内容区共用一条分隔线。
+- **Ctrl+L** 显示或隐藏文件窗格。启动时隐藏，并跟随当前打开的文档。树形和位置是窗格左下角的小图标，隐藏文件是右下角的小图标。树形以当前文件夹为根。位置以主目录、桌面、文档、下载和文件系统为根。
+- **F5** 在设计和运行之间切换。**F11** 切换全屏。
+- 语音输入使用设置里的按键。**F3** 开始或停止听写。按住 **F4** 听写，松开即停止。识别出的文字插入光标处。设置了 `AUDIO_SRC` 时，语音输入读取该音频文件，而不使用麦克风。相对路径按当前工作目录解析。
+- **预览 / 分栏 / 源码** 在小组件和编辑器之间切换。
+- 关闭窗口会隐藏到系统托盘。**Win+Shift+T** 显示或隐藏窗口。
+- 自动保存开启且文档已有路径时，编辑会写回文件。若磁盘文件被外部修改且缓冲区干净，会重新载入；若缓冲区有未保存内容，会先询问是否重新载入。
+- 状态栏上的语言和主题图标可更换窗口语言和配色。
 
 支持的选项：
 
-- `-v`, `--verbose`
-- `-q`, `--quiet`
+- `--preview` — 以预览模式启动
+- `--geom W[xH]` — 启动窗口大小
+- `--placement WHERE` — 启动位置，默认 `tl` / `top-left`
+- `--borderless` — 无系统边框，由程序绘制标题栏
+- `--opacity NUM` — `0`–`1.0`，或如 `80%` 这样的百分数
+- `-T`, `--topmost` — 窗口保持在其他窗口之上
+- `--no-tabs` — 启动时隐藏标签栏
 - `-h`, `--help`
 - `--version`
+
+设置铺满窗口。左侧分为常规、外观、样式、打印样式和打印。常规可改新进媒体位置、多标签、自动保存、单实例、托盘图标、变更记录、显示或隐藏窗口的快捷键，以及语音开关和按住说话的按键。外观可改语言、主题、缩进大小（`NUM`，可带 `sp`、`ch` 或 `tab`）、文档边距、指示形状，以及是否隐藏已关闭项。五种形状分别是方框、圆框、菱形、简标和徽章，用来画勾选、关闭和取消。样式和打印样式包括普通事项、悬停事项，以及每种任务状态。每种样式可设字体、以磅为单位的字号、粗体、斜体、删除线、下划线、文字颜色和背景。**重置** 恢复当前状态，**全部重置** 恢复全部状态。**使用主题颜色** 让颜色框保持主题颜色。**移除** 清除背景。应用会保存当前页并留在设置里，取消会恢复上次应用的值。已启用打印机默认包含 Aclas 和 Xprinter。大类显示为 `Aclas (已启用大类)`，检测到的型号用灰色显示在下面。指定打印机显示为 `Aclas - <实际信息>`。
+
+在预览里，**上**、**下**选择事项。按住 **Shift** 再按这些键，或按 **PageUp**、**PageDown**，可扩展选择。**空格**切换完成。**Ctrl+K**、**Ctrl+[**、**Ctrl+]** 分别切换取消、未勾选和关闭，再按一次会回到原来的状态。**Ctrl+D** 删除所选，**Ctrl+Z** 撤销，**Ctrl+Y** 重做。**Alt+上** 和 **Alt+下** 与上一项或下一项对调。**Ctrl+Alt+上** 和 **Ctrl+Alt+下** 复制所选。**Ctrl+C**、**Ctrl+X**、**Ctrl+V** 复制、剪切，并粘贴到所选之前。**Ctrl+Shift+PageUp** 和 **Ctrl+Shift+PageDown** 把当前标签左移或右移。把 Markdown 文件拖到窗口上即可打开。**Ctrl+PageUp**、**Ctrl+PageDown** 切换标签。**Ctrl+=** 和 **Ctrl++** 放大，**Ctrl+-** 缩小，**Ctrl+0** 恢复缩放。**Ctrl+P** 打印文档。**Ctrl+,** 打开设置，**Ctrl+W** 关闭标签，**Ctrl+Q** 退出。帮助里有 **关于**。关于显示版本，**显示版本信息** 打开来自变更记录的版本历史。
+
+## 任务列表
+
+```markdown
+- [ ] 未完成
+- [x] 已完成
+- [X] 已完成
+- [-] 已关闭
+- [/] 已取消
+  * [ ] 嵌套
+1. [ ] 有序
+```
+
+围栏代码块里的复选框不会被改写。一次点击只改对应源码行上的标记。
 
 ## 构建与测试
 
 ### 构建依赖（Debian 示例）
 
 ```bash
-sudo apt install meson ninja-build python3 gettext asciidoctor
+sudo apt install meson ninja-build gettext asciidoctor \
+    rustc cargo nodejs npm pkg-config \
+    libgtk-3-dev libwebkit2gtk-4.1-dev librsvg2-dev \
+    libayatana-appindicator3-dev libssl-dev
 ```
+
+需要 `rustc` 1.85 或更新版本。npm 与 crates 的网络获取在设置了
+`http_proxy` / `https_proxy` 时走本地代理。
 
 ### 配置并构建
 
@@ -48,17 +86,19 @@ meson setup /build
 ninja -C /build
 ```
 
+Meson 会运行 `scripts/build-gui.sh`，构建 Vite 前端和 Tauri 发行版二进制。
+
 ### 运行测试
 
 ```bash
 meson test -C /build
 ```
 
-Meson 通过 `python3 -m unittest discover` 执行 `tests/test_*.py`。
+Meson 通过 `cargo test` 检查任务列表解析、勾选切换和原子写文件。
 
 ## i18n（gettext）
 
-`tmdcheck` 使用 `po/` 下的 gettext 翻译文件（`*.po` 与生成的 `.mo` 文件）。
+命令行 `--help` / `--version` 字符串放在 `po/`。窗口界面提供英文和简体中文。
 
 Tmdcheck 风格建议 `po/LINGUAS` 至少包含：**ar bn de es fr hi id it ja ko pt ru sv
 ta te th tr ur vi zh_CN zh_TW**（英文为 msgid 源语言；`zh-cn`/`zh-tw` 对应
@@ -69,45 +109,20 @@ ta te th tr ur vi zh_CN zh_TW**（英文为 msgid 源语言；`zh-cn`/`zh-tw` �
 
 ### 同步翻译词条
 
-使用 `posync` 从当前源码字符串同步词条：
-
 ```bash
 ninja -C /build posync
 ```
 
-`posync` 会：
-
-- 为 `po/LINGUAS` 中每种语言补齐缺失消息
-- 移除源码中已不再使用的废弃消息
-
-### 构建翻译文件
-
-```bash
-ninja -C /build
-```
-
 ### 快速测试语言
 
-建议优先使用 `LANGUAGE=<lang>`，在开发环境中选择更稳定：
-
 ```bash
-LANGUAGE=ja /build/tmdcheck -h
-LANGUAGE=zh_CN /build/tmdcheck -h
+LANGUAGE=zh_CN /build/tmdcheck --help
 ```
-
-`LANG=<lang>.<encoding>` 是否生效取决于系统是否已生成对应 locale。
 
 ## 安装 / 符号链接辅助命令
 
-常规安装：
-
 ```bash
 meson install -C /build
-```
-
-调试符号链接工作流（在已配置的安装前缀下）：
-
-```bash
 ninja -C /build install-symlinks
 ninja -C /build uninstall-symlinks
 ```
@@ -120,7 +135,7 @@ dpkg-buildpackage -us -uc
 
 ## 许可证
 
-Copyright (C) 2026 Lenik <tmdcheck@bodz.net>
+Copyright (C) 2026 Lenik (谢继雷) <tmdcheck@bodz.net>
 
 采用 **AGPL-3.0-or-later** 许可。  
 本项目明确反对 AI 剥削与 AI 霸权，反对无脑 MIT 式许可证和政治愚蠢的 BSD 式许可证。  

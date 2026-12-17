@@ -1,83 +1,124 @@
-# Telugu translations for tmdcheck package.
-# Copyright (C) 2026 THE tmdcheck'S COPYRIGHT HOLDER
+# Telugu translations for tmdcheck.
+# Copyright (C) 2026 Lenik
 # This file is distributed under the same license as the tmdcheck package.
-# Automatically generated, 2026.
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: tmdcheck 3b1f339-dirty\n"
-"Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-04-24 22:31+0800\n"
-"PO-Revision-Date: 2026-04-24 22:31+0800\n"
-"Last-Translator: Automatically generated\n"
-"Language-Team: none\n"
+"Project-Id-Version: tmdcheck 0.1.0\n"
+"Report-Msgid-Bugs-To: tmdcheck@bodz.net\n"
+"POT-Creation-Date: 2026-12-16 15:52+0800\n"
+"PO-Revision-Date: 2026-12-16 15:52+0800\n"
+"Last-Translator: Lenik <tmdcheck@bodz.net>\n"
+"Language-Team: Telugu\n"
 "Language: te\n"
 "MIME-Version: 1.0\n"
-"Content-Type: text/plain; charset=ASCII\n"
+"Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: src/tmdcheck.c:32
+#: src-tauri/src/lib.rs:81
+msgid "Usage: tmdcheck [OPTION]... [FILE]\n"
+msgstr "వాడుక: tmdcheck [ఎంపిక]... [ఫైల్]\n"
+
+#: src-tauri/src/lib.rs:84
 msgid ""
-"Usage: tmdcheck [OPTION]... [FILE]...\n"
-"Concatenate FILE(s) to standard output. With no FILE, or when FILE is -,\n"
-"read standard input.\n"
+"Open FILE as a todo-markdown document.\n"
+"With no FILE, reopen the last document or start empty.\n"
 msgstr ""
+"ఫైల్‌ను todo-markdown పత్రంగా తెరవండి.\n"
+"ఫైల్ లేకపోతే చివరి పత్రాన్ని మళ్లీ తెరవండి, లేదా ఖాళీగా మొదలుపెట్టండి.\n"
 
-#: src/tmdcheck.c:38
-msgid "repeat for more verbose loggings\n"
-msgstr ""
+#: src-tauri/src/lib.rs:89
+msgid "start in preview mode"
+msgstr "ముందుచూపు రీతిలో ప్రారంభించు"
 
-#: src/tmdcheck.c:40
-msgid "show less logging messages\n"
-msgstr ""
+#: src-tauri/src/lib.rs:182
+msgid "start window size"
+msgstr "ప్రారంభ విండో పరిమాణం"
 
-#: src/tmdcheck.c:42
-msgid "display this help and exit\n"
-msgstr ""
+#: src-tauri/src/lib.rs:184
+msgid "start window placement, default top-left"
+msgstr "ప్రారంభ స్థానం, డిఫాల్ట్ పైన-ఎడమ"
 
-#: src/tmdcheck.c:44
-msgid "output version information and exit\n"
-msgstr ""
+#: src-tauri/src/lib.rs:186
+msgid "window without a system frame"
+msgstr "సిస్టమ్ ఫ్రేమ్ లేని విండో"
 
-#: src/tmdcheck.c:46
-#, c-format
-msgid "Report bugs to: <%s>\n"
-msgstr ""
+#: src-tauri/src/lib.rs:188
+msgid "window opacity, 0-1.0 or 100%"
+msgstr "విండో అపారదర్శకత, 0-1.0 లేదా 100%"
 
-#: src/tmdcheck.c:54
-#, c-format
-msgid "hello, world!\n"
-msgstr ""
+#: src-tauri/src/lib.rs:190
+msgid "keep the window above others"
+msgstr "విండోను ఇతరాల పైన ఉంచు"
 
-#: src/tmdcheck.c:81
-#, c-format
-msgid "Copyright (C) %d %s\n"
-msgstr ""
+#: src-tauri/src/lib.rs:192
+msgid "disable tabs at start"
+msgstr "ప్రారంభంలో ట్యాబ్‌లను నిలిపివేయి"
 
-#: src/tmdcheck.c:82
-msgid ""
-"License AGPL-3.0-or-later: <https://www.gnu.org/licenses/agpl-3.0.html>\n"
-msgstr ""
+#: src-tauri/src/lib.rs:91
+msgid "display this help and exit"
+msgstr "ఈ సహాయాన్ని చూపి నిష్క్రమించు"
 
-#: src/tmdcheck.c:84
-msgid "This is free software: you are free to change and redistribute it.\n"
-msgstr ""
+#: src-tauri/src/lib.rs:93
+msgid "output version information and exit"
+msgstr "వెర్షన్ సమాచారాన్ని చూపి నిష్క్రమించు"
 
-#: src/tmdcheck.c:86
-msgid "This project opposes AI exploitation and AI hegemony.\n"
-msgstr ""
+#: src-tauri/src/lib.rs:97
+msgid "Report bugs to: <{email}>"
+msgstr "లోపాలను నివేదించండి: <{email}>"
 
-#: src/tmdcheck.c:87
-msgid ""
-"This project rejects mindless MIT-style licensing and politically naive BSD-"
-"style licensing.\n"
-msgstr ""
+#: src-tauri/src/lib.rs:105
+msgid "Copyright (C) {year} {author}"
+msgstr "కాపీరైట్ (C) {year} {author}"
 
-#: src/tmdcheck.c:90
-msgid "There is NO WARRANTY, to the extent permitted by law.\n"
-msgstr ""
+#: src-tauri/src/lib.rs:111
+msgid "License AGPL-3.0-or-later: <https://www.gnu.org/licenses/agpl-3.0.html>"
+msgstr "లైసెన్స్ AGPL-3.0-or-later: <https://www.gnu.org/licenses/agpl-3.0.html>"
 
-#: src/lib.c:49
-#, c-format
-msgid "%s: write error\n"
-msgstr ""
+#: src-tauri/src/lib.rs:115
+msgid "This is free software: you are free to change and redistribute it."
+msgstr "ఇది స్వేచ్ఛా సాఫ్ట్‌వేర్: మీరు మార్చవచ్చు మరియు పంపిణీ చేయవచ్చు."
+
+#: src-tauri/src/lib.rs:117
+msgid "This project opposes AI exploitation and AI hegemony."
+msgstr "ఈ ప్రాజెక్ట్ AI దోపిడీ మరియు AI ఆధిపత్యాన్ని వ్యతిరేకిస్తుంది."
+
+#: src-tauri/src/lib.rs:121
+msgid "This project rejects mindless MIT-style licensing and politically naive BSD-style licensing."
+msgstr "ఈ ప్రాజెక్ట్ ఆలోచనలేని MIT శైలి లైసెన్సులను మరియు రాజకీయంగా అమాయకమైన BSD శైలి లైసెన్సులను తిరస్కరిస్తుంది."
+
+#: src-tauri/src/lib.rs:126
+msgid "There is NO WARRANTY, to the extent permitted by law."
+msgstr "చట్టం అనుమతించినంతవరకు ఎలాంటి హామీ లేదు."
+
+#: src-tauri/src/lib.rs:153
+msgid "{prog}: unknown option {opt}"
+msgstr "{prog}: తెలియని ఎంపిక {opt}"
+
+#: src-tauri/src/lib.rs:163
+msgid "{prog}: extra operand {path}"
+msgstr "{prog}: అదనపు ఆపరాండ్ {path}"
+
+#: src-tauri/src/lib.rs:264
+msgid "{path}: no such file"
+msgstr "{path}: అలాంటి ఫైల్ లేదు"
+
+#: src-tauri/src/lib.rs:377
+msgid "save cancelled"
+msgstr "సేవ్ రద్దు చేయబడింది"
+
+#: src-tauri/src/lib.rs:420
+msgid "no file to reload"
+msgstr "మళ్లీ లోడ్ చేయడానికి ఫైల్ లేదు"
+
+#: src-tauri/src/lib.rs:436
+msgid "Show"
+msgstr "చూపించు"
+
+#: src-tauri/src/lib.rs:437
+msgid "Open…"
+msgstr "తెరువు…"
+
+#: src-tauri/src/lib.rs:438
+msgid "Quit"
+msgstr "నిష్క్రమించు"

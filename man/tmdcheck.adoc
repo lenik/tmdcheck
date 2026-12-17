@@ -9,31 +9,109 @@ v{project-version}, {project-year}
 
 == Name
 
-tmdcheck - concatenate files to standard output
+tmdcheck - todo-markdown applet and editor
 
 == Synopsis
 
-*tmdcheck* [_OPTION_]... [_FILE_]...
+*tmdcheck* [_OPTION_]... [_FILE_]
 
 == Description
 
-Copy each _FILE_ to standard output in order.
-If _FILE_ is a single dash (*-*), read standard input at that position.
-If no _FILE_ is given, read standard input once.
+*tmdcheck* opens a desktop window for Markdown with todo task lists.
+Preview mode renders the document. Clicking a task cycles open, done, and
+closed. Marks also include closed (`[-]`) and canceled (`[/]`). Done may be
+written `[x]` or `[X]`. A click or mark writes that source line and keeps
+the editor caret in place.
 
-*tmdcheck* is similar in spirit to *cat*(1): it writes the concatenation of
-inputs to standard output.
+The same window is a daily Markdown editor: **Preview**, **Split**, and
+**Source** (CodeMirror) views. **Alt** opens the menu bar. File, Edit, Insert, Task,
+View, and Help are the menus. Edit holds undo, redo, cut, copy, paste, and
+delete. File Recents lists recent documents. Insert holds task, numbers, bullets, table,
+image, video, audio, and record, with shortcuts. Tabs, a right-click menu,
+drag-and-drop reorder, media insert, auto save, a Settings dialog, About, and
+print are available. Settings is on the View menu. The toolbar **Design**
+toggle keeps the pencil icon and starts off. Run clicks cycle a task. Design
+shows a caret in the preview, a click only moves the caret, and the rendered
+text is editable. In Design, **Tab** and **Shift+Tab** indent, **Alt+Up** and
+**Alt+Down** swap, **Ctrl+Alt+Up** and **Ctrl+Alt+Down** duplicate, and
+**Delete** removes the selected text. Source
+keeps regular weight when the window is narrow or a resize shows a scrollbar,
+and the source frame fills the pane. Preview, Split, and Source fill the
+window. The document margin applies to Source, including the source pane in
+Split. **Ctrl+D** deletes the current source line, and **Ctrl+Alt+Up** or
+**Ctrl+Alt+Down** duplicates it. **Ctrl+B**, **Ctrl+I**, and **Ctrl+U** format
+the source selection. Toolbar **B**, **I**, and **U** work in Source and
+Preview. **Ctrl+T** opens a new tab. The **Media** tool opens Video, Audio, and
+Record. Press a numbers, bullets, or table button and drag across the cell picker
+to choose the size. Numbers inserts an ordered list, and bullets inserts an
+unordered list. A press and release with little or no drag inserts 3 numbers
+or bullet items, or a table of 2 rows and 3 columns. The insert goes after the
+last selected item. Split keeps the source and the preview on the same line,
+and the current line stays in step between the two panes in Run and Design.
+A breadcrumb above the tabs opens siblings of the clicked path segment.
+**Ctrl+L** shows the file pane, which follows the open document. Tree and
+Places are small icons at the bottom left, and hidden files use a small icon
+at the bottom right. **F5** switches Design and Run. **F11** toggles
+fullscreen. Speech input uses Settings keys, **F3** to toggle and **F4** to
+hold, and inserts the transcript at the caret. When *AUDIO_SRC* names an
+audio file, speech input reads that file instead of the microphone. A relative
+path is resolved from the working directory.
+Right-click a selection
+that contains audio to convert it to text. Settings fill the window, with groups on
+the left: General, Appearance, Styles, Print styles, and Print. General keeps
+the media folder, tabs, auto save, single instance, the tray icon, a changelog,
+the window shortcut, and the speech toggle and push-to-talk keys. Appearance
+keeps language, theme, indent, margin, and
+hidden items, and one of five indicator looks: Box, Round, Diamond, Plain, and
+Badge. Styles and Print styles can be reset, use point sizes, and follow
+the theme color until a custom color is chosen. Apply and Cancel stay in
+Settings. The printer list starts with Aclas and Xprinter and shows the
+detected model in gray.
+**Print** on the toolbar and in the File menu, or **Ctrl+P**, sends the
+current document. **Print settings** stores whether to print with the theme
+style (off by default) and an ordered list of enabled printers. **Add**
+opens Select printer: first the class Aclas, Xprinter, or Generic, then an
+optional actual printer from `aclas list`, `xprinter list`, or the system
+queues. A class with no actual printer is resolved when the job runs.
+Print uses the first enabled printer that is ready.
+In preview, the arrow keys select items, **Space** toggles done, and
+**Ctrl+D** deletes the selection, **Ctrl+Z** undoes, and **Ctrl+Y** redoes.
+**Alt+Up** and **Alt+Down** swap with the neighbor item.
+**F2** renames the current tab file.
+**Ctrl+Q** quits.
+Locale and theme switchers change the window language and colors.
+Closing the window hides the applet in the system tray. **Win+Shift+T**
+shows or hides the window.
+
+If _FILE_ is omitted, *tmdcheck* reopens the last document when it still
+exists, otherwise it starts with an empty buffer.
+
+If the file changes on disk and the buffer is clean, the window reloads.
+If the buffer has unsaved edits, *tmdcheck* asks before reloading.
 
 == Options
 
-*-v, --verbose*::
-  Print each file name (or ``standard input`` for *-*) to standard error
-  before copying that input.
-  Repeat for more verbose logging.
+*--preview*::
+  Start in preview mode.
 
-*-q, --quiet*::
-  Suppress messages that would be printed by *--verbose*.
-  If both *--verbose* and *--quiet* are given, *--quiet* wins.
+*--geom W[xH]*::
+  Start window size. Width alone keeps the default height.
+
+*--placement WHERE*::
+  Start window placement. Default *tl* / *top-left*. Also accepts
+  *tr*, *bl*, *br*, *c*, *t*, *b*, *l*, and *r*.
+
+*--borderless*::
+  Open without a system frame. The window draws its own title bar.
+
+*--opacity NUM*::
+  Window opacity as *0*–*1.0* or a percent such as *80%*.
+
+*-T, --topmost*::
+  Keep the window above other windows.
+
+*--no-tabs*::
+  Hide the tab strip at start.
 
 *-h, --help*::
   Print a usage summary and exit successfully.
@@ -41,13 +119,31 @@ inputs to standard output.
 *--version*::
   Print version and license information and exit successfully.
 
+== Environment
+
+*AUDIO_SRC*::
+  Audio file used for speech input instead of the microphone. A relative
+  path is resolved from the working directory.
+
+== Files
+
+*$datadir/doc/tmdcheck/changelog*::
+  Version history shown by About. The Chinese text is
+  *$datadir/doc/tmdcheck/changelog-zh_CN*.
+
+*$XDG_CONFIG_HOME/tmdcheck/state.json*::
+  Last file, view mode, tray shortcut, speech keys, auto save, tabs, indent,
+  hide-closed, media folder, document margin, locale, theme,
+  item state styles, and print settings.
+  Falls back to *$HOME/.config/tmdcheck/state.json*.
+
 == Exit status
 
 *0*::
-  Success.
+  Success, including *--help* and *--version*.
 
 *1*::
-  An error occurred (invalid options, unreadable file, or I/O error).
+  An error occurred (unknown option, missing file, or I/O error).
 
 == Author
 

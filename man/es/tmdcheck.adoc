@@ -1,0 +1,163 @@
+= tmdcheck(1)
+Lenik <tmdcheck@bodz.net>
+v{project-version}, {project-year}
+:doctype: manpage
+:manmanual: Órdenes de usuario
+:mansource: tmdcheck
+:man-linkstyle: blue R <>
+:nofooter:
+
+== Nombre
+
+tmdcheck - applet y editor todo-markdown
+
+== Sinopsis
+
+*tmdcheck* [_OPCIÓN_]... [_ARCHIVO_]
+
+== Descripción
+
+*tmdcheck* abre una ventana de escritorio para Markdown con listas de tareas.
+El modo de vista previa representa el documento. Un clic en una tarea recorre
+abierta, hecha y cerrada. Las marcas también incluyen cerrada (`[-]`) y
+cancelada (`[/]`). Hecha puede escribirse `[x]` o `[X]`. Un clic o una marca
+escribe esa línea de origen y deja el cursor del editor en su sitio.
+
+La misma ventana es un editor Markdown diario: vistas **Vista previa**,
+**Dividida** y **Origen** (CodeMirror). **Alt** abre la barra de menús. Archivo,
+Editar, Insertar, Tarea, Ver y Ayuda son los menús. Editar contiene deshacer,
+rehacer, cortar, copiar, pegar y eliminar. Archivo Recientes lista documentos
+recientes. Insertar contiene tarea, números, viñetas, tabla, imagen, vídeo,
+audio y grabación, con atajos. Hay pestañas, menú contextual, reordenación por
+arrastre, inserción de medios, guardado automático, diálogo de Ajustes, Acerca de
+e impresión. Ajustes está en el menú Ver. El conmutador **Diseño** de la barra
+conserva el icono de lápiz y empieza apagado. En Ejecución, un clic recorre una
+tarea. Diseño muestra un cursor en la vista previa, un clic solo mueve el cursor
+y el texto representado se puede editar. En Diseño, **Tab** y **Mayús+Tab**
+sangran, **Alt+Arriba** y **Alt+Abajo** intercambian, **Ctrl+Alt+Arriba** y
+**Ctrl+Alt+Abajo** duplican, y **Supr** quita el texto seleccionado. El origen
+mantiene el peso normal cuando la ventana es estrecha o un cambio de tamaño
+muestra una barra de desplazamiento, y el marco de origen llena el panel.
+Vista previa, Dividida y Origen llenan la ventana. El margen del documento se
+aplica a Origen, incluido el panel de origen en Dividida. **Ctrl+D** elimina la
+línea de origen actual, y **Ctrl+Alt+Arriba** o **Ctrl+Alt+Abajo** la duplica.
+**Ctrl+B**, **Ctrl+I** y **Ctrl+U** dan formato a la selección de origen. Los
+botones **B**, **I** y **U** de la barra funcionan en Origen y Vista previa.
+**Ctrl+T** abre una pestaña nueva. La herramienta **Medios** abre Vídeo, Audio y
+Grabación. Pulse un botón de números, viñetas o tabla y arrastre por el selector
+de celdas para elegir el tamaño. Números inserta una lista ordenada y viñetas
+una lista sin orden. Una pulsación con poco o ningún arrastre inserta 3 números
+o viñetas, o una tabla de 2 filas y 3 columnas. La inserción va después del
+último elemento seleccionado. Dividida mantiene el origen y la vista previa en
+la misma línea, y la línea actual permanece alineada entre ambos paneles en
+Ejecución y Diseño. Una ruta encima de las pestañas abre los hermanos del
+segmento pulsado. **Ctrl+L** muestra el panel de archivos, que sigue el
+documento abierto. Árbol y Lugares son iconos pequeños abajo a la izquierda, y
+los archivos ocultos usan un icono pequeño abajo a la derecha. **F5** cambia
+Diseño y Ejecución. **F11** cambia la pantalla completa. La entrada de voz usa
+las teclas de Ajustes, **F3** para alternar y **F4** para mantener, e inserta la
+transcripción en el cursor. Cuando *AUDIO_SRC* nombra un archivo de audio, la
+entrada de voz lee ese archivo en lugar del micrófono. Una ruta relativa se
+resuelve desde el directorio de trabajo. El clic derecho en una selección que
+contiene audio la convierte en texto. Ajustes llena la ventana, con grupos a la
+izquierda: General, Apariencia, Estilos, Estilos de impresión e Impresión.
+General guarda la carpeta de medios, las pestañas, el guardado automático, la
+instancia única, el icono de bandeja, un registro de cambios, el atajo de
+ventana y las teclas de voz y de mantener pulsado. Apariencia guarda idioma,
+tema, sangría, margen y elementos ocultos, y uno de cinco aspectos de indicador:
+Caja, Redondo, Rombo, Simple e Insignia. Los estilos y los estilos de impresión
+se pueden restablecer, usan tamaños en puntos y siguen el color del tema hasta
+que se elige un color propio. Aplicar y Cancelar permanecen en Ajustes. La lista
+de impresoras empieza con Aclas y Xprinter y muestra en gris el modelo detectado.
+**Imprimir** en la barra y en el menú Archivo, o **Ctrl+P**, envía el documento
+actual. **Ajustes de impresión** guarda si se imprime con el estilo del tema
+(apagado de forma predeterminada) y una lista ordenada de impresoras activas.
+**Añadir** abre Seleccionar impresora: primero la clase Aclas, Xprinter o
+Genérica, y luego una impresora real opcional de `aclas list`, `xprinter list`
+o las colas del sistema. Una clase sin impresora real se resuelve al ejecutar el
+trabajo. La impresión usa la primera impresora activa que esté lista. En la
+vista previa, las flechas seleccionan elementos, **Espacio** cambia hecho,
+**Ctrl+D** elimina la selección, **Ctrl+Z** deshace y **Ctrl+Y** rehace.
+**Alt+Arriba** y **Alt+Abajo** intercambian con el elemento vecino. **F2**
+cambia el nombre del archivo de la pestaña actual. **Ctrl+Q** sale. Los
+selectores de idioma y tema cambian el idioma y los colores de la ventana.
+Cerrar la ventana oculta el applet en la bandeja del sistema. **Win+Mayús+T**
+muestra u oculta la ventana.
+
+Si se omite _ARCHIVO_, *tmdcheck* vuelve a abrir el último documento si aún
+existe; si no, empieza con un búfer vacío.
+
+Si el archivo cambia en disco y el búfer está limpio, la ventana lo recarga.
+Si el búfer tiene cambios sin guardar, *tmdcheck* pregunta antes de recargar.
+
+== Opciones
+
+*--preview*::
+  Empezar en modo de vista previa.
+
+*--geom W[xH]*::
+  Tamaño de la ventana al iniciar. Solo el ancho conserva la altura predeterminada.
+
+*--placement WHERE*::
+  Colocación de la ventana al iniciar. El valor predeterminado es *tl* / *top-left*.
+  También acepta *tr*, *bl*, *br*, *c*, *t*, *b*, *l* y *r*.
+
+*--borderless*::
+  Abrir sin marco del sistema. La ventana dibuja su propia barra de título.
+
+*--opacity NUM*::
+  Opacidad de la ventana como *0*–*1.0* o un porcentaje como *80%*.
+
+*-T, --topmost*::
+  Mantener la ventana por encima de las demás.
+
+*--no-tabs*::
+  Ocultar la barra de pestañas al iniciar.
+
+*-h, --help*::
+  Mostrar un resumen de uso y salir correctamente.
+
+*--version*::
+  Mostrar la versión y la licencia y salir correctamente.
+
+== Entorno
+
+*AUDIO_SRC*::
+  Archivo de audio usado para la entrada de voz en lugar del micrófono. Una ruta
+  relativa se resuelve desde el directorio de trabajo.
+
+== Archivos
+
+*$datadir/doc/tmdcheck/changelog*::
+  Historial de versiones que muestra Acerca de. El texto en chino es
+  *$datadir/doc/tmdcheck/changelog-zh_CN*.
+
+*$XDG_CONFIG_HOME/tmdcheck/state.json*::
+  Último archivo, modo de vista, atajo de bandeja, teclas de voz, guardado
+  automático, pestañas, sangría, ocultar cerrados, carpeta de medios, margen del
+  documento, idioma, tema, estilos de estado e impresión.
+  Si no existe, *$HOME/.config/tmdcheck/state.json*.
+
+== Estado de salida
+
+*0*::
+  Éxito, incluidos *--help* y *--version*.
+
+*1*::
+  Ocurrió un error (opción desconocida, archivo ausente o error de E/S).
+
+== Autor
+
+Escrito por {project-author} <{project-email}>.
+
+== Copyright
+
+Copyright (C) {project-year}.
+Licencia AGPL-3.0-or-later.
+Este es software libre: puede modificarlo y redistribuirlo bajo los términos de
+la Licencia Pública General Affero de GNU.
+NO HAY GARANTÍA, en la medida permitida por la ley.
+Vea el archivo LICENSE de la distribución fuente para el texto completo,
+incluidos los términos adicionales: este proyecto se opone a la explotación por
+IA y a la hegemonía de la IA, y rechaza las licencias de estilo MIT irreflexivas
+y las licencias de estilo BSD políticamente ingenuas.

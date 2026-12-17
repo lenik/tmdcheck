@@ -1,5 +1,9 @@
 # Windows (win32) packaging
 
+Tauri Windows builds are not a MinGW C cross compile. These recipes still
+drive Meson install when a native Windows toolchain can produce `tmdcheck.exe`.
+Cross-building the WebView GUI from Linux MinGW is unsupported.
+
 | Target | Directory | Host shell | Artifact |
 |--------|-----------|------------|----------|
 | mingw-w64 portable | `mingw/` | bash / MSYS | `<pkg>_mingw-<ver>.exe` |

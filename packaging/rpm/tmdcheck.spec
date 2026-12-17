@@ -3,29 +3,41 @@
 # srcversion is the unsanitized Meson/git version and names the tarball.
 %{!?version:%global version 0.0.0}
 %{!?srcversion:%global srcversion %{version}}
+%global debug_package %{nil}
 
 Name:           tmdcheck
 Version:        %{version}
 Release:        1%{?dist}
-Summary:        Meson-based CLI project template with example app
+BuildArch:      noarch
+Summary:        Todo-markdown applet and daily Markdown editor
 
 License:        AGPL-3.0-or-later
 URL:            https://github.com/lenik/tmdcheck
-Packager:       Lenik <tmdcheck@bodz.net>
+Packager:       Lenik (谢继雷) <tmdcheck@bodz.net>
 Source0:        %{name}-%{srcversion}.tar.xz
 
 BuildRequires:  meson
 BuildRequires:  ninja-build
-BuildRequires:  python3
 BuildRequires:  gettext
 BuildRequires:  asciidoctor
+BuildRequires:  rust
+BuildRequires:  cargo
+BuildRequires:  nodejs
+BuildRequires:  npm
+BuildRequires:  pkgconf
+BuildRequires:  gtk3-devel
+BuildRequires:  webkit2gtk4.1-devel
+BuildRequires:  librsvg2-devel
+BuildRequires:  libayatana-appindicator-gtk3-devel
+BuildRequires:  openssl-devel
 
-Requires:       python3
+Requires:       webkit2gtk4.1
+Requires:       gtk3
+Requires:       libayatana-appindicator-gtk3
 
 %description
-tmdcheck is a template repository for small Python command-line utilities.
-It currently ships the tmdcheck example application and Debian packaging
-metadata, and includes Python unittest integration.
+tmdcheck renders Markdown with GitHub-style task lists and lets you click a
+checkbox to toggle items in the file. It is also a daily Markdown editor.
 
 %prep
 %setup -q -n %{name}-%{srcversion}
@@ -46,13 +58,15 @@ meson install -C build --destdir=%{buildroot}
 
 %files
 %{_bindir}/tmdcheck
-%{_bindir}/common_lib.py
 %{_datadir}/bash-completion/completions/tmdcheck
+%{_datadir}/applications/tmdcheck.desktop
+%{_datadir}/mime/*
+%{_datadir}/icons/hicolor/*/apps/tmdcheck.*
 %{_mandir}/man1/tmdcheck.1*
+%{_mandir}/*/man1/tmdcheck.1*
 %{_datadir}/doc/%{name}/
 %{_datadir}/locale/*/LC_MESSAGES/tmdcheck.mo
 
 %changelog
-* Thu Aug 20 2026 Lenik <tmdcheck@bodz.net>
-- Align spec with debian/control (Meson, AGPL-3.0-or-later).
-- Version comes from `zfr version`, the same method meson.build uses.
+* Wed Dec 16 2026 Lenik (谢继雷) <tmdcheck@bodz.net>
+- Package the Tauri todo-markdown applet and editor.

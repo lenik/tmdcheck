@@ -1,0 +1,48 @@
+.status button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  border-radius: 4px;
+  cursor: pointer;
+  overflow: visible;
+}
+
+.status button:hover,
+.status button:active {
+  border-color: transparent;
+}
+
+.status button svg {
+  display: block;
+  width: 16px;
+  height: 16px;
+  overflow: visible;
+}
+
+.cm-editor {
+  background: var(--surface);
+  color: var(--text);
+  height: 100%;
+}
+
+.status .path {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.status .dirty {
+  color: var(--warn);
+}
+
+.empty {
+  color: var(--muted);
+  padding: 24px;
+}

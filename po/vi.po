@@ -1,80 +1,124 @@
+# Vietnamese translations for tmdcheck.
+# Copyright (C) 2026 Lenik
+# This file is distributed under the same license as the tmdcheck package.
+#
 msgid ""
 msgstr ""
-"Project-Id-Version: tmdcheck\n"
-"Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-04-24 22:31+0800\n"
+"Project-Id-Version: tmdcheck 0.1.0\n"
+"Report-Msgid-Bugs-To: tmdcheck@bodz.net\n"
+"POT-Creation-Date: 2026-12-16 15:52+0800\n"
+"PO-Revision-Date: 2026-12-16 15:52+0800\n"
+"Last-Translator: Lenik <tmdcheck@bodz.net>\n"
+"Language-Team: Vietnamese\n"
 "Language: vi\n"
+"MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: src/tmdcheck.c:32
+#: src-tauri/src/lib.rs:81
+msgid "Usage: tmdcheck [OPTION]... [FILE]\n"
+msgstr "Cách dùng: tmdcheck [TÙY_CHỌN]... [TỆP]\n"
+
+#: src-tauri/src/lib.rs:84
 msgid ""
-"Usage: tmdcheck [OPTION]... [FILE]...\n"
-"Concatenate FILE(s) to standard output. With no FILE, or when FILE is -,\n"
-"read standard input.\n"
+"Open FILE as a todo-markdown document.\n"
+"With no FILE, reopen the last document or start empty.\n"
 msgstr ""
-"Cách dùng: tmdcheck [OPTION]... [FILE]...\n"
-"Nối các FILE và ghi ra đầu ra chuẩn. Khi không có FILE hoặc FILE là -,\n"
-"đọc từ đầu vào chuẩn.\n"
+"Mở TỆP như tài liệu todo-markdown.\n"
+"Nếu không có TỆP, mở lại tài liệu lần trước hoặc bắt đầu trống.\n"
 
-#: src/tmdcheck.c:38
-msgid "repeat for more verbose loggings\n"
-msgstr "lap lai de hien thi nhieu nhat ky chi tiet hon\n"
+#: src-tauri/src/lib.rs:89
+msgid "start in preview mode"
+msgstr "khởi động ở chế độ xem trước"
 
-#: src/tmdcheck.c:40
-msgid "show less logging messages\n"
-msgstr "hien thi it thong diep nhat ky hon\n"
+#: src-tauri/src/lib.rs:182
+msgid "start window size"
+msgstr "kích thước cửa sổ lúc khởi động"
 
-#: src/tmdcheck.c:42
-msgid "display this help and exit\n"
-msgstr "hiển thị trợ giúp này và thoát\n"
+#: src-tauri/src/lib.rs:184
+msgid "start window placement, default top-left"
+msgstr "vị trí cửa sổ lúc khởi động, mặc định góc trên trái"
 
-#: src/tmdcheck.c:44
-msgid "output version information and exit\n"
-msgstr "in thông tin phiên bản và thoát\n"
+#: src-tauri/src/lib.rs:186
+msgid "window without a system frame"
+msgstr "cửa sổ không có khung hệ thống"
 
-#: src/tmdcheck.c:46
-#, fuzzy, c-format
-msgid "Report bugs to: <%s>\n"
-msgstr "Báo lỗi tới: <%s>\n"
+#: src-tauri/src/lib.rs:188
+msgid "window opacity, 0-1.0 or 100%"
+msgstr "độ mờ cửa sổ, 0-1.0 hoặc 100%"
 
-#: src/tmdcheck.c:54
-#, c-format
-msgid "hello, world!\n"
-msgstr ""
+#: src-tauri/src/lib.rs:190
+msgid "keep the window above others"
+msgstr "giữ cửa sổ phía trên các cửa sổ khác"
 
-#: src/tmdcheck.c:81
-#, fuzzy, c-format
-msgid "Copyright (C) %d %s\n"
-msgstr "Bản quyền (C) %d %s\n"
+#: src-tauri/src/lib.rs:192
+msgid "disable tabs at start"
+msgstr "tắt thẻ khi khởi động"
 
-#: src/tmdcheck.c:82
-msgid ""
-"License AGPL-3.0-or-later: <https://www.gnu.org/licenses/agpl-3.0.html>\n"
-msgstr ""
-"Giấy phép AGPL-3.0-or-later: <https://www.gnu.org/licenses/agpl-3.0.html>\n"
+#: src-tauri/src/lib.rs:91
+msgid "display this help and exit"
+msgstr "hiện trợ giúp này rồi thoát"
 
-#: src/tmdcheck.c:84
-msgid "This is free software: you are free to change and redistribute it.\n"
-msgstr "Đây là phần mềm tự do: bạn có thể sửa đổi và phân phối lại.\n"
+#: src-tauri/src/lib.rs:93
+msgid "output version information and exit"
+msgstr "in thông tin phiên bản rồi thoát"
 
-#: src/tmdcheck.c:86
-msgid "This project opposes AI exploitation and AI hegemony.\n"
-msgstr "Dự án này phản đối bóc lột AI và bá quyền AI.\n"
+#: src-tauri/src/lib.rs:97
+msgid "Report bugs to: <{email}>"
+msgstr "Báo lỗi tới: <{email}>"
 
-#: src/tmdcheck.c:87
-msgid ""
-"This project rejects mindless MIT-style licensing and politically naive BSD-"
-"style licensing.\n"
-msgstr ""
-"Dự án này bác bỏ kiểu cấp phép MIT máy móc và kiểu cấp phép BSD ngây ngô về "
-"chính trị.\n"
+#: src-tauri/src/lib.rs:105
+msgid "Copyright (C) {year} {author}"
+msgstr "Bản quyền (C) {year} {author}"
 
-#: src/tmdcheck.c:90
-msgid "There is NO WARRANTY, to the extent permitted by law.\n"
-msgstr "KHÔNG CÓ BẤT KỲ BẢO HÀNH nào trong phạm vi luật cho phép.\n"
+#: src-tauri/src/lib.rs:111
+msgid "License AGPL-3.0-or-later: <https://www.gnu.org/licenses/agpl-3.0.html>"
+msgstr "Giấy phép AGPL-3.0-or-later: <https://www.gnu.org/licenses/agpl-3.0.html>"
 
-#: src/lib.c:49
-#, c-format
-msgid "%s: write error\n"
-msgstr ""
+#: src-tauri/src/lib.rs:115
+msgid "This is free software: you are free to change and redistribute it."
+msgstr "Đây là phần mềm tự do: bạn được sửa và phân phối lại."
+
+#: src-tauri/src/lib.rs:117
+msgid "This project opposes AI exploitation and AI hegemony."
+msgstr "Dự án này phản đối việc bóc lột AI và bá quyền AI."
+
+#: src-tauri/src/lib.rs:121
+msgid "This project rejects mindless MIT-style licensing and politically naive BSD-style licensing."
+msgstr "Dự án này từ chối giấy phép kiểu MIT thiếu suy xét và giấy phép kiểu BSD ngây thơ về chính trị."
+
+#: src-tauri/src/lib.rs:126
+msgid "There is NO WARRANTY, to the extent permitted by law."
+msgstr "KHÔNG CÓ BẢO HÀNH, trong phạm vi pháp luật cho phép."
+
+#: src-tauri/src/lib.rs:153
+msgid "{prog}: unknown option {opt}"
+msgstr "{prog}: tùy chọn không rõ {opt}"
+
+#: src-tauri/src/lib.rs:163
+msgid "{prog}: extra operand {path}"
+msgstr "{prog}: thừa đối số {path}"
+
+#: src-tauri/src/lib.rs:264
+msgid "{path}: no such file"
+msgstr "{path}: không có tệp đó"
+
+#: src-tauri/src/lib.rs:377
+msgid "save cancelled"
+msgstr "đã hủy lưu"
+
+#: src-tauri/src/lib.rs:420
+msgid "no file to reload"
+msgstr "không có tệp để tải lại"
+
+#: src-tauri/src/lib.rs:436
+msgid "Show"
+msgstr "Hiện"
+
+#: src-tauri/src/lib.rs:437
+msgid "Open…"
+msgstr "Mở…"
+
+#: src-tauri/src/lib.rs:438
+msgid "Quit"
+msgstr "Thoát"

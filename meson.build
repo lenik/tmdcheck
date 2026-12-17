@@ -24,9 +24,11 @@ project_author = 'Lenik'
 project_email = 'tmdcheck@bodz.net'
 project_year = 2026
 
-py = import('python').find_installation('python3')
 fs = import('fs')
 asciidoctor = find_program('asciidoctor', required: true)
+cargo = find_program('cargo', required: true)
+npm = find_program('npm', required: true)
+bash = find_program('bash', required: true)
 
 prefix = get_option('prefix')
 bindir = prefix / get_option('bindir')
@@ -37,30 +39,23 @@ pkgdocdir = datadir / 'doc' / meson.project_name()
 
 subdir('po')
 
+build_gui = find_program('scripts/build-gui.sh', dirs: meson.project_source_root(), required: true)
+
 tmdcheck_exe = custom_target(
     'tmdcheck',
-    input: 'src/tmdcheck.py',
     output: 'tmdcheck',
     command: [
-        py,
-        '-c',
-        'import os, shutil, sys; shutil.copyfile(sys.argv[1], sys.argv[2]); os.chmod(sys.argv[2], 0o755)',
-        '@INPUT@',
+        bash,
+        build_gui,
+        meson.project_build_root(),
+        meson.project_source_root(),
         '@OUTPUT@',
     ],
     build_by_default: true,
+    build_always_stale: true,
     install: true,
     install_dir: bindir,
-)
-
-commons_mod = custom_target(
-    'commons',
-    input: 'src/commons.py',
-    output: 'commons.py',
-    command: ['cp', '@INPUT@', '@OUTPUT@'],
-    build_by_default: true,
-    install: true,
-    install_dir: bindir,
+    console: true,
 )
 
 install_data(
@@ -70,12 +65,41 @@ install_data(
 )
 
 install_data(
+    'data/applications/tmdcheck.desktop',
+    install_dir: datadir / 'applications',
+)
+
+install_data(
+    'data/mime/tmdcheck.xml',
+    install_dir: datadir / 'mime' / 'packages',
+)
+
+foreach size : ['32x32', '128x128', '256x256']
+    install_data(
+        'data/icons/hicolor' / size / 'apps' / 'tmdcheck.png',
+        install_dir: datadir / 'icons' / 'hicolor' / size / 'apps',
+    )
+endforeach
+
+install_data(
+    'data/icons/hicolor/scalable/apps/tmdcheck.svg',
+    install_dir: datadir / 'icons' / 'hicolor' / 'scalable' / 'apps',
+)
+
+install_data(
     [
         'LICENSE',
         'README.md',
         'README-zh_CN.md',
+        'changelog-zh_CN',
     ],
     install_dir: pkgdocdir,
+)
+
+install_data(
+    'debian/changelog',
+    install_dir: pkgdocdir,
+    rename: 'changelog',
 )
 
 custom_target(
@@ -97,14 +121,42 @@ custom_target(
     install_dir: mandir / 'man1',
 )
 
+foreach loc : ['ar', 'de', 'es', 'fr', 'it', 'ja', 'ko', 'zh_CN']
+    custom_target(
+        'tmdcheck-man-' + loc,
+        input: 'man' / loc / 'tmdcheck.adoc',
+        output: 'tmdcheck-' + loc + '.1',
+        command: [
+            asciidoctor,
+            '-b', 'manpage',
+            '-a', 'project-version=' + meson.project_version(),
+            '-a', 'project-year=@0@'.format(project_year),
+            '-a', 'project-author=' + project_author,
+            '-a', 'project-email=' + project_email,
+            '-o', '@OUTPUT@',
+            '@INPUT@',
+        ],
+        build_by_default: true,
+        install: true,
+        install_dir: mandir / loc / 'man1',
+        install_tag: 'man',
+    )
+endforeach
+
 test(
-    'python-unit',
-    py,
-    args: ['-m', 'unittest', 'discover', '-s', (meson.project_source_root() / 'tests'), '-p', 'test_*.py'],
-    env: [
-        'PYTHONPATH=' + (meson.project_source_root() / 'src'),
-        'TMDCHECK_LOCALEDIR=' + (meson.project_build_root() / 'po'),
+    'rust-unit',
+    cargo,
+    args: [
+        'test',
+        '--manifest-path', meson.project_source_root() / 'src-tauri' / 'Cargo.toml',
+        '--target-dir', meson.project_build_root() / 'cargo-target',
     ],
+    env: [
+        'TMDCHECK_LOCALEDIR=' + (meson.project_build_root() / 'po'),
+        'CARGO_HOME=' + (meson.project_build_root() / 'cargo-home'),
+    ],
+    depends: tmdcheck_exe,
+    timeout: 600,
 )
 
 run_target(

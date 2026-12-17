@@ -32,11 +32,11 @@ $(MANIFEST):
 		'name: $(NAME)' \
 		'version: $(VERSION)' \
 		'origin: devel/$(NAME)' \
-		'comment: Meson-based CLI' \
+		'comment: Todo-markdown applet and editor' \
 		'www: https://github.com/lenik/tmdcheck' \
 		'maintainer: tmdcheck@bodz.net' \
 		'prefix: /usr/local' \
-		'desc: Meson-based CLI package' \
+		'desc: Todo-markdown applet and daily Markdown editor' \
 		> "$(MANIFEST)"
 
 $(ARTIFACT): stage $(MANIFEST)

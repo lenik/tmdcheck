@@ -1,0 +1,482 @@
+.toolbar button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.toolbar button svg {
+  display: block;
+}
+
+.tool-group button + button {
+  margin-left: -1px;
+  border-radius: 0;
+}
+
+.tool-group button:first-child {
+  border-radius: 6px 0 0 6px;
+}
+
+.tool-group button:last-child {
+  border-radius: 0 6px 6px 0;
+}
+
+.tool-group button:only-child {
+  border-radius: 6px;
+}
+
+.tool-group button:hover,
+.tool-group button:focus-visible,
+.tool-group button.active {
+  z-index: 1;
+}
+
+.banner button {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  border-radius: 6px;
+  padding: 4px 10px;
+  cursor: pointer;
+}
+
+.toolbar button:hover,
+.status button:hover {
+  border-color: var(--accent);
+  background: var(--selected);
+  color: var(--accent);
+}
+
+.toolbar button:active,
+.status button:active {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 24%, var(--surface));
+  color: var(--accent);
+}
+
+.toolbar button.active {
+  border-color: var(--accent);
+  background: var(--selected);
+  color: var(--accent);
+}
+
+.modes {
+  display: flex;
+  gap: 0;
+}
+
+.banner {
+  display: none;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 10px;
+  background: color-mix(in srgb, var(--warn) 16%, var(--panel));
+  border-bottom: 1px solid var(--line);
+}
+
+.banner.show {
+  display: flex;
+}
+
+.workspace {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+}
+
+.workspace.with-tabs {
+  border-top: 1px solid var(--line);
+  margin-top: 0;
+}
+
+.workspace.preview {
+  grid-template-columns: 1fr;
+}
+
+.workspace.split {
+  grid-template-columns: 1fr 1fr;
+}
+
+.workspace.source {
+  grid-template-columns: 1fr;
+}
+
+.pane {
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  overflow: auto;
+  background: var(--surface);
+  outline: none;
+}
+
+.preview-pane {
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+}
+
+.preview-pane:focus,
+.preview-pane:focus-visible {
+  outline: none;
+}
+
+.pane + .pane {
+  border-left: 1px solid var(--line);
+}
+
+.workspace.preview .source-pane,
+.workspace.source .preview-pane {
+  display: none;
+}
+
+.workspace.preview .preview-pane {
+  border-left: 0;
+}
+
+.preview-body {
+  flex: 1 1 auto;
+  min-height: 100%;
+  padding: 16px 22px 32px;
+  line-height: 1.55;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.preview-body h1,
+.preview-body h2,
+.preview-body h3,
+.preview-body h4,
+.preview-body h5,
+.preview-body h6 {
+  line-height: 1.25;
+  color: var(--vibe-token-heading, var(--accent));
+}
+
+.preview-body a {
+  color: var(--accent);
+}
+
+.preview-body blockquote {
+  margin: 0.8em 0;
+  padding: 0.2em 0.9em;
+  color: var(--quote-fg);
+  background: var(--quote-bg);
+  border-left: 3px solid var(--accent);
+}
+
+.preview-body hr {
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+
+.preview-body pre {
+  overflow: auto;
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: var(--vibe-prompt-bg, color-mix(in srgb, var(--text) 6%, var(--surface)));
+  color: var(--vibe-prompt-fg, var(--text));
+  border: 1px solid var(--line);
+}
+
+.preview-body code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.92em;
+  color: var(--vibe-token-string, var(--text));
+}
+
+.preview-body ul,
+.preview-body ol {
+  padding-left: var(--task-indent);
+}
+
+.preview-body table {
+  border-collapse: collapse;
+  margin: 0.6em 0;
+}
+
+.preview-body th,
+.preview-body td {
+  border: 1px solid var(--line);
+  min-width: 2.5em;
+  height: 1.6em;
+  padding: 4px 8px;
+}
+
+.preview-body li.task-item {
+  list-style: none;
+  margin-left: calc(var(--task-indent) * -0.8);
+  cursor: pointer;
+}
+
+.preview-body li.task-item > p {
+  display: inline;
+  margin: 0;
+}
+
+.preview-body li.task-item.task-selected {
+  background: var(--selected);
+  border-radius: 4px;
+}
+
+.preview-body .line-current {
+  background: color-mix(in srgb, var(--selected) 55%, transparent);
+  border-radius: 4px;
+}
+
+.preview-body li.task-item:hover {
+  background: color-mix(in srgb, var(--selected) 72%, transparent);
+  border-radius: 4px;
+}
+
+.preview-body.hide-closed li.task-done,
+.preview-body.hide-closed li.task-closed,
+.preview-body.hide-closed li.task-canceled {
+  display: none;
+}
+
+.preview-body li.task-closed,
+.preview-body li.task-canceled {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+.dialog fieldset {
+  margin: 0;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  display: grid;
+  gap: 8px;
+}
+
+.dialog fieldset legend {
+  padding: 0 4px;
+}
+
+.style-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.style-sample {
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.preview-body img,
+.preview-body video {
+  max-width: 100%;
+}
+
+.preview-body audio,
+.preview-body video {
+  display: block;
+  max-width: 100%;
+  margin: 0.6em 0;
+}
+
+.menu {
+  position: fixed;
+  z-index: 20;
+  min-width: 160px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  border-radius: 6px;
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--text) 16%, transparent);
+}
+
+.menu button.active {
+  background: var(--selected);
+  color: var(--accent);
+}
+
+.menu[hidden],
+.pick[hidden],
+.modal[hidden] {
+  display: none;
+}
+
+.pick {
+  position: fixed;
+  z-index: 21;
+  padding: 8px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  border-radius: 6px;
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--text) 16%, transparent);
+}
+
+.pick-grid {
+  display: grid;
+  gap: 3px;
+}
+
+.pick-grid.list {
+  grid-template-columns: repeat(8, 18px);
+}
+
+.pick-grid.table {
+  grid-template-columns: repeat(8, 16px);
+}
+
+.pick-cell {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  background: var(--panel);
+}
+
+.pick-grid.list .pick-cell {
+  width: 18px;
+  height: 18px;
+}
+
+.pick-cell.on {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 28%, var(--surface));
+}
+
+.pick-label {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 12px;
+  text-align: center;
+}
+
+.menu button {
+  display: grid;
+  grid-template-columns: 16px 1fr;
+  gap: 6px;
+  align-items: center;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  padding: 6px 8px;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 400;
+}
+
+.menu.app-menu button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: max-content;
+  min-width: 100%;
+  padding: 5px 10px 5px 6px;
+  white-space: nowrap;
+}
+
+.menu.app-menu button > span:not(.menu-icon):not(.menu-check):not(.accel) {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.menu.app-menu .menu-check,
+.menu.app-menu .menu-icon {
+  flex: 0 0 auto;
+}
+
+.menu.app-menu .accel {
+  flex: 0 0 auto;
+  margin-left: auto;
+  padding-left: 18px;
+}
+
+.menu.app-menu button.check-only {
+  display: flex;
+}
+
+.menu-sep {
+  height: 1px;
+  margin: 4px 6px;
+  background: var(--line);
+}
+
+.printer-list {
+  display: grid;
+  gap: 2px;
+  max-height: 180px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 4px;
+  background: var(--bg);
+}
+
+.printer-list button {
+  width: 100%;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  border-radius: 4px;
+  padding: 6px 8px;
+  cursor: pointer;
+  font: inherit;
+}
+
+.printer-list button.selected {
+  background: var(--selected);
+  color: var(--accent);
+}
+
+.printer-list button {
+  display: grid;
+  gap: 2px;
+}
+
+.printer-actual {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.printer-kinds {
+  display: flex;
+  gap: 6px;
+}
+
+.printer-kinds button {
+  flex: 1;
+}
+
+.printer-kinds button.selected {
+  border-color: var(--accent);
+  background: var(--selected);
+  color: var(--accent);
+}
+
+.modal.picker {
+  z-index: 40;
+}
+
+.modal {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--text) 28%, transparent);
+}
+
