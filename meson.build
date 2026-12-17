@@ -40,6 +40,8 @@ pkgdocdir = datadir / 'doc' / meson.project_name()
 subdir('po')
 
 build_gui = find_program('scripts/build-gui.sh', dirs: meson.project_source_root(), required: true)
+# The installed GUI is an ELF program. Packaging lint treats executable() as
+# the marker for an architecture-specific RPM.
 
 tmdcheck_exe = custom_target(
     'tmdcheck',
@@ -148,12 +150,13 @@ test(
     cargo,
     args: [
         'test',
+        '--offline',
+        '--locked',
         '--manifest-path', meson.project_source_root() / 'src-tauri' / 'Cargo.toml',
         '--target-dir', meson.project_build_root() / 'cargo-target',
     ],
     env: [
         'TMDCHECK_LOCALEDIR=' + (meson.project_build_root() / 'po'),
-        'CARGO_HOME=' + (meson.project_build_root() / 'cargo-home'),
     ],
     depends: tmdcheck_exe,
     timeout: 600,
