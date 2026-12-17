@@ -117,6 +117,9 @@ meson-logs/
 meson-private/
 missing
 node_modules/
+web/dist/
+src-tauri/gen/
+src-tauri/target/
 nohup.out
 pnpm-lock.yaml
 rpmbuild/

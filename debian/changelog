@@ -1,3 +1,124 @@
+tmdcheck (0.1.0) unstable; urgency=medium
+
+  * Rewrite tmdcheck as a Tauri todo-markdown applet and editor.
+  * Add CodeMirror source editing, live preview, and click-to-toggle tasks.
+  * Watch the open file, hide to the tray, and toggle the window with Ctrl+Alt+T.
+  * Drive the GUI build from Meson and refresh Debian/RPM/Arch packaging.
+  * Follow LANGUAGE/LANG for window chrome, and embed the frontend in release builds.
+  * Fix Open and Save As dialogs, use an icon-only toolbar, and size the start window to the document.
+  * Add task marks, a right-click menu, drag reorder, media insert, and tabs.
+  * Add auto save, a Settings dialog, keyboard shortcuts, and locale/theme switching.
+  * Add window options for size, placement, borderless, opacity, and always-on-top.
+  * Use icon-only locale and theme controls, rewrite Settings labels,
+    and apply theme colors plus Markdown highlighting.
+  * Wrap the toolbar when the window is narrow, and move locale and theme
+    icons to the status bar.
+  * Cycle task clicks through open, done, and closed, restore an unchecked
+    item when the same mark tool is used again, and restyle closed and
+    canceled indicators.
+  * Release the document lock after a task edit so later marks and mode
+    changes still apply.
+  * Group the toolbar, move Save As, auto save, and shortcuts into an
+    Alt menu, and keep the caret when a task state changes.
+  * Draw closed items as a gray outline with a strike, drop status-icon
+    borders, and group the shortcuts dialog.
+  * Keep the open menu keyboard-active, and leave the shortcuts dialog
+    open while its contents are clicked or scrolled.
+  * Join toolbar groups without divider lines, and keep the tab strip
+    and the page on one shared edge.
+  * Add item state styles in Settings, and preview keys for selection,
+    state toggles, duplicate, zoom, tab rename, and quit.
+  * Add Print settings with theme printing and an ordered enabled-
+    printer list.
+  * Add a Print command on the toolbar and in the File menu.
+  * Fill Settings with left-hand groups, item style tools, hover and
+    normal styles, and a document margin.
+  * Add menu icons, About, and version history from the packaged
+    changelog.
+  * Use a native Auto save check with tighter menu spacing.
+  * Add preview editing keys, grouped menus, media folder defaults, and
+    insert tools.
+  * Keep Settings open on Apply and Cancel, and stop the printer picker
+    from reloading on selection.
+  * Keep menu labels and shortcuts on one line, drop the preview left
+    edge, join the tab to the page, and draw the full theme icon.
+  * Separate menu labels from their shortcuts, and keep unreadable font
+    family names out of the style list.
+  * Keep a tall menu inside the window and scroll it when the items do
+    not fit.
+  * Show inserted audio and video as players in the preview.
+  * Keep FunASR progress text out of the transcript, and insert the
+    transcript after the audio clip.
+  * Keep source text at regular weight after the window shrinks.
+  * Replace the video, audio, record, and convert tools with a Media
+    menu.
+  * Give numbered lists and bullets distinct icons, and keep repeated
+    list inserts in order.
+  * Open a cell picker for list size and a row-and-column grid for
+    tables.
+  * Show the main window after its size and position are set.
+  * Keep the GTK tray icon from printing a thaw warning at startup.
+  * Keep regular font weight when the window is narrow.
+  * Sync split scrolling between the source and the preview.
+  * Add a Design and Run toggle, and edit the preview in Design mode.
+  * Insert lists and tables after the last selected item.
+  * Move edit commands into an Edit menu, and convert audio from the
+    right-click menu.
+  * Redraw the list, bullets, audio, record, shortcuts, and About icons.
+  * Refresh the Design preview after an insert, and offer Convert to text
+    on a right-clicked media clip.
+  * Add single instance, tray, changelog, and shortcut settings, move
+    indent and margin to Appearance, and keep Apply and Cancel in Settings.
+  * Rename Item styles to Styles, add Print styles, reset buttons, point
+    sizes, and theme color switches.
+  * Enable Aclas and Xprinter by default, and show the detected printer
+    model beside a class entry.
+  * Expand media and changelog names with ${name}, ${file}, and ${dir},
+    and keep the tray deprecation warning out of the log.
+  * Keep a typed font size editable, and add the point unit when the
+    size field is left.
+  * Keep the Design toggle on the pencil icon, start Design off, and add
+    indent, swap, and duplicate keys in Design mode.
+  * Keep source text at regular weight when the window is narrow, and add
+    source line delete and duplicate keys plus Ctrl+T for a new tab.
+  * Add recent files, move insert commands into an Insert menu, and add
+    an insert-task command with shortcuts.
+  * Add five indicator looks for task marks and switch them in Settings.
+  * Keep task labels beside their marks when a blank line makes the list
+    loose.
+  * Keep Design Shift+Tab from splitting a tight task list while it
+    unindents.
+  * Drag list, bullets, and table buttons to choose a size, and insert
+    the default size on a short press.
+  * Drop the Ctrl+Shift+D, Ctrl+Shift+L, and Ctrl+Shift+X mark
+    shortcuts.
+  * Keep Design Delete as a normal selection delete, and restore the
+    caret after swap and duplicate.
+  * Keep the split source line and preview selection in step.
+  * Keep the split panes on the current line while it moves, and follow
+    a preview line click in Run.
+  * Allow microphone capture so Record can start.
+  * Call an ordered list numbers and an unordered list bullets.
+  * Add Bold, Italic, and Underline for Source and Preview, with
+    Ctrl+B, Ctrl+I, and Ctrl+U on a source selection.
+  * Switch Design and Run with F5, and toggle fullscreen with F11.
+  * Add speech input, with F3 to toggle and F4 to hold, both set in Settings.
+  * Show a path breadcrumb above the tabs, and open siblings from it.
+  * Fold recent documents into a Recents submenu.
+  * Add a file pane on Ctrl+L, with Tree and Places and a hidden-file switch.
+  * Fill the source pane with the editor.
+  * Wrap the Run preview selection when Bold, Italic, or Underline is applied.
+  * Record speech input as WAV and transcribe it.
+  * Read speech input from AUDIO_SRC when that environment variable
+    names an audio file.
+  * Apply the document margin only to Source, and fill Preview, Split,
+    and Source to the window.
+  * Keep source text at regular weight when a resize shows a scrollbar.
+  * Show Tree, Places, and hidden files as small icons at the bottom of
+    the file pane.
+
+ -- Lenik (谢继雷) <lenik@bodz.net>  Thu, 17 Dec 2026 15:10:00 +0800
+
 tmdcheck (0.0.1) unstable; urgency=medium
 
   * Initial release

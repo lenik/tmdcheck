@@ -1,0 +1,163 @@
+= tmdcheck(1)
+Lenik <tmdcheck@bodz.net>
+v{project-version}, {project-year}
+:doctype: manpage
+:manmanual: Comandi utente
+:mansource: tmdcheck
+:man-linkstyle: blue R <>
+:nofooter:
+
+== Nome
+
+tmdcheck - applet ed editor todo-markdown
+
+== Sinossi
+
+*tmdcheck* [_OPZIONE_]... [_FILE_]
+
+== Descrizione
+
+*tmdcheck* apre una finestra desktop per Markdown con elenchi di attività.
+La modalità anteprima rende il documento. Un clic su un’attività cicla aperta,
+fatta e chiusa. I segni includono anche chiusa (`[-]`) e annullata (`[/]`).
+Fatta può essere scritta `[x]` o `[X]`. Un clic o un segno scrive quella riga
+sorgente e lascia il cursore dell’editor al suo posto.
+
+La stessa finestra è un editor Markdown quotidiano: viste **Anteprima**,
+**Divisa** e **Sorgente** (CodeMirror). **Alt** apre la barra dei menu. File,
+Modifica, Inserisci, Attività, Visualizza e Aiuto sono i menu. Modifica contiene
+annulla, ripeti, taglia, copia, incolla ed elimina. File Recenti elenca i
+documenti recenti. Inserisci contiene attività, numeri, punti elenco, tabella,
+immagine, video, audio e registrazione, con scorciatoie. Sono disponibili
+schede, menu contestuale, riordino con trascinamento, inserimento di media,
+salvataggio automatico, finestra Impostazioni, Informazioni e stampa.
+Impostazioni è nel menu Visualizza. L’interruttore **Progetto** della barra
+mantiene l’icona a matita e parte spento. In Esecuzione un clic cicla
+un’attività. Progetto mostra un cursore nell’anteprima, un clic sposta solo il
+cursore e il testo reso è modificabile. In Progetto, **Tab** e **Maiusc+Tab**
+rientrano, **Alt+Su** e **Alt+Giù** scambiano, **Ctrl+Alt+Su** e
+**Ctrl+Alt+Giù** duplicano, e **Canc** rimuove il testo selezionato. La
+sorgente mantiene il peso normale quando la finestra è stretta o un
+ridimensionamento mostra una barra di scorrimento, e il riquadro sorgente
+riempie il pannello. Anteprima, Divisa e Sorgente riempiono la finestra. Il
+margine del documento si applica a Sorgente, compreso il pannello sorgente in
+Divisa. **Ctrl+D** elimina la riga sorgente corrente e **Ctrl+Alt+Su** o
+**Ctrl+Alt+Giù** la duplica. **Ctrl+B**, **Ctrl+I** e **Ctrl+U** formattano la
+selezione sorgente. I pulsanti **B**, **I** e **U** della barra funzionano in
+Sorgente e Anteprima. **Ctrl+T** apre una nuova scheda. Lo strumento **Media**
+apre Video, Audio e Registrazione. Premere un pulsante numeri, punti elenco o
+tabella e trascinare sul selettore di celle per scegliere la dimensione. Numeri
+inserisce un elenco ordinato e i punti elenco un elenco non ordinato. Una
+pressione con poco o nessun trascinamento inserisce 3 numeri o punti elenco, o
+una tabella di 2 righe e 3 colonne. L’inserimento va dopo l’ultimo elemento
+selezionato. Divisa tiene sorgente e anteprima sulla stessa riga, e la riga
+corrente resta allineata tra i due pannelli in Esecuzione e Progetto. Un
+percorso sopra le schede apre gli elementi fratelli del segmento selezionato.
+**Ctrl+L** mostra il pannello file, che segue il documento aperto. Albero e
+Luoghi sono piccole icone in basso a sinistra, e i file nascosti usano una
+piccola icona in basso a destra. **F5** passa tra Progetto ed Esecuzione.
+**F11** attiva lo schermo intero. L’input vocale usa i tasti delle Impostazioni,
+**F3** per attivare e **F4** per tenere premuto, e inserisce la trascrizione al
+cursore. Quando *AUDIO_SRC* indica un file audio, l’input vocale legge quel file
+invece del microfono. Un percorso relativo è risolto dalla directory di lavoro.
+Il clic destro su una selezione che contiene audio la converte in testo.
+Impostazioni riempie la finestra, con gruppi a sinistra: Generale, Aspetto,
+Stili, Stili di stampa e Stampa. Generale conserva cartella media, schede,
+salvataggio automatico, istanza singola, icona del vassoio, registro delle
+modifiche, scorciatoia della finestra e i tasti di voce e di pressione.
+Aspetto conserva lingua, tema, rientro, margine ed elementi nascosti, e uno dei
+cinque aspetti dell’indicatore: Riquadro, Tondo, Rombo, Semplice e Distintivo.
+Stili e stili di stampa si possono reimpostare, usano dimensioni in punti e
+seguono il colore del tema finché non si sceglie un colore proprio. Applica e
+Annulla restano in Impostazioni. L’elenco stampanti parte da Aclas e Xprinter e
+mostra in grigio il modello rilevato. **Stampa** nella barra e nel menu File, o
+**Ctrl+P**, invia il documento corrente. **Impostazioni di stampa** memorizza se
+stampare con lo stile del tema (spento per impostazione) e un elenco ordinato di
+stampanti abilitate. **Aggiungi** apre Seleziona stampante: prima la classe
+Aclas, Xprinter o Generica, poi una stampante reale facoltativa da `aclas list`,
+`xprinter list` o le code di sistema. Una classe senza stampante reale viene
+risolta quando il lavoro parte. La stampa usa la prima stampante abilitata
+pronta. In anteprima, le frecce selezionano gli elementi, **Spazio** commuta
+fatto, **Ctrl+D** elimina la selezione, **Ctrl+Z** annulla e **Ctrl+Y** ripete.
+**Alt+Su** e **Alt+Giù** scambiano con l’elemento vicino. **F2** rinomina il
+file della scheda corrente. **Ctrl+Q** esce. I selettori di lingua e tema
+cambiano lingua e colori della finestra. Chiudere la finestra nasconde l’applet
+nel vassoio di sistema. **Win+Maiusc+T** mostra o nasconde la finestra.
+
+Se _FILE_ è omesso, *tmdcheck* riapre l’ultimo documento se esiste ancora,
+altrimenti parte con un buffer vuoto.
+
+Se il file cambia su disco e il buffer è pulito, la finestra lo ricarica.
+Se il buffer ha modifiche non salvate, *tmdcheck* chiede prima di ricaricare.
+
+== Opzioni
+
+*--preview*::
+  Avvia in modalità anteprima.
+
+*--geom W[xH]*::
+  Dimensione della finestra all’avvio. Solo la larghezza mantiene l’altezza predefinita.
+
+*--placement WHERE*::
+  Posizione della finestra all’avvio. Predefinito *tl* / *top-left*. Accetta anche
+  *tr*, *bl*, *br*, *c*, *t*, *b*, *l* e *r*.
+
+*--borderless*::
+  Apri senza cornice di sistema. La finestra disegna la propria barra del titolo.
+
+*--opacity NUM*::
+  Opacità della finestra come *0*–*1.0* o una percentuale come *80%*.
+
+*-T, --topmost*::
+  Tieni la finestra sopra le altre.
+
+*--no-tabs*::
+  Nascondi la barra delle schede all’avvio.
+
+*-h, --help*::
+  Stampa un riepilogo d’uso ed esce con successo.
+
+*--version*::
+  Stampa versione e licenza ed esce con successo.
+
+== Ambiente
+
+*AUDIO_SRC*::
+  File audio usato per l’input vocale al posto del microfono. Un percorso
+  relativo è risolto dalla directory di lavoro.
+
+== File
+
+*$datadir/doc/tmdcheck/changelog*::
+  Cronologia delle versioni mostrata da Informazioni. Il testo cinese è
+  *$datadir/doc/tmdcheck/changelog-zh_CN*.
+
+*$XDG_CONFIG_HOME/tmdcheck/state.json*::
+  Ultimo file, modalità di vista, scorciatoia del vassoio, tasti vocali,
+  salvataggio automatico, schede, rientro, nascondi chiusi, cartella media,
+  margine del documento, lingua, tema, stili di stato e impostazioni di stampa.
+  In mancanza, *$HOME/.config/tmdcheck/state.json*.
+
+== Stato di uscita
+
+*0*::
+  Successo, compresi *--help* e *--version*.
+
+*1*::
+  Si è verificato un errore (opzione sconosciuta, file mancante o errore di I/O).
+
+== Autore
+
+Scritto da {project-author} <{project-email}>.
+
+== Copyright
+
+Copyright (C) {project-year}.
+Licenza AGPL-3.0-or-later.
+Questo è software libero: puoi modificarlo e ridistribuirlo secondo i termini
+della GNU Affero General Public License.
+NON C’È ALCUNA GARANZIA, nei limiti consentiti dalla legge.
+Vedi il file LICENSE della distribuzione sorgente per il testo completo,
+compresi i termini aggiuntivi: questo progetto si oppone allo sfruttamento
+dell’IA e all’egemonia dell’IA, e rifiuta le licenze in stile MIT irriflessive
+e le licenze in stile BSD politicamente ingenue.

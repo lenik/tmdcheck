@@ -1,0 +1,163 @@
+= tmdcheck(1)
+Lenik <tmdcheck@bodz.net>
+v{project-version}, {project-year}
+:doctype: manpage
+:manmanual: Benutzerbefehle
+:mansource: tmdcheck
+:man-linkstyle: blue R <>
+:nofooter:
+
+== Name
+
+tmdcheck - Todo-Markdown-Applet und Editor
+
+== Übersicht
+
+*tmdcheck* [_OPTION_]... [_DATEI_]
+
+== Beschreibung
+
+*tmdcheck* öffnet ein Desktop-Fenster für Markdown mit Aufgabenlisten.
+Der Vorschaumodus stellt das Dokument dar. Ein Klick auf eine Aufgabe wechselt
+offen, erledigt und geschlossen. Marken umfassen auch geschlossen (`[-]`) und
+abgebrochen (`[/]`). Erledigt darf `[x]` oder `[X]` sein. Ein Klick oder eine
+Marke schreibt die Quellzeile und lässt die Schreibmarke stehen.
+
+Dasselbe Fenster ist ein täglicher Markdown-Editor mit den Ansichten **Vorschau**,
+**Geteilt** und **Quelle** (CodeMirror). **Alt** öffnet die Menüleiste. Datei,
+Bearbeiten, Einfügen, Aufgabe, Ansicht und Hilfe sind die Menüs. Bearbeiten enthält
+Rückgängig, Wiederholen, Ausschneiden, Kopieren, Einfügen und Löschen. Datei
+Zuletzt listet letzte Dokumente. Einfügen enthält Aufgabe, Nummern, Aufzählung,
+Tabelle, Bild, Video, Audio und Aufnahme, jeweils mit Tastenkürzel. Reiter, ein
+Kontextmenü, Umsortieren per Ziehen, Medieneinfügung, automatisches Speichern,
+ein Einstellungsdialog, Info und Druck sind verfügbar. Einstellungen stehen im
+Menü Ansicht. Der Werkzeugleisten-Schalter **Entwurf** behält das Bleistift-Symbol
+und startet aus. Im Laufmodus wechselt ein Klick den Aufgabenzustand. Entwurf
+zeigt eine Schreibmarke in der Vorschau, ein Klick bewegt nur die Schreibmarke,
+und der dargestellte Text ist bearbeitbar. Im Entwurf rücken **Tab** und
+**Umschalt+Tab** ein, **Alt+Hoch** und **Alt+Runter** tauschen, **Strg+Alt+Hoch**
+und **Strg+Alt+Runter** duplizieren, und **Entf** entfernt den ausgewählten Text.
+Die Quelle behält normale Schriftstärke, wenn das Fenster schmal ist oder eine
+Größenänderung eine Bildlaufleiste zeigt, und der Quellrahmen füllt den Bereich.
+Vorschau, Geteilt und Quelle füllen das Fenster. Der Dokumentrand gilt nur für
+Quelle, auch für den Quellbereich in Geteilt. **Strg+D** löscht die aktuelle
+Quellzeile, **Strg+Alt+Hoch** oder **Strg+Alt+Runter** dupliziert sie.
+**Strg+B**, **Strg+I** und **Strg+U** formatieren die Quellauswahl. Die
+Werkzeugleisten-Knöpfe **B**, **I** und **U** wirken in Quelle und Vorschau.
+**Strg+T** öffnet einen neuen Reiter. Das Werkzeug **Medien** öffnet Video, Audio
+und Aufnahme. Ein Druck auf Nummern, Aufzählung oder Tabelle und Ziehen über die
+Zellenauswahl wählt die Größe. Nummern fügt eine geordnete Liste ein, Aufzählung
+eine ungeordnete. Ein Druck ohne nennenswertes Ziehen fügt 3 Nummern oder
+Aufzählungspunkte oder eine Tabelle mit 2 Zeilen und 3 Spalten ein. Die Einfügung
+steht nach dem letzten ausgewählten Eintrag. Geteilt hält Quelle und Vorschau auf
+derselben Zeile, und die aktuelle Zeile bleibt in Lauf und Entwurf zwischen beiden
+Bereichen gleich. Eine Pfadleiste über den Reitern öffnet Geschwister des
+angeklickten Pfadteils. **Strg+L** zeigt den Dateibereich, der dem offenen
+Dokument folgt. Baum und Orte sind kleine Symbole unten links, versteckte Dateien
+nutzen ein kleines Symbol unten rechts. **F5** wechselt Entwurf und Lauf.
+**F11** schaltet Vollbild um. Spracheingabe nutzt die Tasten in den Einstellungen,
+**F3** zum Umschalten und **F4** zum Halten, und fügt das Transkript an der
+Schreibmarke ein. Wenn *AUDIO_SRC* eine Audiodatei nennt, liest die Spracheingabe
+diese Datei statt des Mikrofons. Ein relativer Pfad wird vom Arbeitsverzeichnis
+aufgelöst. Rechtsklick auf eine Auswahl mit Audio wandelt sie in Text um.
+Einstellungen füllen das Fenster, mit Gruppen links: Allgemein, Erscheinung,
+Stile, Druckstile und Druck. Allgemein behält Medienordner, Reiter, automatisches
+Speichern, Einzelinstanz, Infobereichssymbol, Änderungsprotokoll, Fenstertaste
+sowie die Tasten für Spracheingabe und Gedrückthalten. Erscheinung behält Sprache,
+Thema, Einzug, Rand und ausgeblendete Einträge sowie eines von fünf
+Anzeigesymbolen: Kasten, Rund, Raute, Schlicht und Abzeichen. Stile und Druckstile
+lassen sich zurücksetzen, nutzen Punktgrößen und folgen der Themenfarbe, bis eine
+eigene Farbe gewählt wird. Anwenden und Abbrechen bleiben in den Einstellungen.
+Die Druckerliste beginnt mit Aclas und Xprinter und zeigt das erkannte Modell
+grau. **Drucken** in der Werkzeugleiste und im Menü Datei oder **Strg+P** sendet
+das aktuelle Dokument. **Druckeinstellungen** speichern, ob mit dem Themenstil
+gedruckt wird (standardmäßig aus), und eine geordnete Liste aktivierter Drucker.
+**Hinzufügen** öffnet Drucker wählen: zuerst die Klasse Aclas, Xprinter oder
+Allgemein, dann optional einen tatsächlichen Drucker aus `aclas list`,
+`xprinter list` oder den Systemwarteschlangen. Eine Klasse ohne tatsächlichen
+Drucker wird beim Auftrag aufgelöst. Der Druck nutzt den ersten bereiten
+aktivierten Drucker. In der Vorschau wählen die Pfeiltasten Einträge, **Leertaste**
+schaltet erledigt, **Strg+D** löscht die Auswahl, **Strg+Z** macht rückgängig und
+**Strg+Y** wiederholt. **Alt+Hoch** und **Alt+Runter** tauschen mit dem Nachbarn.
+**F2** benennt die Datei des aktuellen Reiters um. **Strg+Q** beendet.
+Sprach- und Themenumschalter ändern Fenstersprache und Farben. Das Schließen des
+Fensters verbirgt das Applet im Infobereich. **Win+Umschalt+T** zeigt oder
+verbirgt das Fenster.
+
+Fehlt _DATEI_, öffnet *tmdcheck* das letzte Dokument erneut, wenn es noch
+existiert, sonst startet es mit einem leeren Puffer.
+
+Ändert sich die Datei auf der Platte und ist der Puffer sauber, lädt das Fenster
+neu. Hat der Puffer ungespeicherte Änderungen, fragt *tmdcheck* vor dem Neuladen.
+
+== Optionen
+
+*--preview*::
+  Im Vorschaumodus starten.
+
+*--geom W[xH]*::
+  Fenstergröße beim Start. Nur die Breite behält die Standardhöhe.
+
+*--placement WHERE*::
+  Fensterplatzierung beim Start. Standard *tl* / *top-left*. Akzeptiert auch
+  *tr*, *bl*, *br*, *c*, *t*, *b*, *l* und *r*.
+
+*--borderless*::
+  Ohne Systemrahmen öffnen. Das Fenster zeichnet seine eigene Titelleiste.
+
+*--opacity NUM*::
+  Fensterdeckkraft als *0*–*1.0* oder als Prozentwert wie *80%*.
+
+*-T, --topmost*::
+  Das Fenster über anderen Fenstern halten.
+
+*--no-tabs*::
+  Die Reiterleiste beim Start ausblenden.
+
+*-h, --help*::
+  Eine Kurzhilfe ausgeben und erfolgreich beenden.
+
+*--version*::
+  Version und Lizenz ausgeben und erfolgreich beenden.
+
+== Umgebung
+
+*AUDIO_SRC*::
+  Audiodatei für die Spracheingabe statt des Mikrofons. Ein relativer Pfad
+  wird vom Arbeitsverzeichnis aufgelöst.
+
+== Dateien
+
+*$datadir/doc/tmdcheck/changelog*::
+  Versionsverlauf, den Info zeigt. Der chinesische Text ist
+  *$datadir/doc/tmdcheck/changelog-zh_CN*.
+
+*$XDG_CONFIG_HOME/tmdcheck/state.json*::
+  Letzte Datei, Ansichtsmodus, Infobereichskürzel, Sprachtasten, automatisches
+  Speichern, Reiter, Einzug, ausgeblendete geschlossene Einträge, Medienordner,
+  Dokumentrand, Sprache, Thema, Zustandsstile und Druckeinstellungen.
+  Sonst *$HOME/.config/tmdcheck/state.json*.
+
+== Exit-Status
+
+*0*::
+  Erfolg, einschließlich *--help* und *--version*.
+
+*1*::
+  Ein Fehler ist aufgetreten (unbekannte Option, fehlende Datei oder E/A-Fehler).
+
+== Autor
+
+Geschrieben von {project-author} <{project-email}>.
+
+== Copyright
+
+Copyright (C) {project-year}.
+Lizenz AGPL-3.0-or-later.
+Dies ist freie Software: Sie dürfen sie unter den Bedingungen der GNU Affero
+General Public License ändern und weitergeben.
+Es gibt KEINE GARANTIE, soweit gesetzlich zulässig.
+Den vollständigen Lizenztext einschließlich der Zusatzbedingungen finden Sie in
+der Datei LICENSE der Quelldistribution. Diese Bedingungen sagen, dass das
+Projekt KI-Ausbeutung und KI-Hegemonie ablehnt und gedankenlose Lizenzen im
+MIT-Stil sowie politisch naive Lizenzen im BSD-Stil zurückweist.

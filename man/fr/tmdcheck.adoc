@@ -1,0 +1,158 @@
+= tmdcheck(1)
+Lenik <tmdcheck@bodz.net>
+v{project-version}, {project-year}
+:doctype: manpage
+:manmanual: Commandes utilisateur
+:mansource: tmdcheck
+:man-linkstyle: blue R <>
+:nofooter:
+
+== Nom
+
+tmdcheck - applet et éditeur todo-markdown
+
+== Synopsis
+
+*tmdcheck* [_OPTION_]... [_FICHIER_]
+
+== Description
+
+*tmdcheck* ouvre une fenêtre de bureau pour du Markdown avec des listes de tâches.
+Le mode aperçu rend le document. Un clic sur une tâche fait défiler ouvert, fait et
+fermé. Les marques comprennent aussi fermé (`[-]`) et annulé (`[/]`). Fait peut
+s’écrire `[x]` ou `[X]`. Un clic ou une marque écrit la ligne source et laisse
+le curseur de l’éditeur en place.
+
+La même fenêtre est un éditeur Markdown quotidien : vues **Aperçu**, **Partagé** et
+**Source** (CodeMirror). **Alt** ouvre la barre de menus. Fichier, Édition, Insertion, Tâche,
+Affichage et Aide sont les menus. Édition contient annuler, rétablir, couper, copier, coller et
+supprimer. Fichier Récents liste les documents récents. Insertion contient tâche, numéros, puces, tableau,
+image, vidéo, audio et enregistrement, avec des raccourcis. Onglets, menu contextuel,
+réordonnancement par glisser-déposer, insertion de média, enregistrement automatique, dialogue Réglages, À propos et
+impression sont disponibles. Réglages est dans le menu Affichage. Le bouton **Conception**
+de la barre d’outils garde l’icône crayon et démarre désactivé. En Exécution, un clic fait défiler une tâche.
+Conception montre un curseur dans l’aperçu, un clic ne fait que déplacer le curseur, et le
+texte rendu est modifiable. En Conception, **Tab** et **Maj+Tab** indentent, **Alt+Haut** et
+**Alt+Bas** échangent, **Ctrl+Alt+Haut** et **Ctrl+Alt+Bas** dupliquent, et
+**Suppr** retire le texte sélectionné. La source
+garde une graisse normale quand la fenêtre est étroite ou qu’un redimensionnement fait apparaître une barre de défilement,
+et le cadre source remplit le volet. Aperçu, Partagé et Source remplissent la
+fenêtre. La marge du document s’applique à Source, y compris le volet source en
+Partagé. **Ctrl+D** supprime la ligne source courante, et **Ctrl+Alt+Haut** ou
+**Ctrl+Alt+Bas** la duplique. **Ctrl+B**, **Ctrl+I** et **Ctrl+U** mettent en forme
+la sélection source. Les boutons **B**, **I** et **U** de la barre d’outils marchent en Source et
+en Aperçu. **Ctrl+T** ouvre un nouvel onglet. L’outil **Média** ouvre Vidéo, Audio et
+Enregistrement. Appuyez sur un bouton numéros, puces ou tableau et faites glisser sur le sélecteur de cases
+pour choisir la taille. Numéros insère une liste ordonnée, et puces une liste non ordonnée.
+Un appui relâché avec peu ou pas de glissement insère 3 numéros ou puces,
+ou un tableau de 2 lignes et 3 colonnes. L’insertion va après le dernier élément sélectionné.
+Partagé garde la source et l’aperçu sur la même ligne, et la ligne courante reste alignée
+entre les deux volets en Exécution et en Conception. Un fil d’Ariane au-dessus des onglets ouvre les voisins
+du segment de chemin cliqué. **Ctrl+L** montre le volet de fichiers, qui suit le document ouvert.
+Arborescence et Emplacements sont de petites icônes en bas à gauche, et les fichiers cachés
+utilisent une petite icône en bas à droite. **F5** bascule Conception et Exécution. **F11** bascule
+le plein écran. La dictée utilise les touches des Réglages, **F3** pour
+basculer et **F4** pour maintenir, et insère la transcription au curseur. Quand *AUDIO_SRC*
+nomme un fichier audio, la dictée lit ce fichier au lieu du microphone. Un chemin
+relatif est résolu depuis le répertoire de travail.
+Un clic droit sur une sélection qui contient de l’audio la convertit en texte.
+Les Réglages remplissent la fenêtre, avec des groupes à gauche : Général, Apparence, Styles,
+Styles d’impression et Impression. Général garde le dossier média, les onglets, l’enregistrement automatique,
+l’instance unique, l’icône de zone de notification, un journal des changements, le raccourci de fenêtre,
+et les touches de dictée et de maintien. Apparence garde langue, thème, indentation, marge et
+éléments cachés, et l’un des cinq aspects d’indicateur : Case, Rond, Losange, Simple et
+Badge. Les styles et les styles d’impression peuvent être réinitialisés, utilisent des tailles en points, et suivent
+la couleur du thème jusqu’au choix d’une couleur personnalisée. Appliquer et Annuler restent dans
+les Réglages. La liste d’imprimantes commence par Aclas et Xprinter et montre le
+modèle détecté en gris. **Imprimer** dans la barre d’outils et le menu Fichier, ou **Ctrl+P**, envoie le
+document courant. **Réglages d’impression** mémorise l’impression avec le style du thème
+(désactivé par défaut) et une liste ordonnée d’imprimantes activées. **Ajouter**
+ouvre Sélectionner une imprimante : d’abord la classe Aclas, Xprinter ou Générique, puis une
+imprimante réelle facultative depuis `aclas list`, `xprinter list` ou les files
+système. Une classe sans imprimante réelle est résolue quand le travail s’exécute.
+L’impression utilise la première imprimante activée qui est prête.
+En aperçu, les flèches sélectionnent des éléments, **Espace** bascule fait,
+**Ctrl+D** supprime la sélection, **Ctrl+Z** annule et **Ctrl+Y** rétablit.
+**Alt+Haut** et **Alt+Bas** échangent avec l’élément voisin.
+**F2** renomme le fichier de l’onglet courant. **Ctrl+Q** quitte.
+Les sélecteurs de langue et de thème changent la langue et les couleurs de la fenêtre.
+Fermer la fenêtre cache l’applet dans la zone de notification. **Win+Maj+T**
+montre ou cache la fenêtre.
+
+Si _FICHIER_ est omis, *tmdcheck* rouvre le dernier document s’il existe encore,
+sinon il démarre avec un tampon vide.
+
+Si le fichier change sur le disque et que le tampon est propre, la fenêtre le recharge.
+Si le tampon a des modifications non enregistrées, *tmdcheck* demande avant de recharger.
+
+== Options
+
+*--preview*::
+  Démarrer en mode aperçu.
+
+*--geom W[xH]*::
+  Taille de la fenêtre au démarrage. La largeur seule garde la hauteur par défaut.
+
+*--placement WHERE*::
+  Placement de la fenêtre au démarrage. Par défaut *tl* / *top-left*. Accepte aussi
+  *tr*, *bl*, *br*, *c*, *t*, *b*, *l* et *r*.
+
+*--borderless*::
+  Ouvrir sans cadre système. La fenêtre dessine sa propre barre de titre.
+
+*--opacity NUM*::
+  Opacité de la fenêtre, de *0* à *1.0*, ou un pourcentage comme *80%*.
+
+*-T, --topmost*::
+  Garder la fenêtre au-dessus des autres.
+
+*--no-tabs*::
+  Cacher la barre d’onglets au démarrage.
+
+*-h, --help*::
+  Afficher un résumé d’usage et quitter avec succès.
+
+*--version*::
+  Afficher la version et la licence, puis quitter avec succès.
+
+== Environnement
+
+*AUDIO_SRC*::
+  Fichier audio utilisé pour la dictée à la place du microphone. Un chemin
+  relatif est résolu depuis le répertoire de travail.
+
+== Fichiers
+
+*$datadir/doc/tmdcheck/changelog*::
+  Historique des versions montré par À propos. Le texte chinois est
+  *$datadir/doc/tmdcheck/changelog-zh_CN*.
+
+*$XDG_CONFIG_HOME/tmdcheck/state.json*::
+  Dernier fichier, mode de vue, raccourci de zone de notification, touches de dictée,
+  enregistrement automatique, onglets, indentation, masquage des éléments fermés, dossier média,
+  marge du document, langue, thème, styles d’état des éléments et réglages d’impression.
+  À défaut, *$HOME/.config/tmdcheck/state.json*.
+
+== État de sortie
+
+*0*::
+  Succès, y compris *--help* et *--version*.
+
+*1*::
+  Une erreur s’est produite (option inconnue, fichier manquant ou erreur d’entrée-sortie).
+
+== Auteur
+
+Écrit par {project-author} <{project-email}>.
+
+== Copyright
+
+Copyright (C) {project-year}.
+Licence AGPL-3.0-or-later.
+Ceci est un logiciel libre : vous pouvez le modifier et le redistribuer selon les
+termes de la licence publique générale GNU Affero.
+Il n’y a AUCUNE GARANTIE, dans la mesure permise par la loi.
+Voir le fichier LICENSE de la distribution source pour le texte complet, y compris
+les termes supplémentaires : ce projet s’oppose à l’exploitation par l’IA et à
+l’hégémonie de l’IA, et rejette les licences de style MIT irréfléchies et les
+licences de style BSD politiquement naïves.

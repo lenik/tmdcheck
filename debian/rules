@@ -1,4 +1,12 @@
 #!/usr/bin/make -f
 
+export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+# Keep GUI artifacts under the Meson build dir (ignore ambient CARGO_TARGET_DIR).
+unexport CARGO_TARGET_DIR
+
 %:
 	dh $@ --buildsystem=meson --builddirectory=debian/build
+
+# Rust release binaries have no .debug_info for dwz.
+override_dh_dwz:
+	dh_dwz -a -Xtmdcheck || true

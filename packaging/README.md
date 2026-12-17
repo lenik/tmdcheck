@@ -16,6 +16,10 @@ Remote builds (`.config/tmdcheck/<packaging>.build-host`) are orchestrated by
 | Arch     | arch/     | `make -C packaging/arch` |
 | FreeBSD  | freebsd/  | `make -C packaging/freebsd` |
 
+The Linux GUI needs WebKitGTK 4.1, GTK 3, and an appindicator library at
+runtime. Win32 MinGW recipes still invoke Meson; a Tauri Windows binary is
+not a MinGW C cross build.
+
 Win32 artifacts:
 
 - `win32/mingw/` → `<pkg>_mingw-<ver>.exe`

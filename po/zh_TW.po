@@ -1,77 +1,124 @@
+# Traditional Chinese translations for tmdcheck.
+# Copyright (C) 2026 Lenik
+# This file is distributed under the same license as the tmdcheck package.
+#
 msgid ""
 msgstr ""
-"Project-Id-Version: tmdcheck\n"
-"Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-04-24 22:31+0800\n"
+"Project-Id-Version: tmdcheck 0.1.0\n"
+"Report-Msgid-Bugs-To: tmdcheck@bodz.net\n"
+"POT-Creation-Date: 2026-12-16 15:52+0800\n"
+"PO-Revision-Date: 2026-12-16 15:52+0800\n"
+"Last-Translator: Lenik <tmdcheck@bodz.net>\n"
+"Language-Team: Chinese (traditional)\n"
 "Language: zh_TW\n"
+"MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: src/tmdcheck.c:32
+#: src-tauri/src/lib.rs:81
+msgid "Usage: tmdcheck [OPTION]... [FILE]\n"
+msgstr "用法：tmdcheck [選項]... [檔案]\n"
+
+#: src-tauri/src/lib.rs:84
 msgid ""
-"Usage: tmdcheck [OPTION]... [FILE]...\n"
-"Concatenate FILE(s) to standard output. With no FILE, or when FILE is -,\n"
-"read standard input.\n"
+"Open FILE as a todo-markdown document.\n"
+"With no FILE, reopen the last document or start empty.\n"
 msgstr ""
-"用法：tmdcheck [選項]... [檔案]...\n"
-"將檔案內容串接後輸出到標準輸出。若未提供檔案，或檔案為 -，\n"
-"則從標準輸入讀取。\n"
+"將檔案作為待辦 Markdown 文件開啟。\n"
+"若未提供檔案，則重新開啟上次的文件，否則從空白開始。\n"
 
-#: src/tmdcheck.c:38
-msgid "repeat for more verbose loggings\n"
-msgstr "重複使用以顯示更多詳細日誌\n"
+#: src-tauri/src/lib.rs:89
+msgid "start in preview mode"
+msgstr "以預覽模式啟動"
 
-#: src/tmdcheck.c:40
-msgid "show less logging messages\n"
-msgstr "顯示較少的日誌訊息\n"
+#: src-tauri/src/lib.rs:182
+msgid "start window size"
+msgstr "起始視窗大小"
 
-#: src/tmdcheck.c:42
-msgid "display this help and exit\n"
-msgstr "顯示此說明並結束\n"
+#: src-tauri/src/lib.rs:184
+msgid "start window placement, default top-left"
+msgstr "起始視窗位置，預設為左上角"
 
-#: src/tmdcheck.c:44
-msgid "output version information and exit\n"
-msgstr "輸出版本資訊並結束\n"
+#: src-tauri/src/lib.rs:186
+msgid "window without a system frame"
+msgstr "沒有系統邊框的視窗"
 
-#: src/tmdcheck.c:46
-#, fuzzy, c-format
-msgid "Report bugs to: <%s>\n"
-msgstr "回報問題到：<%s>\n"
+#: src-tauri/src/lib.rs:188
+msgid "window opacity, 0-1.0 or 100%"
+msgstr "視窗不透明度，0-1.0 或 100%"
 
-#: src/tmdcheck.c:54
-#, c-format
-msgid "hello, world!\n"
-msgstr ""
+#: src-tauri/src/lib.rs:190
+msgid "keep the window above others"
+msgstr "視窗永遠置頂"
 
-#: src/tmdcheck.c:81
-#, fuzzy, c-format
-msgid "Copyright (C) %d %s\n"
-msgstr "版權所有 (C) %d %s\n"
+#: src-tauri/src/lib.rs:192
+msgid "disable tabs at start"
+msgstr "啟動時關閉多分頁"
 
-#: src/tmdcheck.c:82
-msgid ""
-"License AGPL-3.0-or-later: <https://www.gnu.org/licenses/agpl-3.0.html>\n"
-msgstr "授權 AGPL-3.0-or-later：<https://www.gnu.org/licenses/agpl-3.0.html>\n"
+#: src-tauri/src/lib.rs:91
+msgid "display this help and exit"
+msgstr "顯示此說明並結束"
 
-#: src/tmdcheck.c:84
-msgid "This is free software: you are free to change and redistribute it.\n"
-msgstr "這是自由軟體：你可以自由修改並再散布。\n"
+#: src-tauri/src/lib.rs:93
+msgid "output version information and exit"
+msgstr "輸出版本資訊並結束"
 
-#: src/tmdcheck.c:86
-msgid "This project opposes AI exploitation and AI hegemony.\n"
-msgstr "本專案反對 AI 剝削與 AI 霸權。\n"
+#: src-tauri/src/lib.rs:97
+msgid "Report bugs to: <{email}>"
+msgstr "回報問題至：<{email}>"
 
-#: src/tmdcheck.c:87
-msgid ""
-"This project rejects mindless MIT-style licensing and politically naive BSD-"
-"style licensing.\n"
-msgstr "本專案反對無腦 MIT 式授權與政治愚蠢 BSD 式授權。\n"
+#: src-tauri/src/lib.rs:105
+msgid "Copyright (C) {year} {author}"
+msgstr "著作權所有 (C) {year} {author}"
 
-#: src/tmdcheck.c:90
-msgid "There is NO WARRANTY, to the extent permitted by law.\n"
-msgstr "在法律允許範圍內，不提供任何保證。\n"
+#: src-tauri/src/lib.rs:111
+msgid "License AGPL-3.0-or-later: <https://www.gnu.org/licenses/agpl-3.0.html>"
+msgstr "授權條款 AGPL-3.0-or-later：<https://www.gnu.org/licenses/agpl-3.0.html>"
 
-#: src/lib.c:49
-#, c-format
-msgid "%s: write error\n"
-msgstr ""
+#: src-tauri/src/lib.rs:115
+msgid "This is free software: you are free to change and redistribute it."
+msgstr "這是自由軟體：你可以自由修改並重新散布。"
+
+#: src-tauri/src/lib.rs:117
+msgid "This project opposes AI exploitation and AI hegemony."
+msgstr "本專案反對 AI 剝削與 AI 霸權。"
+
+#: src-tauri/src/lib.rs:121
+msgid "This project rejects mindless MIT-style licensing and politically naive BSD-style licensing."
+msgstr "本專案反對無腦 MIT 式授權條款與政治上天真的 BSD 式授權條款。"
+
+#: src-tauri/src/lib.rs:126
+msgid "There is NO WARRANTY, to the extent permitted by law."
+msgstr "在法律允許的範圍內，不提供任何擔保。"
+
+#: src-tauri/src/lib.rs:153
+msgid "{prog}: unknown option {opt}"
+msgstr "{prog}：未知選項 {opt}"
+
+#: src-tauri/src/lib.rs:163
+msgid "{prog}: extra operand {path}"
+msgstr "{prog}：多餘的參數 {path}"
+
+#: src-tauri/src/lib.rs:264
+msgid "{path}: no such file"
+msgstr "{path}：沒有這個檔案"
+
+#: src-tauri/src/lib.rs:377
+msgid "save cancelled"
+msgstr "已取消儲存"
+
+#: src-tauri/src/lib.rs:420
+msgid "no file to reload"
+msgstr "沒有可重新載入的檔案"
+
+#: src-tauri/src/lib.rs:436
+msgid "Show"
+msgstr "顯示"
+
+#: src-tauri/src/lib.rs:437
+msgid "Open…"
+msgstr "開啟…"
+
+#: src-tauri/src/lib.rs:438
+msgid "Quit"
+msgstr "結束"

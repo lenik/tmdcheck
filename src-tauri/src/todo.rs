@@ -1,0 +1,159 @@
+// Copyright (C) 2026 Lenik <tmdcheck@bodz.net>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+mod edit;
+mod parse;
+
+pub use edit::{
+    copy_task_blocks, cycle_task_line, delete_task_item, delete_task_items, duplicate_task_items_at,
+    insert_before_line, list_tasks, reorder_task_item, set_task_mark, set_task_marks,
+    swap_task_selection, toggle_task_line, TaskItem,
+};
+pub use parse::{is_checked_mark, mark_byte, parse_mark, parse_mark_name, task_marker_index, TaskMark};
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn toggles_unchecked_dash() {
+        let src = "- [ ] open\n- [x] done\n";
+        let out = toggle_task_line(src, 1).unwrap();
+        assert_eq!(out, "- [x] open\n- [x] done\n");
+    }
+
+    #[test]
+    fn toggles_checked_and_upper() {
+        assert_eq!(toggle_task_line("- [x] done\n", 1).unwrap(), "- [ ] done\n");
+        assert_eq!(toggle_task_line("- [X] done\n", 1).unwrap(), "- [ ] done\n");
+    }
+
+    #[test]
+    fn nested_star_and_ordered() {
+        let src = "  * [ ] nested\n1. [ ] ordered\n2) [x] also\n";
+        let a = toggle_task_line(src, 1).unwrap();
+        assert!(a.starts_with("  * [x] nested\n"));
+        let b = toggle_task_line(&a, 2).unwrap();
+        assert!(b.contains("1. [x] ordered\n"));
+        let c = toggle_task_line(&b, 3).unwrap();
+        assert!(c.contains("2) [ ] also\n"));
+    }
+
+    #[test]
+    fn ignores_fenced_code() {
+        let src = "```\n- [ ] not a task\n```\n- [ ] real\n";
+        assert!(toggle_task_line(src, 2).is_err());
+        let out = toggle_task_line(src, 4).unwrap();
+        assert!(out.contains("- [x] real\n"));
+        assert!(out.contains("- [ ] not a task\n"));
+    }
+
+    #[test]
+    fn rejects_non_task() {
+        assert!(toggle_task_line("- item\n", 1).is_err());
+        assert!(toggle_task_line("- [y] nope\n", 1).is_err());
+        assert!(toggle_task_line("- [ ] ok\n", 2).is_err());
+    }
+
+    #[test]
+    fn preserves_crlf() {
+        let src = "- [ ] open\r\n";
+        assert_eq!(toggle_task_line(src, 1).unwrap(), "- [x] open\r\n");
+    }
+
+    #[test]
+    fn lists_visible_tasks_only() {
+        let src = "- [ ] a\n~~~\n- [x] hide\n~~~\n* [X] b\n";
+        let items = list_tasks(src);
+        assert_eq!(
+            items,
+            vec![
+                TaskItem {
+                    line: 1,
+                    checked: false
+                },
+                TaskItem {
+                    line: 5,
+                    checked: true
+                },
+            ]
+        );
+    }
+
+    #[test]
+    fn blockquote_task() {
+        let src = "> - [ ] quoted\n";
+        assert_eq!(toggle_task_line(src, 1).unwrap(), "> - [x] quoted\n");
+    }
+
+    #[test]
+    fn marks_closed_and_canceled() {
+        let src = "- [ ] a\n- [x] b\n";
+        let closed = set_task_mark(src, 1, TaskMark::Closed).unwrap();
+        assert!(closed.starts_with("- [-] a\n"));
+        let canceled = set_task_mark(&closed, 2, TaskMark::Canceled).unwrap();
+        assert!(canceled.contains("- [/] b\n"));
+        assert_eq!(toggle_task_line(&canceled, 1).unwrap().lines().next().unwrap(), "- [ ] a");
+    }
+
+    #[test]
+    fn cycles_open_done_closed() {
+        let src = "- [ ] a\n";
+        let done = cycle_task_line(src, 1).unwrap();
+        assert_eq!(done, "- [x] a\n");
+        let closed = cycle_task_line(&done, 1).unwrap();
+        assert_eq!(closed, "- [-] a\n");
+        assert_eq!(cycle_task_line(&closed, 1).unwrap(), "- [ ] a\n");
+        let canceled = set_task_mark(src, 1, TaskMark::Canceled).unwrap();
+        assert_eq!(cycle_task_line(&canceled, 1).unwrap(), "- [ ] a\n");
+    }
+
+    #[test]
+    fn deletes_nested_block() {
+        let src = "- [ ] a\n  - [ ] child\n- [ ] b\n";
+        let out = delete_task_item(src, 1).unwrap();
+        assert_eq!(out, "- [ ] b\n");
+    }
+
+    #[test]
+    fn deletes_several_items_from_the_bottom() {
+        let src = "- [ ] a\n- [ ] b\n- [ ] c\n";
+        let out = delete_task_items(src, &[1, 3]).unwrap();
+        assert_eq!(out, "- [ ] b\n");
+    }
+
+    #[test]
+    fn duplicates_selected_items_after_each_block() {
+        let src = "- [ ] a\n  note\n- [ ] b\n";
+        let (out, copies) = duplicate_task_items_at(src, &[1, 3], false).unwrap();
+        assert_eq!(out, "- [ ] a\n  note\n- [ ] a\n  note\n- [ ] b\n- [ ] b\n");
+        assert_eq!(copies, vec![3, 6]);
+    }
+
+    #[test]
+    fn reorders_items() {
+        let src = "- [ ] a\n- [ ] b\n- [ ] c\n";
+        let out = reorder_task_item(src, 1, 3).unwrap();
+        assert_eq!(out, "- [ ] b\n- [ ] c\n- [ ] a\n");
+        let back = reorder_task_item(&out, 3, 1).unwrap();
+        assert_eq!(back, src);
+    }
+
+    #[test]
+    fn swaps_a_task_with_its_neighbor() {
+        let src = "- [ ] a\n- [ ] b\n- [ ] c\n";
+        let (out, lines) = swap_task_selection(src, &[2], -1).unwrap();
+        assert_eq!(out, "- [ ] b\n- [ ] a\n- [ ] c\n");
+        assert_eq!(lines, vec![1]);
+        let (down, lines) = swap_task_selection(src, &[2], 1).unwrap();
+        assert_eq!(down, "- [ ] a\n- [ ] c\n- [ ] b\n");
+        assert_eq!(lines, vec![3]);
+    }
+
+    #[test]
+    fn inserts_clipboard_before_the_selected_line() {
+        let src = "- [ ] a\n- [ ] b\n";
+        let out = insert_before_line(src, 2, "- [ ] pasted");
+        assert_eq!(out, "- [ ] a\n- [ ] pasted\n- [ ] b\n");
+    }
+}

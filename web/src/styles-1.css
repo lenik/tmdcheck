@@ -1,0 +1,481 @@
+@font-face {
+  font-family: "Tmd Sans";
+  src: local("Noto Sans"), local("Noto Sans Regular");
+  font-weight: 400;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: "Tmd Sans";
+  src: local("Noto Sans Bold");
+  font-weight: 700;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: "Tmd Mono";
+  src: url("./fonts/DejaVuSansMono.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+}
+
+@font-face {
+  font-family: "Tmd Mono";
+  src: url("./fonts/DejaVuSansMono-Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: block;
+}
+
+:root {
+  color-scheme: light dark;
+  --bg: var(--vibe-window-bg, #f4f6f8);
+  --panel: var(--vibe-panel-bg, #ffffff);
+  --surface: var(--vibe-surface-bg, var(--vibe-card-bg, #ffffff));
+  --selected: var(--vibe-selected-bg, color-mix(in srgb, var(--accent) 12%, var(--panel)));
+  --text: var(--vibe-window-fg, #1f2328);
+  --muted: color-mix(in srgb, var(--vibe-muted-fg, var(--vibe-window-fg, #656d76)) 68%, var(--bg));
+  --line: var(--vibe-border, #d0d7de);
+  --accent: var(--vibe-action-fg, #1f6feb);
+  --warn: var(--vibe-web-warning, #9a6700);
+  --danger: var(--vibe-web-destructive, #cf222e);
+  --quote-bg: var(--vibe-quote-bg, color-mix(in srgb, var(--accent) 8%, var(--surface)));
+  --quote-fg: var(--vibe-quote-text, var(--vibe-token-quote-text, var(--text)));
+  --win-opacity: 1;
+  --task-indent: 2ch;
+  font-family: "Tmd Sans", "Noto Sans", "PingFang SC", "Noto Sans CJK SC", "Noto Sans CJK JP", "Noto Sans CJK KR", "Noto Sans CJK HK", sans-serif;
+  font-weight: 400;
+  font-synthesis: none;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+}
+
+html {
+  opacity: var(--win-opacity);
+}
+
+.vibe-switcher__panel[hidden],
+.vibe-switcher__group-preview[hidden] {
+  display: none !important;
+}
+
+.vibe-switcher.toolbar-theme {
+  width: 0;
+  height: 0;
+}
+
+.vibe-switcher.toolbar-theme .vibe-switcher__toggle {
+  display: none !important;
+}
+
+.shell {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  height: 100%;
+}
+
+.shell.borderless {
+  grid-template-rows: auto auto auto 1fr auto;
+  border: 1px solid var(--line);
+}
+
+.titlebar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  background: var(--vibe-biz-header, var(--panel));
+  border-bottom: 1px solid var(--line);
+}
+
+.titlebar[hidden] {
+  display: none;
+}
+
+.titlebar-drag {
+  flex: 1;
+  padding: 4px 8px;
+  cursor: grab;
+}
+
+.titlebar button {
+  width: 28px;
+  height: 24px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  border-radius: 4px;
+}
+
+.stage {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
+.nav-pane {
+  display: flex;
+  flex-direction: column;
+  width: 220px;
+  min-width: 0;
+  min-height: 0;
+  border-right: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.nav-pane[hidden] {
+  display: none;
+}
+
+.nav-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 4px 6px;
+  border-top: 1px solid var(--line);
+}
+
+.nav-modes {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.nav-tools button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+}
+
+.nav-tools button svg {
+  width: 14px;
+  height: 14px;
+}
+
+.nav-tools button,
+.crumb {
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.crumb {
+  padding: 2px 6px;
+}
+
+.nav-tools button.active,
+.nav-row.active {
+  background: var(--selected);
+  color: var(--accent);
+}
+
+.nav-tree {
+  overflow: auto;
+  min-height: 0;
+  flex: 1;
+  padding: 4px 0 8px;
+}
+
+.nav-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  padding-top: 2px;
+  padding-bottom: 2px;
+  cursor: pointer;
+}
+
+.nav-twist {
+  width: 1em;
+  color: var(--muted);
+}
+
+.crumbs {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 26px;
+  padding: 4px 10px 0;
+  overflow: auto;
+  background: var(--bg);
+  color: var(--muted);
+}
+
+.crumb-sep {
+  color: var(--muted);
+}
+
+.crumb:hover,
+.nav-row:hover,
+.nav-tools button:hover {
+  background: var(--selected);
+}
+
+.source-pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
+.source-pane .cm-editor {
+  flex: 1 1 auto;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+
+.source-pane .cm-scroller {
+  height: 100%;
+  overflow: auto;
+  scrollbar-gutter: stable;
+  font-weight: 400 !important;
+  font-synthesis: none !important;
+  font-synthesis-weight: none !important;
+}
+
+.workspace {
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
+.tabs {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  min-height: 32px;
+  padding: 6px 8px 0;
+  overflow: visible;
+  background: var(--bg);
+  border-bottom: 0;
+}
+
+.tabs[hidden] {
+  display: none;
+}
+
+.tab {
+  position: relative;
+  border: 1px solid var(--line);
+  border-bottom: 0;
+  background: var(--surface);
+  color: var(--text);
+  border-radius: 6px 6px 0 0;
+  padding: 5px 10px 4px;
+  margin-bottom: 0;
+  bottom: 0;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.tab.active {
+  z-index: 1;
+  border-color: var(--accent);
+  background: var(--surface);
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.tab.active::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 1px;
+  background: var(--surface);
+}
+
+.tab-rename {
+  width: 9em;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+.toolbar select {
+  height: 32px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--text);
+  border-radius: 6px;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.toolbar .grow {
+  flex: 1;
+  min-width: 8px;
+}
+
+.tool-group {
+  display: flex;
+  align-items: center;
+  gap: 0;
+}
+
+.menubar {
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  padding: 2px 6px;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.menubar button {
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  border-radius: 4px;
+  padding: 3px 8px;
+  cursor: pointer;
+  font: inherit;
+}
+
+.menubar button:hover,
+.menubar button.open {
+  background: var(--selected);
+  color: var(--accent);
+}
+
+.menubar button u {
+  text-decoration: none;
+}
+
+.menubar.armed button u {
+  text-decoration: underline;
+}
+
+.app-menu {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  min-width: 240px;
+  width: max-content;
+  max-width: calc(100vw - 16px);
+  max-height: calc(100vh - 16px);
+  overflow: auto;
+}
+
+.menu-check,
+.menu-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 16px;
+}
+
+.menu-check {
+  width: 11px;
+  font-family: "Segoe UI Symbol", "Noto Sans Symbols 2", "Noto Sans Symbols", sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.menu-icon {
+  width: 16px;
+}
+
+.menu-icon svg {
+  width: 14px;
+  height: 14px;
+}
+
+.app-menu .accel {
+  color: var(--muted);
+  font-size: 12px;
+  margin-left: 12px;
+}
+
+.vibe-switcher__item,
+.vibe-switcher__item-label {
+  font-weight: 400;
+}
+
+.cm-task-mark,
+.cm-task-mark * {
+  text-decoration: none !important;
+}
+
+.cm-editor,
+.cm-scroller,
+.cm-content,
+.cm-line,
+.cm-line span,
+.cm-gutters,
+.cm-gutterElement {
+  font-family: "Tmd Mono", "DejaVu Sans Mono", ui-monospace, monospace;
+  font-weight: 400 !important;
+  font-synthesis: none !important;
+  font-synthesis-weight: none !important;
+  font-variant-ligatures: none;
+  -webkit-text-stroke: 0;
+  text-rendering: geometricPrecision;
+}
+
+.cm-editor .cm-strong-weight,
+.cm-editor .cm-strong-weight * {
+  font-weight: 700 !important;
+}
+
+.preview-body {
+  font-family: "Tmd Sans", "Noto Sans", sans-serif;
+  font-weight: 400;
+  font-synthesis: none;
+  font-synthesis-weight: none;
+}
+
+.preview-body[contenteditable="true"] {
+  caret-color: var(--accent);
+  outline: none;
+  cursor: text;
+}
+
+.workspace.design .task-item {
+  cursor: text;
+}
+

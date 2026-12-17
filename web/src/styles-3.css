@@ -1,0 +1,490 @@
+.modal.settings {
+  position: absolute;
+  inset: 0;
+  z-index: 25;
+  display: block;
+  background: var(--panel);
+}
+
+.modal.settings[hidden] {
+  display: none;
+}
+
+.settings-sheet {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  width: 100%;
+  height: 100%;
+  background: var(--panel);
+  color: var(--text);
+}
+
+.settings-head {
+  padding: 14px 18px 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+.settings-head h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.settings-layout {
+  display: grid;
+  grid-template-columns: 168px 1fr;
+  min-height: 0;
+}
+
+.settings-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 8px;
+  border-right: 1px solid var(--line);
+  background: var(--bg);
+  overflow: auto;
+}
+
+.settings-nav button {
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  border-radius: 4px;
+  padding: 6px 10px;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 400;
+}
+
+.settings-nav button:hover {
+  background: color-mix(in srgb, var(--selected) 70%, transparent);
+}
+
+.settings-nav button.active {
+  background: var(--selected);
+  color: var(--accent);
+}
+
+.settings-pages {
+  min-width: 0;
+  overflow: auto;
+  padding: 16px 20px 24px;
+}
+
+.settings-page {
+  display: grid;
+  gap: 12px;
+  max-width: 640px;
+}
+
+.settings-page[hidden] {
+  display: none;
+}
+
+.settings-sheet input:not([type]),
+.settings-sheet input[type="text"],
+.settings-sheet select {
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-family: "Segoe UI", "Noto Sans", "Noto Sans CJK SC", "Noto Sans CJK JP", "Noto Sans CJK KR", "Noto Sans CJK HK", sans-serif;
+}
+
+.settings-sheet .dialog-actions button,
+.settings-page .dialog-actions button {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  border-radius: 6px;
+  padding: 6px 10px;
+  cursor: pointer;
+  font: inherit;
+}
+
+.settings-foot {
+  padding: 10px 16px;
+  border-top: 1px solid var(--line);
+}
+
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.setting-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.setting-label svg,
+.settings-page .stack > span svg {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+}
+
+.settings-page .stack > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.switch {
+  width: 36px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--line);
+  position: relative;
+  cursor: pointer;
+}
+
+.switch::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--panel);
+}
+
+.switch.on {
+  background: var(--accent);
+}
+
+.switch.on::after {
+  left: 18px;
+}
+
+.style-states,
+.fmt-group {
+  display: flex;
+  gap: 0;
+  width: fit-content;
+}
+
+.style-states button,
+.fmt-group button {
+  min-width: 32px;
+  height: 32px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  border-radius: 0;
+  padding: 0 10px;
+  cursor: pointer;
+  font: inherit;
+}
+
+.style-states button + button,
+.fmt-group button + button,
+.fmt-group button + input {
+  margin-left: -1px;
+}
+
+.style-states button:first-child,
+.fmt-group button:first-child {
+  border-radius: 6px 0 0 6px;
+}
+
+.style-states button:last-child,
+.fmt-group > :last-child {
+  border-radius: 0 6px 6px 0;
+}
+
+.style-states button.active,
+.fmt-group button.active {
+  z-index: 1;
+  border-color: var(--accent);
+  background: var(--selected);
+  color: var(--accent);
+}
+
+.fmt-group input[type="color"] {
+  width: 36px;
+  height: 32px;
+  padding: 2px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.dialog-actions.start {
+  justify-content: flex-start;
+}
+
+.history-dialog {
+  width: min(720px, calc(100vw - 32px));
+}
+
+.history-dialog pre {
+  max-height: min(60vh, 480px);
+  overflow: auto;
+}
+
+.dialog {
+  min-width: 320px;
+  max-width: min(560px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  overflow: auto;
+  padding: 16px;
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--text);
+  display: grid;
+  gap: 10px;
+}
+
+.dialog label.stack {
+  display: grid;
+  gap: 4px;
+}
+
+.dialog label.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dialog-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.dialog button,
+.dialog input[type="text"],
+.dialog input:not([type]),
+.dialog input[type="checkbox"],
+.dialog select {
+  font: inherit;
+}
+
+.dialog input:not([type]),
+.dialog input[type="text"],
+.dialog select {
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.dialog button {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  border-radius: 6px;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+
+.dialog pre {
+  margin: 0;
+  white-space: pre-wrap;
+  font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.shortcut-groups {
+  display: grid;
+  gap: 12px;
+}
+
+.shortcut-groups h3 {
+  margin: 0 0 6px;
+  font-size: 13px;
+  color: var(--accent);
+}
+
+.shortcut-groups dl {
+  margin: 0;
+  display: grid;
+  gap: 3px;
+}
+
+.shortcut-groups dl > div {
+  display: grid;
+  grid-template-columns: 11.5em 1fr;
+  gap: 12px;
+  align-items: baseline;
+}
+
+.shortcut-groups dt {
+  margin: 0;
+  font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--muted);
+}
+
+.shortcut-groups dd {
+  margin: 0;
+}
+
+.preview-body .task-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 0.95em;
+  height: 0.95em;
+  margin: 0 0.45em 0 0;
+  border: 1.5px solid var(--line);
+  border-radius: 3px;
+  background: var(--surface);
+  color: var(--accent);
+  vertical-align: -0.12em;
+  cursor: pointer;
+}
+
+.preview-body .task-check svg {
+  width: 0.78em;
+  height: 0.78em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.preview-body .task-check.task-done {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface));
+}
+
+.preview-body .task-check.task-closed {
+  border-color: var(--muted);
+  background: transparent;
+  color: var(--muted);
+}
+
+.preview-body .task-check.task-canceled {
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
+}
+
+.preview-body[data-look="round"] .task-check,
+.look-sample[data-look="round"] .task-check {
+  border-radius: 50%;
+}
+
+.preview-body[data-look="diamond"] .task-check,
+.look-sample[data-look="diamond"] .task-check {
+  width: 0.78em;
+  height: 0.78em;
+  border-radius: 2px;
+  transform: rotate(45deg);
+}
+
+.preview-body[data-look="diamond"] .task-check svg,
+.look-sample[data-look="diamond"] .task-check svg {
+  transform: rotate(-45deg);
+}
+
+.preview-body[data-look="plain"] .task-check,
+.look-sample[data-look="plain"] .task-check {
+  border-color: transparent;
+  background: transparent;
+  width: 0.95em;
+}
+
+.preview-body[data-look="plain"] .task-check.task-open::before,
+.look-sample[data-look="plain"] .task-check.task-open::before {
+  content: "";
+  width: 0.36em;
+  height: 0.36em;
+  border-radius: 50%;
+  background: var(--muted);
+}
+
+.preview-body[data-look="badge"] .task-check,
+.look-sample[data-look="badge"] .task-check {
+  border-radius: 999px;
+  border-color: transparent;
+  background: color-mix(in srgb, var(--accent) 16%, var(--surface));
+}
+
+.preview-body[data-look="badge"] .task-check.task-done,
+.look-sample[data-look="badge"] .task-check.task-done {
+  background: var(--accent);
+  color: var(--surface);
+}
+
+.preview-body[data-look="badge"] .task-check.task-closed,
+.preview-body[data-look="badge"] .task-check.task-canceled,
+.look-sample[data-look="badge"] .task-check.task-closed,
+.look-sample[data-look="badge"] .task-check.task-canceled {
+  background: color-mix(in srgb, var(--muted) 24%, var(--surface));
+}
+
+.look-sample {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  min-height: 36px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+}
+
+.look-sample .task-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 0.95em;
+  height: 0.95em;
+  border: 1.5px solid var(--line);
+  border-radius: 3px;
+  background: var(--surface);
+  color: var(--accent);
+  font-size: 18px;
+}
+
+.look-sample .task-check svg {
+  width: 0.78em;
+  height: 0.78em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.look-sample .task-check.task-done {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface));
+}
+
+.look-sample .task-check.task-closed,
+.look-sample .task-check.task-canceled {
+  border-color: var(--muted);
+  color: var(--muted);
+}
+
+.look-sample .task-check.task-canceled {
+  border-color: transparent;
+  background: transparent;
+}
+
+.status {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 4px 8px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12px;
+  background: var(--panel);
+}
+
