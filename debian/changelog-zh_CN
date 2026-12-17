@@ -77,8 +77,9 @@ tmdcheck (0.1.0) unstable; urgency=medium
   * 文档边距只用于源码，预览、分栏和源码都铺满窗口。
   * 调整窗口大小后出现滚动条时，源码仍保持常规字重。
   * 树形、位置和隐藏文件改成文件窗格底部的小图标。
+  * Debian 和 RPM 构建继续使用系统自带的 Rust，并从软件包源安装 vibe-themes。
 
- -- Lenik (谢继雷) <lenik@bodz.net>  Thu, 17 Dec 2026 15:10:00 +0800
+ -- Lenik (谢继雷) <lenik@bodz.net>  Thu, 17 Dec 2026 16:00:00 +0800
 
 tmdcheck (0.0.1) unstable; urgency=medium
 

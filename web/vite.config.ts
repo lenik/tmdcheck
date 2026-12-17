@@ -9,7 +9,7 @@ export default defineConfig({
     strictPort: true,
     host: host || false,
     fs: {
-      allow: ["/home/cursor/archive/vibe-themes", "."],
+      allow: ["."],
     },
     hmr: host
       ? {
