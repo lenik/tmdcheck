@@ -12,6 +12,9 @@ export https_proxy="${https_proxy:-http://localhost:8118}"
 export HTTP_PROXY="${HTTP_PROXY:-$http_proxy}"
 export HTTPS_PROXY="${HTTPS_PROXY:-$https_proxy}"
 unset CARGO_TARGET_DIR
+# A compiler cache daemon can inherit the build pipe and leave ninja waiting.
+unset RUSTC_WRAPPER
+unset CARGO_BUILD_RUSTC_WRAPPER
 
 WEB="$SOURCE_ROOT/web"
 TAURI="$SOURCE_ROOT/src-tauri"

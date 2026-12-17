@@ -3,12 +3,12 @@
 # srcversion is the unsanitized Meson/git version and names the tarball.
 %{!?version:%global version 0.0.0}
 %{!?srcversion:%global srcversion %{version}}
+# The release binary is stripped, so the debuginfo package would be empty.
 %global debug_package %{nil}
 
 Name:           tmdcheck
 Version:        %{version}
 Release:        1%{?dist}
-BuildArch:      noarch
 Summary:        Todo-markdown applet and daily Markdown editor
 
 License:        AGPL-3.0-or-later
@@ -63,7 +63,7 @@ meson install -C build --destdir=%{buildroot}
 %{_datadir}/mime/*
 %{_datadir}/icons/hicolor/*/apps/tmdcheck.*
 %{_mandir}/man1/tmdcheck.1*
-%{_mandir}/*/man1/tmdcheck.1*
+%{_mandir}/*/man1/tmdcheck*.1*
 %{_datadir}/doc/%{name}/
 %{_datadir}/locale/*/LC_MESSAGES/tmdcheck.mo
 
