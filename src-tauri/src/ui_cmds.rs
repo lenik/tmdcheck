@@ -59,6 +59,12 @@ pub(crate) struct SettingsPatch {
     pub(crate) look: Option<String>,
     pub(crate) speech_toggle: Option<String>,
     pub(crate) speech_ptt: Option<String>,
+    pub(crate) asr_url: Option<String>,
+    pub(crate) asr_api_key: Option<String>,
+    pub(crate) asr_model: Option<String>,
+    pub(crate) asr_language: Option<String>,
+    pub(crate) vad_threshold: Option<f32>,
+    pub(crate) vad_silence_ms: Option<u32>,
 }
 
 #[tauri::command]
@@ -219,8 +225,22 @@ pub(crate) async fn save_settings(
             cfg.changelog_file = if v.trim().is_empty() { "${file}.log".into() } else { v };
         }
         if let Some(v) = patch.look { cfg.look = normalize_look(&v); }
-        if let Some(v) = patch.speech_toggle { cfg.speech_toggle = normalize_speech_key(&v, "F3"); }
-        if let Some(v) = patch.speech_ptt { cfg.speech_ptt = normalize_speech_key(&v, "F4"); }
+        if let Some(v) = patch.speech_toggle { cfg.speech_toggle = normalize_speech_key(&v, "F6"); }
+        if let Some(v) = patch.speech_ptt { cfg.speech_ptt = normalize_speech_key(&v, "F12"); }
+        if let Some(v) = patch.asr_url { cfg.asr_url = v.trim().to_string(); }
+        if let Some(v) = patch.asr_api_key { cfg.asr_api_key = v.trim().to_string(); }
+        if let Some(v) = patch.asr_model {
+            cfg.asr_model = if v.trim().is_empty() { "funasr".into() } else { v.trim().to_string() };
+        }
+        if let Some(v) = patch.asr_language { cfg.asr_language = v.trim().to_string(); }
+        if let Some(v) = patch.vad_threshold {
+            if v.is_finite() {
+                cfg.vad_threshold = v.clamp(0.001, 0.5);
+            }
+        }
+        if let Some(v) = patch.vad_silence_ms {
+            cfg.vad_silence_ms = v.clamp(200, 5000);
+        }
         let _ = save_config(&cfg);
         (
             patch.shortcut.is_some() && cfg.shortcut != prev_shortcut,
@@ -309,6 +329,96 @@ pub(crate) async fn import_media_path(
 }
 
 #[tauri::command]
+pub(crate) async fn save_voice_wav(
+    state: tauri::State<'_, AppState>,
+    temp_path: String,
+) -> Result<MediaSaved, String> {
+    let src = PathBuf::from(&temp_path);
+    let bytes = std::fs::read(&src).map_err(|e| format!("{temp_path}: {e}"))?;
+    let stamp = glib::DateTime::now_local()
+        .ok()
+        .and_then(|dt| dt.format("%Y%m%d-%H%M%S").ok())
+        .map(|s| s.to_string())
+        .unwrap_or_else(|| {
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_secs().to_string())
+                .unwrap_or_else(|_| "0".into())
+        });
+    let name = format!("voice-{stamp}.wav");
+    let data = base64::engine::general_purpose::STANDARD.encode(bytes);
+    let saved = save_media(state, name, data).await?;
+    // Clean up temporary capture file only when it lives inside system temp dir.
+    let tmp_dir = std::env::temp_dir();
+    if src.starts_with(&tmp_dir) {
+        let _ = std::fs::remove_file(&src);
+    }
+    Ok(saved)
+}
+
+pub(crate) fn delete_media_path_for_doc(
+    doc: Option<&Path>,
+    media_dir: &str,
+    src: &str,
+) -> Result<bool, String> {
+    let decoded = urlencoding_decode(src.trim());
+    if decoded.is_empty()
+        || decoded.starts_with("data:")
+        || decoded.starts_with("http://")
+        || decoded.starts_with("https://")
+    {
+        return Ok(false);
+    }
+    let raw = PathBuf::from(&decoded);
+    let candidate = if raw.is_absolute() {
+        raw
+    } else if let Some(parent) = doc.and_then(Path::parent) {
+        parent.join(raw)
+    } else {
+        std::env::current_dir()
+            .unwrap_or_else(|_| PathBuf::from("."))
+            .join(raw)
+    };
+    if !candidate.exists() {
+        return Ok(false);
+    }
+    let canon = fs::canonicalize(&candidate).map_err(|e| format!("{}: {e}", candidate.display()))?;
+    let mut allowed_roots = Vec::new();
+    if let Some(parent) = doc.and_then(Path::parent) {
+        if let Ok(p) = fs::canonicalize(parent) {
+            allowed_roots.push(p);
+        }
+    }
+    let mroot = media_root(doc, media_dir);
+    if let Ok(m) = fs::canonicalize(&mroot) {
+        allowed_roots.push(m);
+    }
+    if allowed_roots.is_empty() {
+        if let Ok(cwd) = std::env::current_dir().and_then(fs::canonicalize) {
+            allowed_roots.push(cwd);
+        }
+    }
+    if !allowed_roots.iter().any(|root| canon.starts_with(root)) {
+        return Err(format!("Refusing to delete file outside document/media directory: {}", canon.display()));
+    }
+    match fs::remove_file(&canon) {
+        Ok(()) => Ok(true),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(false),
+        Err(e) => Err(format!("{}: {e}", canon.display())),
+    }
+}
+
+#[tauri::command]
+pub(crate) fn delete_media_file(state: tauri::State<'_, AppState>, src: String) -> Result<bool, String> {
+    let (doc, media_dir) = {
+        let cfg = state.config.lock().expect("config");
+        let session = state.session.lock().expect("session");
+        (session.tab().path.clone(), cfg.media_dir.clone())
+    };
+    delete_media_path_for_doc(doc.as_deref(), &media_dir, &src)
+}
+
+#[tauri::command]
 pub(crate) fn list_fonts() -> Vec<String> {
     crate::asr::list_font_families()
 }
@@ -321,6 +431,24 @@ pub(crate) fn start_native_rec() -> Result<String, String> {
 #[tauri::command]
 pub(crate) fn stop_native_rec() -> Result<String, String> {
     crate::asr::stop_native_rec()
+}
+
+#[tauri::command]
+pub(crate) fn start_immersive_asr(
+    app: AppHandle,
+    state: tauri::State<'_, AppState>,
+) -> Result<(), String> {
+    let settings = {
+        let cfg = state.config.lock().expect("config");
+        crate::asr::AsrSettings::from_config(&cfg)
+    };
+    crate::asr::start_immersive_asr(app, settings)
+}
+
+#[tauri::command]
+pub(crate) fn stop_immersive_asr() -> Result<(), String> {
+    crate::asr::stop_immersive_asr();
+    Ok(())
 }
 
 #[tauri::command]
@@ -342,7 +470,11 @@ pub(crate) async fn transcribe_audio(state: tauri::State<'_, AppState>, src: Str
             .unwrap_or_else(|| PathBuf::from("."));
         base.join(&src)
     };
-    crate::asr::transcribe_file(&path)
+    let settings = {
+        let cfg = state.config.lock().expect("config");
+        crate::asr::AsrSettings::from_config(&cfg)
+    };
+    crate::asr::transcribe_file(&path, &settings)
 }
 
 fn urlencoding_decode(src: &str) -> String {

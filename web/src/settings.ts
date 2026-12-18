@@ -75,6 +75,12 @@ export function openSettings(page = "general"): void {
   (form.elements.namedItem("shortcut") as HTMLInputElement).value = rt.doc.settings.shortcut || "Win+Shift+T";
   (form.elements.namedItem("speech_toggle") as HTMLInputElement).value = rt.doc.settings.speech_toggle || "F6";
   (form.elements.namedItem("speech_ptt") as HTMLInputElement).value = rt.doc.settings.speech_ptt || "F12";
+  (form.elements.namedItem("asr_url") as HTMLInputElement).value = rt.doc.settings.asr_url || "";
+  (form.elements.namedItem("asr_api_key") as HTMLInputElement).value = rt.doc.settings.asr_api_key || "";
+  (form.elements.namedItem("asr_model") as HTMLInputElement).value = rt.doc.settings.asr_model || "funasr";
+  (form.elements.namedItem("asr_language") as HTMLInputElement).value = rt.doc.settings.asr_language || "";
+  (form.elements.namedItem("vad_threshold") as HTMLInputElement).value = String(rt.doc.settings.vad_threshold ?? 0.015);
+  (form.elements.namedItem("vad_silence_ms") as HTMLInputElement).value = String(rt.doc.settings.vad_silence_ms ?? 900);
   (form.elements.namedItem("print_font_size") as HTMLInputElement).value = rt.doc.settings.print_font_size || "8pt";
   setSwitch("print_with_theme", rt.doc.settings.print_with_theme);
   const localeSelect = form.elements.namedItem("locale") as HTMLSelectElement;
@@ -134,6 +140,12 @@ export function applySettings(): void {
       shortcut: (form.elements.namedItem("shortcut") as HTMLInputElement).value,
       speech_toggle: (form.elements.namedItem("speech_toggle") as HTMLInputElement).value,
       speech_ptt: (form.elements.namedItem("speech_ptt") as HTMLInputElement).value,
+      asr_url: (form.elements.namedItem("asr_url") as HTMLInputElement).value.trim(),
+      asr_api_key: (form.elements.namedItem("asr_api_key") as HTMLInputElement).value.trim(),
+      asr_model: (form.elements.namedItem("asr_model") as HTMLInputElement).value.trim() || "funasr",
+      asr_language: (form.elements.namedItem("asr_language") as HTMLInputElement).value.trim(),
+      vad_threshold: Math.max(0.001, Math.min(0.5, Number((form.elements.namedItem("vad_threshold") as HTMLInputElement).value) || 0.015)),
+      vad_silence_ms: Math.max(200, Math.min(5000, Math.round(Number((form.elements.namedItem("vad_silence_ms") as HTMLInputElement).value) || 900))),
       locale: (form.elements.namedItem("locale") as HTMLSelectElement).value,
       theme: (form.elements.namedItem("theme") as HTMLSelectElement).value,
       state_styles: rt.styleDraft,

@@ -45,6 +45,8 @@ export function menuIcon(act: string): string {
     "insert-audio": icons.audio,
     "insert-record": icons.record,
     "convert-text": icons.speech,
+    "voice-play": icons.audio,
+    "voice-delete-wav": icons.trash,
     undo: icons.undo,
     redo: icons.redo,
     copy: icons.done,

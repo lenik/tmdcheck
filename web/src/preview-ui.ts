@@ -85,6 +85,15 @@ export function paintCursorPos(line: number, col: number): void {
 }
 
 export function paintRecordingStatus(): void {
+  const asrBtn = document.querySelector<HTMLButtonElement>('[data-act="immersive-asr"]');
+  const immersive = rt.immersiveAsr;
+  if (asrBtn) {
+    const on = immersive !== "idle";
+    asrBtn.classList.toggle("active", on);
+    asrBtn.classList.toggle("speaking", immersive === "speaking");
+    asrBtn.setAttribute("aria-pressed", on ? "true" : "false");
+  }
+
   const el = rt.recStateEl;
   if (!el) return;
   const mediaRecording =
@@ -92,9 +101,10 @@ export function paintRecordingStatus(): void {
   const speechListening = Boolean(
     !rt.speechBusy && (rt.speechHold || rt.speechSim || rt.speechRecorder || rt.speechContext),
   );
-  const speechConverting = Boolean(rt.speechBusy);
+  const speechConverting = Boolean(rt.speechBusy) || immersive === "converting";
+  const immersiveActive = immersive !== "idle";
 
-  const active = mediaRecording || speechListening || speechConverting;
+  const active = mediaRecording || speechListening || speechConverting || immersiveActive;
   if (!active) {
     el.hidden = true;
     el.classList.remove("busy");
@@ -107,13 +117,14 @@ export function paintRecordingStatus(): void {
     return;
   }
 
-  if ((mediaRecording || speechListening) && !rt.recStartedAt) {
+  const ticking = mediaRecording || speechListening || immersive === "listening" || immersive === "speaking";
+  if (ticking && !rt.recStartedAt) {
     rt.recStartedAt = Date.now();
   }
-  if ((mediaRecording || speechListening) && !rt.recTimer) {
+  if (ticking && !rt.recTimer) {
     rt.recTimer = window.setInterval(() => paintRecordingStatus(), 500);
   }
-  if (speechConverting && rt.recTimer) {
+  if (!ticking && rt.recTimer) {
     window.clearInterval(rt.recTimer);
     rt.recTimer = 0;
   }
@@ -125,7 +136,11 @@ export function paintRecordingStatus(): void {
     ? rt.t.converting
     : speechListening
       ? `${rt.t.speechListening} ${mm}:${ss}`
-      : `${rt.t.record} ${mm}:${ss}`;
+      : mediaRecording
+        ? `${rt.t.record} ${mm}:${ss}`
+        : immersive === "speaking"
+          ? `ASR: ${rt.t.asrSpeaking}`
+          : `ASR: ${rt.t.speechListening} ${mm}:${ss}`;
 
   el.hidden = false;
   el.classList.toggle("busy", speechConverting);

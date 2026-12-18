@@ -26,6 +26,7 @@ import { printDoc } from "./print";
 import { asMode, revealPreviewLine, syncSplitFromPreview, syncSplitFromSource } from "./scroll-sync";
 import { placePreviewCaret, previewCaretLocation } from "./split-sync";
 import { openSettings } from "./settings";
+import { toggleImmersiveAsr } from "./speech";
 import { rt } from "./state";
 import { fitToolbar } from "./toolbar-fit";
 import type { DocumentDto, Mode } from "./types";
@@ -59,6 +60,7 @@ export function applyChrome(): void {
   tip('[data-act="insert-image"]', rt.t.insertImage);
   tip('[data-act="insert-media"]', rt.t.media);
   tip('[data-act="design-mode"]', rt.t.designMode);
+  tip('[data-act="immersive-asr"]', rt.t.immersiveAsr);
   tip('[data-act="done"]', rt.t.markDone);
   tip('[data-act="closed"]', rt.t.markClosed);
   tip('[data-act="canceled"]', rt.t.markCanceled);
@@ -74,6 +76,7 @@ export function applyChrome(): void {
   set("#settings-title", rt.t.settings);
   set("#tab-general", rt.t.settingsGeneral);
   set("#tab-appearance", rt.t.settingsAppearance);
+  set("#tab-voice", rt.t.settingsVoice);
   set("#tab-styles", rt.t.settingsStyles);
   set("#tab-print-styles", rt.t.settingsPrintStyles);
   set("#tab-print", rt.t.printSettings);
@@ -110,6 +113,12 @@ export function applyChrome(): void {
   labeled("#lab-shortcut", icons.help, rt.t.activateShortcut);
   labeled("#lab-speech-toggle", icons.speech, rt.t.speechToggle);
   labeled("#lab-speech-ptt", icons.record, rt.t.speechPtt);
+  labeled("#lab-asr-url", icons.speech, rt.t.asrUrl);
+  labeled("#lab-asr-key", icons.lock, rt.t.asrApiKey);
+  labeled("#lab-asr-model", icons.speech, rt.t.asrModel);
+  labeled("#lab-asr-lang", icons.locale, rt.t.asrLanguage);
+  labeled("#lab-vad-threshold", icons.speech, rt.t.vadThreshold);
+  labeled("#lab-vad-silence", icons.speech, rt.t.vadSilenceMs);
   labeled("#lab-locale", icons.locale, rt.t.locale);
   labeled("#lab-theme", icons.theme, rt.t.theme);
   labeled("#lab-style-font", icons.font, rt.t.styleFont);
@@ -503,6 +512,7 @@ export function onChromeClick(event: Event): void {
   if (act === "insert-audio") rt.audioInput.click();
   if (act === "insert-record") void toggleRecord();
   if (act === "design-mode") toggleDesignMode();
+  if (act === "immersive-asr") void toggleImmersiveAsr();
   if (act === "done" || act === "closed" || act === "canceled") void markLine(act, true);
   if (act === "settings") openSettings();
   if (act === "help") showHelp();

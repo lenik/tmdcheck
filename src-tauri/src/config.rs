@@ -293,6 +293,18 @@ pub struct AppConfig {
     pub speech_toggle: String,
     #[serde(default = "default_speech_ptt")]
     pub speech_ptt: String,
+    #[serde(default = "default_asr_url")]
+    pub asr_url: String,
+    #[serde(default)]
+    pub asr_api_key: String,
+    #[serde(default = "default_asr_model")]
+    pub asr_model: String,
+    #[serde(default)]
+    pub asr_language: String,
+    #[serde(default = "default_vad_threshold")]
+    pub vad_threshold: f32,
+    #[serde(default = "default_vad_silence_ms")]
+    pub vad_silence_ms: u32,
     #[serde(default)]
     pub recent_files: Vec<String>,
     #[serde(default)]
@@ -317,6 +329,22 @@ fn default_speech_toggle() -> String {
 
 fn default_speech_ptt() -> String {
     "F12".into()
+}
+
+pub fn default_asr_url() -> String {
+    "http://127.0.0.1:3374/v1/audio/transcriptions".into()
+}
+
+pub fn default_asr_model() -> String {
+    "funasr".into()
+}
+
+pub fn default_vad_threshold() -> f32 {
+    0.015
+}
+
+pub fn default_vad_silence_ms() -> u32 {
+    900
 }
 
 pub fn normalize_speech_key(raw: &str, fallback: &str) -> String {
@@ -474,6 +502,12 @@ impl Default for AppConfig {
             look: default_look(),
             speech_toggle: default_speech_toggle(),
             speech_ptt: default_speech_ptt(),
+            asr_url: default_asr_url(),
+            asr_api_key: String::new(),
+            asr_model: default_asr_model(),
+            asr_language: String::new(),
+            vad_threshold: default_vad_threshold(),
+            vad_silence_ms: default_vad_silence_ms(),
             recent_files: Vec::new(),
             monitor_geom: BTreeMap::new(),
         }

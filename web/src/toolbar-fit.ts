@@ -1,5 +1,6 @@
 const TOOLBAR_PRIORITY: readonly string[] = [
   '[data-act="design-mode"]',
+  '[data-act="immersive-asr"]',
   '[data-act="insert-image"]',
   '[data-act="insert-media"]',
   '[data-act="format-fg"]',

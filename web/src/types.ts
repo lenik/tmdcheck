@@ -93,6 +93,12 @@ export type SettingsDto = {
   look: string;
   speech_toggle: string;
   speech_ptt: string;
+  asr_url: string;
+  asr_api_key: string;
+  asr_model: string;
+  asr_language: string;
+  vad_threshold: number;
+  vad_silence_ms: number;
 };
 
 export type DocumentDto = {

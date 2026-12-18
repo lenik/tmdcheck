@@ -1,84 +1,73 @@
 // Copyright (C) 2026 Lenik <tmdcheck@bodz.net>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+use crate::config::AppConfig;
 use serde_json::Value;
+use std::collections::VecDeque;
 use std::env;
 use std::fs;
 use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
-use std::sync::{Arc, Mutex};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{mpsc, Arc, Mutex};
 use std::thread::JoinHandle;
 use std::time::{SystemTime, UNIX_EPOCH};
+use tauri::{AppHandle, Emitter};
 
 const SAMPLE_RATE: u32 = 16_000;
 const CHANNELS: u16 = 1;
 const BITS_PER_SAMPLE: u16 = 16;
+const FRAME_MS: usize = 20;
+const FRAME_SAMPLES: usize = (SAMPLE_RATE as usize * FRAME_MS) / 1000; // 320 samples
+const FRAME_BYTES: usize = FRAME_SAMPLES * 2; // 640 bytes
+const PRE_ROLL_FRAMES: usize = 15; // 300ms pre-roll
+const MIN_SPEECH_FRAMES: usize = 15; // 300ms minimum utterance
+const MAX_SPEECH_FRAMES: usize = 1500; // 30s maximum single utterance
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-struct AsrEndpointConfig {
-    endpoint: String,
-    api_key: String,
-    model: String,
-    language: Option<String>,
-    provider: Option<String>,
-    diarization: bool,
-    timeout_s: u64,
+#[derive(Debug, Clone, PartialEq)]
+pub struct AsrSettings {
+    pub url: String,
+    pub api_key: String,
+    pub model: String,
+    pub language: String,
+    pub vad_threshold: f32,
+    pub vad_silence_ms: u32,
+    pub timeout_s: u64,
 }
 
-fn load_env_file(path: &Path) {
-    let Ok(text) = fs::read_to_string(path) else {
-        return;
-    };
-    for raw in text.lines() {
-        let line = raw.trim();
-        if line.is_empty() || line.starts_with('#') || !line.contains('=') {
-            continue;
-        }
-        let (key, value) = line.split_once('=').unwrap();
-        let key = key.trim();
-        if key.is_empty() || env::var_os(key).is_some() {
-            continue;
-        }
-        let mut value = value.trim().to_string();
-        if value.len() >= 2 {
-            let bytes = value.as_bytes();
-            if (bytes[0] == b'"' && bytes[value.len() - 1] == b'"')
-                || (bytes[0] == b'\'' && bytes[value.len() - 1] == b'\'')
-            {
-                value = value[1..value.len() - 1].to_string();
-            }
-        }
-        env::set_var(key, value);
-    }
-}
+impl AsrSettings {
+    pub fn from_config(cfg: &AppConfig) -> Self {
+        let env_url = first_env(&["TMDCHECK_ASR_URL", "WAV2CHAT_ASR_URL"]);
+        let env_key = first_env(&["TMDCHECK_ASR_API_KEY", "WAV2CHAT_ASR_API_KEY"]);
+        let env_model = first_env(&["TMDCHECK_ASR_MODEL", "WAV2CHAT_ASR_MODEL"]);
+        let env_lang = first_env(&["TMDCHECK_ASR_LANGUAGE", "WAV2CHAT_ASR_LANGUAGE"]);
 
-fn config_root_dirs() -> Vec<PathBuf> {
-    let mut dirs = Vec::new();
-    if let Ok(xdg) = env::var("XDG_CONFIG_HOME") {
-        if !xdg.trim().is_empty() {
-            dirs.push(PathBuf::from(xdg));
-        }
-    }
-    if let Ok(home) = env::var("HOME") {
-        if !home.trim().is_empty() {
-            let dot_config = PathBuf::from(home).join(".config");
-            if !dirs.contains(&dot_config) {
-                dirs.push(dot_config);
-            }
-        }
-    }
-    dirs
-}
+        let raw_url = env_url
+            .unwrap_or_else(|| cfg.asr_url.trim().to_string());
+        let url = if raw_url.is_empty() {
+            String::new()
+        } else {
+            normalize_transcriptions_url(&raw_url)
+        };
+        let api_key = env_key.unwrap_or_else(|| cfg.asr_api_key.trim().to_string());
+        let model = env_model
+            .or_else(|| {
+                let m = cfg.asr_model.trim();
+                if m.is_empty() { None } else { Some(m.to_string()) }
+            })
+            .unwrap_or_else(|| "funasr".into());
+        let language = env_lang.unwrap_or_else(|| cfg.asr_language.trim().to_string());
 
-fn load_asr_env() {
-    let mut paths = vec![PathBuf::from(".env")];
-    for cfg in config_root_dirs() {
-        paths.push(cfg.join("tmdcheck/.env"));
-        paths.push(cfg.join("wav2chat/.env"));
-    }
-    for path in paths {
-        load_env_file(&path);
+        Self {
+            url,
+            api_key,
+            model,
+            language,
+            vad_threshold: cfg.vad_threshold.clamp(0.001, 0.5),
+            vad_silence_ms: cfg.vad_silence_ms.clamp(200, 5000),
+            timeout_s: 60,
+        }
     }
 }
 
@@ -99,163 +88,6 @@ fn first_env(names: &[&str]) -> Option<String> {
             let trimmed = val.trim();
             if !trimmed.is_empty() {
                 return Some(trimmed.to_string());
-            }
-        }
-    }
-    None
-}
-
-fn parse_vinput_config(text: &str) -> Option<AsrEndpointConfig> {
-    let json: Value = serde_json::from_str(text).ok()?;
-    let asr = json.get("asr")?;
-    let active_id = asr.get("active_provider").and_then(Value::as_str);
-    let providers = asr.get("providers").and_then(Value::as_array)?;
-    let pick = active_id
-        .and_then(|id| {
-            providers
-                .iter()
-                .find(|p| p.get("id").and_then(Value::as_str) == Some(id))
-        })
-        .or_else(|| providers.first())?;
-    let env_map = pick.get("env").and_then(Value::as_object)?;
-    let raw_url = env_map
-        .get("VINPUT_ASR_URL")
-        .or_else(|| env_map.get("VINPUT_ASR_BASE_URL"))
-        .and_then(Value::as_str)?
-        .trim();
-    if raw_url.is_empty() {
-        return None;
-    }
-    let api_key = env_map
-        .get("VINPUT_ASR_API_KEY")
-        .and_then(Value::as_str)
-        .unwrap_or("")
-        .trim()
-        .to_string();
-    let model = env_map
-        .get("VINPUT_ASR_MODEL")
-        .and_then(Value::as_str)
-        .map(str::trim)
-        .filter(|s| !s.is_empty())
-        .unwrap_or("whisper-1")
-        .to_string();
-    let language = env_map
-        .get("VINPUT_ASR_LANGUAGE")
-        .and_then(Value::as_str)
-        .map(str::trim)
-        .filter(|s| !s.is_empty())
-        .map(str::to_string);
-    let timeout_s = pick
-        .get("timeout_ms")
-        .and_then(Value::as_u64)
-        .map(|ms| (ms / 1000).max(5))
-        .unwrap_or(60);
-    Some(AsrEndpointConfig {
-        endpoint: normalize_transcriptions_url(raw_url),
-        api_key,
-        model,
-        language,
-        provider: None,
-        diarization: false,
-        timeout_s,
-    })
-}
-
-fn parse_voiceinput_openai_conf(text: &str) -> Option<AsrEndpointConfig> {
-    let mut base_url = String::new();
-    let mut api_key = String::new();
-    let mut model = String::new();
-    let mut language = String::new();
-    for raw in text.lines() {
-        let line = raw.trim();
-        if line.is_empty() || line.starts_with('#') || line.starts_with('[') {
-            continue;
-        }
-        let Some((k, v)) = line.split_once('=') else {
-            continue;
-        };
-        let v = v.trim();
-        match k.trim() {
-            "BaseUrl" => base_url = v.to_string(),
-            "ApiKey" => api_key = v.to_string(),
-            "Model" => model = v.to_string(),
-            "Language" => language = v.to_string(),
-            _ => {}
-        }
-    }
-    if base_url.is_empty() {
-        return None;
-    }
-    Some(AsrEndpointConfig {
-        endpoint: normalize_transcriptions_url(&base_url),
-        api_key,
-        model: if model.is_empty() {
-            "whisper-1".into()
-        } else {
-            model
-        },
-        language: if language.is_empty() {
-            None
-        } else {
-            Some(language)
-        },
-        provider: None,
-        diarization: false,
-        timeout_s: 60,
-    })
-}
-
-fn discover_asr_config() -> Option<AsrEndpointConfig> {
-    load_asr_env();
-    if let Some(raw_url) = first_env(&[
-        "TMDCHECK_ASR_URL",
-        "VINPUT_ASR_URL",
-        "VINPUT_ASR_BASE_URL",
-        "WAV2CHAT_ASR_URL",
-    ]) {
-        let api_key = first_env(&[
-            "TMDCHECK_ASR_API_KEY",
-            "VINPUT_ASR_API_KEY",
-            "WAV2CHAT_ASR_API_KEY",
-        ])
-        .unwrap_or_default();
-        let model = first_env(&["TMDCHECK_ASR_MODEL", "VINPUT_ASR_MODEL"])
-            .unwrap_or_else(|| "whisper-1".into());
-        let language = first_env(&["TMDCHECK_ASR_LANGUAGE", "VINPUT_ASR_LANGUAGE"])
-            .or_else(|| Some("zh".into()));
-        let provider = first_env(&["TMDCHECK_ASR_PROVIDER", "WAV2CHAT_ASR_PROVIDER"]);
-        let diarization = first_env(&["TMDCHECK_ASR_DIARIZATION"])
-            .map(|v| matches!(v.to_ascii_lowercase().as_str(), "1" | "true" | "yes"))
-            .unwrap_or(false);
-        let timeout_s = first_env(&[
-            "TMDCHECK_ASR_TIMEOUT_S",
-            "VINPUT_ASR_TIMEOUT",
-            "WAV2CHAT_ASR_TIMEOUT_S",
-        ])
-        .and_then(|v| v.parse::<u64>().ok())
-        .unwrap_or(60);
-        return Some(AsrEndpointConfig {
-            endpoint: normalize_transcriptions_url(&raw_url),
-            api_key,
-            model,
-            language,
-            provider,
-            diarization,
-            timeout_s,
-        });
-    }
-
-    for cfg_dir in config_root_dirs() {
-        let vinput_path = cfg_dir.join("vinput/config.json");
-        if let Ok(text) = fs::read_to_string(&vinput_path) {
-            if let Some(found) = parse_vinput_config(&text) {
-                return Some(found);
-            }
-        }
-        let voiceinput_path = cfg_dir.join("fcitx5/conf/voiceinput-openai.conf");
-        if let Ok(text) = fs::read_to_string(&voiceinput_path) {
-            if let Some(found) = parse_voiceinput_openai_conf(&text) {
-                return Some(found);
             }
         }
     }
@@ -302,12 +134,12 @@ fn transcript_text(payload: &Value) -> Result<String, String> {
         }
     }
     if parts.is_empty() {
-        return Err("ASR returned no text".into());
+        return Ok(String::new());
     }
     Ok(parts.join("\n"))
 }
 
-fn transcribe_remote(path: &Path, cfg: &AsrEndpointConfig) -> Result<String, String> {
+fn transcribe_remote(path: &Path, cfg: &AsrSettings) -> Result<String, String> {
     let bytes = fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?;
     let name = path
         .file_name()
@@ -323,16 +155,10 @@ fn transcribe_remote(path: &Path, cfg: &AsrEndpointConfig) -> Result<String, Str
     let mut fields: Vec<(&str, String)> = vec![
         ("model", cfg.model.clone()),
         ("response_format", "json".into()),
-        (
-            "diarization",
-            if cfg.diarization { "true" } else { "false" }.into(),
-        ),
+        ("diarization", "false".into()),
     ];
-    if let Some(lang) = cfg.language.as_ref().filter(|s| !s.is_empty()) {
-        fields.push(("language", lang.clone()));
-    }
-    if let Some(prov) = cfg.provider.as_ref().filter(|s| !s.is_empty()) {
-        fields.push(("provider", prov.clone()));
+    if !cfg.language.is_empty() {
+        fields.push(("language", cfg.language.clone()));
     }
     for (key, value) in &fields {
         body.extend_from_slice(format!("--{boundary}\r\n").as_bytes());
@@ -351,7 +177,7 @@ fn transcribe_remote(path: &Path, cfg: &AsrEndpointConfig) -> Result<String, Str
     body.extend_from_slice(&bytes);
     body.extend_from_slice(format!("\r\n--{boundary}--\r\n").as_bytes());
 
-    let mut req = ureq::post(&cfg.endpoint)
+    let mut req = ureq::post(&cfg.url)
         .set("Accept", "application/json")
         .set(
             "Content-Type",
@@ -370,13 +196,13 @@ fn transcribe_remote(path: &Path, cfg: &AsrEndpointConfig) -> Result<String, Str
             if lower.contains("no sentence_info and no text") || lower.contains("empty transcript") {
                 return Ok(String::new());
             }
-            return Err(format!("FunASR HTTP {code}: {}", detail.trim()));
+            return Err(format!("ASR HTTP {code}: {}", detail.trim()));
         }
-        Err(e) => return Err(format!("FunASR request failed ({}): {e}", cfg.endpoint)),
+        Err(e) => return Err(format!("ASR request failed ({}): {e}", cfg.url)),
     };
     let payload: Value = response
         .into_json()
-        .map_err(|e| format!("FunASR response: {e}"))?;
+        .map_err(|e| format!("ASR response: {e}"))?;
     transcript_text(&payload)
 }
 
@@ -424,22 +250,18 @@ print(text)
     if !output.status.success() {
         let err = String::from_utf8_lossy(&output.stderr);
         return Err(format!(
-            "FunASR failed. Configure TMDCHECK_ASR_URL / Vinput / fcitx5 VoiceInput, or install funasr.\n{err}"
+            "ASR failed. Configure Voice / ASR URL in Settings, or install local funasr.\n{err}"
         ));
     }
-    let text = String::from_utf8_lossy(&output.stdout).trim().to_string();
-    if text.is_empty() {
-        return Err("FunASR returned no text".into());
-    }
-    Ok(text)
+    Ok(String::from_utf8_lossy(&output.stdout).trim().to_string())
 }
 
-pub fn transcribe_file(path: &Path) -> Result<String, String> {
+pub fn transcribe_file(path: &Path, settings: &AsrSettings) -> Result<String, String> {
     if !path.is_file() {
         return Err(format!("{}: audio file not found", path.display()));
     }
-    if let Some(cfg) = discover_asr_config() {
-        return transcribe_remote(path, &cfg);
+    if !settings.url.is_empty() {
+        return transcribe_remote(path, settings);
     }
     transcribe_local(path)
 }
@@ -486,14 +308,38 @@ pub fn list_font_families() -> Vec<String> {
     fonts
 }
 
-struct NativeRecSession {
-    child: Child,
-    pcm: Arc<Mutex<Vec<u8>>>,
-    reader: Option<JoinHandle<()>>,
-    path: PathBuf,
+fn spawn_pcm_capture() -> Result<Child, String> {
+    let tries: [(&str, &[&str]); 3] = [
+        ("pw-record", &["--raw", "--format=s16", "--rate=16000", "--channels=1", "-"]),
+        ("parec", &["--format=s16le", "--rate=16000", "--channels=1"]),
+        ("arecord", &["-q", "-f", "S16_LE", "-r", "16000", "-c", "1", "-t", "raw", "-"]),
+    ];
+    for (bin, args) in tries {
+        if let Ok(child) = Command::new(bin)
+            .args(args)
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .spawn()
+        {
+            return Ok(child);
+        }
+    }
+    Err("No audio recorder found (tried pw-record, parec, arecord)".into())
 }
 
-static NATIVE_REC: Mutex<Option<NativeRecSession>> = Mutex::new(None);
+fn frame_rms(pcm_s16le: &[u8]) -> f32 {
+    let count = pcm_s16le.len() / 2;
+    if count == 0 {
+        return 0.0;
+    }
+    let mut sum = 0.0_f64;
+    for chunk in pcm_s16le.chunks_exact(2) {
+        let s = i16::from_le_bytes([chunk[0], chunk[1]]) as f64 / 32768.0;
+        sum += s * s;
+    }
+    (sum / count as f64).sqrt() as f32
+}
 
 fn normalize_pcm_s16le(raw: &[u8]) -> Vec<u8> {
     let sample_count = raw.len() / 2;
@@ -510,7 +356,7 @@ fn normalize_pcm_s16le(raw: &[u8]) -> Vec<u8> {
         }
         samples.push(s);
     }
-    // Trim extreme leading/trailing dead silence while keeping a 200ms speech pad (similar to Vinput).
+    // Trim extreme leading/trailing dead silence while keeping a 200ms speech pad.
     let silence_thresh: i16 = 120;
     let pad_samples = (SAMPLE_RATE as usize) / 5;
     if let (Some(first), Some(last)) = (
@@ -559,7 +405,19 @@ fn encode_wav_s16le(pcm: &[u8]) -> Vec<u8> {
     wav
 }
 
+struct NativeRecSession {
+    child: Child,
+    pcm: Arc<Mutex<Vec<u8>>>,
+    reader: Option<JoinHandle<()>>,
+    path: PathBuf,
+}
+
+static NATIVE_REC: Mutex<Option<NativeRecSession>> = Mutex::new(None);
+
 pub fn start_native_rec() -> Result<String, String> {
+    // Stop immersive ASR if active so manual recording has clean microphone access.
+    stop_immersive_asr();
+
     let mut guard = NATIVE_REC.lock().map_err(|_| "rec lock")?;
     if let Some(mut old) = guard.take() {
         let _ = old.child.kill();
@@ -575,56 +433,39 @@ pub fn start_native_rec() -> Result<String, String> {
     let path = env::temp_dir().join(format!("tmdcheck-rec-{}-{nonce}.wav", std::process::id()));
     let _ = fs::remove_file(&path);
 
-    // Mirror Vinput's PipeWire / PulseAudio 16kHz s16le mono PCM streaming capture.
-    let tries: [(&str, &[&str]); 3] = [
-        ("pw-record", &["--raw", "--format=s16", "--rate=16000", "--channels=1", "-"]),
-        ("parec", &["--format=s16le", "--rate=16000", "--channels=1"]),
-        ("arecord", &["-q", "-f", "S16_LE", "-r", "16000", "-c", "1", "-t", "raw", "-"]),
-    ];
-    for (bin, args) in tries {
-        let Ok(mut child) = Command::new(bin)
-            .args(args)
-            .stdin(Stdio::null())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::null())
-            .spawn()
-        else {
-            continue;
-        };
-        let Some(mut stdout) = child.stdout.take() else {
-            let _ = child.kill();
-            let _ = child.wait();
-            continue;
-        };
-        let pcm = Arc::new(Mutex::new(Vec::<u8>::with_capacity(SAMPLE_RATE as usize * 4)));
-        let pcm_bg = Arc::clone(&pcm);
-        let reader = std::thread::spawn(move || {
-            let mut buf = [0u8; 4096];
-            loop {
-                match stdout.read(&mut buf) {
-                    Ok(0) => break,
-                    Ok(n) => {
-                        if let Ok(mut guard) = pcm_bg.lock() {
-                            // Cap raw capture at ~10 minutes (~19 MB) as a safety limit.
-                            if guard.len() < 19_200_000 {
-                                guard.extend_from_slice(&buf[..n]);
-                            }
+    let mut child = spawn_pcm_capture()?;
+    let Some(mut stdout) = child.stdout.take() else {
+        let _ = child.kill();
+        let _ = child.wait();
+        return Err("Failed to capture audio stream".into());
+    };
+    let pcm = Arc::new(Mutex::new(Vec::<u8>::with_capacity(SAMPLE_RATE as usize * 4)));
+    let pcm_bg = Arc::clone(&pcm);
+    let reader = std::thread::spawn(move || {
+        let mut buf = [0u8; 4096];
+        loop {
+            match stdout.read(&mut buf) {
+                Ok(0) => break,
+                Ok(n) => {
+                    if let Ok(mut guard) = pcm_bg.lock() {
+                        // Cap raw capture at ~10 minutes (~19 MB) as a safety limit.
+                        if guard.len() < 19_200_000 {
+                            guard.extend_from_slice(&buf[..n]);
                         }
                     }
-                    Err(_) => break,
                 }
+                Err(_) => break,
             }
-        });
-        let path_str = path.to_string_lossy().into_owned();
-        *guard = Some(NativeRecSession {
-            child,
-            pcm,
-            reader: Some(reader),
-            path,
-        });
-        return Ok(path_str);
-    }
-    Err("No audio recorder found (tried pw-record, parec, arecord)".into())
+        }
+    });
+    let path_str = path.to_string_lossy().into_owned();
+    *guard = Some(NativeRecSession {
+        child,
+        pcm,
+        reader: Some(reader),
+        path,
+    });
+    Ok(path_str)
 }
 
 pub fn stop_native_rec() -> Result<String, String> {
@@ -667,6 +508,192 @@ pub fn stop_native_rec() -> Result<String, String> {
     Ok(session.path.to_string_lossy().into_owned())
 }
 
+struct ImmersiveSession {
+    stop: Arc<AtomicBool>,
+    child: Arc<Mutex<Option<Child>>>,
+    reader: Option<JoinHandle<()>>,
+    worker: Option<JoinHandle<()>>,
+    app: AppHandle,
+}
+
+static IMMERSIVE_ASR: Mutex<Option<ImmersiveSession>> = Mutex::new(None);
+
+pub fn start_immersive_asr(app: AppHandle, settings: AsrSettings) -> Result<(), String> {
+    stop_immersive_asr();
+
+    let mut child = spawn_pcm_capture()?;
+    let Some(mut stdout) = child.stdout.take() else {
+        let _ = child.kill();
+        let _ = child.wait();
+        return Err("Failed to capture audio stream".into());
+    };
+
+    let stop = Arc::new(AtomicBool::new(false));
+    let child_arc = Arc::new(Mutex::new(Some(child)));
+    let (tx, rx) = mpsc::channel::<Vec<u8>>();
+
+    let app_worker = app.clone();
+    let stop_worker = Arc::clone(&stop);
+    let settings_worker = settings.clone();
+    let worker = std::thread::spawn(move || {
+        let mut seq: u64 = 0;
+        while let Ok(raw_pcm) = rx.recv() {
+            if stop_worker.load(Ordering::Relaxed) {
+                break;
+            }
+            let normalized = normalize_pcm_s16le(&raw_pcm);
+            if normalized.len() < FRAME_BYTES * 5 {
+                continue;
+            }
+            let wav = encode_wav_s16le(&normalized);
+            seq += 1;
+            let nonce = SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .map(|d| d.as_millis())
+                .unwrap_or(0);
+            let tmp = env::temp_dir().join(format!(
+                "tmdcheck-vad-{}-{nonce}-{seq}.wav",
+                std::process::id()
+            ));
+            if fs::write(&tmp, &wav).is_err() {
+                continue;
+            }
+            let _ = app_worker.emit("asr-state", "converting");
+            match transcribe_file(&tmp, &settings_worker) {
+                Ok(text) => {
+                    let trimmed = text.trim();
+                    if !trimmed.is_empty() {
+                        let _ = app_worker.emit("asr-transcript", trimmed.to_string());
+                    }
+                }
+                Err(err) => {
+                    let _ = app_worker.emit("asr-error", err);
+                }
+            }
+            let _ = fs::remove_file(&tmp);
+            if !stop_worker.load(Ordering::Relaxed) {
+                let _ = app_worker.emit("asr-state", "listening");
+            }
+        }
+    });
+
+    let app_reader = app.clone();
+    let stop_reader = Arc::clone(&stop);
+    let vad_threshold = settings.vad_threshold;
+    let silence_frames_limit = ((settings.vad_silence_ms as usize) / FRAME_MS).max(5);
+    let reader = std::thread::spawn(move || {
+        let mut pre_roll: VecDeque<Vec<u8>> = VecDeque::with_capacity(PRE_ROLL_FRAMES + 1);
+        let mut utterance: Vec<u8> = Vec::new();
+        let mut speaking = false;
+        let mut speech_frames: usize = 0;
+        let mut silence_frames: usize = 0;
+        let mut buf = [0u8; FRAME_BYTES];
+
+        while !stop_reader.load(Ordering::Relaxed) {
+            let mut filled = 0;
+            while filled < FRAME_BYTES {
+                match stdout.read(&mut buf[filled..]) {
+                    Ok(0) => {
+                        filled = 0;
+                        break;
+                    }
+                    Ok(n) => filled += n,
+                    Err(_) => {
+                        filled = 0;
+                        break;
+                    }
+                }
+            }
+            if filled < FRAME_BYTES {
+                break;
+            }
+            let rms = frame_rms(&buf);
+            if !speaking {
+                if pre_roll.len() >= PRE_ROLL_FRAMES {
+                    pre_roll.pop_front();
+                }
+                pre_roll.push_back(buf.to_vec());
+                if rms >= vad_threshold {
+                    speaking = true;
+                    speech_frames = 1;
+                    silence_frames = 0;
+                    utterance.clear();
+                    for frame in &pre_roll {
+                        utterance.extend_from_slice(frame);
+                    }
+                    pre_roll.clear();
+                    let _ = app_reader.emit("asr-state", "speaking");
+                }
+            } else {
+                utterance.extend_from_slice(&buf);
+                speech_frames += 1;
+                if rms >= vad_threshold {
+                    silence_frames = 0;
+                } else {
+                    silence_frames += 1;
+                }
+                let hit_silence = silence_frames >= silence_frames_limit;
+                let hit_max = speech_frames >= MAX_SPEECH_FRAMES;
+                if hit_silence || hit_max {
+                    let active_frames = speech_frames.saturating_sub(silence_frames);
+                    if active_frames >= MIN_SPEECH_FRAMES {
+                        let _ = tx.send(std::mem::take(&mut utterance));
+                    } else {
+                        utterance.clear();
+                        if !stop_reader.load(Ordering::Relaxed) {
+                            let _ = app_reader.emit("asr-state", "listening");
+                        }
+                    }
+                    speaking = false;
+                    speech_frames = 0;
+                    silence_frames = 0;
+                }
+            }
+        }
+        // Flush any remaining active utterance on stop if long enough.
+        if speaking && speech_frames.saturating_sub(silence_frames) >= MIN_SPEECH_FRAMES {
+            let _ = tx.send(utterance);
+        }
+    });
+
+    let _ = app.emit("asr-state", "listening");
+    let mut guard = IMMERSIVE_ASR.lock().map_err(|_| "immersive lock")?;
+    *guard = Some(ImmersiveSession {
+        stop,
+        child: child_arc,
+        reader: Some(reader),
+        worker: Some(worker),
+        app,
+    });
+    Ok(())
+}
+
+pub fn stop_immersive_asr() {
+    let session = {
+        let Ok(mut guard) = IMMERSIVE_ASR.lock() else {
+            return;
+        };
+        guard.take()
+    };
+    let Some(mut session) = session else {
+        return;
+    };
+    session.stop.store(true, Ordering::Relaxed);
+    if let Ok(mut child_guard) = session.child.lock() {
+        if let Some(mut child) = child_guard.take() {
+            let _ = child.kill();
+            let _ = child.wait();
+        }
+    }
+    if let Some(reader) = session.reader.take() {
+        let _ = reader.join();
+    }
+    if let Some(worker) = session.worker.take() {
+        let _ = worker.join();
+    }
+    let _ = session.app.emit("asr-state", "idle");
+}
+
 #[cfg(unix)]
 unsafe fn libc_sigint(pid: u32) {
     let _ = Command::new("kill").args(["-INT", &pid.to_string()]).status();
@@ -693,44 +720,35 @@ mod tests {
     }
 
     #[test]
-    fn parses_vinput_and_voiceinput_configs() {
-        let vinput = r#"{
-          "asr": {
-            "active_provider": "provider.openai-compatible.batch",
-            "providers": [
-              {
-                "id": "provider.openai-compatible.batch",
-                "env": {
-                  "VINPUT_ASR_API_KEY": "secret-key",
-                  "VINPUT_ASR_MODEL": "whisper-1",
-                  "VINPUT_ASR_URL": "http://127.0.0.1:3374/v1/audio/transcriptions",
-                  "VINPUT_ASR_LANGUAGE": "zh"
-                },
-                "timeout_ms": 45000
-              }
-            ]
-          }
-        }"#;
-        let cfg = parse_vinput_config(vinput).expect("vinput config");
-        assert_eq!(cfg.endpoint, "http://127.0.0.1:3374/v1/audio/transcriptions");
-        assert_eq!(cfg.api_key, "secret-key");
-        assert_eq!(cfg.model, "whisper-1");
-        assert_eq!(cfg.language.as_deref(), Some("zh"));
-        assert_eq!(cfg.timeout_s, 45);
-        assert!(!cfg.diarization);
+    fn builds_asr_settings_from_app_config() {
+        let mut cfg = AppConfig::default();
+        cfg.asr_url = "http://127.0.0.1:3374/v1".into();
+        cfg.asr_api_key = "k-test".into();
+        cfg.asr_model = "funasr".into();
+        cfg.asr_language = "zh".into();
+        cfg.vad_threshold = 0.02;
+        cfg.vad_silence_ms = 850;
+        let asr = AsrSettings::from_config(&cfg);
+        assert_eq!(asr.url, "http://127.0.0.1:3374/v1/audio/transcriptions");
+        assert_eq!(asr.api_key, "k-test");
+        assert_eq!(asr.model, "funasr");
+        assert_eq!(asr.language, "zh");
+        assert!((asr.vad_threshold - 0.02).abs() < 1e-6);
+        assert_eq!(asr.vad_silence_ms, 850);
+    }
 
-        let voiceinput = r#"
-# comment
-BaseUrl=http://127.0.0.1:3374/v1
-ApiKey=abc123
-Model=whisper-1
-Language=zh
-"#;
-        let cfg2 = parse_voiceinput_openai_conf(voiceinput).expect("voiceinput config");
-        assert_eq!(cfg2.endpoint, "http://127.0.0.1:3374/v1/audio/transcriptions");
-        assert_eq!(cfg2.api_key, "abc123");
-        assert_eq!(cfg2.model, "whisper-1");
-        assert_eq!(cfg2.language.as_deref(), Some("zh"));
+    #[test]
+    fn computes_frame_rms_for_silence_and_tone() {
+        let silence = vec![0u8; FRAME_BYTES];
+        assert_eq!(frame_rms(&silence), 0.0);
+
+        let mut tone = Vec::with_capacity(FRAME_BYTES);
+        for i in 0..FRAME_SAMPLES {
+            let s: i16 = if i % 2 == 0 { 16384 } else { -16384 };
+            tone.extend_from_slice(&s.to_le_bytes());
+        }
+        let rms = frame_rms(&tone);
+        assert!((rms - 0.5).abs() < 0.01, "expected ~0.5 RMS, got {rms}");
     }
 
     #[test]

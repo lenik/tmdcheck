@@ -450,6 +450,15 @@ export function decoratePreviewMedia(root: ParentNode): void {
     const size = readElementSize(el);
     applyElementSize(el, size);
   });
+  root.querySelectorAll<HTMLAnchorElement>("a[href]").forEach((a) => {
+    const href = a.getAttribute("href") || "";
+    const text = (a.textContent || "").trim();
+    if (text === "🔊" && /\.wav$/i.test(href)) {
+      a.classList.add("voice-clip");
+      a.setAttribute("contenteditable", "false");
+      a.dataset.voiceSrc = href;
+    }
+  });
 }
 
 function markChar(mark: string | undefined): string {
@@ -522,6 +531,9 @@ function inlineMarkdown(node: Node): string {
     return `\`${inner}\``;
   }
   if (node.tagName === "A") {
+    if (node.classList.contains("voice-clip")) {
+      return `[🔊](${node.getAttribute("href") ?? ""})`;
+    }
     return `[${inner}](${node.getAttribute("href") ?? ""})`;
   }
   return inner;

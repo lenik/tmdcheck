@@ -1,9 +1,17 @@
 import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 import { showAlert } from "./alert";
+import { applyDoc } from "./doc";
 import { commitDesignEdit, paintRecordingStatus, paintStatus } from "./preview-ui";
 import { asMode } from "./scroll-sync";
 import { rt } from "./state";
+import type { DocumentDto } from "./types";
 import { speechPeak, speechWav } from "./util/audio";
+
+let activeVoiceAudio: HTMLAudioElement | null = null;
+let activeVoiceEl: HTMLElement | null = null;
+let activeVoiceSrc: string | null = null;
+let immersiveWired = false;
 
 export async function closeSpeechCapture(): Promise<void> {
   rt.speechProcessor?.disconnect();
@@ -25,15 +33,67 @@ export async function simulatedAudio(): Promise<string | null> {
   return path && path.trim() ? path : null;
 }
 
-function insertTranscript(text: string): void {
-  if (!text) return;
+function voiceStampName(): string {
+  const d = new Date();
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `voice-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}.wav`;
+}
+
+export function insertTranscript(text: string, voiceMarkdownPath?: string): void {
+  const trimmed = text.trim();
+  if (!trimmed && !voiceMarkdownPath) return;
+
+  const snippet = voiceMarkdownPath
+    ? trimmed
+      ? `${trimmed} [🔊](${voiceMarkdownPath})`
+      : `[🔊](${voiceMarkdownPath})`
+    : trimmed;
+
+  // If the user is actively editing in Design mode with a caret inside previewEl,
+  // insert directly at the preview caret so the transcript lands right at the cursor.
   if (rt.designMode && asMode(rt.doc.mode) !== "source") {
+    const sel = window.getSelection();
+    if (sel && sel.rangeCount > 0 && rt.previewEl.contains(sel.anchorNode)) {
+      const range = sel.getRangeAt(0);
+      range.deleteContents();
+      const frag = document.createDocumentFragment();
+      let lastNode: Node | null = null;
+      if (trimmed) {
+        const textNode = document.createTextNode(voiceMarkdownPath ? `${trimmed} ` : trimmed);
+        frag.appendChild(textNode);
+        lastNode = textNode;
+      }
+      if (voiceMarkdownPath) {
+        const a = document.createElement("a");
+        a.href = voiceMarkdownPath;
+        a.className = "voice-clip";
+        a.contentEditable = "false";
+        a.dataset.voiceSrc = voiceMarkdownPath;
+        a.title = rt.t.playVoice;
+        a.textContent = "🔊";
+        frag.appendChild(a);
+        const spacer = document.createTextNode(" ");
+        frag.appendChild(spacer);
+        lastNode = spacer;
+      }
+      range.insertNode(frag);
+      if (lastNode) {
+        const nextRange = document.createRange();
+        nextRange.setStartAfter(lastNode);
+        nextRange.collapse(true);
+        sel.removeAllRanges();
+        sel.addRange(nextRange);
+      }
+      commitDesignEdit();
+      return;
+    }
     commitDesignEdit();
   }
+
   const sel = rt.editor.state.selection.main;
   rt.editor.dispatch({
-    changes: { from: sel.from, to: sel.to, insert: text },
-    selection: { anchor: sel.from + text.length },
+    changes: { from: sel.from, to: sel.to, insert: snippet },
+    selection: { anchor: sel.from + snippet.length },
   });
 }
 
@@ -61,8 +121,7 @@ export async function startSpeech(hold: "toggle" | "ptt"): Promise<void> {
       return;
     }
 
-    // Prefer native PipeWire / PulseAudio 16kHz PCM capture (mirrors Vinput / fcitx5 VoiceInput)
-    // because WebKitGTK getUserMedia is unreliable on Linux desktops.
+    // Prefer native PipeWire / PulseAudio 16kHz PCM capture because WebKitGTK getUserMedia is unreliable on Linux.
     try {
       await invoke<string>("start_native_rec");
       if (rt.speechStopWanted || rt.speechHold !== hold) {
@@ -156,26 +215,28 @@ export async function stopSpeech(): Promise<void> {
     rt.speechSim = null;
     rt.speechHold = null;
     paintRecordingStatus();
-    let tempPath: string | null = null;
     try {
-      const src =
+      const rawPath =
         simulated === "__native__" ? await invoke<string>("stop_native_rec") : simulated;
-      if (simulated === "__native__") {
-        tempPath = src;
+      const saved = await invoke<{ markdown_path: string; abs_path: string }>("save_voice_wav", {
+        tempPath: rawPath,
+      });
+      let text = "";
+      try {
+        text = (await invoke<string>("transcribe_audio", { src: saved.abs_path })).trim();
+      } catch (asrErr) {
+        showAlert(`${rt.t.speechFailed}\n${String(asrErr)}`);
       }
-      const text = (await invoke<string>("transcribe_audio", { src })).trim();
-      insertTranscript(text);
+      insertTranscript(text, saved.markdown_path);
     } catch (err) {
       showAlert(`${rt.t.speechFailed}\n${String(err)}`);
     } finally {
-      if (tempPath) {
-        void invoke("remove_temp", { path: tempPath });
-      }
       rt.speechBusy = false;
       paintStatus();
     }
     return;
   }
+
   rt.speechBusy = true;
   paintRecordingStatus();
   if (recorder && recorder.state !== "inactive") {
@@ -199,15 +260,12 @@ export async function stopSpeech(): Promise<void> {
   rt.speechRecorder = null;
   rt.speechHold = null;
   try {
-    let name = "speech.webm";
     let bytes = new Uint8Array();
-    if (recorded.length) {
-      const blob = new Blob(recorded, { type: recorder?.mimeType || "audio/webm" });
-      bytes = new Uint8Array(await blob.arrayBuffer());
-    }
-    if (!bytes.length && speechPeak(pcm) > 0.001) {
-      name = "speech.wav";
+    if (speechPeak(pcm) > 0.0005) {
       bytes = speechWav(pcm, rate);
+    } else if (recorded.length) {
+      const blob = new Blob(recorded, { type: recorder?.mimeType || "audio/wav" });
+      bytes = new Uint8Array(await blob.arrayBuffer());
     }
     if (!bytes.length) {
       throw new Error(rt.t.recordFailed);
@@ -216,18 +274,145 @@ export async function stopSpeech(): Promise<void> {
     for (const byte of bytes) {
       binary += String.fromCharCode(byte);
     }
-    const path = await invoke<string>("save_temp_audio", {
-      name,
+    const saved = await invoke<{ markdown_path: string; abs_path: string }>("save_media", {
+      name: voiceStampName(),
       data: btoa(binary),
     });
     paintRecordingStatus();
-    const text = (await invoke<string>("transcribe_audio", { src: path })).trim();
-    void invoke("remove_temp", { path });
-    insertTranscript(text);
+    let text = "";
+    try {
+      text = (await invoke<string>("transcribe_audio", { src: saved.abs_path })).trim();
+    } catch (asrErr) {
+      showAlert(`${rt.t.speechFailed}\n${String(asrErr)}`);
+    }
+    insertTranscript(text, saved.markdown_path);
   } catch (err) {
     showAlert(`${rt.t.speechFailed}\n${String(err)}`);
   } finally {
     rt.speechBusy = false;
     paintStatus();
+  }
+}
+
+export async function toggleImmersiveAsr(): Promise<void> {
+  if (rt.immersiveAsr !== "idle") {
+    await stopImmersiveAsr();
+    return;
+  }
+  try {
+    await invoke("start_immersive_asr");
+  } catch (err) {
+    rt.immersiveAsr = "idle";
+    paintRecordingStatus();
+    showAlert(`${rt.t.speechFailed}\n${String(err)}`);
+  }
+}
+
+export async function stopImmersiveAsr(): Promise<void> {
+  try {
+    await invoke("stop_immersive_asr");
+  } catch {
+    // ignore
+  } finally {
+    rt.immersiveAsr = "idle";
+    paintRecordingStatus();
+  }
+}
+
+export function wireImmersiveAsrEvents(): void {
+  if (immersiveWired) return;
+  immersiveWired = true;
+  void listen<string>("asr-state", (event) => {
+    const state = event.payload;
+    if (state === "listening" || state === "speaking" || state === "converting" || state === "idle") {
+      rt.immersiveAsr = state;
+      if (state === "idle") {
+        rt.recStartedAt = 0;
+      } else if (!rt.recStartedAt) {
+        rt.recStartedAt = Date.now();
+      }
+      paintRecordingStatus();
+    }
+  });
+  void listen<string>("asr-transcript", (event) => {
+    const text = (event.payload || "").trim();
+    if (text) {
+      insertTranscript(text);
+    }
+  });
+  void listen<string>("asr-error", (event) => {
+    if (event.payload) {
+      rt.stateEl.textContent = event.payload;
+    }
+  });
+}
+
+export function stopVoiceClipPlayback(): void {
+  if (activeVoiceAudio) {
+    activeVoiceAudio.pause();
+    activeVoiceAudio.currentTime = 0;
+    activeVoiceAudio = null;
+  }
+  if (activeVoiceEl) {
+    activeVoiceEl.classList.remove("playing");
+    activeVoiceEl = null;
+  }
+  activeVoiceSrc = null;
+}
+
+export async function toggleVoiceClipPlayback(anchor: HTMLElement): Promise<void> {
+  const src = anchor.dataset.voiceSrc || anchor.getAttribute("href") || "";
+  if (!src) return;
+  if (activeVoiceAudio && activeVoiceSrc === src) {
+    stopVoiceClipPlayback();
+    return;
+  }
+  stopVoiceClipPlayback();
+  try {
+    const dataUrl = await invoke<string>("media_data_url", { src });
+    const audio = new Audio(dataUrl);
+    activeVoiceAudio = audio;
+    activeVoiceEl = anchor;
+    activeVoiceSrc = src;
+    anchor.classList.add("playing");
+    audio.addEventListener("ended", () => {
+      if (activeVoiceAudio === audio) {
+        stopVoiceClipPlayback();
+      }
+    });
+    audio.addEventListener("error", () => {
+      if (activeVoiceAudio === audio) {
+        stopVoiceClipPlayback();
+      }
+    });
+    await audio.play();
+  } catch (err) {
+    stopVoiceClipPlayback();
+    showAlert(String(err));
+  }
+}
+
+export async function deleteVoiceClip(src: string, anchor?: HTMLElement | null): Promise<void> {
+  if (!src) return;
+  if (activeVoiceSrc === src) {
+    stopVoiceClipPlayback();
+  }
+  try {
+    await invoke<boolean>("delete_media_file", { src });
+  } catch (err) {
+    showAlert(String(err));
+    return;
+  }
+  if (anchor && rt.designMode && asMode(rt.doc.mode) !== "source" && rt.previewEl.contains(anchor)) {
+    anchor.remove();
+    commitDesignEdit();
+    return;
+  }
+  const token = `[🔊](${src})`;
+  const escaped = token.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const next = rt.doc.content.replace(new RegExp(` ?${escaped}`), "");
+  if (next !== rt.doc.content) {
+    const doc = await invoke<DocumentDto>("update_content", { content: next });
+    applyDoc(doc, true);
   }
 }

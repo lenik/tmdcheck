@@ -50,20 +50,55 @@ pub(crate) fn ui_locale(state: tauri::State<AppState>) -> String {
     }
 }
 
+fn extract_voice_wav_links(markdown: &str) -> std::collections::BTreeSet<String> {
+    let mut links = std::collections::BTreeSet::new();
+    const NEEDLE: &str = "[🔊](";
+    let mut rest = markdown;
+    while let Some(pos) = rest.find(NEEDLE) {
+        let after = &rest[pos + NEEDLE.len()..];
+        if let Some(end) = after.find(')') {
+            let target = after[..end].trim();
+            if target.to_ascii_lowercase().ends_with(".wav") && !target.contains('\n') {
+                links.insert(target.to_string());
+            }
+            rest = &after[end + 1..];
+        } else {
+            break;
+        }
+    }
+    links
+}
+
 #[tauri::command]
 pub(crate) async fn update_content(
     state: tauri::State<'_, AppState>,
     content: String,
 ) -> Result<DocumentDto, String> {
     let mut changed = false;
+    let mut removed_wavs: Vec<String> = Vec::new();
+    let mut doc_path: Option<PathBuf> = None;
     {
         let mut session = state.session.lock().expect("session");
         let tab = session.tab_mut();
         if tab.content != content {
+            let prev_links = extract_voice_wav_links(&tab.content);
+            let next_links = extract_voice_wav_links(&content);
+            for old in prev_links {
+                if !next_links.contains(&old) {
+                    removed_wavs.push(old);
+                }
+            }
+            doc_path = tab.path.clone();
             tab.content = content;
             tab.dirty = true;
             changed = true;
             crate::drafts::sync_tab_draft(tab.id, tab.path.is_some(), &tab.content);
+        }
+    }
+    if !removed_wavs.is_empty() {
+        let media_dir = state.config.lock().expect("config").media_dir.clone();
+        for wav in removed_wavs {
+            let _ = crate::ui_cmds::delete_media_path_for_doc(doc_path.as_deref(), &media_dir, &wav);
         }
     }
     if changed {
@@ -710,6 +745,15 @@ mod tests {
         assert_eq!(locale_candidates("zh-cn"), vec!["zh_CN", "zh_cn", "zh"]);
         assert_eq!(locale_candidates("zh_CN"), vec!["zh_CN", "zh"]);
         assert_eq!(locale_candidates("ja"), vec!["ja"]);
+    }
+
+    #[test]
+    fn extracts_voice_wav_links_only() {
+        let md = "Hello [🔊](notes/voice-20261218-210000.wav) world [🔊](notes/clip.WAV) and [link](other.wav) or [🔊](not-wav.mp3)";
+        let links = extract_voice_wav_links(md);
+        assert_eq!(links.len(), 2);
+        assert!(links.contains("notes/voice-20261218-210000.wav"));
+        assert!(links.contains("notes/clip.WAV"));
     }
 
     #[test]

@@ -56,6 +56,7 @@ rt.app.innerHTML = `
         </div>
         <div class="tool-group">
           ${iconButton('data-act="design-mode"', icons.design, rt.t.designMode)}
+          <button type="button" class="tool-pill" data-act="immersive-asr" title="${rt.t.immersiveAsr}" aria-label="${rt.t.immersiveAsr}" aria-pressed="false">${icons.speech}<span>ASR</span></button>
         </div>
         <div class="tool-group">
           ${iconButton('data-act="done"', icons.done, rt.t.markDone)}
@@ -122,6 +123,7 @@ rt.app.innerHTML = `
           <nav class="settings-nav" id="settings-nav">
             <button type="button" data-settings-page="general" id="tab-general"></button>
             <button type="button" data-settings-page="appearance" id="tab-appearance"></button>
+            <button type="button" data-settings-page="voice" id="tab-voice"></button>
             <button type="button" data-settings-page="styles" id="tab-styles"></button>
             <button type="button" data-settings-page="print-styles" id="tab-print-styles"></button>
             <button type="button" data-settings-page="print" id="tab-print"></button>
@@ -139,8 +141,16 @@ rt.app.innerHTML = `
               <label class="stack"><span id="lab-changelog-file"></span><input name="changelog_file" placeholder="\${file}.log" /></label>
               <label class="stack"><span id="lab-media"></span><input name="media_dir" placeholder="\${name}" /></label>
               <label class="stack"><span id="lab-shortcut"></span><span class="shortcut-row"><input name="shortcut" placeholder="Win+Shift+T" /><button type="button" class="capture-btn" data-capture-target="shortcut" id="btn-cap-shortcut"></button></span></label>
+            </section>
+            <section class="settings-page" data-settings-page="voice" hidden>
               <label class="stack"><span id="lab-speech-toggle"></span><span class="shortcut-row"><input name="speech_toggle" placeholder="F6" /><button type="button" class="capture-btn" data-capture-target="speech_toggle" id="btn-cap-speech-toggle"></button></span></label>
               <label class="stack"><span id="lab-speech-ptt"></span><span class="shortcut-row"><input name="speech_ptt" placeholder="F12" /><button type="button" class="capture-btn" data-capture-target="speech_ptt" id="btn-cap-speech-ptt"></button></span></label>
+              <label class="stack"><span id="lab-asr-url"></span><input name="asr_url" placeholder="http://127.0.0.1:3374/v1/audio/transcriptions" /></label>
+              <label class="stack"><span id="lab-asr-key"></span><input type="password" name="asr_api_key" autocomplete="off" placeholder="" /></label>
+              <div class="setting-row inline-field"><span class="setting-label" id="lab-asr-model"></span><input class="inline-num" name="asr_model" placeholder="funasr" /></div>
+              <div class="setting-row inline-field"><span class="setting-label" id="lab-asr-lang"></span><input class="inline-num" name="asr_language" placeholder="auto / zh / en" /></div>
+              <div class="setting-row inline-field"><span class="setting-label" id="lab-vad-threshold"></span><input class="inline-num" type="number" name="vad_threshold" min="0.001" max="0.5" step="0.001" placeholder="0.015" /></div>
+              <div class="setting-row inline-field"><span class="setting-label" id="lab-vad-silence"></span><input class="inline-num" type="number" name="vad_silence_ms" min="200" max="5000" step="50" placeholder="900" /></div>
             </section>
             <section class="settings-page" data-settings-page="appearance" hidden>
               <label class="stack"><span id="lab-locale"></span>

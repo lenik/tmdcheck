@@ -31,10 +31,16 @@ tmdcheck (0.2.0) unstable; urgency=medium
     below/hide) to print and print preview.
   * Add a live recording/transcribing status pill with timer and
     click-to-stop in the status bar.
-  * Upgrade speech dictation to stream raw 16kHz PCM via PipeWire/
-    PulseAudio/ALSA with peak normalization and auto-discover local
-    FunASR OpenAI-compatible endpoints from Vinput and fcitx5
-    VoiceInput configurations.
+  * Add dedicated Voice/ASR settings page (endpoint URL, API key,
+    model, language, VAD RMS threshold and silence pause, F6/F12
+    hotkeys) instead of parsing external Vinput/VoiceInput configs.
+  * Add toolbar toggle for Immersive ASR with continuous 16kHz PCM
+    capture, RMS voice activity detection, and automatic speech-to-text
+    insertion at the cursor.
+  * Save manual recordings (F6/F12/Record) as timestamped WAV files in
+    the document media directory, auto-transcribe at the cursor with an
+    inline playable speaker icon, right-click Delete WAV menu, and
+    automatic WAV file removal when the speaker icon is deleted.
 
  -- Lenik (谢继雷) <lenik@bodz.net>  Fri, 18 Dec 2026 19:26:55 +0800
 

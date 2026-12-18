@@ -40,7 +40,7 @@ import {
 } from "./preview-ui";
 import { asMode, previewPane, syncSplitFromPreview, syncSplitFromSource } from "./scroll-sync";
 import { previewCaretLocation } from "./split-sync";
-import { stopSpeech } from "./speech";
+import { deleteVoiceClip, stopImmersiveAsr, stopSpeech, toggleVoiceClipPlayback } from "./speech";
 import { markOnLine } from "./util/markdown";
 import { applyItemStyle, plainStyle, styleIsSet } from "./util/style";
 
@@ -69,6 +69,13 @@ rt.previewEl.addEventListener("click", (event) => {
     event.preventDefault();
     event.stopPropagation();
     toggleFoldButton(foldBtn);
+    return;
+  }
+  const voiceClip = target?.closest<HTMLAnchorElement>("a.voice-clip");
+  if (voiceClip) {
+    event.preventDefault();
+    event.stopPropagation();
+    void toggleVoiceClipPlayback(voiceClip);
     return;
   }
   const anchor = target?.closest<HTMLAnchorElement>('a[href^="#"]');
@@ -246,6 +253,20 @@ rt.previewEl.addEventListener("mouseout", (event) => {
 
 rt.previewEl.addEventListener("contextmenu", (event) => {
   const target = event.target as HTMLElement | null;
+  const voiceClip = target?.closest<HTMLAnchorElement>("a.voice-clip");
+  if (voiceClip) {
+    const src = voiceClip.dataset.voiceSrc || voiceClip.getAttribute("href") || "";
+    if (src) {
+      event.preventDefault();
+      rt.voiceMenuSrc = src;
+      rt.voiceMenuEl = voiceClip;
+      showMenu(event.clientX, event.clientY, [
+        { label: rt.t.playVoice, act: "voice-play" },
+        { label: rt.t.deleteWav, act: "voice-delete-wav" },
+      ]);
+      return;
+    }
+  }
   const item = target?.closest<HTMLElement>(".task-item");
   const block = target?.closest<HTMLElement>("[data-line]");
   const mediaLine = mediaClipLine(target);
@@ -350,6 +371,8 @@ rt.recStateEl.addEventListener("click", () => {
     void stopSpeech();
   } else if (rt.recordNative || (rt.recorder && rt.recorder.state === "recording")) {
     void toggleRecord();
+  } else if (rt.immersiveAsr !== "idle") {
+    void stopImmersiveAsr();
   }
 });
 
@@ -666,6 +689,21 @@ rt.menuEl.addEventListener("click", (event) => {
   if (act === "insert-audio") rt.audioInput.click();
   if (act === "insert-record") void toggleRecord();
   if (act === "convert-text") void convertSelection();
+  if (act === "voice-play" && rt.voiceMenuEl) {
+    const el = rt.voiceMenuEl;
+    rt.voiceMenuEl = null;
+    rt.voiceMenuSrc = null;
+    void toggleVoiceClipPlayback(el);
+    return;
+  }
+  if (act === "voice-delete-wav" && rt.voiceMenuSrc) {
+    const src = rt.voiceMenuSrc;
+    const el = rt.voiceMenuEl;
+    rt.voiceMenuEl = null;
+    rt.voiceMenuSrc = null;
+    void deleteVoiceClip(src, el);
+    return;
+  }
   if (act === "edit-fg") { openColorDialog("fg"); return; }
   if (act === "edit-bg") { openColorDialog("bg"); return; }
   if (["print", "print-preview", "print-settings", "private", "edit-schedule", "row-above", "row-below", "row-delete", "col-left", "col-right", "col-delete"].includes(act || "")) {

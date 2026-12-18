@@ -5,6 +5,7 @@ import { hidePick } from "./components/grid-picker";
 import { applyDoc } from "./doc";
 import { actionLines, insertSnippet } from "./edit-actions";
 import { paintRecordingStatus, paintStatus } from "./preview-ui";
+import { insertTranscript } from "./speech";
 import { rt } from "./state";
 import type { DocumentDto } from "./types";
 import { fileToBase64, isDocumentName } from "./util/dom";
@@ -60,16 +61,24 @@ export async function openDroppedPaths(paths: string[]): Promise<void> {
 export async function toggleRecord(): Promise<void> {
   if (rt.recordNative) {
     rt.recordNative = false;
+    rt.speechBusy = true;
     paintRecordingStatus();
     try {
       const path = await invoke<string>("stop_native_rec");
-      const saved = await invoke<{ markdown_path: string; abs_path: string }>("import_media_path", { path });
-      void invoke("remove_temp", { path });
-      const name = saved.markdown_path.split(/[/\\]/).pop() || `recording-${Date.now()}.wav`;
-      await insertSnippet(mediaBlock(mediaMarkdown(name, saved.markdown_path, "audio/wav")));
+      const saved = await invoke<{ markdown_path: string; abs_path: string }>("save_voice_wav", {
+        tempPath: path,
+      });
+      let text = "";
+      try {
+        text = (await invoke<string>("transcribe_audio", { src: saved.abs_path })).trim();
+      } catch (asrErr) {
+        showAlert(`${rt.t.speechFailed}\n${String(asrErr)}`);
+      }
+      insertTranscript(text, saved.markdown_path);
     } catch (err) {
       showAlert(`${rt.t.recordFailed}\n${String(err)}`);
     } finally {
+      rt.speechBusy = false;
       paintRecordingStatus();
     }
     return;

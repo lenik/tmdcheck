@@ -21,6 +21,7 @@ import { mountShell } from "./shell";
 import { wireToolbarFit } from "./toolbar-fit";
 import { wireChrome } from "./wire-chrome";
 import { wireDialog } from "./wire-dialog";
+import { wireImmersiveAsrEvents } from "./speech";
 import { wireKeys } from "./wire-keys";
 import { wirePreview } from "./wire-preview";
 import { showAlert, wireAlert } from "./alert";
@@ -76,6 +77,7 @@ void listen("confirm-quit", () => {
 });
 wireShortcutCapture();
 wireKeys();
+wireImmersiveAsrEvents();
 
 paintMenubar();
 
