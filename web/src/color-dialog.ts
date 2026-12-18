@@ -3,23 +3,22 @@ import { asMode } from "./scroll-sync";
 import { rt } from "./state";
 
 const SWATCHES = [
-  "#000000", "#1f2937", "#374151", "#4b5563", "#6b7280", "#9ca3af", "#d1d5db", "#ffffff",
-  "#7f1d1d", "#991b1b", "#dc2626", "#ef4444", "#f87171", "#fca5a5", "#fecaca", "#fee2e2",
-  "#7c2d12", "#9a3412", "#ea580c", "#f97316", "#fb923c", "#fdba74", "#fed7aa", "#ffedd5",
-  "#713f12", "#854d0e", "#ca8a04", "#eab308", "#facc15", "#fde047", "#fef08a", "#fef9c3",
-  "#14532d", "#166534", "#16a34a", "#22c55e", "#4ade80", "#86efac", "#bbf7d0", "#dcfce7",
-  "#134e4a", "#115e59", "#0d9488", "#14b8a6", "#2dd4bf", "#5eead4", "#99f6e4", "#ccfbf1",
-  "#1e3a8a", "#1d4ed8", "#2563eb", "#3b82f6", "#60a5fa", "#93c5fd", "#bfdbfe", "#dbeafe",
-  "#4c1d95", "#6d28d9", "#7c3aed", "#8b5cf6", "#a78bfa", "#c4b5fd", "#ddd6fe", "#f3e8ff",
+  "#000000", "#18181b", "#27272a", "#3f3f46", "#52525b", "#71717a", "#a1a1aa", "#d4d4d8", "#e4e4e7", "#f4f4f5", "#fafafa", "#ffffff",
+  "#450a0a", "#7f1d1d", "#991b1b", "#b91c1c", "#dc2626", "#ef4444", "#f87171", "#fca5a5", "#fecaca", "#fee2e2", "#fef2f2", "#fff5f5",
+  "#431407", "#7c2d12", "#9a3412", "#c2410c", "#ea580c", "#f97316", "#fb923c", "#fdba74", "#fed7aa", "#ffedd5", "#fff7ed", "#fffaf0",
+  "#422006", "#713f12", "#854d0e", "#a16207", "#ca8a04", "#eab308", "#facc15", "#fde047", "#fef08a", "#fef9c3", "#fefce8", "#fffff0",
+  "#052e16", "#14532d", "#166534", "#15803d", "#16a34a", "#22c55e", "#4ade80", "#86efac", "#bbf7d0", "#dcfce7", "#f0fdf4", "#f7fee7",
+  "#042f2e", "#134e4a", "#115e59", "#0f766e", "#0d9488", "#14b8a6", "#2dd4bf", "#5eead4", "#99f6e4", "#ccfbf1", "#f0fdfa", "#ecfeff",
+  "#172554", "#1e3a8a", "#1e40af", "#1d4ed8", "#2563eb", "#3b82f6", "#60a5fa", "#93c5fd", "#bfdbfe", "#dbeafe", "#eff6ff", "#f0f9ff",
+  "#2e1065", "#4c1d95", "#5b21b6", "#6d28d9", "#7c3aed", "#8b5cf6", "#a78bfa", "#c4b5fd", "#ddd6fe", "#ede9fe", "#f5f3ff", "#faf5ff",
 ];
 
 const RECENT_KEY = "tmdcheck-recent-colors";
-const CLEAR_ICON = '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 3.5 13 7l-5.5 5.5H4L2.5 11z"/><path d="M6.5 6.5 10 10"/><path d="M8 12.5h5.5"/></svg>';
 
 type ColorTarget = "fg" | "bg";
-type MixerMode = "swatches" | "rgb" | "hsv";
+type MixerMode = "palette" | "rgb" | "hsl" | "none";
 let targetKind: ColorTarget = "fg";
-let mixerMode: MixerMode = "swatches";
+let mixerMode: MixerMode = "palette";
 let curRgb: [number, number, number] = [220, 38, 38];
 let savedRange: Range | null = null;
 let savedSourceSel: { from: number; to: number } | null = null;
@@ -45,34 +44,26 @@ function hexToRgb(raw: string): [number, number, number] | null {
   return null;
 }
 
-function cssToHex(val: string): string {
-  const s = val.trim();
-  if (!s) return "";
-  if (s.startsWith("#")) {
-    const rgb = hexToRgb(s);
-    return rgb ? rgbToHex(...rgb) : "";
-  }
-  const m = s.match(/rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)/i);
-  if (m) return rgbToHex(Number(m[1]), Number(m[2]), Number(m[3]));
-  return "";
-}
-
-function rgbToHsv(r: number, g: number, b: number): [number, number, number] {
+function rgbToHsl(r: number, g: number, b: number): [number, number, number] {
   const rn = r / 255, gn = g / 255, bn = b / 255;
   const max = Math.max(rn, gn, bn), min = Math.min(rn, gn, bn), d = max - min;
-  let h = 0;
+  const l = (max + min) / 2;
+  let h = 0, s = 0;
   if (d > 0) {
+    s = d / (1 - Math.abs(2 * l - 1));
     if (max === rn) h = 60 * (((gn - bn) / d) % 6);
     else if (max === gn) h = 60 * ((bn - rn) / d + 2);
     else h = 60 * ((rn - gn) / d + 4);
   }
   if (h < 0) h += 360;
-  return [Math.round(h), Math.round(max === 0 ? 0 : (d / max) * 100), Math.round(max * 100)];
+  return [Math.round(h), Math.round(s * 100), Math.round(l * 100)];
 }
 
-function hsvToRgb(h: number, s: number, v: number): [number, number, number] {
-  const sn = s / 100, vn = v / 100;
-  const c = vn * sn, x = c * (1 - Math.abs(((h / 60) % 2) - 1)), m = vn - c;
+function hslToRgb(h: number, s: number, l: number): [number, number, number] {
+  const sn = s / 100, ln = l / 100;
+  const c = (1 - Math.abs(2 * ln - 1)) * sn;
+  const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+  const m = ln - c / 2;
   let r = 0, g = 0, b = 0;
   if (h < 60) [r, g, b] = [c, x, 0];
   else if (h < 120) [r, g, b] = [x, c, 0];
@@ -83,10 +74,21 @@ function hsvToRgb(h: number, s: number, v: number): [number, number, number] {
   return [clamp((r + m) * 255, 0, 255), clamp((g + m) * 255, 0, 255), clamp((b + m) * 255, 0, 255)];
 }
 
+function parseColorCode(val: string): [number, number, number] | null {
+  const s = val.trim();
+  if (!s) return null;
+  if (s.startsWith("#")) return hexToRgb(s);
+  const rgbm = s.match(/^rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)/i);
+  if (rgbm) return [clamp(Number(rgbm[1]), 0, 255), clamp(Number(rgbm[2]), 0, 255), clamp(Number(rgbm[3]), 0, 255)];
+  const hslm = s.match(/^hsla?\(\s*(\d+)[,\s]+(\d+)%?[,\s]+(\d+)%?/i);
+  if (hslm) return hslToRgb(clamp(Number(hslm[1]), 0, 360), clamp(Number(hslm[2]), 0, 100), clamp(Number(hslm[3]), 0, 100));
+  return hexToRgb(s);
+}
+
 function loadRecent(): string[] {
   try {
     const raw = JSON.parse(localStorage.getItem(RECENT_KEY) || "[]");
-    return Array.isArray(raw) ? raw.filter((x): x is string => typeof x === "string").slice(0, 16) : [];
+    return Array.isArray(raw) ? raw.filter((x): x is string => typeof x === "string").slice(0, 12) : [];
   } catch {
     return [];
   }
@@ -94,12 +96,8 @@ function loadRecent(): string[] {
 
 function rememberRecent(hex: string): void {
   const clean = hex.toLowerCase();
-  const next = [clean, ...loadRecent().filter((c) => c.toLowerCase() !== clean)].slice(0, 16);
-  try {
-    localStorage.setItem(RECENT_KEY, JSON.stringify(next));
-  } catch {
-    /* ignore storage errors */
-  }
+  const next = [clean, ...loadRecent().filter((c) => c.toLowerCase() !== clean)].slice(0, 12);
+  try { localStorage.setItem(RECENT_KEY, JSON.stringify(next)); } catch { /* ignore */ }
 }
 
 function parseStyleMap(style: string): Map<string, string> {
@@ -127,21 +125,18 @@ function drawGradientMap(): void {
   const w = canvas.width, h = canvas.height;
   const img = ctx.createImageData(w, h);
   const data = img.data;
-  if (mixerMode === "hsv") {
-    const [hue, sat, val] = rgbToHsv(...curRgb);
+  if (mixerMode === "hsl") {
+    const [hue, sat, lit] = rgbToHsl(...curRgb);
     for (let y = 0; y < h; y++) {
-      const v = 100 - (y / (h - 1)) * 100;
+      const l = 100 - (y / (h - 1)) * 100;
       for (let x = 0; x < w; x++) {
         const s = (x / (w - 1)) * 100;
-        const [r, g, b] = hsvToRgb(hue, s, v);
+        const [r, g, b] = hslToRgb(hue, s, l);
         const i = (y * w + x) * 4;
         data[i] = r; data[i + 1] = g; data[i + 2] = b; data[i + 3] = 255;
       }
     }
-    if (cursor) {
-      cursor.style.left = `${sat}%`;
-      cursor.style.top = `${100 - val}%`;
-    }
+    if (cursor) { cursor.style.left = `${sat}%`; cursor.style.top = `${100 - lit}%`; }
   } else {
     const [cr, cg, cb] = curRgb;
     for (let y = 0; y < h; y++) {
@@ -152,10 +147,7 @@ function drawGradientMap(): void {
         data[i] = r; data[i + 1] = g; data[i + 2] = cb; data[i + 3] = 255;
       }
     }
-    if (cursor) {
-      cursor.style.left = `${(cr / 255) * 100}%`;
-      cursor.style.top = `${100 - (cg / 255) * 100}%`;
-    }
+    if (cursor) { cursor.style.left = `${(cr / 255) * 100}%`; cursor.style.top = `${100 - (cg / 255) * 100}%`; }
   }
   ctx.putImageData(img, 0, 0);
 }
@@ -175,25 +167,36 @@ function renderSwatches(): void {
 
 function paintMixer(): void {
   const hex = rgbToHex(...curRgb);
-  const hexInput = document.querySelector<HTMLInputElement>("#color-hex");
-  if (hexInput && document.activeElement !== hexInput) hexInput.value = hex;
-  const chip = document.querySelector<HTMLElement>("#color-sample");
-  if (chip) chip.style.backgroundColor = hex;
-
-  document.querySelectorAll<HTMLButtonElement>("[data-mixer-mode]").forEach((btn) => {
-    btn.classList.toggle("active", btn.dataset.mixerMode === mixerMode);
-  });
-  const swPane = document.querySelector<HTMLElement>("#color-pane-swatches");
-  const mxPane = document.querySelector<HTMLElement>("#color-pane-mixer");
-  if (swPane) swPane.hidden = mixerMode !== "swatches";
-  if (mxPane) mxPane.hidden = mixerMode === "swatches";
-
-  if (mixerMode === "swatches") {
-    document.querySelectorAll<HTMLButtonElement>("#color-modal [data-swatch]").forEach((btn) => {
-      btn.classList.toggle("active", btn.dataset.swatch?.toLowerCase() === hex.toLowerCase());
-    });
-    return;
+  const [h, s, l] = rgbToHsl(...curRgb);
+  const codeInput = document.querySelector<HTMLInputElement>("#color-code");
+  if (codeInput && document.activeElement !== codeInput) {
+    codeInput.value = mixerMode === "none" ? "none" : mixerMode === "hsl" ? `hsl(${h}, ${s}%, ${l}%)` : hex;
+    codeInput.disabled = mixerMode === "none";
   }
+  const chip = document.querySelector<HTMLElement>("#color-sample");
+  if (chip) {
+    chip.classList.toggle("is-none", mixerMode === "none");
+    chip.style.backgroundColor = mixerMode === "none" ? "transparent" : hex;
+  }
+
+  document.querySelectorAll<HTMLButtonElement>("#color-modal [data-mixer-mode]").forEach((btn) => {
+    const active = btn.dataset.mixerMode === mixerMode;
+    btn.classList.toggle("active", active);
+    btn.setAttribute("aria-selected", String(active));
+  });
+
+  const palPane = document.querySelector<HTMLElement>("#color-pane-palette");
+  const mxPane = document.querySelector<HTMLElement>("#color-pane-mixer");
+  const nonePane = document.querySelector<HTMLElement>("#color-pane-none");
+  if (palPane) palPane.hidden = mixerMode !== "palette";
+  if (mxPane) mxPane.hidden = mixerMode !== "rgb" && mixerMode !== "hsl";
+  if (nonePane) nonePane.hidden = mixerMode !== "none";
+
+  document.querySelectorAll<HTMLButtonElement>("#color-modal [data-swatch]").forEach((btn) => {
+    btn.classList.toggle("active", mixerMode !== "none" && btn.dataset.swatch?.toLowerCase() === hex.toLowerCase());
+  });
+
+  if (mixerMode !== "rgb" && mixerMode !== "hsl") return;
 
   const l1 = document.querySelector<HTMLElement>("#mix-l1")!;
   const l2 = document.querySelector<HTMLElement>("#mix-l2")!;
@@ -211,11 +214,10 @@ function paintMixer(): void {
     s1.value = String(curRgb[0]); s2.value = String(curRgb[1]); s3.value = String(curRgb[2]);
     v1.textContent = String(curRgb[0]); v2.textContent = String(curRgb[1]); v3.textContent = String(curRgb[2]);
   } else {
-    const [h, s, v] = rgbToHsv(...curRgb);
-    l1.textContent = "H"; l2.textContent = "S"; l3.textContent = "V";
+    l1.textContent = "H"; l2.textContent = "S"; l3.textContent = "L";
     s1.max = "360"; s2.max = "100"; s3.max = "100";
-    s1.value = String(h); s2.value = String(s); s3.value = String(v);
-    v1.textContent = `${h}°`; v2.textContent = `${s}%`; v3.textContent = `${v}%`;
+    s1.value = String(h); s2.value = String(s); s3.value = String(l);
+    v1.textContent = `${h}°`; v2.textContent = `${s}%`; v3.textContent = `${l}%`;
   }
   drawGradientMap();
 }
@@ -224,7 +226,7 @@ function readSliders(): void {
   const a = Number(document.querySelector<HTMLInputElement>("#mix-s1")!.value);
   const b = Number(document.querySelector<HTMLInputElement>("#mix-s2")!.value);
   const c = Number(document.querySelector<HTMLInputElement>("#mix-s3")!.value);
-  curRgb = mixerMode === "rgb" ? [a, b, c] : hsvToRgb(a, b, c);
+  curRgb = mixerMode === "rgb" ? [a, b, c] : hslToRgb(a, b, c);
   paintMixer();
 }
 
@@ -234,9 +236,9 @@ function pickFromMap(clientX: number, clientY: number): void {
   const rect = canvas.getBoundingClientRect();
   const rx = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
   const ry = Math.max(0, Math.min(1, (clientY - rect.top) / rect.height));
-  if (mixerMode === "hsv") {
-    const [hue] = rgbToHsv(...curRgb);
-    curRgb = hsvToRgb(hue, Math.round(rx * 100), Math.round((1 - ry) * 100));
+  if (mixerMode === "hsl") {
+    const [hue] = rgbToHsl(...curRgb);
+    curRgb = hslToRgb(hue, Math.round(rx * 100), Math.round((1 - ry) * 100));
   } else {
     curRgb = [Math.round(rx * 255), Math.round((1 - ry) * 255), curRgb[2]];
   }
@@ -255,7 +257,7 @@ function applySourceColor(value: string | null): void {
   const view = rt.editor;
   const doc = view.state.doc.toString();
   const sel = savedSourceSel ?? { from: view.state.selection.main.from, to: view.state.selection.main.to };
-  let from = sel.from, to = sel.to;
+  const from = sel.from, to = sel.to;
   const spanRe = /<span\s+style="([^"]*)"\s*>([\s\S]*?)<\/span>/gi;
   let m: RegExpExecArray | null;
   while ((m = spanRe.exec(doc))) {
@@ -333,19 +335,13 @@ function applyPreviewColor(value: string | null): void {
 export function openColorDialog(kind: ColorTarget = "fg"): void {
   targetKind = kind;
   const modal = document.querySelector<HTMLDivElement>("#color-modal")!;
-  const title = document.querySelector<HTMLElement>("#color-title")!;
-  title.textContent = rt.t.colorDialog;
-  const clearBtn = document.querySelector<HTMLButtonElement>("#color-clear")!;
-  clearBtn.innerHTML = `${CLEAR_ICON}<span>${rt.t.colorClear}</span>`;
   document.querySelector<HTMLElement>("#color-apply")!.textContent = "OK";
   document.querySelector<HTMLElement>("#color-cancel")!.textContent = rt.t.cancel;
-  const recentLabel = document.querySelector<HTMLElement>("#color-recent-label");
-  if (recentLabel) recentLabel.textContent = rt.t.recentColors;
   renderSwatches();
 
   savedRange = null;
   savedSourceSel = null;
-  let initialHex = "";
+  let initial: [number, number, number] | null = null;
   const prop = kind === "bg" ? "background-color" : "color";
   const inSource = asMode(rt.doc.mode) === "source" || Boolean(document.activeElement?.closest(".cm-editor"));
   if (inSource) {
@@ -357,7 +353,7 @@ export function openColorDialog(kind: ColorTarget = "fg"): void {
     while ((m = spanRe.exec(doc))) {
       if (sel.from >= m.index && sel.to <= m.index + m[0].length) {
         const val = parseStyleMap(m[1]).get(prop);
-        if (val) initialHex = cssToHex(val);
+        if (val) initial = parseColorCode(val);
         break;
       }
     }
@@ -367,11 +363,12 @@ export function openColorDialog(kind: ColorTarget = "fg"): void {
       savedRange = sel.getRangeAt(0).cloneRange();
       const el = (sel.anchorNode?.nodeType === Node.ELEMENT_NODE ? sel.anchorNode : sel.anchorNode?.parentElement) as HTMLElement | null;
       const sp = el?.closest<HTMLElement>("span[style]");
-      if (sp) initialHex = cssToHex(kind === "bg" ? sp.style.backgroundColor : sp.style.color);
+      if (sp) initial = parseColorCode(kind === "bg" ? sp.style.backgroundColor : sp.style.color);
     }
   }
 
-  curRgb = (initialHex ? hexToRgb(initialHex) : null) ?? (kind === "bg" ? [254, 240, 138] : [220, 38, 38]);
+  curRgb = initial ?? (kind === "bg" ? [254, 240, 138] : [220, 38, 38]);
+  if (mixerMode === "none") mixerMode = "palette";
   paintMixer();
   modal.hidden = false;
 }
@@ -388,37 +385,35 @@ export function wireColorDialog(): void {
     if (target === modal) { closeColorDialog(); return; }
     const modeBtn = target.closest<HTMLButtonElement>("[data-mixer-mode]");
     if (modeBtn) {
-      mixerMode = (modeBtn.dataset.mixerMode as MixerMode) || "swatches";
+      mixerMode = (modeBtn.dataset.mixerMode as MixerMode) || "palette";
       paintMixer();
       return;
     }
     const sw = target.closest<HTMLButtonElement>("[data-swatch]");
     if (sw?.dataset.swatch) {
       const rgb = hexToRgb(sw.dataset.swatch);
-      if (rgb) { curRgb = rgb; paintMixer(); }
+      if (rgb) {
+        if (mixerMode === "none") mixerMode = "palette";
+        curRgb = rgb;
+        paintMixer();
+      }
       return;
     }
     const act = target.closest<HTMLElement>("[data-act]")?.dataset.act;
     if (act === "color-cancel") { closeColorDialog(); return; }
-    if (act === "color-clear") {
-      if (savedSourceSel) applySourceColor(null);
-      else applyPreviewColor(null);
-      closeColorDialog();
-      return;
-    }
     if (act === "color-apply") {
-      const hex = rgbToHex(...curRgb);
-      rememberRecent(hex);
-      if (savedSourceSel) applySourceColor(hex);
-      else applyPreviewColor(hex);
+      const value = mixerMode === "none" ? null : rgbToHex(...curRgb);
+      if (value) rememberRecent(value);
+      if (savedSourceSel) applySourceColor(value);
+      else applyPreviewColor(value);
       closeColorDialog();
     }
   });
   ["#mix-s1", "#mix-s2", "#mix-s3"].forEach((id) => {
     document.querySelector<HTMLInputElement>(id)?.addEventListener("input", readSliders);
   });
-  document.querySelector<HTMLInputElement>("#color-hex")?.addEventListener("input", (event) => {
-    const rgb = hexToRgb((event.target as HTMLInputElement).value);
+  document.querySelector<HTMLInputElement>("#color-code")?.addEventListener("input", (event) => {
+    const rgb = parseColorCode((event.target as HTMLInputElement).value);
     if (rgb) { curRgb = rgb; paintMixer(); }
   });
   const canvas = document.querySelector<HTMLCanvasElement>("#color-map");

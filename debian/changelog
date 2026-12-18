@@ -1,5 +1,15 @@
 tmdcheck (0.1.1) unstable; urgency=medium
 
+  * Fix task text word-wrapping in tight lists by unhiding paragraph
+    wrappers on task items so inline text and code never wrap under the
+    checkbox or schedule gutter.
+  * Make Find/Replace a movable, resizable floating tool window with
+    icon-only Aa/.* toggles, live highlighting of all occurrences in Source
+    and Preview, Esc to close, and a single ordered icon action row
+    (Find, Backward, Replace, Replace All, Close) with Alt+ shortcuts.
+  * Refine Color dialog with compact top tabs (Palette | RGB | HSL | None),
+    compact 12-column gapless swatches, RGB/HSL gradient pickers, color
+    preview + #hex/hsl() code bar, and recent palette below.
   * Fix shell flexbox layout so the workspace always expands and the status
     bar stays pinned at the bottom with locale/theme controls on the left.
   * Add Search menu and Find/Replace dialog supporting text, regex, task
