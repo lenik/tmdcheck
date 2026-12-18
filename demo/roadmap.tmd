@@ -1,41 +1,55 @@
 # tmdcheck Roadmap
 
-Future plan and feature milestones for **tmdcheck** — the distraction-free Markdown & `.tmd` checklist studio.
+Development milestones and future plans for **tmdcheck** — the distraction-free Markdown & `.tmd` checklist studio.
 
 ## 0.1.x — Core Polish & Reliability
 
 - [x] Periodic background autosave and atomic file writes
-- [x] Crash-recovery draft cache in`~/.cache/tmdcheck/drafts`
+- [x] Crash-recovery draft cache in `~/.cache/tmdcheck/drafts`
 - [x] Split-view bidirectional line & column caret sync (`Ctrl+Tab`)
 - [x] Task schedule ranges (`{ YYYY-MM-DD HH:MM .. HH:MM }`) with visual 0–23h timeline picker
-- [x] Portable `<span style="...">`custom colors with 64-swatch RGB/HSV mixer & Source highlights
-- [x] Native Linux audio recording fallback for `F3`/`F4`speech-to-text
-- [x] Full keyboard navigation for file tree and breadcrumb popups { 2026-12-20 .. 2026-12-28 }
-- [x] Drag-and-drop task reparenting across nested indentation levels { 2026-12-22 .. 2027-01-05 }
+- [x] Portable `<span style="...">` custom colors with 64-swatch RGB/HSV mixer & Source highlights
+- [x] Full keyboard navigation for file tree and breadcrumb popups
+- [x] Drag-and-drop task reparenting across nested indentation levels
 
-## 0.2.x — Productivity & Extensions
+## 0.2.x — Productivity, Voice & Customization
 
-- [x] Recurring schedules (daily, weekly, monthly `{ every mon,wed 09:00 }`) { 2027-01-10 .. 2027-01-25 }
-- [x] Desktop reminder notifications for `due_soon` and `due_now`tasks { 2027-01-15 .. 2027-02-01 }
-- [x] Custom `{...}`extension plugins:
-  - [x] Priority tags (`{ !1 }`, `{ !2 }`, `{ !3 }`)
-  - [x] Estimated duration & time tracking (`{ est 30m }`)
-  - [x] Assignee / context labels (`{ @work }`, `{ #release }`)
+- [x] Recurring schedules (`{ every day 09:00 }`, `{ every mon,wed 09:00 }`, `{ every 15 10:00 }`)
+- [x] Desktop reminder notifications with clickable in-app toasts
+- [x] Custom `{...}` extension badges: priority (`{ !1 }`–`{ !5 }`), duration & live timer (`{ est 30m }`), assignees & tags (`{ @work }`, `{ #release }`)
+- [x] Quick command palette (`Ctrl+K`) and multi-file Project Task Agenda (`Ctrl+Shift+T`)
+- [x] CalDAV / iCalendar (`.ics`) bidirectional sync, standalone HTML/PDF export, Git diff gutter & inline blame, and AES-256-GCM encrypted `{private}` blocks
+- [x] Dedicated Voice/ASR settings, Immersive VAD ASR toolbar toggle, and manual WAV voice clips with inline speaker playback & coupled deletion
+- [x] Display & Print font preferences with ordered Sans / Serif / Monospace fallback stacks
+- [x] Localized UI and demo documents across 9 languages
 
-- [x] Quick command palette (`Ctrl+K`) for jumping to files, headings, and`#anchors` { 2027-02-01 .. 2027-02-15 }
-- [x] Multi-file task agenda view aggregating open & scheduled tasks across the project tree { 2027-02-15 .. 2027-03-01 }
+## 0.3.x — Templates, Rich Views & Automation
 
-## 0.3.x — Sync, Export & Ecosystem
+- [ ] Document & task templates (daily journal, meeting minutes, sprint checklist) with variable expansion { !2 } { #templates }
+- [ ] Kanban / board projection view grouped by status, priority, or `#tag` alongside Preview / Split / Source { !1 } { #views }
+- [ ] Timeline / Gantt overview for multi-day scheduled tasks across a project directory { !2 } { #schedule }
+- [ ] Saved search filters & smart virtual views (e.g. `@me + overdue + !1..2`) { !2 } { #search }
+- [ ] Inline LaTeX math (KaTeX) and Mermaid diagram rendering in Preview & Print/PDF export { !3 } { #markdown }
+- [ ] CLI headless automation mode (`tmdcheck export`, `tmdcheck agenda --json`, `tmdcheck check-due`) { !2 } { #cli }
 
-- [x] CalDAV / iCalendar (`.ics`) bidirectional export for scheduled tasks { 2027-03-10 .. 2027-04-01 }
-- [x] PDF & standalone HTML export preserving theme, colors, and schedule columns
-- [x] Git diff gutter indicators and inline blame in Source view
-- [x] Encrypted private task blocks with passphrase unlock {private}
+## 0.4.x — Sync, Voice Intelligence & Plugins
+
+- [ ] Git auto-sync (background pull/commit/push with conflict merge assistant) { !1 } { #sync }
+- [ ] Two-way sync adapters for Nextcloud Tasks, Todoist, and GitHub Issues { !2 } { #sync }
+- [ ] Voice command & post-processing mode (auto-punctuation, task extraction, and meeting summary via configurable LLM endpoint) { !2 } { #voice }
+- [ ] Backlinks, wiki-links (`[[note]]`), and local knowledge graph explorer for `.tmd`/`.md` workspaces { !3 } { #notes }
+- [ ] Lightweight JavaScript/WASM plugin API for custom `{...}` attributes, exporters, and themes { !3 } { #plugins }
+
+## 1.0 — Cross-Platform Ecosystem
+
+- [ ] Signed macOS (`.dmg`) and Windows (`.msi`) installers with native global shortcuts and tray integration { !1 } { #packaging }
+- [ ] Mobile companion viewer/editor syncing over Git / WebDAV / Syncthing { !2 } { #mobile }
+- [ ] End-to-end encrypted workspace sync with zero-knowledge key derivation { !2 } { #security }
 
 ## Architecture & Packaging
 
 | Area | Target | Notes |
 | --- | --- | --- |
 | Linux | Debian / Ubuntu / Arch | Native GTK/WebKitGTK + Meson + Cargo offline build |
-| macOS / Windows | Cross-platform bundles | Borderless chrome & native menus |
+| macOS / Windows | Cross-platform bundles | Borderless chrome, native menus & tray |
 | File format | `.tmd` & `.md` | `.tmd` always enables `{...}` extensions; optional for `.md` |

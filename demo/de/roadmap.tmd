@@ -1,41 +1,55 @@
 # tmdcheck Roadmap
 
-Zukunftsplan und Funktionsmeilensteine für **tmdcheck** — das ablenkungsfreie Markdown- und `.tmd`-Checklisten-Studio.
+Entwicklungsmeilensteine und Zukunftsplanung für **tmdcheck** — das ablenkungsfreie Markdown- & `.tmd`-Checklisten-Studio.
 
-## 0.1.x — Feinschliff & Zuverlässigkeit
+## 0.1.x — Basis-Feinschliff & Zuverlässigkeit
 
 - [x] Periodisches automatisches Speichern im Hintergrund und atomare Dateischreibvorgänge
-- [x] Absturzwiederherstellungs-Entwurfscache unter `~/.cache/tmdcheck/drafts`
-- [x] Bidirektionale Zeilen- & Spalten-Cursorsynchronisation in der geteilten Ansicht (`Ctrl+Tab`)
-- [x] Aufgaben-Zeiträume (`{ YYYY-MM-DD HH:MM .. HH:MM }`) mit visuellem 0–23-Uhr-Zeitachsen-Wähler
-- [x] Portable `<span style="...">`-Farben mit 64-Farben-RGB/HSV-Mischer & Quelltext-Hervorhebung
-- [x] Nativer Linux-Audioaufnahme-Fallback für `F3`/`F4`-Spracheingabe
-- [x] Vollständige Tastaturnavigation für Dateibaum und Breadcrumb-Popups { 2026-12-20 .. 2026-12-28 }
-- [x] Drag-and-Drop-Neuanordnung und Elternwechsel über verschachtelte Einrückungsebenen { 2026-12-22 .. 2027-01-05 }
+- [x] Absturz-Wiederherstellungsentwürfe unter `~/.cache/tmdcheck/drafts`
+- [x] Bidirektionale Zeilen- und Spalten-Cursor-Synchronisation in der geteilten Ansicht (`Ctrl+Tab`)
+- [x] Aufgaben-Zeitbereiche (`{ YYYY-MM-DD HH:MM .. HH:MM }`) mit visuellem 0–23h-Zeitstrahl
+- [x] Portable `<span style="...">`-Farben mit 64-Farben-RGB/HSV-Mischer & Quellcode-Hervorhebung
+- [x] Vollständige Tastaturnavigation für Dateibaum und Brotkrumen-Menüs
+- [x] Drag-and-Drop-Neuzuordnung von Aufgaben über verschachtelte Ebenen
 
-## 0.2.x — Produktivität & Erweiterungen
+## 0.2.x — Produktivität, Sprache & Anpassung
 
-- [x] Wiederkehrende Zeitpläne (täglich, wöchentlich, monatlich `{ every mon,wed 09:00 }`) { 2027-01-10 .. 2027-01-25 }
-- [x] Desktop-Erinnerungsbenachrichtigungen für `due_soon`- und `due_now`-Aufgaben { 2027-01-15 .. 2027-02-01 }
-- [x] Benutzerdefinierte `{...}`-Erweiterungs-Badges:
-  - [x] Prioritäts-Tags (`{ !1 }`, `{ !2 }`, `{ !3 }`)
-  - [x] Geschätzte Dauer & Zeiterfassung (`{ est 30m }`)
-  - [x] Bearbeiter- / Kontext-Labels (`{ @work }`, `{ #release }`)
+- [x] Wiederkehrende Termine (`{ every day 09:00 }`, `{ every mon,wed 09:00 }`, `{ every 15 10:00 }`)
+- [x] Desktop-Erinnerungen mit anklickbaren In-App-Benachrichtigungen
+- [x] Benutzerdefinierte `{...}`-Badges: Priorität (`{ !1 }`–`{ !5 }`), Dauer & Live-Timer (`{ est 30m }`), Personen & Tags (`{ @work }`, `{ #release }`)
+- [x] Schnellbefehlspalette (`Ctrl+K`) und dateiübergreifende Aufgaben-Agenda (`Ctrl+Shift+T`)
+- [x] CalDAV / iCalendar (`.ics`) bidirektionale Synchronisation, HTML/PDF-Export, Git-Diff-Markierungen & Inline-Blame, AES-256-GCM-verschlüsselte `{private}`-Blöcke
+- [x] Eigene Sprach-/ASR-Einstellungen, immersiver VAD-ASR-Schalter in der Werkzeugleiste sowie manuelle WAV-Aufnahmen mit Lautsprecher-Wiedergabe & gekoppeltem Löschen
+- [x] Bildschirm- & Druck-Schrifteinstellungen mit geordneten Sans-/Serif-/Monospace-Fallback-Listen
+- [x] Lokalisierte Oberfläche und Beispiel-Dokumente in 9 Sprachen
 
-- [x] Schnellbefehlspalette (`Ctrl+K`) zum Springen zu Dateien, Überschriften und `#anchors` { 2027-02-01 .. 2027-02-15 }
-- [x] Dateiübergreifende Aufgaben-Agenda für offene & geplante Aufgaben im gesamten Projektbaum { 2027-02-15 .. 2027-03-01 }
+## 0.3.x — Vorlagen, erweiterte Ansichten & Automatisierung
 
-## 0.3.x — Synchronisation, Export & Ökosystem
+- [ ] Dokument- und Aufgabenvorlagen (Tagesjournal, Protokoll, Sprint) mit Variablen { !2 } { #templates }
+- [ ] Kanban-/Board-Ansicht gruppiert nach Status, Priorität oder `#tag` { !1 } { #views }
+- [ ] Zeitstrahl-/Gantt-Übersicht für mehrtägige Projekttermine { !2 } { #schedule }
+- [ ] Gespeicherte Suchfilter & intelligente virtuelle Ansichten (z. B. `@me + overdue + !1..2`) { !2 } { #search }
+- [ ] Inline-LaTeX-Mathematik (KaTeX) und Mermaid-Diagramme in Vorschau & Druck/PDF { !3 } { #markdown }
+- [ ] Headless-CLI-Automatisierung (`tmdcheck export`, `tmdcheck agenda --json`, `tmdcheck check-due`) { !2 } { #cli }
 
-- [x] Bidirektionaler CalDAV- / iCalendar-(`.ics`)-Export für geplante Aufgaben { 2027-03-10 .. 2027-04-01 }
-- [x] PDF- & eigenständiger HTML-Export unter Beibehaltung von Theme, Farben und Zeitplanspalten
-- [x] Git-Diff-Markierungen am Rand und Inline-Blame in der Quelltext-Ansicht
-- [x] Verschlüsselte private Aufgabenblöcke mit Passphrase-Entsperrung {private}
+## 0.4.x — Synchronisation, Sprachintelligenz & Plugins
+
+- [ ] Automatische Git-Synchronisation (Pull/Commit/Push im Hintergrund mit Konflikthilfe) { !1 } { #sync }
+- [ ] Bidirektionale Adapter für Nextcloud Tasks, Todoist und GitHub Issues { !2 } { #sync }
+- [ ] Sprachbefehle & Nachbearbeitung (Interpunktion, Aufgabenextraktion, Zusammenfassung per LLM) { !2 } { #voice }
+- [ ] Backlinks, Wiki-Links (`[[note]]`) und lokaler Wissensgraph für `.tmd`/`.md`-Arbeitsbereiche { !3 } { #notes }
+- [ ] Schlanke JavaScript-/WASM-Plugin-API für `{...}`-Attribute, Exporter und Themes { !3 } { #plugins }
+
+## 1.0 — Plattformübergreifendes Ökosystem
+
+- [ ] Signierte macOS- (`.dmg`) und Windows- (`.msi`) Installer mit globalen Kürzeln & Tray { !1 } { #packaging }
+- [ ] Mobiler Begleiter mit Synchronisation über Git / WebDAV / Syncthing { !2 } { #mobile }
+- [ ] Ende-zu-Ende-verschlüsselte Arbeitsbereich-Synchronisation (Zero-Knowledge) { !2 } { #security }
 
 ## Architektur & Paketierung
 
 | Bereich | Ziel | Hinweise |
 | --- | --- | --- |
 | Linux | Debian / Ubuntu / Arch | Natives GTK/WebKitGTK + Meson + Cargo-Offline-Build |
-| macOS / Windows | Plattformübergreifende Pakete | Rahmenlose Fenster & native Menüs |
-| Dateiformat | `.tmd` & `.md` | `.tmd` aktiviert `{...}`-Erweiterungen immer; optional für `.md` |
+| macOS / Windows | Plattformübergreifende Pakete | Rahmenloses Fenster, native Menüs & Tray |
+| Dateiformat | `.tmd` & `.md` | `.tmd` aktiviert `{...}` immer; optional für `.md` |

@@ -3,6 +3,22 @@
 **tmd** is Markdown with todo extensions (`.tmd` / `.md` GitHub-style task lists, schedules, and `{...}` attributes).  
 **tmdcheck** (also installed as `tmd`) is a lightweight desktop applet and daily Markdown editor built with Tauri, GTK/WebKitGTK, and CodeMirror.
 
+## Screenshots
+
+### Preview Mode & Task Schedules
+![Preview mode with task schedules](docs/screenshots/preview-schedules.png)
+
+### Split Mode (Live Source & Preview)
+![Split editor with live preview](docs/screenshots/split-editor.png)
+
+### Multi-File Project Task Agenda (`Ctrl+Shift+T`)
+![Project task agenda modal](docs/screenshots/project-agenda.png)
+
+### Voice / ASR Settings & Font Preferences
+![Voice and ASR settings](docs/screenshots/settings-voice.png)
+
+![Display styles and font preferences](docs/screenshots/font-preferences.png)
+
 ## Features
 
 ### Views & Editing

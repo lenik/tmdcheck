@@ -128,14 +128,24 @@ install_data(
         'LICENSE',
         'README.md',
         'README-zh_CN.md',
-        'changelog-zh_CN',
     ],
     install_dir: pkgdocdir,
+)
+
+install_data(
+    'debian/changelog-zh_CN',
+    install_dir: pkgdocdir,
+    rename: 'changelog-zh_CN',
 )
 
 install_subdir(
     'demo',
     install_dir: pkgdocdir,
+)
+
+install_subdir(
+    'docs/screenshots',
+    install_dir: pkgdocdir / 'docs',
 )
 
 install_data(

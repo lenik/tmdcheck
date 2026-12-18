@@ -1,41 +1,55 @@
 # Hoja de ruta de tmdcheck
 
-Plan futuro e hitos de funciones para **tmdcheck** — el estudio de listas Markdown y `.tmd` sin distracciones.
+Hitos de desarrollo y planes futuros para **tmdcheck** — el estudio de Markdown y listas `.tmd` sin distracciones.
 
 ## 0.1.x — Pulido y fiabilidad
 
-- [x] Autoguardado periódico en segundo plano y escritura atómica de archivos
-- [x] Caché de borradores de recuperación ante fallos en `~/.cache/tmdcheck/drafts`
-- [x] Sincronización bidireccional de cursor de línea y columna en vista dividida (`Ctrl+Tab`)
-- [x] Rangos de horario en tareas (`{ YYYY-MM-DD HH:MM .. HH:MM }`) con selector visual de línea de tiempo 0–23 h
-- [x] Colores personalizados portables `<span style="...">` con mezclador RGB/HSV de 64 muestras y resaltado en Código
-- [x] Respaldo nativo de grabación de audio en Linux para dictado con `F3`/`F4`
-- [x] Navegación completa por teclado para el árbol de archivos y menús de ruta { 2026-12-20 .. 2026-12-28 }
-- [x] Reordenación y cambio de nivel de tareas por arrastrar y soltar { 2026-12-22 .. 2027-01-05 }
+- [x] Autoguardado periódico en segundo plano y escrituras atómicas
+- [x] Caché de borradores de recuperación en `~/.cache/tmdcheck/drafts`
+- [x] Sincronización bidireccional de cursor en vista dividida (`Ctrl+Tab`)
+- [x] Rangos horarios (`{ YYYY-MM-DD HH:MM .. HH:MM }`) con selector visual 0–23 h
+- [x] Colores `<span style="...">` portables con mezclador RGB/HSV de 64 tonos
+- [x] Navegación completa por teclado para el árbol de archivos y las migas de pan
+- [x] Reordenación y reanidamiento de tareas mediante arrastrar y soltar
 
-## 0.2.x — Productividad y extensiones
+## 0.2.x — Productividad, voz y personalización
 
-- [x] Horarios recurrentes (diario, semanal, mensual `{ every mon,wed 09:00 }`) { 2027-01-10 .. 2027-01-25 }
-- [x] Notificaciones de recordatorio de escritorio para tareas `due_soon` y `due_now` { 2027-01-15 .. 2027-02-01 }
-- [x] Insignias de extensión `{...}` personalizadas:
-  - [x] Etiquetas de prioridad (`{ !1 }`, `{ !2 }`, `{ !3 }`)
-  - [x] Duración estimada y seguimiento de tiempo (`{ est 30m }`)
-  - [x] Responsables y etiquetas de contexto (`{ @work }`, `{ #release }`)
+- [x] Horarios recurrentes (`{ every day 09:00 }`, `{ every mon,wed 09:00 }`, `{ every 15 10:00 }`)
+- [x] Notificaciones de recordatorio en escritorio con avisos interactivos
+- [x] Insignias `{...}`: prioridad (`{ !1 }`–`{ !5 }`), duración y cronómetro (`{ est 30m }`), responsables y etiquetas (`{ @work }`, `{ #release }`)
+- [x] Paleta de comandos rápida (`Ctrl+K`) y agenda multiarchivo (`Ctrl+Shift+T`)
+- [x] Sincronización CalDAV / iCalendar (`.ics`), exportación HTML/PDF, margen Git diff & blame y bloques `{private}` cifrados con AES-256-GCM
+- [x] Página dedicada de Voz/ASR, interruptor ASR inmersivo (VAD) y grabaciones WAV con icono de altavoz reproducible y borrado acoplado
+- [x] Preferencias de fuentes de pantalla e impresión con listas ordenadas Sans / Serif / Monospace
+- [x] Interfaz y documentos de ejemplo localizados en 9 idiomas
 
-- [x] Paleta de comandos rápida (`Ctrl+K`) para saltar a archivos, encabezados y `#anchors` { 2027-02-01 .. 2027-02-15 }
-- [x] Vista de agenda multiarchivo que reúne tareas abiertas y programadas del proyecto { 2027-02-15 .. 2027-03-01 }
+## 0.3.x — Plantillas, vistas avanzadas y automatización
 
-## 0.3.x — Sincronización, exportación y ecosistema
+- [ ] Plantillas de documentos y tareas (diario, actas, sprint) con variables { !2 } { #templates }
+- [ ] Vista Kanban / tablero agrupada por estado, prioridad o `#tag` { !1 } { #views }
+- [ ] Línea temporal / vista Gantt para tareas multi-día en el proyecto { !2 } { #schedule }
+- [ ] Filtros de búsqueda guardados y vistas virtuales inteligentes (p. ej. `@me + overdue + !1..2`) { !2 } { #search }
+- [ ] Fórmulas LaTeX (KaTeX) y diagramas Mermaid en vista previa e impresión/PDF { !3 } { #markdown }
+- [ ] Modo CLI sin interfaz (`tmdcheck export`, `tmdcheck agenda --json`, `tmdcheck check-due`) { !2 } { #cli }
 
-- [x] Exportación y sincronización bidireccional CalDAV / iCalendar (`.ics`) para tareas programadas { 2027-03-10 .. 2027-04-01 }
-- [x] Exportación a PDF y HTML independiente conservando tema, colores y columnas de horario
-- [x] Indicadores de diff de Git en el margen y blame en línea en la vista Código
-- [x] Bloques de tareas privadas cifrados con desbloqueo mediante frase de contraseña {private}
+## 0.4.x — Sincronización, voz inteligente y complementos
+
+- [ ] Sincronización Git automática (pull/commit/push en segundo plano con asistente de conflictos) { !1 } { #sync }
+- [ ] Adaptadores bidireccionales para Nextcloud Tasks, Todoist y GitHub Issues { !2 } { #sync }
+- [ ] Comandos de voz y posprocesado (puntuación, extracción de tareas y resumen mediante LLM configurable) { !2 } { #voice }
+- [ ] Retroenlaces, enlaces wiki (`[[note]]`) y grafo de conocimiento local { !3 } { #notes }
+- [ ] API ligera de complementos JavaScript / WASM para atributos `{...}`, exportadores y temas { !3 } { #plugins }
+
+## 1.0 — Ecosistema multiplataforma
+
+- [ ] Instaladores firmados para macOS (`.dmg`) y Windows (`.msi`) con atajos globales y bandeja { !1 } { #packaging }
+- [ ] Aplicación móvil complementaria sincronizada por Git / WebDAV / Syncthing { !2 } { #mobile }
+- [ ] Sincronización cifrada de extremo a extremo con derivación de clave conocimiento cero { !2 } { #security }
 
 ## Arquitectura y empaquetado
 
-| Área | Destino | Notas |
+| Área | Objetivo | Notas |
 | --- | --- | --- |
-| Linux | Debian / Ubuntu / Arch | GTK/WebKitGTK nativo + Meson + compilación Cargo sin conexión |
-| macOS / Windows | Paquetes multiplataforma | Ventana sin bordes y menús nativos |
-| Formato de archivo | `.tmd` y `.md` | `.tmd` activa siempre las extensiones `{...}`; opcional para `.md` |
+| Linux | Debian / Ubuntu / Arch | GTK/WebKitGTK nativo + Meson + Cargo offline |
+| macOS / Windows | Paquetes multiplataforma | Ventana sin bordes, menús nativos y bandeja |
+| Formato de archivo | `.tmd` y `.md` | `.tmd` activa `{...}` siempre; opcional para `.md` |

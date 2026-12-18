@@ -36,7 +36,7 @@ pub(crate) fn version_info() -> VersionInfo {
     VersionInfo {
         version: VERSION.to_string(),
         changelog: include_str!("../../debian/changelog").to_string(),
-        changelog_zh: include_str!("../../changelog-zh_CN").to_string(),
+        changelog_zh: include_str!("../../debian/changelog-zh_CN").to_string(),
     }
 }
 

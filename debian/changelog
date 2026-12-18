@@ -41,6 +41,14 @@ tmdcheck (0.2.0) unstable; urgency=medium
     the document media directory, auto-transcribe at the cursor with an
     inline playable speaker icon, right-click Delete WAV menu, and
     automatic WAV file removal when the speaker icon is deleted.
+  * Polish Settings and status bar UI: disable status text line-wrap,
+    render shortcut settings as capture-only text with right-aligned
+    icon capture buttons, compact style color swatches, fix Print
+    styles font dropdown population, prevent Reset All wrapping with
+    icons, and add Display/Print Font Preferences dialog with ordered
+    Sans/Serif/Monospace fallback stacks.
+  * Add real application screenshots to README and overview tutorial,
+    update roadmap milestones, and move changelog-zh_CN into debian/.
 
  -- Lenik (谢继雷) <lenik@bodz.net>  Fri, 18 Dec 2026 19:26:55 +0800
 

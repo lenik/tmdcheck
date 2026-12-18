@@ -1,41 +1,55 @@
-# Feuille de route de tmdcheck
+# Feuille de route tmdcheck
 
-Plan d’évolution et jalons fonctionnels de **tmdcheck** — le studio de listes Markdown et `.tmd` sans distraction.
+Jalons de développement et prochaines étapes pour **tmdcheck** — le studio Markdown et listes `.tmd` sans distraction.
 
-## 0.1.x — Finitions et fiabilité
+## 0.1.x — Finition et fiabilité
 
-- [x] Enregistrement automatique périodique en arrière-plan et écriture atomique
-- [x] Cache de brouillons de récupération après plantage dans `~/.cache/tmdcheck/drafts`
-- [x] Synchronisation bidirectionnelle du curseur ligne/colonne en vue divisée (`Ctrl+Tab`)
-- [x] Plages horaires de tâches (`{ YYYY-MM-DD HH:MM .. HH:MM }`) avec sélecteur visuel 0–23 h
-- [x] Couleurs personnalisées portables `<span style="...">` avec nuancier 64 teintes RGB/HSV et surlignage Source
-- [x] Solution de secours d’enregistrement audio Linux natif pour la dictée `F3`/`F4`
-- [x] Navigation clavier complète pour l’arborescence de fichiers et le fil d’Ariane { 2026-12-20 .. 2026-12-28 }
-- [x] Réorganisation et changement de parent par glisser-déposer à travers les niveaux d’indentation { 2026-12-22 .. 2027-01-05 }
+- [x] Enregistrement automatique en arrière-plan et écritures atomiques
+- [x] Cache de brouillons anti-plantage dans `~/.cache/tmdcheck/drafts`
+- [x] Synchronisation bidirectionnelle du curseur en vue partagée (`Ctrl+Tab`)
+- [x] Plages horaires (`{ YYYY-MM-DD HH:MM .. HH:MM }`) avec sélecteur visuel 0–23 h
+- [x] Couleurs `<span style="...">` portables avec sélecteur RGB/HSV 64 nuances
+- [x] Navigation clavier complète pour l’arborescence et le fil d’Ariane
+- [x] Réorganisation et changement de niveau des tâches par glisser-déposer
 
-## 0.2.x — Productivité et extensions
+## 0.2.x — Productivité, voix et personnalisation
 
-- [x] Horaires récurrents (quotidien, hebdomadaire, mensuel `{ every mon,wed 09:00 }`) { 2027-01-10 .. 2027-01-25 }
-- [x] Notifications de rappel sur le bureau pour les tâches `due_soon` et `due_now` { 2027-01-15 .. 2027-02-01 }
-- [x] Badges d’extensions `{...}` personnalisés :
-  - [x] Étiquettes de priorité (`{ !1 }`, `{ !2 }`, `{ !3 }`)
-  - [x] Durée estimée et suivi du temps (`{ est 30m }`)
-  - [x] Responsables et étiquettes de contexte (`{ @work }`, `{ #release }`)
+- [x] Planifications récurrentes (`{ every day 09:00 }`, `{ every mon,wed 09:00 }`, `{ every 15 10:00 }`)
+- [x] Notifications de rappel bureau avec bannières cliquables intégrées
+- [x] Badges `{...}` : priorité (`{ !1 }`–`{ !5 }`), durée estimée et chronomètre (`{ est 30m }`), responsables et étiquettes (`{ @work }`, `{ #release }`)
+- [x] Palette de commandes rapide (`Ctrl+K`) et agenda multi-fichiers (`Ctrl+Shift+T`)
+- [x] Synchronisation CalDAV / iCalendar (`.ics`), export HTML/PDF autonome, gouttière Git diff & blame, blocs privés chiffrés AES-256-GCM
+- [x] Page dédiée Voix/ASR, bascule barre d’outils ASR immersif (VAD), et enregistrements WAV manuels avec lecture haut-parleur et suppression couplée
+- [x] Préférences de polices écran et impression avec listes ordonnées Sans / Serif / Monospace
+- [x] Interface et documents de démonstration localisés en 9 langues
 
-- [x] Palette de commandes rapide (`Ctrl+K`) pour sauter aux fichiers, titres et `#anchors` { 2027-02-01 .. 2027-02-15 }
-- [x] Vue d’agenda multi-fichiers regroupant les tâches ouvertes et planifiées du projet { 2027-02-15 .. 2027-03-01 }
+## 0.3.x — Modèles, vues riches et automatisation
 
-## 0.3.x — Synchronisation, export et écosystème
+- [ ] Modèles de documents et tâches (journal, compte-rendu, sprint) avec variables { !2 } { #templates }
+- [ ] Vue Kanban / tableau regroupée par statut, priorité ou `#tag` { !1 } { #views }
+- [ ] Vue chronologique / Gantt multi-jours pour un répertoire projet { !2 } { #schedule }
+- [ ] Filtres de recherche enregistrés et vues virtuelles intelligentes (ex. `@me + overdue + !1..2`) { !2 } { #search }
+- [ ] Formules LaTeX (KaTeX) et diagrammes Mermaid en aperçu et export PDF/impression { !3 } { #markdown }
+- [ ] Mode CLI automatisé (`tmdcheck export`, `tmdcheck agenda --json`, `tmdcheck check-due`) { !2 } { #cli }
 
-- [x] Export et synchronisation bidirectionnelle CalDAV / iCalendar (`.ics`) pour les tâches planifiées { 2027-03-10 .. 2027-04-01 }
-- [x] Export PDF et HTML autonome conservant le thème, les couleurs et les colonnes d’horaires
-- [x] Indicateurs de diff Git dans la marge et blame en ligne en vue Source
-- [x] Blocs de tâches privées chiffrés avec déverrouillage par phrase secrète {private}
+## 0.4.x — Synchronisation, voix intelligente et extensions
+
+- [ ] Synchronisation Git automatique (pull/commit/push en arrière-plan et aide aux conflits) { !1 } { #sync }
+- [ ] Adaptateurs bidirectionnels pour Nextcloud Tasks, Todoist et GitHub Issues { !2 } { #sync }
+- [ ] Commandes vocales et post-traitement (ponctuation, extraction de tâches et résumé via LLM configurable) { !2 } { #voice }
+- [ ] Rétroliens, liens wiki (`[[note]]`) et graphe de connaissances local { !3 } { #notes }
+- [ ] API d’extensions légère JavaScript / WASM (attributs `{...}`, exportateurs, thèmes) { !3 } { #plugins }
+
+## 1.0 — Écosystème multiplateforme
+
+- [ ] Installateurs signés macOS (`.dmg`) et Windows (`.msi`) avec raccourcis globaux et zone de notification { !1 } { #packaging }
+- [ ] Compagnon mobile synchronisé via Git / WebDAV / Syncthing { !2 } { #mobile }
+- [ ] Synchronisation chiffrée de bout en bout à connaissance nulle { !2 } { #security }
 
 ## Architecture et empaquetage
 
-| Domaine | Cible | Remarques |
+| Domaine | Cible | Notes |
 | --- | --- | --- |
-| Linux | Debian / Ubuntu / Arch | GTK/WebKitGTK natif + Meson + compilation Cargo hors ligne |
-| macOS / Windows | Paquets multiplateformes | Fenêtre sans bordure et menus natifs |
-| Format de fichier | `.tmd` & `.md` | `.tmd` active toujours les extensions `{...}` ; optionnel pour `.md` |
+| Linux | Debian / Ubuntu / Arch | GTK/WebKitGTK natif + Meson + Cargo hors-ligne |
+| macOS / Windows | Paquets multiplateformes | Fenêtre sans bordure, menus natifs et barre système |
+| Format de fichier | `.tmd` & `.md` | `.tmd` active toujours `{...}` ; optionnel pour `.md` |

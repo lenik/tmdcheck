@@ -50,3 +50,19 @@ Table (`Ctrl+Alt+T`, right-click cells to add/remove rows and columns):
 
 Inserted images, audio, and video are stored under `${name}/` (e.g. `overview/*` for `overview.md`) by default.
 You can delete, copy, or paste any line — not only task lines.
+
+## 6. Visual Tour
+
+**Preview mode with schedules & status indicators:**
+
+![Preview mode](../docs/screenshots/preview-schedules.png)
+
+**Split mode (`Ctrl+2`) — CodeMirror source synced with live preview:**
+
+![Split editor](../docs/screenshots/split-editor.png)
+
+**Project Task Agenda (`Ctrl+Shift+T`) & Font Preferences:**
+
+![Project Task Agenda](../docs/screenshots/project-agenda.png)
+
+![Font Preferences](../docs/screenshots/font-preferences.png)

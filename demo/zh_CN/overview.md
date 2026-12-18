@@ -50,3 +50,19 @@
 
 插入的图片、音频与视频默认保存在 `${name}/` 目录中（例如 `overview.md` 对应 `overview/*`）。
 不仅限于任务行，你可以自由删除、复制或粘贴文档中的任意行。
+
+## 6. 界面导览
+
+**预览模式与任务日程状态：**
+
+![预览模式](../../docs/screenshots/preview-schedules.png)
+
+**分栏模式（`Ctrl+2`）——源码编辑器与实时预览双向同步：**
+
+![分栏编辑器](../../docs/screenshots/split-editor.png)
+
+**跨文件项目任务日程聚合（`Ctrl+Shift+T`）与字体偏好设置：**
+
+![项目任务日程聚合](../../docs/screenshots/project-agenda.png)
+
+![字体偏好设置](../../docs/screenshots/font-preferences.png)

@@ -3,6 +3,22 @@
 **tmd** 是带待办扩展的 Markdown（`.tmd` / `.md` GitHub 风格任务列表、日程与 `{...}` 属性语法）。  
 **tmdcheck**（同时安装命令别名 `tmd`）是一款基于 Tauri、GTK/WebKitGTK 与 CodeMirror 构建的轻量级桌面小组件与日常 Markdown 编辑器。
 
+## 界面预览
+
+### 预览模式与任务日程
+![预览模式与任务日程](docs/screenshots/preview-schedules.png)
+
+### 分栏实时编辑（源码 + 预览）
+![分栏实时编辑](docs/screenshots/split-editor.png)
+
+### 跨文件项目任务日程聚合（`Ctrl+Shift+T`）
+![项目任务日程聚合](docs/screenshots/project-agenda.png)
+
+### 语音 / ASR 设置与字体偏好
+![语音与 ASR 设置](docs/screenshots/settings-voice.png)
+
+![样式与字体偏好设置](docs/screenshots/font-preferences.png)
+
 ## 核心特性
 
 ### 视图与编辑
