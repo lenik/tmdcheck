@@ -56,8 +56,11 @@ tmdcheck (0.2.0) unstable; urgency=medium
   * Make palette color swatches sharp-cornered, fix Agenda tag chip
     vertical centering, render Font Preferences summary across separate
     lines, set default voice hotkeys to F3 (toggle recording), F4 (push
-    to record), and F6 (toggle immersive ASR), and recapture compact
-    screenshots covering schedules, appearance, styles, and agenda.
+    to record), and F6 (toggle immersive ASR), fix statusbar flex
+    compression (flex-shrink: 0 and min-height: 30px), and recapture
+    compact screenshots covering schedules, schedule dialog, color
+    palette, indicator looks, private tasks, appearance, voice, styles,
+    print settings, and agenda.
 
  -- Lenik (谢继雷) <lenik@bodz.net>  Fri, 18 Dec 2026 19:26:55 +0800
 

@@ -10,10 +10,14 @@
 
 ![日程日期与时间轴选择器](docs/screenshots/schedule-dialog.png)
 
-### 分栏实时编辑、任务状态与指示器外观
+### 分栏实时编辑、私有任务、指示器外观与调色板
 ![分栏实时编辑](docs/screenshots/split-editor.png)
 
-![任务状态、嵌套与徽章外观](docs/screenshots/private-and-placement.png)
+![私有任务、日程任务与到期提醒](docs/screenshots/private-and-placement.png)
+
+![指示器外观切换菜单](docs/screenshots/indicator-looks.png)
+
+![直角色块调色板对话框](docs/screenshots/color-palette.png)
 
 ### 跨文件项目任务日程聚合（`Ctrl+Shift+T`）
 ![项目任务日程聚合](docs/screenshots/project-agenda.png)
@@ -26,6 +30,8 @@
 ![显示样式与字体偏好](docs/screenshots/settings-styles.png)
 
 ![打印样式设置](docs/screenshots/settings-print-styles.png)
+
+![打印设置与打印机列表](docs/screenshots/settings-print.png)
 
 ![字体偏好对话框](docs/screenshots/font-preferences.png)
 

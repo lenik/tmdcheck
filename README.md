@@ -10,10 +10,14 @@
 
 ![Schedule date and timeline picker](docs/screenshots/schedule-dialog.png)
 
-### Split Mode, Task States & Indicator Looks
+### Split Mode, Task States, Indicator Looks & Color Palette
 ![Split editor with live preview](docs/screenshots/split-editor.png)
 
-![Task states, nesting, and badge indicator look](docs/screenshots/private-and-placement.png)
+![Private tasks, scheduled tasks, and Due Soon reminders](docs/screenshots/private-and-placement.png)
+
+![Indicator looks menu](docs/screenshots/indicator-looks.png)
+
+![Color palette dialog](docs/screenshots/color-palette.png)
 
 ### Multi-File Project Task Agenda (`Ctrl+Shift+T`)
 ![Project task agenda modal](docs/screenshots/project-agenda.png)
@@ -26,6 +30,8 @@
 ![Display styles and font preferences](docs/screenshots/settings-styles.png)
 
 ![Print styles configuration](docs/screenshots/settings-print-styles.png)
+
+![Print settings and printer queue](docs/screenshots/settings-print.png)
 
 ![Font preferences dialog](docs/screenshots/font-preferences.png)
 
