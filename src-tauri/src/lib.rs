@@ -25,7 +25,10 @@ use crate::doc_cmds::*;
 use crate::ui_cmds::*;
 use crate::files::{content_fingerprint, read_text};
 use crate::i18n::init_i18n;
-use crate::drafts::{discard_crash_drafts, list_crash_drafts, recover_crash_drafts};
+use crate::drafts::{
+    discard_crash_drafts, force_quit_app, has_unsaved_docs, list_crash_drafts,
+    recover_crash_drafts, revert_document,
+};
 use crate::session::{abs_path, attach_watch, flush_autosave, AppState, Session, Tab, WindowDto};
 use std::path::PathBuf;
 use std::sync::Mutex;
@@ -89,7 +92,8 @@ pub fn run() {
             id: 1,
             path: abs_start.clone(),
             title_override: None,
-            content,
+            content: content.clone(),
+            loaded_content: content,
             dirty: false,
             save_count: 0,
             disk_fp,
@@ -162,6 +166,7 @@ pub fn run() {
             copy_tasks,
             insert_before,
             reorder_task,
+            revert_document,
             reload_from_disk,
             switch_tab,
             rename_tab,

@@ -3,6 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { editorLine } from "./editor";
 import { openScheduleDialog } from "./schedule-dialog";
 import { openColorDialog } from "./color-dialog";
+import { wirePreviewDrag } from "./preview-drag";
 import { navigateToAnchor, toggleFoldButton } from "./preview-enhance";
 import { rt } from "./state";
 import type { StateStyles, DocumentDto } from "./types";
@@ -209,14 +210,7 @@ rt.editor.dom.addEventListener("contextmenu", (event) => {
   showMenu(event.clientX, event.clientY, [{ label: rt.t.convertText, act: "convert-text" }]);
 });
 
-rt.previewEl.addEventListener("dragstart", (event) => {
-  if (rt.designMode) {
-    event.preventDefault();
-    return;
-  }
-  const item = (event.target as HTMLElement).closest<HTMLElement>(".task-item");
-  rt.dragTask = item?.dataset.line ? Number(item.dataset.line) : null;
-});
+wirePreviewDrag();
 
 rt.previewEl.addEventListener("input", (event) => {
   if (!rt.designMode) {
@@ -272,29 +266,6 @@ rt.previewEl.addEventListener("blur", () => {
       paintPreview(true);
     }
   }
-});
-
-rt.previewEl.addEventListener("dragover", (event) => {
-  if (rt.dragTask) {
-    event.preventDefault();
-  }
-});
-
-rt.previewEl.addEventListener("drop", (event) => {
-  const item = (event.target as HTMLElement).closest<HTMLElement>(".task-item");
-  if (!rt.dragTask || !item?.dataset.line) {
-    return;
-  }
-  event.preventDefault();
-  const to = Number(item.dataset.line);
-  const from = rt.dragTask;
-  rt.dragTask = null;
-  rt.suppressTaskClick = true;
-  void invoke<DocumentDto>("reorder_task", {
-    fromLine: from,
-    toLine: to,
-    content: rt.doc.content,
-  }).then((next) => applyDoc(next, true));
 });
 
 rt.toolbarEl = document.querySelector(".toolbar")!;

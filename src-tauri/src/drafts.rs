@@ -167,6 +167,7 @@ pub(crate) fn recover_crash_drafts(
                 path: None,
                 title_override: None,
                 content: content.clone(),
+                loaded_content: content.clone(),
                 dirty: true,
                 save_count: 0,
                 disk_fp: fp,
@@ -186,6 +187,48 @@ pub(crate) fn discard_crash_drafts() {
     for path in crash_draft_paths() {
         let _ = fs::remove_file(path);
     }
+}
+
+#[tauri::command]
+pub(crate) fn has_unsaved_docs(state: tauri::State<'_, AppState>) -> Vec<String> {
+    let session = state.session.lock().expect("session");
+    session
+        .tabs
+        .iter()
+        .filter(|t| t.dirty || (t.path.is_none() && !t.content.trim().is_empty()))
+        .map(|t| t.title())
+        .collect()
+}
+
+#[tauri::command]
+pub(crate) fn force_quit_app(app: AppHandle) {
+    clear_session_drafts();
+    app.exit(0);
+}
+
+#[tauri::command]
+pub(crate) async fn revert_document(
+    app: AppHandle,
+    state: tauri::State<'_, AppState>,
+) -> Result<DocumentDto, String> {
+    let (path, loaded) = {
+        let mut session = state.session.lock().expect("session");
+        let tab = session.tab_mut();
+        let loaded = tab.loaded_content.clone();
+        tab.content = loaded.clone();
+        tab.dirty = false;
+        tab.disk_fp = content_fingerprint(&loaded);
+        sync_tab_draft(tab.id, tab.path.is_some(), &tab.content);
+        (tab.path.clone(), loaded)
+    };
+    if let Some(p) = path {
+        let autosave = state.config.lock().expect("config").autosave;
+        if autosave {
+            let _ = atomic_write(&p, &loaded);
+        }
+    }
+    let _ = app.emit("document-replaced", ());
+    Ok(state.snapshot())
 }
 
 #[cfg(test)]

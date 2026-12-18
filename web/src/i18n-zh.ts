@@ -6,6 +6,7 @@ export const zh_CN: Messages = {
   open: "打开",
   save: "保存",
   saveAs: "另存为",
+  revertFile: "恢复至已加载状态",
   preview: "预览",
   split: "分栏",
   source: "源码",
