@@ -1,6 +1,9 @@
 import { holdScrollSync } from "./scroll-sync";
 import { rt } from "./state";
 
+const FOLD_OPEN_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 6.5 8 10l3.5-3.5"/></svg>';
+const FOLD_CLOSED_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6.5 4.5 10 8l-3.5 3.5"/></svg>';
+
 function slugify(text: string): string {
   return text
     .trim()
@@ -58,7 +61,7 @@ export function alignScheduleColumns(root: HTMLElement): void {
       maxCol = Math.max(maxCol, Math.ceil(t.getBoundingClientRect().width));
     }
     if (maxCol > 0) {
-      list.style.setProperty("--sched-col-w", `${maxCol + 10}px`);
+      list.style.setProperty("--sched-col-w", `${maxCol}px`);
     }
   });
 }
@@ -114,8 +117,8 @@ export function decorateFoldsAndAnchors(root: HTMLElement): void {
       btn.className = "fold-btn";
       btn.contentEditable = "false";
       btn.setAttribute("aria-expanded", String(!folded));
-      btn.textContent = folded ? "▸" : "▾";
-      el.prepend(btn);
+      btn.innerHTML = folded ? FOLD_CLOSED_SVG : FOLD_OPEN_SVG;
+      el.append(btn);
     }
   }
 
@@ -132,15 +135,17 @@ export function decorateFoldsAndAnchors(root: HTMLElement): void {
     btn.className = "fold-btn list-fold-btn";
     btn.contentEditable = "false";
     btn.setAttribute("aria-expanded", String(!folded));
-    btn.textContent = folded ? "▸" : "▾";
-    li.prepend(btn);
+    btn.innerHTML = folded ? FOLD_CLOSED_SVG : FOLD_OPEN_SVG;
+    const p = li.querySelector<HTMLElement>(":scope > p");
+    if (p) p.append(btn);
+    else sub.before(btn);
   });
 
   applyHeadingVisibility(root);
 }
 
 export function toggleFoldButton(btn: HTMLElement): void {
-  const host = btn.parentElement;
+  const host = btn.closest<HTMLElement>("h1,h2,h3,h4,h5,h6,li");
   if (!host) {
     return;
   }
@@ -148,7 +153,7 @@ export function toggleFoldButton(btn: HTMLElement): void {
   if (headingLevel(host) > 0) {
     const next = !host.classList.contains("is-folded");
     host.classList.toggle("is-folded", next);
-    btn.textContent = next ? "▸" : "▾";
+    btn.innerHTML = next ? FOLD_CLOSED_SVG : FOLD_OPEN_SVG;
     btn.setAttribute("aria-expanded", String(!next));
     if (line > 0) {
       if (next) rt.foldedLines.add(line);
@@ -160,7 +165,7 @@ export function toggleFoldButton(btn: HTMLElement): void {
   if (host.tagName === "LI") {
     const next = !host.classList.contains("list-folded");
     host.classList.toggle("list-folded", next);
-    btn.textContent = next ? "▸" : "▾";
+    btn.innerHTML = next ? FOLD_CLOSED_SVG : FOLD_OPEN_SVG;
     btn.setAttribute("aria-expanded", String(!next));
     if (line > 0) {
       if (next) rt.foldedLines.add(line);

@@ -2,7 +2,7 @@ import MarkdownIt from "markdown-it";
 import type Token from "markdown-it/lib/token.mjs";
 import { icons } from "./icons";
 import { applyElementSize, imageMarkdown, mediaTag, parseSizeToken, readElementSize } from "./media";
-import { parseSchedule, scheduleKind, stripPrivate, type Schedule } from "./schedule";
+import { compactEndDate, parseSchedule, scheduleKind, stripPrivate, type Schedule } from "./schedule";
 
 const TASK_RE = /^\[([ xXdD\-\/])\](?:[ \t]+([\s\S]*))?$/;
 
@@ -101,7 +101,7 @@ function taskPlugin(md: MarkdownIt): void {
           }
           for (const child of inline.children) {
             if (child.type === "text") {
-              child.content = child.content.replace(/\s*\\?\{(?:private|hide)\}/gi, "");
+              child.content = child.content.replace(/\s*\\?\{\.?(?:private|hide)\}/gi, "");
             }
           }
         }
@@ -189,7 +189,8 @@ function taskPlugin(md: MarkdownIt): void {
         }
       }
       if (hasEnd) {
-        parts.push(`<span class="task-time-edate">${md.utils.escapeHtml(s.endDate)}</span>`);
+        const endDate = compactEndDate(s.startDate, s.endDate);
+        parts.push(`<span class="task-time-edate">${md.utils.escapeHtml(endDate)}</span>`);
         parts.push(`<span class="task-time-etime">${md.utils.escapeHtml(s.endTime)}</span>`);
       }
       html += `<span class="task-time${cls}" data-line="${meta.line ?? ""}" role="button"><span class="task-time-icon" aria-hidden="true">${icons.clock}</span>${parts.join("")}</span>`;

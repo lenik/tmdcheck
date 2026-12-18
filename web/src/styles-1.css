@@ -96,17 +96,18 @@ html {
 
 .shell {
   position: relative;
-  display: grid;
-  grid-template-rows: auto auto auto 1fr auto;
+  display: flex;
+  flex-direction: column;
   height: 100%;
+  overflow: hidden;
 }
 
 .shell.borderless {
-  grid-template-rows: auto auto auto auto 1fr auto;
   border: 1px solid var(--line);
 }
 
 .body {
+  flex: 1 1 auto;
   display: flex;
   min-height: 0;
   overflow: hidden;
