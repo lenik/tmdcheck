@@ -1,12 +1,29 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
-  <rect x="8" y="4" width="48" height="56" rx="6" fill="#1f6feb"/>
-  <rect x="14" y="12" width="36" height="40" rx="3" fill="#f6f8fa"/>
-  <rect x="18" y="18" width="10" height="10" rx="2" fill="#1f6feb"/>
-  <path d="M20.2 23.1l2.1 2.1 4.4-5.1" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-  <rect x="32" y="20" width="14" height="2.4" rx="1.2" fill="#57606a"/>
-  <rect x="32" y="24.4" width="10" height="2.4" rx="1.2" fill="#8c959f"/>
-  <rect x="18" y="34" width="10" height="10" rx="2" fill="none" stroke="#1f6feb" stroke-width="1.8"/>
-  <rect x="32" y="36" width="14" height="2.4" rx="1.2" fill="#57606a"/>
-  <rect x="32" y="40.4" width="12" height="2.4" rx="1.2" fill="#8c959f"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <linearGradient id="gShort" x1="32" y1="110" x2="108" y2="206" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3F4754"/>
+      <stop offset="100%" stop-color="#1E232B"/>
+    </linearGradient>
+    <linearGradient id="gLong" x1="82" y1="204" x2="230" y2="48" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#272D37"/>
+      <stop offset="50%" stop-color="#5B6575"/>
+      <stop offset="100%" stop-color="#9BA4B2"/>
+    </linearGradient>
+    <linearGradient id="gEdge" x1="90" y1="196" x2="226" y2="50" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.15"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.55"/>
+    </linearGradient>
+    <filter id="drop" x="-10%" y="-10%" width="124%" height="126%">
+      <feDropShadow dx="0" dy="8" stdDeviation="7" flood-color="#000000" flood-opacity="0.22"/>
+    </filter>
+  </defs>
+
+  <g filter="url(#drop)">
+    <!-- Tapered architectural downstroke -->
+    <path d="M30 134 C24 127 25 117 32 112 C39 107 49 109 55 116 L104 170 L84 198 Z" fill="url(#gShort)"/>
+    <!-- Sweeping, faceted titanium upstroke -->
+    <path d="M81 196 C88 205 101 205 109 196 L224 72 C230 65 229 55 222 49 C215 44 205 45 199 52 L94 166 Z" fill="url(#gLong)"/>
+    <!-- Crisp machined specular ridge along top bevel -->
+    <path d="M97 166 L202 53 C207 48 214 47 219 51" fill="none" stroke="url(#gEdge)" stroke-width="2.5" stroke-linecap="round"/>
+  </g>
 </svg>
