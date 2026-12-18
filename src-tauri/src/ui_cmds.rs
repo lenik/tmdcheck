@@ -88,8 +88,10 @@ pub(crate) async fn save_settings(
     state: tauri::State<'_, AppState>,
     patch: SettingsPatch,
 ) -> Result<DocumentDto, String> {
-    {
+    let (shortcut_changed, tray_changed) = {
         let mut cfg = state.config.lock().expect("config");
+        let prev_shortcut = cfg.shortcut.clone();
+        let prev_tray = cfg.show_tray;
         if let Some(v) = patch.autosave {
             cfg.autosave = v;
         }
@@ -176,8 +178,8 @@ pub(crate) async fn save_settings(
         if let Some(v) = patch.printers {
             cfg.printers = v;
         }
-        if let Some(v) = patch.shortcut {
-            cfg.shortcut = normalize_shortcut(&v);
+        if let Some(ref v) = patch.shortcut {
+            cfg.shortcut = normalize_shortcut(v);
         }
         if let Some(v) = patch.single_instance {
             cfg.single_instance = v;
@@ -226,23 +228,35 @@ pub(crate) async fn save_settings(
             cfg.speech_ptt = normalize_speech_key(&v, "F4");
         }
         let _ = save_config(&cfg);
-        (cfg.shortcut.clone(), cfg.show_tray)
+        (
+            patch.shortcut.is_some() && cfg.shortcut != prev_shortcut,
+            patch.show_tray.is_some() && cfg.show_tray != prev_tray,
+        )
     };
-    apply_runtime_settings(&app, &state);
+    if tray_changed || shortcut_changed {
+        apply_runtime_settings(&app, &state, tray_changed, shortcut_changed);
+    }
     Ok(state.snapshot())
 }
 
-pub(crate) fn apply_runtime_settings(app: &AppHandle, state: &AppState) {
+pub(crate) fn apply_runtime_settings(
+    app: &AppHandle,
+    state: &AppState,
+    update_tray: bool,
+    update_shortcut: bool,
+) {
     let (shortcut, show_tray) = {
         let cfg = state.config.lock().expect("config");
         (cfg.shortcut.clone(), cfg.show_tray)
     };
-    if let Some(tray) = app.tray_by_id("tray") {
-        let _ = tray.set_visible(show_tray);
+    if update_tray {
+        if let Some(tray) = app.tray_by_id("tray") {
+            let _ = tray.set_visible(show_tray);
+        }
     }
-    let _ = app.global_shortcut().unregister_all();
-    if let Err(e) = app.global_shortcut().register(shortcut.as_str()) {
-        eprintln!("tmdcheck: cannot register {shortcut}: {e}");
+    if update_shortcut {
+        let _ = app.global_shortcut().unregister_all();
+        crate::desktop::register_shortcut(app, &shortcut);
     }
 }
 

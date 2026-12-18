@@ -1,5 +1,13 @@
 tmdcheck (0.1.1) unstable; urgency=medium
 
+  * Prevent selecting GUI chrome (user-select: none on app shell, Ctrl+A
+    scoped to Preview content in Design mode or all tasks in Run mode),
+    fix bottom-left theme & locale menu placement so panels are never
+    cropped, make the Schedule dialog resizable & responsive with sharp
+    rectangular timeline bar, non-wrapping End/Due label, compact
+    YYYY-MM-DD date/time inputs with calendar & clear icons, working
+    24h/12h toggle, compact same-list end-only schedules onto the shared
+    start-date column, and silence duplicate global hotkey warnings.
   * Enhance print HTML/CSS for WeasyPrint & thermal label printers (clean
     block/positioned checkboxes, schedules, tables, code blocks, and no
     conflicting @page margin), and automatically load workspace

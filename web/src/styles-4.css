@@ -338,8 +338,14 @@
   text-align: right;
 }
 .task-time-sep {
+  display: inline-block;
+  min-width: var(--sched-sep-w, 0);
+  text-align: center;
   opacity: 0.65;
   padding: 0 2px;
+}
+.task-time [hidden] {
+  display: none;
 }
 
 .fold-btn {

@@ -71,7 +71,7 @@ export function printHtml(): string {
   const codeBg = theme ? style.getPropertyValue("--panel").trim() || "#f4f4f5" : "#f3f3f3";
   const schedMode = rt.doc.settings.schedule_display || "right";
   const clone = rt.previewEl.cloneNode(true) as HTMLElement;
-  clone.querySelectorAll(".fold-btn, .media-resize").forEach((el) => el.remove());
+  clone.querySelectorAll(".fold-btn, .media-resize, .task-time [hidden]").forEach((el) => el.remove());
   clone.querySelectorAll<HTMLElement>("ul, ol").forEach((list) => {
     if ([...list.children].some((c) => c.classList.contains("task-item") || c.classList.contains("task-group-head"))) {
       list.classList.add("task-list");
