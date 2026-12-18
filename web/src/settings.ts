@@ -2,15 +2,19 @@ import { showAlert } from "./alert";
 import { invoke } from "@tauri-apps/api/core";
 import { applyLocaleSetting, fillThemeSelect, persistTheme, refreshDemos, syncDemoLocale } from "./components/theme-locale";
 import { applyChrome, applyDoc } from "./doc";
+import { paintFontPrefsSummary } from "./font-prefs";
 import { markGlyph, type TaskMark } from "./preview";
 import { paintStateStyles } from "./preview-ui";
 import { paintEnabledPrinters } from "./print";
+import { syncShortcutDisplay } from "./shortcut-capture";
 import { rt } from "./state";
 import type { DocumentDto, StateStyle, StateStyles } from "./types";
 import { setSwitch } from "./util/dom";
 import {
+  applyFontPrefsCss,
   applyItemStyle,
   defaultPrintStyles,
+  fontPrefsOf,
   normalizeLook,
   plainStyle,
   sizeCss,
@@ -42,13 +46,13 @@ export function showSettingsPage(page: string): void {
 
 export function openSettings(page = "general"): void {
   void loadFonts().then(() => {
-    const select = document.querySelector<HTMLSelectElement>('#settings-form select[name="style_font"]');
-    if (select) {
+    const form = document.querySelector<HTMLFormElement>("#settings-form");
+    if (!form) return;
+    form.querySelectorAll<HTMLSelectElement>('select[name="style_font"], select[name="print_style_font"]').forEach((select) => {
       fillFontSelect(select);
-      const form = document.querySelector<HTMLFormElement>("#settings-form")!;
-      fillStyleFields(form, "screen");
-      fillStyleFields(form, "print");
-    }
+    });
+    fillStyleFields(form, "screen");
+    fillStyleFields(form, "print");
   });
   const form = document.querySelector<HTMLFormElement>("#settings-form")!;
   (form.elements.namedItem("indent") as HTMLInputElement).value = rt.doc.settings.indent || "4em";
@@ -72,9 +76,15 @@ export function openSettings(page = "general"): void {
   setSwitch("keep_running", Boolean(rt.doc.settings.keep_running));
   setSwitch("changelog", Boolean(rt.doc.settings.changelog));
   (form.elements.namedItem("changelog_file") as HTMLInputElement).value = rt.doc.settings.changelog_file || "${file}.log";
-  (form.elements.namedItem("shortcut") as HTMLInputElement).value = rt.doc.settings.shortcut || "Win+Shift+T";
-  (form.elements.namedItem("speech_toggle") as HTMLInputElement).value = rt.doc.settings.speech_toggle || "F6";
-  (form.elements.namedItem("speech_ptt") as HTMLInputElement).value = rt.doc.settings.speech_ptt || "F12";
+  const shortcutVal = rt.doc.settings.shortcut || "Win+Shift+T";
+  const speechToggleVal = rt.doc.settings.speech_toggle || "F6";
+  const speechPttVal = rt.doc.settings.speech_ptt || "F12";
+  (form.elements.namedItem("shortcut") as HTMLInputElement).value = shortcutVal;
+  (form.elements.namedItem("speech_toggle") as HTMLInputElement).value = speechToggleVal;
+  (form.elements.namedItem("speech_ptt") as HTMLInputElement).value = speechPttVal;
+  syncShortcutDisplay("shortcut", shortcutVal);
+  syncShortcutDisplay("speech_toggle", speechToggleVal);
+  syncShortcutDisplay("speech_ptt", speechPttVal);
   (form.elements.namedItem("asr_url") as HTMLInputElement).value = rt.doc.settings.asr_url || "";
   (form.elements.namedItem("asr_api_key") as HTMLInputElement).value = rt.doc.settings.asr_api_key || "";
   (form.elements.namedItem("asr_model") as HTMLInputElement).value = rt.doc.settings.asr_model || "funasr";
@@ -89,6 +99,8 @@ export function openSettings(page = "general"): void {
   fillThemeSelect(form.elements.namedItem("theme") as HTMLSelectElement, rt.doc.settings.theme || "innocent");
   rt.styleDraft = structuredClone(stylesOf(rt.doc.settings));
   rt.printStyleDraft = structuredClone(rt.doc.settings.print_styles ?? defaultPrintStyles());
+  rt.fontPrefsDraft = fontPrefsOf(rt.doc.settings);
+  paintFontPrefsSummary();
   if (!rt.styleDraft.hover) {
     rt.styleDraft.hover = plainStyle();
   }
@@ -150,6 +162,7 @@ export function applySettings(): void {
       theme: (form.elements.namedItem("theme") as HTMLSelectElement).value,
       state_styles: rt.styleDraft,
       print_styles: rt.printStyleDraft,
+      font_prefs: rt.fontPrefsDraft,
       print_font_size: sizeCss((form.elements.namedItem("print_font_size") as HTMLInputElement).value.trim()) || "8pt",
       print_with_theme: (form.elements.namedItem("print_with_theme") as HTMLInputElement).checked,
       printers: rt.printerDraft,
@@ -170,8 +183,15 @@ export function applySettings(): void {
 
 export function closeSettings(): void {
   rt.settingsEl.hidden = true;
+  applyFontPrefsCss(fontPrefsOf(rt.doc.settings));
   paintStateStyles();
 }
+
+const GENERIC_FONTS: readonly { value: string; labelKey: "fontSans" | "fontSerif" | "fontMono" }[] = [
+  { value: "sans-serif", labelKey: "fontSans" },
+  { value: "serif", labelKey: "fontSerif" },
+  { value: "monospace", labelKey: "fontMono" },
+];
 
 export function fillFontSelect(select: HTMLSelectElement): void {
   const current = select.value;
@@ -180,7 +200,14 @@ export function fillFontSelect(select: HTMLSelectElement): void {
   theme.value = "";
   theme.textContent = rt.t.fontTheme;
   select.append(theme);
+  for (const g of GENERIC_FONTS) {
+    const option = document.createElement("option");
+    option.value = g.value;
+    option.textContent = rt.t[g.labelKey];
+    select.append(option);
+  }
   for (const family of rt.fontChoices) {
+    if (GENERIC_FONTS.some((g) => g.value === family)) continue;
     const option = document.createElement("option");
     option.value = family;
     option.textContent = family;
@@ -245,7 +272,7 @@ export function fillStyleFields(form: HTMLFormElement, scope: "screen" | "print"
   if (fontSelect.options.length === 0) {
     fillFontSelect(fontSelect);
   }
-  if (style.font_family && !rt.fontChoices.includes(style.font_family)) {
+  if (style.font_family && !["sans-serif", "serif", "monospace"].includes(style.font_family) && !rt.fontChoices.includes(style.font_family)) {
     rt.fontChoices = [...rt.fontChoices, style.font_family].sort();
     fillFontSelect(fontSelect);
   }
@@ -324,5 +351,5 @@ export function paintStyleSample(scope: "screen" | "print" = "screen"): void {
     return;
   }
   sample.textContent = rt.t.styleSample;
-  applyItemStyle(sample, draftFor(scope)[stateFor(scope)] ?? plainStyle());
+  applyItemStyle(sample, draftFor(scope)[stateFor(scope)] ?? plainStyle(), rt.fontPrefsDraft);
 }

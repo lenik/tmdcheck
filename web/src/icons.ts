@@ -84,4 +84,7 @@ export const icons = {
   look: svg(
     '<rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><path d="m4.8 6.8 1.4 1.4 2.6-2.7"/><circle cx="17.2" cy="6.8" r="3.8"/><path d="M6.8 13.5 10.5 17.2 6.8 21 3 17.2z"/><rect x="13.2" y="14.2" width="7.8" height="6" rx="3"/>',
   ),
+  keyboard: svg(
+    '<rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h.01M9.5 10h.01M13 10h.01M16.5 10h.01M7.5 13h.01M11 13h.01M14.5 13h.01M18 13h.01M8 15.5h8"/>',
+  ),
 };

@@ -3,12 +3,13 @@ import { messages, type Locale } from "./i18n";
 import { type TaskMark } from "./preview";
 import type {
   DocumentDto,
+  FontPrefs,
   PickKind,
   PrinterRef,
   StateStyles,
   ThemeSwitcher,
 } from "./types";
-import { defaultPrintStyles, defaultStateStyles } from "./util/style";
+import { defaultFontPrefs, defaultPrintStyles, defaultStateStyles } from "./util/style";
 
 export const rt = {
   locale: "en" as Locale,
@@ -50,6 +51,7 @@ export const rt = {
   renamingTab: null as number | null,
   styleDraft: defaultStateStyles(),
   printStyleDraft: defaultPrintStyles(),
+  fontPrefsDraft: defaultFontPrefs() as FontPrefs,
   styleState: "open" as keyof StateStyles,
   printStyleState: "open" as keyof StateStyles,
   versionCache: null as { version: string; changelog: string; changelog_zh: string } | null,
@@ -109,6 +111,7 @@ export const rt = {
       mode: "preview",
       state_styles: defaultStateStyles(),
       print_styles: defaultPrintStyles(),
+      font_prefs: defaultFontPrefs(),
       print_font_size: "8pt",
       print_with_theme: false,
       printers: [],
@@ -173,6 +176,7 @@ export const rt = {
   scheduleEl: null as unknown as HTMLDivElement,
   scheduleLines: [] as number[],
   shortcutCaptureEl: null as unknown as HTMLDivElement,
+  fontPrefsEl: null as unknown as HTMLDivElement,
   printerPickerEl: null as unknown as HTMLDivElement,
   helpEl: null as unknown as HTMLDivElement,
   aboutEl: null as unknown as HTMLDivElement,

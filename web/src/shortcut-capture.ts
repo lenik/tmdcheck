@@ -36,6 +36,13 @@ function formatCaptured(event: KeyboardEvent): string | null {
   return parts.join("+");
 }
 
+export function syncShortcutDisplay(name: string, value: string): void {
+  const el = document.querySelector<HTMLElement>(`[data-shortcut-display="${name}"]`);
+  if (el) {
+    el.textContent = value.trim() || "—";
+  }
+}
+
 export function openShortcutCapture(inputName: string): void {
   const form = document.querySelector<HTMLFormElement>("#settings-form");
   const input = form?.elements.namedItem(inputName) as HTMLInputElement | null;
@@ -65,6 +72,14 @@ export function wireShortcutCapture(): void {
       }
     });
   });
+  document.querySelectorAll<HTMLElement>("[data-shortcut-display]").forEach((el) => {
+    el.addEventListener("click", () => {
+      const target = el.dataset.shortcutDisplay;
+      if (target) {
+        openShortcutCapture(target);
+      }
+    });
+  });
 
   rt.shortcutCaptureEl.addEventListener("click", (event) => {
     if (event.target === rt.shortcutCaptureEl) {
@@ -74,6 +89,7 @@ export function wireShortcutCapture(): void {
   rt.shortcutCaptureEl.querySelector('[data-act="capture-clear"]')?.addEventListener("click", () => {
     if (captureTarget) {
       captureTarget.value = "";
+      syncShortcutDisplay(captureTarget.name, "");
     }
     closeShortcutCapture();
   });
@@ -98,6 +114,7 @@ export function wireShortcutCapture(): void {
         return;
       }
       captureTarget.value = combo;
+      syncShortcutDisplay(captureTarget.name, combo);
       const display = document.querySelector<HTMLElement>("#shortcut-capture-value");
       if (display) {
         display.textContent = combo;

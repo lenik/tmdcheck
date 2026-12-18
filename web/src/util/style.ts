@@ -1,4 +1,60 @@
-import type { SettingsDto, StateStyle, StateStyles } from "../types";
+import type { FontPrefs, SettingsDto, StateStyle, StateStyles } from "../types";
+
+export function defaultFontPrefs(): FontPrefs {
+  return {
+    sans: ["Noto Sans", "Noto Sans CJK SC"],
+    serif: ["Noto Serif", "Noto Serif CJK SC"],
+    mono: ["DejaVu Sans Mono", "Noto Sans Mono"],
+  };
+}
+
+export function fontPrefsOf(settings?: SettingsDto): FontPrefs {
+  const raw = settings?.font_prefs;
+  if (!raw) return defaultFontPrefs();
+  return {
+    sans: Array.isArray(raw.sans) ? [...raw.sans] : defaultFontPrefs().sans,
+    serif: Array.isArray(raw.serif) ? [...raw.serif] : defaultFontPrefs().serif,
+    mono: Array.isArray(raw.mono) ? [...raw.mono] : defaultFontPrefs().mono,
+  };
+}
+
+function quoteFont(name: string): string {
+  const trimmed = name.trim();
+  if (!trimmed) return "";
+  if (/^(sans-serif|serif|monospace|system-ui|ui-sans-serif|ui-serif|ui-monospace|cursive|fantasy)$/i.test(trimmed)) {
+    return trimmed;
+  }
+  if (/^["'].*["']$/.test(trimmed)) return trimmed;
+  return /[\s,]/.test(trimmed) ? `"${trimmed.replace(/"/g, '\\"')}"` : trimmed;
+}
+
+export function fontStackFor(kind: "sans" | "serif" | "mono", prefs?: FontPrefs): string {
+  const p = prefs ?? defaultFontPrefs();
+  const list = kind === "serif" ? p.serif : kind === "mono" ? p.mono : p.sans;
+  const fallback = kind === "serif" ? "serif" : kind === "mono" ? "monospace" : "sans-serif";
+  const parts = list.map(quoteFont).filter(Boolean);
+  if (!parts.some((item) => item.toLowerCase() === fallback)) {
+    parts.push(fallback);
+  }
+  return parts.join(", ");
+}
+
+export function resolveFontFamily(family: string, prefs?: FontPrefs): string {
+  const trimmed = (family || "").trim();
+  if (!trimmed) return "";
+  const lower = trimmed.toLowerCase();
+  if (lower === "sans-serif" || lower === "sans") return fontStackFor("sans", prefs);
+  if (lower === "serif") return fontStackFor("serif", prefs);
+  if (lower === "monospace" || lower === "mono") return fontStackFor("mono", prefs);
+  return `${quoteFont(trimmed)}, ${fontStackFor("sans", prefs)}`;
+}
+
+export function applyFontPrefsCss(prefs?: FontPrefs): void {
+  const root = document.documentElement.style;
+  root.setProperty("--font-sans", fontStackFor("sans", prefs));
+  root.setProperty("--font-serif", fontStackFor("serif", prefs));
+  root.setProperty("--font-mono", fontStackFor("mono", prefs));
+}
 
 export function plainStyle(strikethrough = false): StateStyle {
   return {
@@ -110,8 +166,8 @@ export function themeBackColor(): string {
   return cssColor(style.getPropertyValue("--surface").trim() || style.backgroundColor || "#ffffff", "#ffffff");
 }
 
-export function applyItemStyle(el: HTMLElement, style: StateStyle): void {
-  el.style.fontFamily = style.font_family;
+export function applyItemStyle(el: HTMLElement, style: StateStyle, prefs?: FontPrefs): void {
+  el.style.fontFamily = resolveFontFamily(style.font_family, prefs);
   el.style.fontSize = sizeCss(style.font_size);
   el.style.fontWeight = style.bold ? "700" : "";
   el.style.fontStyle = style.italic ? "italic" : "";
@@ -132,8 +188,8 @@ export function applyItemStyle(el: HTMLElement, style: StateStyle): void {
   el.style.textDecorationLine = decoration;
 }
 
-export function applyPrintItemStyle(el: HTMLElement, style: StateStyle, useTheme: boolean): void {
-  el.style.fontFamily = style.font_family;
+export function applyPrintItemStyle(el: HTMLElement, style: StateStyle, useTheme: boolean, prefs?: FontPrefs): void {
+  el.style.fontFamily = resolveFontFamily(style.font_family, prefs);
   el.style.fontSize = sizeCss(style.font_size);
   el.style.fontWeight = style.bold ? "700" : "";
   el.style.fontStyle = style.italic ? "italic" : "";

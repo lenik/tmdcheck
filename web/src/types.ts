@@ -47,6 +47,12 @@ export type PrinterRef = {
   label: string;
 };
 
+export type FontPrefs = {
+  sans: string[];
+  serif: string[];
+  mono: string[];
+};
+
 export type FoundPrinter = {
   kind: string;
   id: string;
@@ -76,6 +82,7 @@ export type SettingsDto = {
   mode: string;
   state_styles: StateStyles;
   print_styles: StateStyles;
+  font_prefs: FontPrefs;
   print_font_size: string;
   print_with_theme: boolean;
   printers: PrinterRef[];

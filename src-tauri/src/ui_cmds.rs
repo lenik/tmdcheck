@@ -5,7 +5,7 @@
 use crate::cli::hide_main;
 use crate::config::{
     default_print_font_size, normalize_look, normalize_schedule_display, normalize_shortcut,
-    normalize_speech_key, save_config, PrinterRef, StateStyles,
+    normalize_speech_key, save_config, FontPrefs, PrinterRef, StateStyles,
 };
 use crate::files::write_bytes;
 use crate::print::{discover_all, list_printers, print_document, FoundPrinter, PrintJob};
@@ -42,6 +42,7 @@ pub(crate) struct SettingsPatch {
     pub(crate) theme: Option<String>,
     pub(crate) state_styles: Option<StateStyles>,
     pub(crate) print_styles: Option<StateStyles>,
+    pub(crate) font_prefs: Option<FontPrefs>,
     pub(crate) print_font_size: Option<String>,
     pub(crate) print_with_theme: Option<bool>,
     pub(crate) printers: Option<Vec<PrinterRef>>,
@@ -202,6 +203,7 @@ pub(crate) async fn save_settings(
         }
         if let Some(v) = patch.state_styles { cfg.state_styles = v; }
         if let Some(v) = patch.print_styles { cfg.print_styles = v; }
+        if let Some(v) = patch.font_prefs { cfg.font_prefs = v.normalized(); }
         if let Some(v) = patch.print_font_size {
             let trimmed = v.trim();
             cfg.print_font_size = if trimmed.is_empty() { default_print_font_size() } else { trimmed.to_string() };

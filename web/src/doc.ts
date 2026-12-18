@@ -178,12 +178,30 @@ export function applyChrome(): void {
   set("#preset-tomorrow", rt.t.presetTomorrow);
   set("#preset-week", rt.t.presetWeek);
   set("#preset-next-week", rt.t.presetNextWeek);
-  set("#btn-cap-shortcut", rt.t.captureKey);
-  set("#btn-cap-speech-toggle", rt.t.captureKey);
-  set("#btn-cap-speech-ptt", rt.t.captureKey);
+  const capIcon = (sel: string) => {
+    const el = document.querySelector<HTMLButtonElement>(sel);
+    if (el) {
+      el.innerHTML = icons.keyboard;
+      el.title = rt.t.captureKey;
+      el.setAttribute("aria-label", rt.t.captureKey);
+    }
+  };
+  capIcon("#btn-cap-shortcut");
+  capIcon("#btn-cap-speech-toggle");
+  capIcon("#btn-cap-speech-ptt");
   set("#shortcut-capture-title", rt.t.captureTitle);
   set("#capture-clear", rt.t.scheduleClear);
   set("#capture-cancel", rt.t.cancel);
+  set("#lab-style-font-prefs", rt.t.fontPrefs);
+  set("#lab-print-style-font-prefs", rt.t.fontPrefs);
+  set("#font-prefs-title", rt.t.fontPrefs);
+  set("#font-prefs-hint", rt.t.fontPrefsHint);
+  set("#font-kind-sans", rt.t.fontSans);
+  set("#font-kind-serif", rt.t.fontSerif);
+  set("#font-kind-mono", rt.t.fontMono);
+  set("#font-pref-add-btn", rt.t.fontAdd);
+  set("#font-prefs-cancel", rt.t.cancel);
+  set("#font-prefs-ok", rt.t.apply);
   const group = (id: string, text: string) => document.getElementById(id)?.setAttribute("label", text);
   group("style-group-class", rt.t.styleClass);
   group("style-group-task", rt.t.styleTaskState);
@@ -191,10 +209,16 @@ export function applyChrome(): void {
   group("print-style-group-class", rt.t.styleClass);
   group("print-style-group-task", rt.t.styleTaskState);
   group("print-style-group-sched", rt.t.styleSchedule);
-  set("#style-reset", rt.t.resetStyle);
-  set("#style-reset-all", rt.t.resetAllStyles);
-  set("#print-style-reset", rt.t.resetStyle);
-  set("#print-style-reset-all", rt.t.resetAllStyles);
+  const iconBtn = (sel: string, icon: string, text: string) => {
+    const el = document.querySelector<HTMLElement>(sel);
+    if (el) {
+      el.innerHTML = `${icon}<span>${text}</span>`;
+    }
+  };
+  iconBtn("#style-reset", icons.undo, rt.t.resetStyle);
+  iconBtn("#style-reset-all", icons.undo, rt.t.resetAllStyles);
+  iconBtn("#print-style-reset", icons.undo, rt.t.resetStyle);
+  iconBtn("#print-style-reset-all", icons.undo, rt.t.resetAllStyles);
   const flagTip = (sel: string, text: string) => {
     const el = document.querySelector<HTMLElement>(sel);
     if (el) {

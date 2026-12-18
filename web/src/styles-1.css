@@ -44,7 +44,7 @@
   --quote-fg: var(--vibe-quote-text, var(--vibe-token-quote-text, var(--text)));
   --win-opacity: 1;
   --task-indent: 2ch;
-  font-family: "Tmd Sans", "Noto Sans", "PingFang SC", "Noto Sans CJK SC", "Noto Sans CJK JP", "Noto Sans CJK KR", "Noto Sans CJK HK", sans-serif;
+  font-family: var(--font-sans, "Tmd Sans", "Noto Sans", "PingFang SC", "Noto Sans CJK SC", "Noto Sans CJK JP", "Noto Sans CJK KR", "Noto Sans CJK HK", sans-serif);
   font-weight: 400;
   font-synthesis: none;
 }
@@ -60,7 +60,7 @@ body,
   height: 100%;
   background: var(--bg);
   color: var(--text);
-  font-family: "Tmd Sans", "Noto Sans", "Noto Sans CJK SC", sans-serif;
+  font-family: var(--font-sans, "Tmd Sans", "Noto Sans", "Noto Sans CJK SC", sans-serif);
   font-weight: 400;
   font-synthesis: none;
   font-synthesis-weight: none;
@@ -357,7 +357,7 @@ html {
   height: 100%;
   overflow-x: auto;
   overflow-y: auto;
-  font-family: "Tmd Mono", "DejaVu Sans Mono", ui-monospace, monospace;
+  font-family: var(--font-mono, "Tmd Mono", "DejaVu Sans Mono", ui-monospace, monospace);
   font-weight: 400 !important;
   font-synthesis: none !important;
   font-synthesis-weight: none !important;
@@ -563,7 +563,7 @@ html {
 .cm-line span,
 .cm-gutters,
 .cm-gutterElement {
-  font-family: "Tmd Mono", "DejaVu Sans Mono", ui-monospace, monospace;
+  font-family: var(--font-mono, "Tmd Mono", "DejaVu Sans Mono", ui-monospace, monospace);
   font-weight: 400 !important;
   font-synthesis: none !important;
   font-synthesis-weight: none !important;

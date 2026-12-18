@@ -215,6 +215,57 @@ pub struct PrinterRef {
     pub label: String,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct FontPrefs {
+    #[serde(default = "default_sans_fonts")]
+    pub sans: Vec<String>,
+    #[serde(default = "default_serif_fonts")]
+    pub serif: Vec<String>,
+    #[serde(default = "default_mono_fonts")]
+    pub mono: Vec<String>,
+}
+
+fn default_sans_fonts() -> Vec<String> {
+    vec!["Noto Sans".into(), "Noto Sans CJK SC".into()]
+}
+
+fn default_serif_fonts() -> Vec<String> {
+    vec!["Noto Serif".into(), "Noto Serif CJK SC".into()]
+}
+
+fn default_mono_fonts() -> Vec<String> {
+    vec!["DejaVu Sans Mono".into(), "Noto Sans Mono".into()]
+}
+
+impl Default for FontPrefs {
+    fn default() -> Self {
+        Self {
+            sans: default_sans_fonts(),
+            serif: default_serif_fonts(),
+            mono: default_mono_fonts(),
+        }
+    }
+}
+
+impl FontPrefs {
+    pub fn normalized(mut self) -> Self {
+        let clean = |list: Vec<String>| -> Vec<String> {
+            let mut out = Vec::new();
+            for item in list {
+                let s = item.trim();
+                if !s.is_empty() && !out.iter().any(|x: &String| x.eq_ignore_ascii_case(s)) {
+                    out.push(s.to_string());
+                }
+            }
+            out
+        };
+        self.sans = clean(self.sans);
+        self.serif = clean(self.serif);
+        self.mono = clean(self.mono);
+        self
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AppConfig {
     #[serde(default)]
@@ -261,6 +312,8 @@ pub struct AppConfig {
     pub state_styles: StateStyles,
     #[serde(default = "default_print_styles")]
     pub print_styles: StateStyles,
+    #[serde(default)]
+    pub font_prefs: FontPrefs,
     #[serde(default = "default_print_font_size")]
     pub print_font_size: String,
     #[serde(default)]
@@ -486,6 +539,7 @@ impl Default for AppConfig {
             theme: default_theme(),
             state_styles: StateStyles::default(),
             print_styles: default_print_styles(),
+            font_prefs: FontPrefs::default(),
             print_font_size: default_print_font_size(),
             print_with_theme: false,
             printers: default_printers(),

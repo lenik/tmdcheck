@@ -107,12 +107,16 @@
   margin-left: auto;
 }
 
+.dialog .color-swatch,
 .color-swatch {
   position: relative;
   display: inline-block;
-  flex: 0 0 32px;
-  width: 32px;
-  height: 22px;
+  flex: 0 0 22px;
+  width: 22px;
+  min-width: 22px;
+  max-width: 22px;
+  height: 18px;
+  padding: 0;
   border: 1px solid var(--line);
   border-radius: 3px;
   background: var(--surface);
@@ -121,8 +125,8 @@
 
 .color-swatch.empty {
   background:
-    linear-gradient(45deg, var(--line) 25%, transparent 25%) 0 0 / 8px 8px,
-    linear-gradient(-45deg, var(--line) 25%, transparent 25%) 0 0 / 8px 8px,
+    linear-gradient(45deg, var(--line) 25%, transparent 25%) 0 0 / 6px 6px,
+    linear-gradient(-45deg, var(--line) 25%, transparent 25%) 0 0 / 6px 6px,
     var(--surface);
 }
 
@@ -137,20 +141,22 @@
   cursor: pointer;
 }
 
+.dialog button.color-clear,
 .color-clear {
   position: absolute;
   top: 0;
   right: 0;
   z-index: 1;
-  width: 12px;
-  height: 12px;
+  width: 11px;
+  height: 11px;
+  min-width: 0;
   padding: 0;
   border: 0;
   border-radius: 0 2px 0 3px;
-  background: color-mix(in srgb, var(--panel) 82%, transparent);
+  background: color-mix(in srgb, var(--panel) 84%, transparent);
   color: var(--text);
-  font-size: 10px;
-  line-height: 12px;
+  font-size: 9px;
+  line-height: 11px;
   cursor: pointer;
 }
 
@@ -680,4 +686,153 @@
   background: color-mix(in srgb, #dc2626 18%, transparent);
   border-color: color-mix(in srgb, #dc2626 45%, transparent);
   animation: rec-pulse 1.1s ease-in-out infinite;
+}
+
+button[data-style-reset],
+.dialog button[data-style-reset] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  white-space: nowrap;
+  flex: 0 0 auto;
+  width: auto;
+}
+
+button[data-style-reset] svg,
+.dialog button[data-style-reset] svg {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 auto;
+}
+
+button.font-prefs-link,
+.dialog button.font-prefs-link {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  padding: 6px 10px;
+  text-align: left;
+  background: var(--bg);
+  border: 1px dashed var(--line);
+  border-radius: 6px;
+}
+
+button.font-prefs-link:hover,
+.dialog button.font-prefs-link:hover {
+  border-color: var(--accent);
+}
+
+.font-prefs-link-title {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.font-prefs-link-text {
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.font-prefs-dialog {
+  width: min(460px, calc(100vw - 32px));
+}
+
+.font-prefs-hint {
+  margin: -4px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.font-kind-tabs {
+  display: flex;
+  gap: 4px;
+}
+
+.font-kind-tabs button {
+  flex: 1;
+  white-space: nowrap;
+}
+
+.font-kind-tabs button.active {
+  border-color: var(--accent);
+  background: var(--selected);
+  color: var(--accent);
+}
+
+.font-prefs-list {
+  display: grid;
+  gap: 4px;
+  max-height: 200px;
+  overflow: auto;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg);
+}
+
+.font-prefs-empty {
+  padding: 8px;
+  font-size: 12px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.font-pref-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px;
+  border-radius: 4px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+.font-pref-rank {
+  width: 18px;
+  font-size: 11px;
+  color: var(--muted);
+  text-align: right;
+  flex: 0 0 auto;
+}
+
+.font-pref-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+}
+
+.font-pref-actions {
+  display: inline-flex;
+  gap: 3px;
+  flex: 0 0 auto;
+}
+
+.dialog .font-pref-actions button {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.font-prefs-add {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 6px;
+  align-items: center;
+}
+
+.font-prefs-add button {
+  white-space: nowrap;
 }

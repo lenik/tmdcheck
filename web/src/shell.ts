@@ -140,11 +140,11 @@ rt.app.innerHTML = `
               <div class="setting-row"><span class="setting-label" id="lab-changelog"></span><button type="button" class="switch" role="switch" data-switch="changelog"></button><input type="checkbox" name="changelog" hidden /></div>
               <label class="stack"><span id="lab-changelog-file"></span><input name="changelog_file" placeholder="\${file}.log" /></label>
               <label class="stack"><span id="lab-media"></span><input name="media_dir" placeholder="\${name}" /></label>
-              <label class="stack"><span id="lab-shortcut"></span><span class="shortcut-row"><input name="shortcut" placeholder="Win+Shift+T" /><button type="button" class="capture-btn" data-capture-target="shortcut" id="btn-cap-shortcut"></button></span></label>
+              <div class="setting-row shortcut-row"><span class="setting-label" id="lab-shortcut"></span><span class="shortcut-control"><kbd class="shortcut-text" data-shortcut-display="shortcut"></kbd><input type="hidden" name="shortcut" /><button type="button" class="capture-btn icon-only" data-capture-target="shortcut" id="btn-cap-shortcut"></button></span></div>
             </section>
             <section class="settings-page" data-settings-page="voice" hidden>
-              <label class="stack"><span id="lab-speech-toggle"></span><span class="shortcut-row"><input name="speech_toggle" placeholder="F6" /><button type="button" class="capture-btn" data-capture-target="speech_toggle" id="btn-cap-speech-toggle"></button></span></label>
-              <label class="stack"><span id="lab-speech-ptt"></span><span class="shortcut-row"><input name="speech_ptt" placeholder="F12" /><button type="button" class="capture-btn" data-capture-target="speech_ptt" id="btn-cap-speech-ptt"></button></span></label>
+              <div class="setting-row shortcut-row"><span class="setting-label" id="lab-speech-toggle"></span><span class="shortcut-control"><kbd class="shortcut-text" data-shortcut-display="speech_toggle"></kbd><input type="hidden" name="speech_toggle" /><button type="button" class="capture-btn icon-only" data-capture-target="speech_toggle" id="btn-cap-speech-toggle"></button></span></div>
+              <div class="setting-row shortcut-row"><span class="setting-label" id="lab-speech-ptt"></span><span class="shortcut-control"><kbd class="shortcut-text" data-shortcut-display="speech_ptt"></kbd><input type="hidden" name="speech_ptt" /><button type="button" class="capture-btn icon-only" data-capture-target="speech_ptt" id="btn-cap-speech-ptt"></button></span></div>
               <label class="stack"><span id="lab-asr-url"></span><input name="asr_url" placeholder="http://127.0.0.1:3374/v1/audio/transcriptions" /></label>
               <label class="stack"><span id="lab-asr-key"></span><input type="password" name="asr_api_key" autocomplete="off" placeholder="" /></label>
               <div class="setting-row inline-field"><span class="setting-label" id="lab-asr-model"></span><input class="inline-num" name="asr_model" placeholder="funasr" /></div>
@@ -231,6 +231,10 @@ rt.app.innerHTML = `
                 <label class="stack"><span id="lab-style-font"></span><select name="style_font"></select></label>
                 <label class="stack"><span id="lab-style-size"></span><input name="style_size" placeholder="12pt" /></label>
               </div>
+              <button type="button" class="font-prefs-link" data-act="open-font-prefs">
+                <span class="font-prefs-link-title" id="lab-style-font-prefs"></span>
+                <span class="font-prefs-link-text" data-font-prefs-summary></span>
+              </button>
               <div class="fmt-group" id="style-flags">
                 <button type="button" data-style-flag="bold" id="style-bold" title=""><b>B</b></button>
                 <button type="button" data-style-flag="italic" id="style-italic" title=""><i>I</i></button>
@@ -288,6 +292,10 @@ rt.app.innerHTML = `
                 <label class="stack"><span id="lab-print-style-font"></span><select name="print_style_font"></select></label>
                 <label class="stack"><span id="lab-print-style-size"></span><input name="print_style_size" placeholder="12pt" /></label>
               </div>
+              <button type="button" class="font-prefs-link" data-act="open-font-prefs">
+                <span class="font-prefs-link-title" id="lab-print-style-font-prefs"></span>
+                <span class="font-prefs-link-text" data-font-prefs-summary></span>
+              </button>
               <div class="fmt-group" id="print-style-flags">
                 <button type="button" data-style-flag="bold" id="print-style-bold" title=""><b>B</b></button>
                 <button type="button" data-style-flag="italic" id="print-style-italic" title=""><i>I</i></button>
@@ -486,6 +494,27 @@ rt.app.innerHTML = `
         </div>
       </div>
     </div>
+    <div class="modal" id="font-prefs" hidden>
+      <div class="dialog font-prefs-dialog">
+        <h2 id="font-prefs-title"></h2>
+        <p class="font-prefs-hint" id="font-prefs-hint"></p>
+        <div class="font-kind-tabs">
+          <button type="button" data-font-kind="sans" id="font-kind-sans" class="active"></button>
+          <button type="button" data-font-kind="serif" id="font-kind-serif"></button>
+          <button type="button" data-font-kind="mono" id="font-kind-mono"></button>
+        </div>
+        <div class="font-prefs-list" id="font-prefs-list"></div>
+        <div class="font-prefs-add">
+          <select id="font-prefs-pick"></select>
+          <input type="text" id="font-prefs-custom" placeholder="Font name…" />
+          <button type="button" data-act="font-pref-add" id="font-pref-add-btn"></button>
+        </div>
+        <div class="dialog-actions">
+          <button type="button" data-act="font-prefs-cancel" id="font-prefs-cancel"></button>
+          <button type="button" data-act="font-prefs-ok" id="font-prefs-ok"></button>
+        </div>
+      </div>
+    </div>
     <div class="modal" id="history" hidden>
       <div class="dialog history-dialog">
         <h2 id="history-title"></h2>
@@ -535,6 +564,8 @@ rt.settingsEl = document.querySelector<HTMLDivElement>("#settings")!;
 rt.scheduleEl = document.querySelector<HTMLDivElement>("#schedule-dialog")!;
 
 rt.shortcutCaptureEl = document.querySelector<HTMLDivElement>("#shortcut-capture")!;
+
+rt.fontPrefsEl = document.querySelector<HTMLDivElement>("#font-prefs")!;
 
 rt.printerPickerEl = document.querySelector<HTMLDivElement>("#printer-picker")!;
 

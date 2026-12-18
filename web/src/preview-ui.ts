@@ -32,7 +32,7 @@ import {
 import { rt } from "./state";
 import type { DocumentDto, StateStyles } from "./types";
 import { isTabKey } from "./util/dom";
-import { applyItemStyle, normalizeLook, plainStyle, styleIsSet, stylesOf } from "./util/style";
+import { applyFontPrefsCss, applyItemStyle, fontPrefsOf, normalizeLook, plainStyle, styleIsSet, stylesOf } from "./util/style";
 
 export function paintMode(): void {
   const mode = asMode(rt.doc.mode);
@@ -210,6 +210,8 @@ export function stylesNow(): StateStyles {
 
 export function paintStateStyles(): void {
   const styles = stylesNow();
+  const prefs = !rt.settingsEl.hidden ? rt.fontPrefsDraft : fontPrefsOf(rt.doc.settings);
+  applyFontPrefsCss(prefs);
   rt.sourcePane.style.padding = "";
   let margin = rt.doc.settings.body_margin || "16px 22px 32px";
   if (!rt.settingsEl.hidden) {
@@ -222,17 +224,17 @@ export function paintStateStyles(): void {
   rt.previewEl.querySelectorAll<HTMLElement>(".task-item").forEach((item) => {
     const mark = (item.dataset.mark ?? "open") as keyof StateStyles;
     const base = styles[mark] ?? plainStyle();
-    applyItemStyle(item, base);
+    applyItemStyle(item, base, prefs);
     const kind = SCHED_KINDS.find((k) => item.classList.contains(`sched-${k}`)) ?? null;
     const resolved = kind ? resolveSchedStyle(styles, kind, styleIsSet) : null;
     if (resolved) {
-      applyItemStyle(item, { ...base, ...resolved });
+      applyItemStyle(item, { ...base, ...resolved }, prefs);
     }
     const time = item.querySelector<HTMLElement>(".task-time");
     if (time) {
-      applyItemStyle(time, styles.time ?? plainStyle());
+      applyItemStyle(time, styles.time ?? plainStyle(), prefs);
       if (resolved) {
-        applyItemStyle(time, resolved);
+        applyItemStyle(time, resolved, prefs);
       }
     }
   });

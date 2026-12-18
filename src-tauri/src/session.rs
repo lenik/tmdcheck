@@ -4,7 +4,7 @@
 
 use crate::config::{
     display_shortcut, normalize_look, normalize_speech_key, remember_recent, save_config,
-    AppConfig, PrinterRef, StateStyles,
+    AppConfig, FontPrefs, PrinterRef, StateStyles,
 };
 use crate::files::{atomic_write, content_fingerprint, read_text};
 use crate::i18n::tr;
@@ -47,6 +47,7 @@ pub(crate) struct SettingsDto {
     pub(crate) mode: String,
     pub(crate) state_styles: StateStyles,
     pub(crate) print_styles: StateStyles,
+    pub(crate) font_prefs: FontPrefs,
     pub(crate) print_font_size: String,
     pub(crate) print_with_theme: bool,
     pub(crate) printers: Vec<PrinterRef>,
@@ -186,6 +187,7 @@ impl Session {
                 mode: self.mode.clone(),
                 state_styles: cfg.state_styles.clone(),
                 print_styles: cfg.print_styles.clone(),
+                font_prefs: cfg.font_prefs.clone(),
                 print_font_size: cfg.print_font_size.clone(),
                 print_with_theme: cfg.print_with_theme,
                 printers: cfg.printers.clone(),

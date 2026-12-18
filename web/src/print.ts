@@ -6,7 +6,7 @@ import { openSettings } from "./settings";
 import { rt } from "./state";
 import type { FoundPrinter, PrinterRef, StateStyles } from "./types";
 import { escHtml } from "./util/dom";
-import { applyPrintItemStyle, defaultPrintStyles, monoStyle, normalizeLook, sizeCss, styleIsSet } from "./util/style";
+import { applyPrintItemStyle, defaultPrintStyles, fontPrefsOf, fontStackFor, monoStyle, normalizeLook, sizeCss, styleIsSet } from "./util/style";
 
 export function kindName(kind: string): string {
   if (kind === "aclas") {
@@ -120,15 +120,18 @@ export function printHtml(useTheme = rt.doc.settings.print_with_theme): string {
     }
   });
   const styles = rt.doc.settings.print_styles ?? defaultPrintStyles();
+  const fontPrefs = fontPrefsOf(rt.doc.settings);
+  const sansStack = fontStackFor("sans", fontPrefs);
+  const monoStack = fontStackFor("mono", fontPrefs);
   clone.querySelectorAll<HTMLElement>(".task-item").forEach((item) => {
     item.removeAttribute("style");
     const mark = (item.dataset.mark ?? "open") as keyof StateStyles;
     const base = styles[mark] ?? monoStyle();
-    applyPrintItemStyle(item, base, useTheme);
+    applyPrintItemStyle(item, base, useTheme, fontPrefs);
     const kind = SCHED_KINDS.find((k) => item.classList.contains(`sched-${k}`)) ?? null;
     const resolved = kind ? resolveSchedStyle(styles, kind, styleIsSet) : null;
     if (resolved) {
-      applyPrintItemStyle(item, { ...base, ...resolved }, useTheme);
+      applyPrintItemStyle(item, { ...base, ...resolved }, useTheme, fontPrefs);
     }
     const chk = item.querySelector<HTMLElement>(":scope > .task-check");
     if (chk) {
@@ -156,9 +159,9 @@ export function printHtml(useTheme = rt.doc.settings.print_with_theme): string {
         time.remove();
       } else {
         time.removeAttribute("style");
-        applyPrintItemStyle(time, styles.time ?? monoStyle(), useTheme);
+        applyPrintItemStyle(time, styles.time ?? monoStyle(), useTheme, fontPrefs);
         if (resolved) {
-          applyPrintItemStyle(time, resolved, useTheme);
+          applyPrintItemStyle(time, resolved, useTheme, fontPrefs);
         }
         time.querySelectorAll<SVGElement>("svg").forEach((svg) => {
           svg.setAttribute("width", "9");
@@ -194,7 +197,7 @@ export function printHtml(useTheme = rt.doc.settings.print_with_theme): string {
   return `<!doctype html><html><head><meta charset="utf-8"><style>
     * { box-sizing: border-box; }
     html, body { margin: 0; padding: 0; background: ${bg}; color: ${fg}; }
-    body { padding: 3pt 5pt; font: ${fontSize}/1.38 "LXGW WenKai", "Noto Sans CJK SC", "Noto Sans", sans-serif; }
+    body { padding: 3pt 5pt; font: ${fontSize}/1.38 ${sansStack}; }
     body.hide-closed li.task-closed, body.hide-closed li.task-canceled, body.hide-private li.task-private { display: none; }
     h1, h2, h3, h4 { margin: 0.6em 0 0.3em; line-height: 1.25; page-break-after: avoid; }
     h1 { font-size: 1.45em; border-bottom: 0.8pt solid ${line}; padding-bottom: 2pt; }
@@ -246,7 +249,7 @@ export function printHtml(useTheme = rt.doc.settings.print_with_theme): string {
     th, td { border: 0.75pt solid ${line}; padding: 2.5pt 4pt; text-align: left; }
     th { background: ${codeBg}; font-weight: 700; }
     blockquote { margin: 0.45em 0; padding: 2pt 6pt; border-left: 2pt solid ${accent}; color: ${muted}; }
-    code { font-family: "DejaVu Sans Mono", ui-monospace, monospace; font-size: 0.9em; padding: 0.5pt 2.5pt; border: 0.5pt solid ${line}; border-radius: 1.5pt; background: ${codeBg}; }
+    code { font-family: ${monoStack}; font-size: 0.9em; padding: 0.5pt 2.5pt; border: 0.5pt solid ${line}; border-radius: 1.5pt; background: ${codeBg}; }
     pre { padding: 5pt 7pt; border: 0.75pt solid ${line}; border-radius: 2pt; background: ${codeBg}; white-space: pre-wrap; word-break: break-word; }
     pre code { padding: 0; border: 0; background: transparent; }
     img, video { max-width: 100%; height: auto; }
