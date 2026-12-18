@@ -3,8 +3,6 @@
 # srcversion is the unsanitized Meson/git version and names the tarball.
 %{!?version:%global version 0.0.0}
 %{!?srcversion:%global srcversion %{version}}
-# The release binary is stripped, so the debuginfo package would be empty.
-%global debug_package %{nil}
 
 Name:           tmdcheck
 Version:        %{version}
@@ -43,6 +41,8 @@ checkbox to toggle items in the file. It is also a daily Markdown editor.
 %setup -q -n %{name}-%{srcversion}
 
 %build
+export CARGO_PROFILE_RELEASE_DEBUG=line-tables-only
+export CARGO_PROFILE_RELEASE_STRIP=none
 meson setup build \
     --prefix=%{_prefix} \
     --bindir=%{_bindir} \
@@ -61,7 +61,9 @@ meson install -C build --destdir=%{buildroot}
 %{_datadir}/bash-completion/completions/tmdcheck
 %{_datadir}/applications/tmdcheck.desktop
 %{_datadir}/mime/*
+%{_datadir}/metainfo/net.bodz.tmdcheck.metainfo.xml
 %{_datadir}/icons/hicolor/*/apps/tmdcheck.*
+%{_datadir}/pixmaps/tmdcheck.png
 %{_mandir}/man1/tmdcheck.1*
 %{_mandir}/*/man1/tmdcheck*.1*
 %{_datadir}/doc/%{name}/

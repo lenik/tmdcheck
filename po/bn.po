@@ -77,8 +77,7 @@ msgstr "স্বত্বাধিকার (C) {year} {author}"
 
 #: src-tauri/src/lib.rs:111
 msgid "License AGPL-3.0-or-later: <https://www.gnu.org/licenses/agpl-3.0.html>"
-msgstr ""
-"লাইসেন্স AGPL-3.0-or-later: <https://www.gnu.org/licenses/agpl-3.0.html>"
+msgstr "লাইসেন্স AGPL-3.0-or-later: <https://www.gnu.org/licenses/agpl-3.0.html>"
 
 #: src-tauri/src/lib.rs:115
 msgid "This is free software: you are free to change and redistribute it."
@@ -89,12 +88,8 @@ msgid "This project opposes AI exploitation and AI hegemony."
 msgstr "এই প্রকল্প এআই শোষণ ও এআই আধিপত্যের বিরোধী।"
 
 #: src-tauri/src/lib.rs:121
-msgid ""
-"This project rejects mindless MIT-style licensing and politically naive BSD-"
-"style licensing."
-msgstr ""
-"এই প্রকল্প অবিবেচক MIT-ধাঁচের লাইসেন্স এবং রাজনৈতিকভাবে সরল BSD-ধাঁচের লাইসেন্স "
-"প্রত্যাখ্যান করে।"
+msgid "This project rejects mindless MIT-style licensing and politically naive BSD-style licensing."
+msgstr "এই প্রকল্প অবিবেচক MIT-ধাঁচের লাইসেন্স এবং রাজনৈতিকভাবে সরল BSD-ধাঁচের লাইসেন্স প্রত্যাখ্যান করে।"
 
 #: src-tauri/src/lib.rs:126
 msgid "There is NO WARRANTY, to the extent permitted by law."
