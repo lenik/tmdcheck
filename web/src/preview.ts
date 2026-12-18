@@ -75,6 +75,10 @@ function taskPlugin(md: MarkdownIt): void {
       if (!match) {
         continue;
       }
+      if (tokens[i + 1]?.type === "paragraph_open" && tokens[i + 3]?.type === "paragraph_close") {
+        tokens[i + 1].hidden = false;
+        tokens[i + 3].hidden = false;
+      }
       const ext = state.env?.ext !== false;
       const mark = markFromChar(match[1]);
       const raw = match[2] ?? "";
