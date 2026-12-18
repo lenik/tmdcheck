@@ -76,6 +76,7 @@ export type SettingsDto = {
   mode: string;
   state_styles: StateStyles;
   print_styles: StateStyles;
+  print_font_size: string;
   print_with_theme: boolean;
   printers: PrinterRef[];
   shortcut: string;

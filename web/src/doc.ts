@@ -226,6 +226,7 @@ export function applyChrome(): void {
     lookSelect.options[9].textContent = rt.t.lookFlag;
   }
   set("#settings-close", rt.t.closeWindow);
+  labeled("#lab-print-font-size", icons.size, rt.t.printFontSize);
   labeled("#lab-print-theme", icons.print, rt.t.printTheme);
   labeled("#lab-printers", icons.printSettings, rt.t.enabledPrinters);
   set("#printer-add", rt.t.addPrinter);

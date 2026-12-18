@@ -1,5 +1,11 @@
 tmdcheck (0.1.1) unstable; urgency=medium
 
+  * Optimize printing for monochrome/thermal printers: predefined mono
+    print styles (pure black ink, no theme background bleed, configurable
+    8pt default print font size), pass --scale fit for label printers
+    unless continuous paper media is detected, and add an embedded
+    loopback HTTP asset server (with LABELUTILS_BASE_URL and <base href>)
+    to resolve relative document media and packaged app resources.
   * Prevent selecting GUI chrome (user-select: none on app shell, Ctrl+A
     scoped to Preview content in Design mode or all tasks in Run mode),
     fix bottom-left theme & locale menu placement so panels are never

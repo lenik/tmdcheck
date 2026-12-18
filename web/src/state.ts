@@ -8,7 +8,7 @@ import type {
   StateStyles,
   ThemeSwitcher,
 } from "./types";
-import { defaultStateStyles } from "./util/style";
+import { defaultPrintStyles, defaultStateStyles } from "./util/style";
 
 export const rt = {
   locale: "en" as "en" | "zh_CN",
@@ -49,7 +49,7 @@ export const rt = {
   zoom: 1,
   renamingTab: null as number | null,
   styleDraft: defaultStateStyles(),
-  printStyleDraft: defaultStateStyles(),
+  printStyleDraft: defaultPrintStyles(),
   styleState: "open" as keyof StateStyles,
   printStyleState: "open" as keyof StateStyles,
   versionCache: null as { version: string; changelog: string; changelog_zh: string } | null,
@@ -102,7 +102,8 @@ export const rt = {
       theme: "innocent",
       mode: "preview",
       state_styles: defaultStateStyles(),
-      print_styles: defaultStateStyles(),
+      print_styles: defaultPrintStyles(),
+      print_font_size: "8pt",
       print_with_theme: false,
       printers: [],
       shortcut: "Win+Shift+T",

@@ -22,7 +22,7 @@ import {
   styleScopeOf,
 } from "./settings";
 import { isDocumentName, setSwitch } from "./util/dom";
-import { defaultStateStyles, themeBackColor, themeTextColor } from "./util/style";
+import { defaultPrintStyles, defaultStateStyles, themeBackColor, themeTextColor } from "./util/style";
 
 export function wireChrome(): void {
 rt.settingsEl.addEventListener("click", (event) => {
@@ -99,7 +99,7 @@ rt.settingsEl.addEventListener("click", (event) => {
   const resetBtn = target.closest<HTMLElement>("[data-style-reset]");
   if (resetBtn?.dataset.styleReset) {
     const scope = styleScopeOf(resetBtn);
-    const fresh = defaultStateStyles();
+    const fresh = scope === "print" ? defaultPrintStyles() : defaultStateStyles();
     if (resetBtn.dataset.styleReset === "all") {
       if (scope === "print") {
         rt.printStyleDraft = fresh;

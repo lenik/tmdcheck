@@ -104,6 +104,77 @@ fn struck_style() -> StateStyle {
     StateStyle::struck()
 }
 
+fn mono_style() -> StateStyle {
+    StateStyle {
+        font_family: String::new(),
+        font_size: String::new(),
+        bold: false,
+        italic: false,
+        strikethrough: false,
+        underline: false,
+        color: "#000000".into(),
+        background: String::new(),
+    }
+}
+
+pub fn default_print_font_size() -> String {
+    "8pt".into()
+}
+
+pub fn default_print_styles() -> StateStyles {
+    StateStyles {
+        open: StateStyle {
+            font_size: default_print_font_size(),
+            ..mono_style()
+        },
+        hover: mono_style(),
+        done: mono_style(),
+        closed: StateStyle {
+            strikethrough: true,
+            ..mono_style()
+        },
+        canceled: StateStyle {
+            strikethrough: true,
+            italic: true,
+            ..mono_style()
+        },
+        time: StateStyle {
+            font_size: "7pt".into(),
+            ..mono_style()
+        },
+        overdue: StateStyle {
+            bold: true,
+            underline: true,
+            ..mono_style()
+        },
+        due_now: StateStyle {
+            bold: true,
+            underline: true,
+            ..mono_style()
+        },
+        urgent: StateStyle {
+            bold: true,
+            ..mono_style()
+        },
+        due_soon: StateStyle {
+            bold: true,
+            ..mono_style()
+        },
+        current: StateStyle {
+            bold: true,
+            italic: true,
+            ..mono_style()
+        },
+        today: mono_style(),
+        tomorrow: mono_style(),
+        this_week: mono_style(),
+        future: mono_style(),
+        unscheduled: mono_style(),
+        due: mono_style(),
+        plan: mono_style(),
+    }
+}
+
 impl Default for StateStyles {
     fn default() -> Self {
         Self {
@@ -188,8 +259,10 @@ pub struct AppConfig {
     pub theme: String,
     #[serde(default)]
     pub state_styles: StateStyles,
-    #[serde(default)]
+    #[serde(default = "default_print_styles")]
     pub print_styles: StateStyles,
+    #[serde(default = "default_print_font_size")]
+    pub print_font_size: String,
     #[serde(default)]
     pub print_with_theme: bool,
     #[serde(default = "default_printers")]
@@ -384,7 +457,8 @@ impl Default for AppConfig {
             locale: default_locale(),
             theme: default_theme(),
             state_styles: StateStyles::default(),
-            print_styles: StateStyles::default(),
+            print_styles: default_print_styles(),
+            print_font_size: default_print_font_size(),
             print_with_theme: false,
             printers: default_printers(),
             single_instance: true,
@@ -475,6 +549,12 @@ pub fn load_config() -> AppConfig {
             }
             if !text.contains("\"printers\"") || cfg.printers.is_empty() {
                 cfg.printers = default_printers();
+            }
+            if cfg.print_font_size.trim().is_empty() {
+                cfg.print_font_size = default_print_font_size();
+            }
+            if !text.contains("\"print_styles\"") {
+                cfg.print_styles = default_print_styles();
             }
             if !text.contains("\"show_closed\"") {
                 cfg.show_closed = !cfg.hide_closed;

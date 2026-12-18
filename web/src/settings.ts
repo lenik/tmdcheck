@@ -10,7 +10,7 @@ import type { DocumentDto, StateStyle, StateStyles } from "./types";
 import { setSwitch } from "./util/dom";
 import {
   applyItemStyle,
-  defaultStateStyles,
+  defaultPrintStyles,
   normalizeLook,
   plainStyle,
   sizeCss,
@@ -75,12 +75,13 @@ export function openSettings(page = "general"): void {
   (form.elements.namedItem("shortcut") as HTMLInputElement).value = rt.doc.settings.shortcut || "Win+Shift+T";
   (form.elements.namedItem("speech_toggle") as HTMLInputElement).value = rt.doc.settings.speech_toggle || "F6";
   (form.elements.namedItem("speech_ptt") as HTMLInputElement).value = rt.doc.settings.speech_ptt || "F12";
+  (form.elements.namedItem("print_font_size") as HTMLInputElement).value = rt.doc.settings.print_font_size || "8pt";
   setSwitch("print_with_theme", rt.doc.settings.print_with_theme);
   const localeSelect = form.elements.namedItem("locale") as HTMLSelectElement;
   localeSelect.value = rt.doc.settings.locale === "zh_CN" || rt.doc.settings.locale === "en" ? rt.doc.settings.locale : "auto";
   fillThemeSelect(form.elements.namedItem("theme") as HTMLSelectElement, rt.doc.settings.theme || "innocent");
   rt.styleDraft = structuredClone(stylesOf(rt.doc.settings));
-  rt.printStyleDraft = structuredClone(rt.doc.settings.print_styles ?? defaultStateStyles());
+  rt.printStyleDraft = structuredClone(rt.doc.settings.print_styles ?? defaultPrintStyles());
   if (!rt.styleDraft.hover) {
     rt.styleDraft.hover = plainStyle();
   }
@@ -136,6 +137,7 @@ export function applySettings(): void {
       theme: (form.elements.namedItem("theme") as HTMLSelectElement).value,
       state_styles: rt.styleDraft,
       print_styles: rt.printStyleDraft,
+      print_font_size: sizeCss((form.elements.namedItem("print_font_size") as HTMLInputElement).value.trim()) || "8pt",
       print_with_theme: (form.elements.namedItem("print_with_theme") as HTMLInputElement).checked,
       printers: rt.printerDraft,
     },

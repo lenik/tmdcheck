@@ -13,6 +13,43 @@ export function plainStyle(strikethrough = false): StateStyle {
   };
 }
 
+export function monoStyle(patch: Partial<StateStyle> = {}): StateStyle {
+  return {
+    font_family: "",
+    font_size: "",
+    bold: false,
+    italic: false,
+    strikethrough: false,
+    underline: false,
+    color: "#000000",
+    background: "",
+    ...patch,
+  };
+}
+
+export function defaultPrintStyles(): StateStyles {
+  return {
+    open: monoStyle({ font_size: "8pt" }),
+    hover: monoStyle(),
+    done: monoStyle(),
+    closed: monoStyle({ strikethrough: true }),
+    canceled: monoStyle({ strikethrough: true, italic: true }),
+    time: monoStyle({ font_size: "7pt" }),
+    overdue: monoStyle({ bold: true, underline: true }),
+    due_now: monoStyle({ bold: true, underline: true }),
+    urgent: monoStyle({ bold: true }),
+    due_soon: monoStyle({ bold: true }),
+    current: monoStyle({ bold: true, italic: true }),
+    today: monoStyle(),
+    tomorrow: monoStyle(),
+    this_week: monoStyle(),
+    future: monoStyle(),
+    unscheduled: monoStyle(),
+    due: monoStyle(),
+    plan: monoStyle(),
+  };
+}
+
 export function defaultStateStyles(): StateStyles {
   return {
     open: plainStyle(),
@@ -85,6 +122,33 @@ export function applyItemStyle(el: HTMLElement, style: StateStyle): void {
     el.style.background = themeBackColor();
   } else {
     el.style.background = style.background;
+  }
+  const decoration = [
+    style.strikethrough ? "line-through" : "",
+    style.underline ? "underline" : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+  el.style.textDecorationLine = decoration;
+}
+
+export function applyPrintItemStyle(el: HTMLElement, style: StateStyle, useTheme: boolean): void {
+  el.style.fontFamily = style.font_family;
+  el.style.fontSize = sizeCss(style.font_size);
+  el.style.fontWeight = style.bold ? "700" : "";
+  el.style.fontStyle = style.italic ? "italic" : "";
+  if (useTheme) {
+    el.style.color = !style.color || style.color === "theme" ? "" : style.color;
+    if (!style.background || style.background === "none") {
+      el.style.background = "";
+    } else if (style.background === "theme") {
+      el.style.background = themeBackColor();
+    } else {
+      el.style.background = style.background;
+    }
+  } else {
+    el.style.color = "#000000";
+    el.style.background = "";
   }
   const decoration = [
     style.strikethrough ? "line-through" : "",

@@ -294,6 +294,7 @@ rt.app.innerHTML = `
               </div>
             </section>
             <section class="settings-page" data-settings-page="print" hidden>
+              <div class="setting-row inline-field"><span class="setting-label" id="lab-print-font-size"></span><input class="inline-num" name="print_font_size" placeholder="8pt" /></div>
               <div class="setting-row"><span class="setting-label" id="lab-print-theme"></span><button type="button" class="switch" role="switch" data-switch="print_with_theme"></button><input type="checkbox" name="print_with_theme" hidden /></div>
               <div class="stack">
                 <span class="setting-label" id="lab-printers"></span>

@@ -246,6 +246,7 @@ const en = {
   print: "Print",
   printPreview: "Preview",
   printSettings: "Print settings",
+  printFontSize: "Default font size",
   printTheme: "Print with theme style",
   enabledPrinters: "Enabled printers",
   addPrinter: "Add",
