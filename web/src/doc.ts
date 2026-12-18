@@ -1,0 +1,471 @@
+import { invoke } from "@tauri-apps/api/core";
+import { showAlert } from "./alert";
+import { openColorDialog } from "./color-dialog";
+import { navigateToAnchor } from "./preview-enhance";
+import { hideMenu } from "./components/context-menu";
+import { showPick } from "./components/grid-picker";
+import { paintMenubar } from "./components/menubar";
+import { paintTabs } from "./components/tabs";
+import { hideLocaleMenu, placeThemePanel, showLocaleMenu } from "./components/theme-locale";
+import { showHelp } from "./dialogs";
+import { formatSelection, markLine } from "./edit-actions";
+import { setEditorDoc, setEditorIndent } from "./editor";
+import { icons } from "./icons";
+import { showMediaMenu, toggleRecord } from "./media-ui";
+import { paintCrumbs, paintNav } from "./nav";
+import { applyZoom, paintDesign, paintMode, paintPreview, toggleDesignMode } from "./preview-ui";
+import { printDoc } from "./print";
+import { asMode, syncSplitFromSource } from "./scroll-sync";
+import { openSettings } from "./settings";
+import { rt } from "./state";
+import type { DocumentDto, Mode } from "./types";
+
+export function applyChrome(): void {
+  const tip = (sel: string, text: string) => {
+    const el = document.querySelector<HTMLElement>(sel);
+    if (el) {
+      el.title = text;
+      el.setAttribute("aria-label", text);
+    }
+  };
+  const set = (sel: string, text: string) => {
+    const el = document.querySelector(sel);
+    if (el) {
+      el.textContent = text;
+    }
+  };
+  tip('[data-act="new"]', rt.t.newFile);
+  tip('[data-act="open"]', rt.t.open);
+  tip('[data-act="save"]', rt.t.save);
+  tip('[data-act="print"]', rt.t.print);
+  tip('[data-act="format-bold"]', rt.t.formatBold);
+  tip('[data-act="format-italic"]', rt.t.formatItalic);
+  tip('[data-act="format-underline"]', rt.t.formatUnderline);
+  tip('[data-act="format-fg"]', rt.t.formatFg);
+  tip('[data-act="format-bg"]', rt.t.formatBg);
+  tip('[data-act="insert-list"]', rt.t.insertList);
+  tip('[data-act="insert-bullets"]', rt.t.insertBullets);
+  tip('[data-act="insert-table"]', rt.t.insertTable);
+  tip('[data-act="insert-image"]', rt.t.insertImage);
+  tip('[data-act="insert-media"]', rt.t.media);
+  tip('[data-act="design-mode"]', rt.t.designMode);
+  tip('[data-act="done"]', rt.t.markDone);
+  tip('[data-act="closed"]', rt.t.markClosed);
+  tip('[data-act="canceled"]', rt.t.markCanceled);
+  tip('[data-mode="preview"]', rt.t.preview);
+  tip('[data-mode="split"]', rt.t.split);
+  tip('[data-mode="source"]', rt.t.source);
+  tip('[data-act="locale"]', rt.t.locale);
+  tip('[data-act="theme"]', rt.t.theme);
+  set("#banner span", rt.t.conflict);
+  set('[data-act="reload"]', rt.t.reload);
+  set('[data-act="keep"]', rt.t.keep);
+  set("#settings-title", rt.t.settings);
+  set("#tab-general", rt.t.settingsGeneral);
+  set("#tab-appearance", rt.t.settingsAppearance);
+  set("#tab-styles", rt.t.settingsStyles);
+  set("#tab-print-styles", rt.t.settingsPrintStyles);
+  set("#tab-print", rt.t.printSettings);
+  const labeled = (sel: string, icon: string, text: string) => {
+    const el = document.querySelector<HTMLElement>(sel);
+    if (el) {
+      el.innerHTML = `${icon}<span>${text}</span>`;
+    }
+  };
+  labeled("#lab-indent", icons.indent, rt.t.indent);
+  labeled("#lab-tab-size", icons.indent, rt.t.tabSize);
+  labeled("#lab-tab-spaces", icons.indent, rt.t.tabAsSpaces);
+  set("#lab-tab-spaces-suffix", rt.t.tabSpacesSuffix);
+  labeled("#lab-margin", icons.margin, rt.t.bodyMargin);
+  labeled("#lab-line-height", icons.size, rt.t.lineHeight);
+  labeled("#lab-task-spacing", icons.margin, rt.t.taskSpacing);
+  labeled("#lab-sched-display", icons.clock, rt.t.displaySchedule);
+  set('select[name="schedule_display"] option[value="right"]', rt.t.schedDisplayRight);
+  set('select[name="schedule_display"] option[value="above"]', rt.t.schedDisplayAbove);
+  set('select[name="schedule_display"] option[value="below"]', rt.t.schedDisplayBelow);
+  set('select[name="schedule_display"] option[value="left"]', rt.t.schedDisplayLeft);
+  set('select[name="schedule_display"] option[value="hide"]', rt.t.schedDisplayHide);
+  labeled("#lab-look", icons.check, rt.t.look);
+  labeled("#lab-media", icons.media, rt.t.mediaDir);
+  labeled("#lab-tabs", icons.tabs, rt.t.multiTab);
+  labeled("#lab-autosave", icons.autosave, rt.t.autosave);
+  labeled("#lab-single", icons.tabs, rt.t.singleInstance);
+  labeled("#lab-tray", icons.hide, rt.t.showTray);
+  labeled("#lab-borderless", icons.fullscreen, rt.t.borderless);
+  labeled("#lab-keep", icons.tabs, rt.t.keepRunning);
+  labeled("#lab-changelog", icons.history, rt.t.changelog);
+  labeled("#lab-changelog-file", icons.history, rt.t.changelogFile);
+  labeled("#lab-shortcut", icons.help, rt.t.activateShortcut);
+  labeled("#lab-speech-toggle", icons.speech, rt.t.speechToggle);
+  labeled("#lab-speech-ptt", icons.record, rt.t.speechPtt);
+  labeled("#lab-locale", icons.locale, rt.t.locale);
+  labeled("#lab-theme", icons.theme, rt.t.theme);
+  labeled("#lab-style-font", icons.font, rt.t.styleFont);
+  labeled("#lab-style-size", icons.size, rt.t.styleSize);
+  labeled("#lab-print-style-font", icons.font, rt.t.styleFont);
+  labeled("#lab-print-style-size", icons.size, rt.t.styleSize);
+  labeled("#lab-style-color", icons.theme, rt.t.styleColor);
+  labeled("#lab-style-back", icons.theme, rt.t.styleBack);
+  labeled("#lab-print-style-color", icons.theme, rt.t.styleColor);
+  labeled("#lab-print-style-back", icons.theme, rt.t.styleBack);
+  set("#lab-style-theme", rt.t.styleTheme);
+  set("#lab-style-back-theme", rt.t.styleTheme);
+  set("#lab-print-style-theme", rt.t.styleTheme);
+  set("#lab-print-style-back-theme", rt.t.styleTheme);
+  set("#style-open", rt.t.stateNormal);
+  set("#style-hover", rt.t.stateHover);
+  set("#style-done", rt.t.stateDone);
+  set("#style-closed", rt.t.stateClosed);
+  set("#style-canceled", rt.t.stateCanceled);
+  set("#style-time", rt.t.stateTime);
+  set("#style-overdue", rt.t.stateOverdue);
+  set("#style-due_now", rt.t.stateDueNow);
+  set("#style-urgent", rt.t.stateUrgent);
+  set("#style-due_soon", rt.t.stateDueSoon);
+  set("#style-current", rt.t.stateCurrent);
+  set("#style-today", rt.t.stateToday);
+  set("#style-tomorrow", rt.t.stateTomorrow);
+  set("#style-this_week", rt.t.stateThisWeek);
+  set("#style-future", rt.t.stateFuture);
+  set("#style-unscheduled", rt.t.stateUnscheduled);
+  set("#print-style-open", rt.t.stateNormal);
+  set("#print-style-hover", rt.t.stateHover);
+  set("#print-style-done", rt.t.stateDone);
+  set("#print-style-closed", rt.t.stateClosed);
+  set("#print-style-canceled", rt.t.stateCanceled);
+  set("#print-style-time", rt.t.stateTime);
+  set("#print-style-overdue", rt.t.stateOverdue);
+  set("#print-style-due_now", rt.t.stateDueNow);
+  set("#print-style-urgent", rt.t.stateUrgent);
+  set("#print-style-due_soon", rt.t.stateDueSoon);
+  set("#print-style-current", rt.t.stateCurrent);
+  set("#print-style-today", rt.t.stateToday);
+  set("#print-style-tomorrow", rt.t.stateTomorrow);
+  set("#print-style-this_week", rt.t.stateThisWeek);
+  set("#print-style-future", rt.t.stateFuture);
+  set("#print-style-unscheduled", rt.t.stateUnscheduled);
+  set("#schedule-title", rt.t.scheduleTitle);
+  set("#lab-sched-start", rt.t.scheduleStart);
+  set("#lab-sched-end", rt.t.scheduleEnd);
+  set("#schedule-clear", rt.t.scheduleClear);
+  set("#schedule-ok", rt.t.apply);
+  set("#schedule-cancel", rt.t.cancel);
+  set("#preset-15m", rt.t.preset15m);
+  set("#preset-1h", rt.t.preset1h);
+  set("#preset-3h", rt.t.preset3h);
+  set("#preset-today", rt.t.presetToday);
+  set("#preset-tomorrow", rt.t.presetTomorrow);
+  set("#preset-week", rt.t.presetWeek);
+  set("#preset-next-week", rt.t.presetNextWeek);
+  set("#btn-cap-shortcut", rt.t.captureKey);
+  set("#btn-cap-speech-toggle", rt.t.captureKey);
+  set("#btn-cap-speech-ptt", rt.t.captureKey);
+  set("#shortcut-capture-title", rt.t.captureTitle);
+  set("#capture-clear", rt.t.scheduleClear);
+  set("#capture-cancel", rt.t.cancel);
+  const group = (id: string, text: string) => document.getElementById(id)?.setAttribute("label", text);
+  group("style-group-class", rt.t.styleClass);
+  group("style-group-task", rt.t.styleTaskState);
+  group("style-group-sched", rt.t.styleSchedule);
+  group("print-style-group-class", rt.t.styleClass);
+  group("print-style-group-task", rt.t.styleTaskState);
+  group("print-style-group-sched", rt.t.styleSchedule);
+  set("#style-reset", rt.t.resetStyle);
+  set("#style-reset-all", rt.t.resetAllStyles);
+  set("#print-style-reset", rt.t.resetStyle);
+  set("#print-style-reset-all", rt.t.resetAllStyles);
+  const flagTip = (sel: string, text: string) => {
+    const el = document.querySelector<HTMLElement>(sel);
+    if (el) {
+      el.title = text;
+      el.setAttribute("aria-label", text);
+    }
+  };
+  flagTip("#style-bold", rt.t.styleBold);
+  flagTip("#style-italic", rt.t.styleItalic);
+  flagTip("#style-underline", rt.t.styleUnderline);
+  flagTip("#style-strike", rt.t.styleStrike);
+  const themeTip = (sel: string) => {
+    const el = document.querySelector<HTMLElement>(sel);
+    if (el) {
+      el.innerHTML = icons.theme;
+      el.title = rt.t.styleTheme;
+      el.setAttribute("aria-label", rt.t.styleTheme);
+    }
+  };
+  themeTip("#style-theme");
+  themeTip("#style-back-theme");
+  themeTip("#print-style-theme");
+  themeTip("#print-style-back-theme");
+  for (const sel of ["#style-color-clear", "#style-back-clear", "#print-style-color-clear", "#print-style-back-clear"]) {
+    const el = document.querySelector<HTMLElement>(sel);
+    if (el) {
+      el.title = rt.t.styleClear;
+      el.setAttribute("aria-label", rt.t.styleClear);
+    }
+  }
+  const localeSelect = document.querySelector<HTMLSelectElement>('#settings-form select[name="locale"]');
+  if (localeSelect) {
+    localeSelect.options[0].textContent = rt.t.localeAuto;
+    localeSelect.options[1].textContent = rt.t.localeEn;
+    localeSelect.options[2].textContent = rt.t.localeZh;
+  }
+  const lookSelect = document.querySelector<HTMLSelectElement>('#settings-form select[name="look"]');
+  if (lookSelect) {
+    lookSelect.options[0].textContent = rt.t.lookBox;
+    lookSelect.options[1].textContent = rt.t.lookRound;
+    lookSelect.options[2].textContent = rt.t.lookDiamond;
+    lookSelect.options[3].textContent = rt.t.lookPlain;
+    lookSelect.options[4].textContent = rt.t.lookBadge;
+    lookSelect.options[5].textContent = rt.t.lookSquare;
+    lookSelect.options[6].textContent = rt.t.lookPill;
+    lookSelect.options[7].textContent = rt.t.lookCheck;
+    lookSelect.options[8].textContent = rt.t.lookRing;
+    lookSelect.options[9].textContent = rt.t.lookFlag;
+  }
+  set("#settings-close", rt.t.closeWindow);
+  labeled("#lab-print-theme", icons.print, rt.t.printTheme);
+  labeled("#lab-printers", icons.printSettings, rt.t.enabledPrinters);
+  set("#printer-add", rt.t.addPrinter);
+  set("#printer-remove", rt.t.removePrinter);
+  set("#printer-up", rt.t.moveUp);
+  set("#printer-down", rt.t.moveDown);
+  set("#printer-picker-title", rt.t.selectPrinter);
+  set("#printer-picker-ok", rt.t.addPrinter);
+  set("#printer-picker-cancel", rt.t.cancel);
+  set("#help-title", rt.t.help);
+  set("#color-title", rt.t.colorDialog);
+  set("#lab-color-fg", rt.t.colorFg);
+  set("#lab-color-bg", rt.t.colorBg);
+  set("#color-clear", rt.t.colorClear);
+  set("#color-apply", rt.t.apply);
+  set("#color-cancel", rt.t.cancel);
+  set("#about-blurb", rt.t.aboutBlurb);
+  set("#about-history", rt.t.versionInfo);
+  set("#about-close", rt.t.closeWindow);
+  set("#history-title", rt.t.versionHistory);
+  set("#history-close", rt.t.closeWindow);
+  document.querySelector<HTMLButtonElement>('[data-win="min"]')!.textContent = "–";
+  document.querySelector<HTMLButtonElement>('[data-win="max"]')!.textContent = "□";
+  document.querySelector<HTMLButtonElement>('[data-win="close"]')!.textContent = "×";
+  document.querySelector<HTMLButtonElement>('[data-win="min"]')!.title = rt.t.minimize;
+  document.querySelector<HTMLButtonElement>('[data-win="max"]')!.title = rt.t.maximize;
+  document.querySelector<HTMLButtonElement>('[data-win="close"]')!.title = rt.t.closeWindow;
+  document.documentElement.lang = rt.locale === "zh_CN" ? "zh-CN" : "en";
+  paintMenubar();
+  paintDesign();
+  if (!rt.helpEl.hidden) {
+    showHelp();
+  }
+}
+
+export function rememberEdit(previous: string): void {
+  if (rt.restoringHistory) {
+    return;
+  }
+  if (rt.undoStack[rt.undoStack.length - 1] === previous) {
+    return;
+  }
+  rt.undoStack.push(previous);
+  if (rt.undoStack.length > 80) {
+    rt.undoStack.shift();
+  }
+  rt.redoStack = [];
+}
+
+export function applyDoc(next: DocumentDto, replaceEditor: boolean): void {
+  const switched = next.tab_id !== rt.doc.tab_id;
+  if (!rt.restoringHistory && next.content !== rt.doc.content && !switched) {
+    rememberEdit(rt.doc.content);
+  }
+  if (switched) {
+    rt.undoStack = [];
+    rt.redoStack = [];
+  }
+  rt.doc = { ...next, mode: asMode(next.mode) };
+  if (replaceEditor) {
+    rt.applyingRemote = true;
+    setEditorDoc(rt.editor, rt.doc.content, switched);
+    rt.applyingRemote = false;
+  }
+  const tabSpaces = typeof rt.doc.settings.tab_spaces === "number" ? rt.doc.settings.tab_spaces : 4;
+  setEditorIndent(
+    rt.editor,
+    Math.max(1, Math.min(16, Number.parseInt(String(rt.doc.settings.tab_size || "4"), 10) || 4)),
+    tabSpaces > 0,
+    tabSpaces > 0 ? tabSpaces : 4,
+  );
+  const cmContent = rt.sourcePane.querySelector<HTMLElement>(".cm-content");
+  if (cmContent) {
+    const rawTab = String(rt.doc.settings.tab_size || "4").trim();
+    cmContent.style.tabSize = rawTab || "4";
+  }
+  paintMode();
+  paintTabs();
+  paintCrumbs();
+  paintNav();
+  paintPreview(true);
+  applyWindowChrome(rt.doc.window);
+  if (next.fragment) {
+    navigateToAnchor(next.fragment);
+  }
+  applyZoom();
+  applyChrome();
+}
+
+export function applyWindowChrome(win: DocumentDto["window"]): void {
+  document.documentElement.style.setProperty("--win-opacity", String(win.opacity));
+  const borderless = rt.doc.settings.borderless !== false;
+  const showMenu = Boolean(rt.doc.settings.show_menubar);
+  const showBar = rt.doc.settings.show_toolbar !== false;
+  const showCrumbs = Boolean(rt.doc.settings.show_crumbs);
+  rt.titlebar.hidden = !borderless;
+  rt.menubar.hidden = !showMenu;
+  const topbar = document.querySelector<HTMLElement>("#topbar");
+  if (topbar) {
+    topbar.hidden = !borderless && !showMenu;
+    topbar.classList.toggle("borderless", borderless);
+  }
+  const tbWrap = document.querySelector<HTMLElement>("#toolbar-wrap");
+  if (tbWrap) tbWrap.hidden = !showBar;
+  rt.crumbsEl.hidden = !showCrumbs;
+  document.getElementById("shell")!.classList.toggle("borderless", borderless);
+}
+
+export function confirmDiscard(): boolean {
+  if (!rt.doc.dirty) {
+    return true;
+  }
+  return window.confirm(`${rt.t.unsaved}. ${rt.t.newFile}?`);
+}
+
+export async function onNew(): Promise<void> {
+  if (!rt.doc.tabs_enabled && !confirmDiscard()) {
+    return;
+  }
+  applyDoc(await invoke<DocumentDto>("new_document"), true);
+}
+
+export async function onOpen(): Promise<void> {
+  if (!rt.doc.tabs_enabled && !confirmDiscard()) {
+    return;
+  }
+  try {
+    const next = await invoke<DocumentDto | null>("open_dialog");
+    if (next) {
+      applyDoc(next, true);
+    }
+  } catch (err) {
+    showAlert(`${rt.t.openFailed}\n${String(err)}`);
+  }
+}
+
+export async function onSave(): Promise<void> {
+  try {
+    applyDoc(await invoke<DocumentDto>("save_document"), false);
+  } catch (err) {
+    if (String(err).includes("save cancelled")) {
+      return;
+    }
+    showAlert(`${rt.t.saveFailed}\n${String(err)}`);
+  }
+}
+
+export async function onSaveAs(): Promise<void> {
+  try {
+    applyDoc(await invoke<DocumentDto>("save_document_as"), false);
+  } catch (err) {
+    if (String(err).includes("save cancelled")) {
+      return;
+    }
+    showAlert(`${rt.t.saveFailed}\n${String(err)}`);
+  }
+}
+
+export async function onMode(mode: Mode): Promise<void> {
+  const next = await invoke<DocumentDto>("set_mode", { mode });
+  rt.doc.mode = asMode(next.mode);
+  paintMode();
+  if (rt.doc.mode !== "source") {
+    rt.previewEl.parentElement?.focus();
+  }
+  if (rt.doc.mode === "split") {
+    syncSplitFromSource();
+  }
+}
+
+export function onChromeClick(event: Event): void {
+  const btn = (event.target as HTMLElement).closest("button");
+  if (!btn) {
+    return;
+  }
+  const act = btn.getAttribute("data-act");
+  const mode = btn.getAttribute("data-mode");
+  if (act === "format-bold") formatSelection("bold");
+  if (act === "format-italic") formatSelection("italic");
+  if (act === "format-underline") formatSelection("underline");
+  if (act === "format-fg") openColorDialog("fg");
+  if (act === "format-bg") openColorDialog("bg");
+  if (act === "new") void onNew();
+  if (act === "open") void onOpen();
+  if (act === "save") void onSave();
+  if (act === "saveas") void onSaveAs();
+  if (act === "print") void printDoc();
+  if (act === "print-preview") void printDoc(true);
+  if (act === "autosave") {
+    void invoke<DocumentDto>("save_settings", { patch: { autosave: !rt.doc.settings.autosave } }).then(
+      (next) => applyDoc(next, false),
+    );
+  }
+  if (act === "media") rt.mediaInput.click();
+  if (act === "insert-list" || act === "insert-bullets" || act === "insert-table") {
+    event.stopPropagation();
+    if (rt.pickIgnoreClick) {
+      rt.pickIgnoreClick = false;
+      return;
+    }
+    showPick(btn, act === "insert-table" ? "table" : act === "insert-bullets" ? "bullets" : "list");
+    return;
+  }
+  if (act === "insert-image") rt.imageInput.click();
+  if (act === "insert-media") {
+    event.stopPropagation();
+    if (!rt.menuEl.hidden && rt.menuEl.dataset.owner === "media") {
+      hideMenu();
+    } else {
+      showMediaMenu(btn);
+      rt.menuEl.dataset.owner = "media";
+    }
+    return;
+  }
+  if (act === "insert-video") rt.videoInput.click();
+  if (act === "insert-audio") rt.audioInput.click();
+  if (act === "insert-record") void toggleRecord();
+  if (act === "design-mode") toggleDesignMode();
+  if (act === "done" || act === "closed" || act === "canceled") void markLine(act, true);
+  if (act === "settings") openSettings();
+  if (act === "help") showHelp();
+  if (act === "locale") {
+    event.stopPropagation();
+    rt.themeSwitcher?.close();
+    if (rt.localeMenu.hidden) {
+      showLocaleMenu(btn);
+    } else {
+      hideLocaleMenu();
+    }
+    return;
+  }
+  if (act === "theme") {
+    event.stopPropagation();
+    hideLocaleMenu();
+    placeThemePanel(btn);
+    const panel = rt.themeSwitcher?.host.querySelector<HTMLElement>(".vibe-switcher__panel");
+    if (panel && !panel.hidden) {
+      rt.themeSwitcher?.close();
+    } else {
+      rt.themeSwitcher?.open();
+    }
+    return;
+  }
+  if (mode) void onMode(asMode(mode));
+}

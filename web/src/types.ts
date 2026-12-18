@@ -26,6 +26,19 @@ export type StateStyles = {
   done: StateStyle;
   closed: StateStyle;
   canceled: StateStyle;
+  time: StateStyle;
+  overdue: StateStyle;
+  due_now: StateStyle;
+  urgent: StateStyle;
+  due_soon: StateStyle;
+  current: StateStyle;
+  today: StateStyle;
+  tomorrow: StateStyle;
+  this_week: StateStyle;
+  future: StateStyle;
+  unscheduled: StateStyle;
+  due: StateStyle;
+  plan: StateStyle;
 };
 
 export type PrinterRef = {
@@ -46,8 +59,17 @@ export type SettingsDto = {
   autosave: boolean;
   tabs: boolean;
   hide_closed: boolean;
+  show_closed: boolean;
+  show_hidden: boolean;
   indent: string;
+  tab_size: string;
+  tab_as_spaces: boolean;
+  indent_size: number;
+  tab_spaces: number;
   body_margin: string;
+  line_height: string;
+  schedule_display: string;
+  task_spacing: string;
   media_dir: string;
   locale: string;
   theme: string;
@@ -59,6 +81,11 @@ export type SettingsDto = {
   shortcut: string;
   single_instance: boolean;
   show_tray: boolean;
+  show_menubar: boolean;
+  show_toolbar: boolean;
+  show_crumbs: boolean;
+  borderless: boolean;
+  keep_running: boolean;
   changelog: boolean;
   changelog_file: string;
   look: string;
@@ -70,6 +97,7 @@ export type DocumentDto = {
   path: string | null;
   content: string;
   dirty: boolean;
+  save_count: number;
   mode: string;
   tab_id: number;
   tabs: TabDto[];
@@ -77,6 +105,7 @@ export type DocumentDto = {
   settings: SettingsDto;
   window: { borderless: boolean; opacity: number; topmost: boolean };
   recents: string[];
+  fragment?: string | null;
 };
 
 export type DiskEvent = {

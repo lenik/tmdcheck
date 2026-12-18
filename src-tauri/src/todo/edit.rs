@@ -156,10 +156,11 @@ pub fn delete_task_item(text: &str, line_no: usize) -> Result<String, String> {
     if idx >= chunks.len() {
         return Err(format!("line {line_no} is past the end of the document"));
     }
-    if line_in_fence(&bodies, idx) || task_marker_index(bodies[idx]).is_none() {
-        return Err(format!("line {line_no} is not a task item"));
-    }
-    let (start, end) = item_span(&bodies, idx);
+    let (start, end) = if line_in_fence(&bodies, idx) || task_marker_index(bodies[idx]).is_none() {
+        (idx, idx + 1)
+    } else {
+        item_span(&bodies, idx)
+    };
     let mut out = String::new();
     for (i, chunk) in chunks.iter().enumerate() {
         if i < start || i >= end {
@@ -211,9 +212,10 @@ pub fn duplicate_task_items_at(
             return Err(format!("line {line} is past the end of the document"));
         }
         if line_in_fence(&bodies, idx) || task_marker_index(bodies[idx]).is_none() {
-            return Err(format!("line {line} is not a task item"));
+            spans.push((idx, idx + 1));
+        } else {
+            spans.push(item_span(&bodies, idx));
         }
-        spans.push(item_span(&bodies, idx));
     }
     let mut out = String::new();
     let mut copies = Vec::new();
@@ -349,10 +351,11 @@ pub fn copy_task_blocks(text: &str, lines: &[usize]) -> Result<String, String> {
             return Err(format!("line {line} is past the end of the document"));
         }
         let idx = line - 1;
-        if line_in_fence(&bodies, idx) || task_marker_index(bodies[idx]).is_none() {
-            return Err(format!("line {line} is not a task item"));
-        }
-        let (start, end) = item_span(&bodies, idx);
+        let (start, end) = if line_in_fence(&bodies, idx) || task_marker_index(bodies[idx]).is_none() {
+            (idx, idx + 1)
+        } else {
+            item_span(&bodies, idx)
+        };
         if start < seen_end {
             continue;
         }

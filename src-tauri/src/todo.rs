@@ -6,10 +6,14 @@ mod parse;
 
 pub use edit::{
     copy_task_blocks, cycle_task_line, delete_task_item, delete_task_items, duplicate_task_items_at,
-    insert_before_line, list_tasks, reorder_task_item, set_task_mark, set_task_marks,
-    swap_task_selection, toggle_task_line, TaskItem,
+    insert_before_line, reorder_task_item, set_task_mark, set_task_marks,
+    swap_task_selection, toggle_task_line,
 };
-pub use parse::{is_checked_mark, mark_byte, parse_mark, parse_mark_name, task_marker_index, TaskMark};
+pub use parse::parse_mark_name;
+#[cfg(test)]
+pub use edit::{list_tasks, TaskItem};
+#[cfg(test)]
+pub use parse::TaskMark;
 
 #[cfg(test)]
 mod tests {

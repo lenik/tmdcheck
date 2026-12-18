@@ -2,15 +2,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 
-use crate::cli::Cli;
 use crate::config::{
-    display_shortcut, load_config, normalize_look, normalize_speech_key, remember_recent, save_config,
+    display_shortcut, normalize_look, normalize_speech_key, remember_recent, save_config,
     AppConfig, PrinterRef, StateStyles,
 };
 use crate::files::{atomic_write, content_fingerprint, read_text};
 use crate::i18n::tr;
 use crate::watch::{watch_path, FileWatch};
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -31,8 +30,17 @@ pub(crate) struct SettingsDto {
     pub(crate) autosave: bool,
     pub(crate) tabs: bool,
     pub(crate) hide_closed: bool,
+    pub(crate) show_closed: bool,
+    pub(crate) show_hidden: bool,
     pub(crate) indent: String,
+    pub(crate) tab_size: String,
+    pub(crate) tab_as_spaces: bool,
+    pub(crate) indent_size: u8,
+    pub(crate) tab_spaces: u8,
     pub(crate) body_margin: String,
+    pub(crate) line_height: String,
+    pub(crate) schedule_display: String,
+    pub(crate) task_spacing: String,
     pub(crate) media_dir: String,
     pub(crate) locale: String,
     pub(crate) theme: String,
@@ -44,6 +52,11 @@ pub(crate) struct SettingsDto {
     pub(crate) shortcut: String,
     pub(crate) single_instance: bool,
     pub(crate) show_tray: bool,
+    pub(crate) show_menubar: bool,
+    pub(crate) show_toolbar: bool,
+    pub(crate) show_crumbs: bool,
+    pub(crate) borderless: bool,
+    pub(crate) keep_running: bool,
     pub(crate) changelog: bool,
     pub(crate) changelog_file: String,
     pub(crate) look: String,
@@ -56,6 +69,7 @@ pub(crate) struct DocumentDto {
     pub(crate) path: Option<String>,
     pub(crate) content: String,
     pub(crate) dirty: bool,
+    pub(crate) save_count: u32,
     pub(crate) mode: String,
     pub(crate) tab_id: u64,
     pub(crate) tabs: Vec<TabDto>,
@@ -63,6 +77,7 @@ pub(crate) struct DocumentDto {
     pub(crate) settings: SettingsDto,
     pub(crate) window: WindowDto,
     pub(crate) recents: Vec<String>,
+    pub(crate) fragment: Option<String>,
 }
 
 #[derive(Clone, Serialize)]
@@ -87,6 +102,7 @@ pub(crate) struct Tab {
     pub(crate) title_override: Option<String>,
     pub(crate) content: String,
     pub(crate) dirty: bool,
+    pub(crate) save_count: u32,
     pub(crate) disk_fp: u64,
     pub(crate) watch: Option<FileWatch>,
 }
@@ -126,6 +142,7 @@ impl Session {
             path: tab.path.as_ref().map(|p| p.display().to_string()),
             content: tab.content.clone(),
             dirty: tab.dirty,
+            save_count: tab.save_count,
             mode: self.mode.clone(),
             tab_id: tab.id,
             tabs: self
@@ -142,9 +159,18 @@ impl Session {
             settings: SettingsDto {
                 autosave: cfg.autosave,
                 tabs: cfg.tabs,
-                hide_closed: cfg.hide_closed,
+                hide_closed: !cfg.show_closed,
+                show_closed: cfg.show_closed,
+                show_hidden: cfg.show_hidden,
                 indent: cfg.indent.clone(),
+                tab_size: cfg.tab_size.clone(),
+                tab_as_spaces: cfg.tab_as_spaces,
+                indent_size: cfg.indent_size.clamp(1, 16),
+                tab_spaces: cfg.tab_spaces.min(16),
                 body_margin: cfg.body_margin.clone(),
+                line_height: cfg.line_height.clone(),
+                schedule_display: cfg.schedule_display.clone(),
+                task_spacing: cfg.task_spacing.clone(),
                 media_dir: cfg.media_dir.clone(),
                 locale: cfg.locale.clone(),
                 theme: cfg.theme.clone(),
@@ -156,6 +182,11 @@ impl Session {
                 shortcut: display_shortcut(&cfg.shortcut),
                 single_instance: cfg.single_instance,
                 show_tray: cfg.show_tray,
+                show_menubar: cfg.show_menubar,
+                show_toolbar: cfg.show_toolbar,
+                show_crumbs: cfg.show_crumbs,
+                borderless: cfg.borderless,
+                keep_running: cfg.keep_running,
                 changelog: cfg.changelog,
                 changelog_file: cfg.changelog_file.clone(),
                 look: normalize_look(&cfg.look),
@@ -164,6 +195,7 @@ impl Session {
             },
             window: window.clone(),
             recents: cfg.recent_files.clone(),
+            fragment: None,
         }
     }
 }
@@ -173,6 +205,8 @@ pub(crate) struct AppState {
     pub(crate) config: Mutex<AppConfig>,
     pub(crate) window: WindowDto,
     pub(crate) tabs_forced_off: Mutex<bool>,
+    pub(crate) project_dir: Option<PathBuf>,
+    pub(crate) initial_fragment: Mutex<Option<String>>,
 }
 
 impl AppState {
@@ -205,10 +239,13 @@ impl AppState {
         let cfg = self.config.lock().expect("config");
         let forced = *self.tabs_forced_off.lock().expect("tabs");
         let tabs_enabled = if forced { false } else { cfg.tabs };
-        self.session
+        let mut dto = self
+            .session
             .lock()
             .expect("session")
-            .dto(&cfg, &self.window, tabs_enabled)
+            .dto(&cfg, &self.window, tabs_enabled);
+        dto.fragment = self.initial_fragment.lock().expect("fragment").take();
+        dto
     }
 }
 
@@ -294,6 +331,7 @@ pub(crate) fn load_tab(id: u64, path: PathBuf) -> Result<Tab, String> {
         disk_fp: content_fingerprint(&content),
         content,
         dirty: false,
+        save_count: 0,
         watch: None,
     })
 }
@@ -337,31 +375,52 @@ pub(crate) fn write_active(state: &AppState, path: &Path, content: &str) -> Resu
     tab.path = Some(path.to_path_buf());
     tab.content = content.to_string();
     tab.dirty = false;
+    tab.save_count = tab.save_count.saturating_add(1);
     tab.disk_fp = content_fingerprint(content);
     Ok(())
 }
 
-pub(crate) fn maybe_autosave(app: &AppHandle, state: &AppState) -> Result<(), String> {
+pub(crate) fn flush_autosave(app: &AppHandle, state: &AppState) -> Result<bool, String> {
     let autosave = state.config.lock().expect("config").autosave;
     if !autosave {
-        return Ok(());
+        return Ok(false);
     }
-    let (path, content, dirty) = {
+    let pending: Vec<(u64, PathBuf, String)> = {
         let session = state.session.lock().expect("session");
-        let tab = session.tab();
-        (tab.path.clone(), tab.content.clone(), tab.dirty)
+        session
+            .tabs
+            .iter()
+            .filter_map(|tab| {
+                if tab.dirty {
+                    tab.path
+                        .clone()
+                        .map(|path| (tab.id, path, tab.content.clone()))
+                } else {
+                    None
+                }
+            })
+            .collect()
     };
-    if !dirty {
-        return Ok(());
+    if pending.is_empty() {
+        return Ok(false);
     }
-    let Some(path) = path else {
-        return Ok(());
-    };
-    write_active(state, &path, &content)?;
-    let mut session = state.session.lock().expect("session");
-    attach_watch(app, session.tab_mut());
-    remember_path(state, &path);
-    Ok(())
+    let mut saved_any = false;
+    for (id, path, content) in pending {
+        atomic_write(&path, &content)?;
+        let mut session = state.session.lock().expect("session");
+        if let Some(tab) = session.tabs.iter_mut().find(|t| t.id == id) {
+            if tab.content == content {
+                tab.dirty = false;
+            }
+            tab.save_count = tab.save_count.saturating_add(1);
+            tab.disk_fp = content_fingerprint(&content);
+            attach_watch(app, tab);
+            saved_any = true;
+        }
+        drop(session);
+        remember_path(state, &path);
+    }
+    Ok(saved_any)
 }
 
 pub(crate) fn doc_parts(doc: Option<&Path>) -> (String, String, String) {

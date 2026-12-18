@@ -8,6 +8,7 @@ mod desktop;
 mod doc_cmds;
 mod files;
 mod i18n;
+mod place;
 mod print;
 mod session;
 mod todo;
@@ -23,10 +24,10 @@ use crate::doc_cmds::*;
 use crate::ui_cmds::*;
 use crate::files::{content_fingerprint, read_text};
 use crate::i18n::init_i18n;
-use crate::session::{abs_path, attach_watch, AppState, Session, Tab, WindowDto};
-use std::path::{Path, PathBuf};
+use crate::session::{abs_path, attach_watch, flush_autosave, AppState, Session, Tab, WindowDto};
+use std::path::PathBuf;
 use std::sync::Mutex;
-use tauri::{AppHandle, Manager, WindowEvent};
+use tauri::{Emitter, Manager, WindowEvent};
 
 pub fn run() {
     quiet_tray_thaw_warning();
@@ -88,6 +89,7 @@ pub fn run() {
             title_override: None,
             content,
             dirty: false,
+            save_count: 0,
             disk_fp,
             watch: None,
         }],
@@ -105,8 +107,9 @@ pub fn run() {
     }
 
     let shortcut = cfg.shortcut.clone();
+    let borderless = cli.borderless || cfg.borderless;
     let window = WindowDto {
-        borderless: cli.borderless,
+        borderless,
         opacity: cli.opacity,
         topmost: cli.topmost,
     };
@@ -115,16 +118,21 @@ pub fn run() {
         preview: cli.preview,
         geom: cli.geom,
         placement: cli.placement.clone(),
-        borderless: cli.borderless,
+        placement_set: cli.placement_set,
+        borderless,
         opacity: cli.opacity,
         topmost: cli.topmost,
         no_tabs: cli.no_tabs,
+        project_dir: cli.project_dir.clone(),
+        fragment: cli.fragment.clone(),
     };
     let state = AppState {
         session: Mutex::new(session),
         config: Mutex::new(cfg),
         window,
         tabs_forced_off: Mutex::new(cli.no_tabs),
+        project_dir: cli.project_dir.clone(),
+        initial_fragment: Mutex::new(cli.fragment.clone()),
     };
 
     tauri::Builder::default()
@@ -156,6 +164,7 @@ pub fn run() {
             switch_tab,
             rename_tab,
             close_tab,
+            list_demos,
             quit_app,
             reorder_tabs,
             save_settings,
@@ -167,12 +176,16 @@ pub fn run() {
             media_data_url,
             list_fonts,
             transcribe_audio,
+            start_native_rec,
+            stop_native_rec,
             hide_window,
+            set_window_title,
             window_minimize,
             window_toggle_maximize,
             window_toggle_fullscreen,
             list_dir,
             places,
+            project_root,
             save_temp_audio,
             remove_temp,
             audio_src,
@@ -205,17 +218,61 @@ pub fn run() {
                     .tab()
                     .content
                     .clone();
-                apply_window(&win, &cli_for_setup, &content);
+                let cfg = handle.state::<AppState>().config.lock().expect("config").clone();
+                apply_window(&win, &cli_for_setup, &content, &cfg);
                 allow_microphone(&win);
                 show_main(&handle);
+                apply_window(&win, &cli_for_setup, &content, &cfg);
                 let hide = handle.clone();
+                let cli_settle = cli_for_setup.clone();
+                let content_settle = content.clone();
+                let settled = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
                 win.on_window_event(move |event| {
-                    if let WindowEvent::CloseRequested { api, .. } = event {
-                        api.prevent_close();
-                        hide_main(&hide);
+                    match event {
+                        WindowEvent::CloseRequested { api, .. } => {
+                            crate::place::remember_window(&hide);
+                            let _ = flush_autosave(&hide, &hide.state::<AppState>());
+                            let keep = hide
+                                .state::<AppState>()
+                                .config
+                                .lock()
+                                .expect("config")
+                                .keep_running;
+                            if keep {
+                                api.prevent_close();
+                                hide_main(&hide);
+                            } else {
+                                hide.exit(0);
+                            }
+                        }
+                        WindowEvent::Moved(_) | WindowEvent::Resized(_) | WindowEvent::Focused(true) => {
+                            if let Some(win) = hide.get_webview_window("main") {
+                                let inner = win.inner_size().ok();
+                                let outer = win.outer_size().ok();
+                                if !settled.load(std::sync::atomic::Ordering::Relaxed)
+                                    && inner.zip(outer).is_some_and(|(inner, outer)| outer.width > inner.width || outer.height > inner.height)
+                                {
+                                    settled.store(true, std::sync::atomic::Ordering::Relaxed);
+                                    let cfg = hide.state::<AppState>().config.lock().expect("config").clone();
+                                    apply_window(&win, &cli_settle, &content_settle, &cfg);
+                                }
+                            }
+                            if matches!(event, WindowEvent::Moved(_) | WindowEvent::Resized(_)) {
+                                crate::place::remember_window(&hide);
+                            }
+                        }
+                        _ => {}
                     }
                 });
             }
+            let auto_app = app.handle().clone();
+            std::thread::spawn(move || loop {
+                std::thread::sleep(std::time::Duration::from_secs(3));
+                let state = auto_app.state::<AppState>();
+                if let Ok(true) = flush_autosave(&auto_app, &state) {
+                    let _ = auto_app.emit("doc-autosaved", state.snapshot());
+                }
+            });
             Ok(())
         })
         .run(tauri::generate_context!())

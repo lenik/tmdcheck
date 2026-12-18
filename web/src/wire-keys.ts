@@ -1,15 +1,67 @@
 import { invoke } from "@tauri-apps/api/core";
 import { rt } from "./state";
 import type { DocumentDto } from "./types";
-import { asMode, commitDesignEdit, toggleDesignMode } from "./ui1";
-import { formatSelection, shortcutMatches, sourceFocused, startSpeech, stopSpeech, toggleNav } from "./ui2";
-import { applyDoc, deleteSourceLines, duplicateSource, indentDesign, onMode, onNew, onOpen, onSave, onSaveAs } from "./ui3";
-import { deleteLine, duplicateSelection, hideMenu, hidePick, insertSnippet, redoEdit, swapSelection, undoEdit } from "./ui4";
-import { openSettings, printDoc, toggleRecord } from "./ui5";
-import { hideAppMenu, menuRoots, moveMenu, runMenuAct, showAppMenu, showHelp } from "./ui6";
-import { closeSettings, handlePreviewKey, isTabKey } from "./ui7";
+import { hideMenu } from "./components/context-menu";
+import { hidePick, insertPick, paintPick } from "./components/grid-picker";
+import { hideAppMenu, menuRoots, moveMenu, runMenuAct, showAppMenu } from "./components/menubar";
+import { showHelp } from "./dialogs";
+import { applyDoc, onMode, onNew, onOpen, onSave, onSaveAs } from "./doc";
+import {
+  deleteLine,
+  deleteSourceLines,
+  duplicateSelection,
+  duplicateSource,
+  formatSelection,
+  indentDesign,
+  insertSnippet,
+  redoEdit,
+  sourceFocused,
+  swapSelection,
+  togglePrivate,
+  undoEdit,
+} from "./edit-actions";
+import { toggleRecord } from "./media-ui";
+import { toggleNav } from "./nav";
+import {
+  commitDesignEdit,
+  handlePreviewKey,
+  moveTableCell,
+  switchSplitPaneWithCaret,
+  toggleDesignMode,
+} from "./preview-ui";
+import { printDoc } from "./print";
+import { closeAlert } from "./alert";
+import { closeColorDialog, openColorDialog } from "./color-dialog";
+import { closeScheduleDialog, openScheduleDialog } from "./schedule-dialog";
+import { asMode } from "./scroll-sync";
+import { closeSettings, openSettings } from "./settings";
+import { startSpeech, stopSpeech } from "./speech";
+import { isTabKey, shortcutMatches } from "./util/dom";
 
 export function wireKeys(): void {
+
+window.addEventListener(
+  "keydown",
+  (event) => {
+    if (
+      event.ctrlKey &&
+      !event.metaKey &&
+      !event.altKey &&
+      !event.shiftKey &&
+      isTabKey(event) &&
+      asMode(rt.doc.mode) === "split" &&
+      rt.settingsEl.hidden &&
+      rt.helpEl.hidden &&
+      rt.aboutEl.hidden &&
+      !rt.openMenu
+    ) {
+      event.preventDefault();
+      event.stopPropagation();
+      switchSplitPaneWithCaret();
+    }
+  },
+  true,
+);
 
 window.addEventListener(
   "keydown",
@@ -62,7 +114,9 @@ window.addEventListener(
     }
     event.preventDefault();
     event.stopPropagation();
-    void indentDesign(event.shiftKey ? -1 : 1);
+    if (!moveTableCell(event.shiftKey)) {
+      void indentDesign(event.shiftKey ? -1 : 1);
+    }
   },
   true,
 );
@@ -115,6 +169,42 @@ window.addEventListener(
 );
 
 window.addEventListener("keydown", (event) => {
+  if (!rt.pickEl.hidden && rt.pickKind) {
+    if (event.key === "ArrowRight") {
+      event.preventDefault();
+      paintPick(rt.pickRows, Math.min(8, rt.pickCols + 1));
+      return;
+    }
+    if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      paintPick(rt.pickRows, Math.max(1, rt.pickCols - 1));
+      return;
+    }
+    if (event.key === "ArrowDown" && rt.pickKind === "table") {
+      event.preventDefault();
+      paintPick(Math.min(8, rt.pickRows + 1), rt.pickCols);
+      return;
+    }
+    if (event.key === "ArrowUp" && rt.pickKind === "table") {
+      event.preventDefault();
+      paintPick(Math.max(1, rt.pickRows - 1), rt.pickCols);
+      return;
+    }
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      const kind = rt.pickKind;
+      const rows = rt.pickRows;
+      const cols = rt.pickCols;
+      hidePick();
+      insertPick(kind, rows, cols);
+      return;
+    }
+    if (event.key === "Escape") {
+      event.preventDefault();
+      hidePick();
+      return;
+    }
+  }
   if (event.key === "Alt") {
     rt.altArmed = !event.ctrlKey && !event.metaKey && !event.shiftKey;
     return;
@@ -181,6 +271,21 @@ window.addEventListener("keydown", (event) => {
     toggleDesignMode();
     return;
   }
+  if (event.key === "F8") {
+    event.preventDefault();
+    runMenuAct("toggle-crumbs");
+    return;
+  }
+  if (event.key === "F9") {
+    event.preventDefault();
+    runMenuAct("toggle-toolbar");
+    return;
+  }
+  if (event.key === "F10") {
+    event.preventDefault();
+    runMenuAct("toggle-menubar");
+    return;
+  }
   if (event.key === "F11") {
     event.preventDefault();
     void invoke("window_toggle_fullscreen");
@@ -233,6 +338,20 @@ window.addEventListener("keydown", (event) => {
       rt.printerPickerEl.hidden = true;
       return;
     }
+    if (!rt.scheduleEl.hidden) {
+      closeScheduleDialog();
+      return;
+    }
+    const alertModal = document.querySelector<HTMLDivElement>("#alert-modal");
+    if (alertModal && !alertModal.hidden) {
+      closeAlert();
+      return;
+    }
+    const colorModal = document.querySelector<HTMLDivElement>("#color-modal");
+    if (colorModal && !colorModal.hidden) {
+      closeColorDialog();
+      return;
+    }
     closeSettings();
     rt.aboutEl.hidden = true;
     rt.historyEl.hidden = true;
@@ -252,8 +371,50 @@ window.addEventListener("keydown", (event) => {
   if (!meta) {
     return;
   }
-  const key = event.key.toLowerCase();
-  if (key === "s" && event.shiftKey) {
+  const key = event.code.startsWith("Key") && event.code.length === 4 ? event.code.slice(3).toLowerCase() : event.key.toLowerCase();
+  if (event.altKey && (key === "o" || key === "l")) {
+    event.preventDefault();
+    insertPick("list", 1, 3);
+  } else if (event.altKey && (key === "u" || key === "b")) {
+    event.preventDefault();
+    insertPick("bullets", 1, 3);
+  } else if (event.altKey && (key === "t" || key === "e")) {
+    event.preventDefault();
+    runMenuAct("insert-table");
+  } else if (event.altKey && key === "i") {
+    event.preventDefault();
+    rt.imageInput.click();
+  } else if (event.altKey && key === "v") {
+    event.preventDefault();
+    rt.videoInput.click();
+  } else if (event.altKey && key === "a") {
+    event.preventDefault();
+    rt.audioInput.click();
+  } else if (event.altKey && key === "r") {
+    event.preventDefault();
+    void toggleRecord();
+  } else if (event.altKey && key === "h") {
+    event.preventDefault();
+    runMenuAct("show-hidden");
+  } else if (event.altKey && key === "c") {
+    event.preventDefault();
+    runMenuAct("show-closed");
+  } else if (event.altKey && key === "p") {
+    event.preventDefault();
+    void togglePrivate();
+  } else if (event.altKey && key === "s") {
+    event.preventDefault();
+    openScheduleDialog();
+  } else if (!event.altKey && !event.shiftKey && (event.key === "'" || event.code === "Quote")) {
+    event.preventDefault();
+    void togglePrivate();
+  } else if (key === "c" && event.shiftKey && !event.altKey) {
+    event.preventDefault();
+    openColorDialog("fg");
+  } else if (key === "b" && event.shiftKey && !event.altKey) {
+    event.preventDefault();
+    openColorDialog("bg");
+  } else if (key === "s" && event.shiftKey) {
     event.preventDefault();
     void onSaveAs();
   } else if (key === "s") {
@@ -276,6 +437,15 @@ window.addEventListener("keydown", (event) => {
     void invoke("quit_app");
   } else if (isTabKey(event)) {
     event.preventDefault();
+    if (asMode(rt.doc.mode) === "split" && !event.shiftKey) {
+      if (sourceFocused()) {
+        rt.previewEl.tabIndex = -1;
+        rt.previewEl.focus();
+      } else {
+        rt.editor.focus();
+      }
+      return;
+    }
     const ids = rt.doc.tabs.map((tab) => tab.id);
     const idx = ids.indexOf(rt.doc.tab_id);
     const next = event.shiftKey
@@ -307,27 +477,6 @@ window.addEventListener("keydown", (event) => {
   } else if (event.shiftKey && key === "m") {
     event.preventDefault();
     rt.mediaInput.click();
-  } else if (event.altKey && key === "l") {
-    event.preventDefault();
-    runMenuAct("insert-list");
-  } else if (event.altKey && key === "b") {
-    event.preventDefault();
-    runMenuAct("insert-bullets");
-  } else if (event.altKey && key === "e") {
-    event.preventDefault();
-    runMenuAct("insert-table");
-  } else if (event.altKey && key === "i") {
-    event.preventDefault();
-    rt.imageInput.click();
-  } else if (event.altKey && key === "v") {
-    event.preventDefault();
-    rt.videoInput.click();
-  } else if (event.altKey && key === "a") {
-    event.preventDefault();
-    rt.audioInput.click();
-  } else if (event.altKey && key === "r") {
-    event.preventDefault();
-    void toggleRecord();
   } else if (!event.shiftKey && key === "z" && !(event.target instanceof HTMLElement && event.target.closest(".cm-editor"))) {
     event.preventDefault();
     void undoEdit();

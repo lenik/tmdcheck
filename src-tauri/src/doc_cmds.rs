@@ -3,10 +3,10 @@
 
 
 use crate::cli::VERSION;
-use crate::files::{atomic_write, content_fingerprint, read_text};
+use crate::files::{content_fingerprint, read_text};
 use crate::i18n::tr;
 use crate::session::{
-    abs_path, attach_watch, load_tab, log_changelog, maybe_autosave, open_into_session, remember_path,
+    attach_watch, flush_autosave, log_changelog, open_into_session, remember_path,
     write_active, AppState, DocumentDto, Tab,
 };
 use crate::todo::{
@@ -15,7 +15,6 @@ use crate::todo::{
     swap_task_selection, toggle_task_line,
 };
 use serde::{Deserialize, Serialize};
-use std::fs;
 use std::path::{Path, PathBuf};
 use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_dialog::DialogExt;
@@ -53,7 +52,6 @@ pub(crate) fn ui_locale(state: tauri::State<AppState>) -> String {
 
 #[tauri::command]
 pub(crate) async fn update_content(
-    app: AppHandle,
     state: tauri::State<'_, AppState>,
     content: String,
 ) -> Result<DocumentDto, String> {
@@ -70,7 +68,6 @@ pub(crate) async fn update_content(
     if changed {
         log_changelog(&state, "edit");
     }
-    maybe_autosave(&app, &state)?;
     Ok(state.snapshot())
 }
 
@@ -101,6 +98,7 @@ pub(crate) async fn new_document(app: AppHandle, state: tauri::State<'_, AppStat
             title_override: None,
             content: String::new(),
             dirty: false,
+            save_count: 0,
             disk_fp: content_fingerprint(""),
             watch: None,
         });
@@ -111,6 +109,7 @@ pub(crate) async fn new_document(app: AppHandle, state: tauri::State<'_, AppStat
         tab.title_override = None;
         tab.content.clear();
         tab.dirty = false;
+        tab.save_count = 0;
         tab.disk_fp = content_fingerprint("");
         tab.watch = None;
     }
@@ -131,7 +130,21 @@ pub(crate) fn file_dialog(app: &AppHandle) -> tauri_plugin_dialog::FileDialogBui
     let mut dialog = app
         .dialog()
         .file()
-        .add_filter("Markdown", &["md", "markdown", "mdown", "mkd", "txt"]);
+        .add_filter("Markdown / TMD (*.md, *.tmd)", &["md", "tmd", "markdown", "mdown", "mkd", "txt"])
+        .add_filter("All files", &["*"]);
+    if let Some(win) = app.get_webview_window("main") {
+        dialog = dialog.set_parent(&win);
+    }
+    dialog
+}
+
+pub(crate) fn save_dialog(app: &AppHandle) -> tauri_plugin_dialog::FileDialogBuilder<tauri::Wry> {
+    let mut dialog = app
+        .dialog()
+        .file()
+        .add_filter("Markdown (*.md)", &["md"])
+        .add_filter("Todo Markdown (*.tmd)", &["tmd"])
+        .add_filter("All files", &["*"]);
     if let Some(win) = app.get_webview_window("main") {
         dialog = dialog.set_parent(&win);
     }
@@ -185,7 +198,7 @@ pub(crate) async fn save_document_as(
             .map(|n| n.to_string_lossy().into_owned())
             .unwrap_or_else(|| "untitled.md".into())
     };
-    let picked = file_dialog(&app)
+    let picked = save_dialog(&app)
         .set_file_name(&default_name)
         .blocking_save_file();
     let Some(file) = picked else {
@@ -209,31 +222,20 @@ pub(crate) async fn save_document_as(
 }
 
 pub(crate) fn apply_content_edit(
-    app: &AppHandle,
+    _app: &AppHandle,
     state: &AppState,
     next: String,
-    persist: bool,
+    _persist: bool,
 ) -> Result<DocumentDto, String> {
-    let path = state.session.lock().expect("session").tab().path.clone();
     log_changelog(state, "edit");
-    if persist {
-        if let Some(path) = path {
-            write_active(state, &path, &next)?;
-            {
-                let mut session = state.session.lock().expect("session");
-                attach_watch(app, session.tab_mut());
-            }
-            remember_path(state, &path);
-            return Ok(state.snapshot());
-        }
-    }
     {
         let mut session = state.session.lock().expect("session");
         let tab = session.tab_mut();
-        tab.content = next;
-        tab.dirty = true;
+        if tab.content != next {
+            tab.content = next;
+            tab.dirty = true;
+        }
     }
-    maybe_autosave(app, state)?;
     Ok(state.snapshot())
 }
 
@@ -471,12 +473,52 @@ pub(crate) async fn rename_tab(
 }
 
 #[tauri::command]
+pub(crate) fn list_demos() -> Vec<String> {
+    let mut candidates: Vec<PathBuf> = Vec::new();
+    if let Ok(exe) = std::env::current_exe() {
+        if let Some(dir) = exe.parent() {
+            candidates.push(dir.join("demo"));
+            if let Some(parent) = dir.parent() {
+                candidates.push(parent.join("demo"));
+            }
+        }
+    }
+    candidates.push(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../demo"));
+    candidates.push(PathBuf::from("/usr/share/doc/tmdcheck/demo"));
+    for dir in candidates {
+        let Ok(rd) = std::fs::read_dir(&dir) else {
+            continue;
+        };
+        let mut out: Vec<String> = rd
+            .flatten()
+            .map(|e| e.path())
+            .filter(|p| {
+                p.is_file()
+                    && matches!(
+                        p.extension().and_then(|s| s.to_str()).map(|s| s.to_ascii_lowercase()).as_deref(),
+                        Some("md" | "tmd" | "markdown")
+                    )
+            })
+            .filter_map(|p| std::fs::canonicalize(&p).ok().or(Some(p)))
+            .map(|p| p.to_string_lossy().into_owned())
+            .collect();
+        if !out.is_empty() {
+            out.sort();
+            return out;
+        }
+    }
+    Vec::new()
+}
+
+#[tauri::command]
 pub(crate) fn quit_app(app: AppHandle) {
+    let _ = flush_autosave(&app, &app.state::<AppState>());
     app.exit(0);
 }
 
 #[tauri::command]
 pub(crate) async fn close_tab(app: AppHandle, state: tauri::State<'_, AppState>, id: u64) -> Result<DocumentDto, String> {
+    let _ = flush_autosave(&app, &state);
     let mut session = state.session.lock().expect("session");
     if session.tabs.len() == 1 {
         let tab = session.tab_mut();
@@ -484,6 +526,7 @@ pub(crate) async fn close_tab(app: AppHandle, state: tauri::State<'_, AppState>,
         tab.title_override = None;
         tab.content.clear();
         tab.dirty = false;
+        tab.save_count = 0;
         tab.disk_fp = content_fingerprint("");
         tab.watch = None;
     } else if let Some(idx) = session.tabs.iter().position(|t| t.id == id) {

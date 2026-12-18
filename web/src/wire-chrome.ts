@@ -1,23 +1,34 @@
 import { invoke } from "@tauri-apps/api/core";
 import { rt } from "./state";
 import type { StateStyles, FoundPrinter, DocumentDto } from "./types";
-import { defaultStateStyles, paintStateStyles, themeBackColor, themeTextColor } from "./ui1";
-import { applyDoc, paintLookSample } from "./ui3";
-import { draftFor, fillStyleFields, insertMediaFiles, isDocumentName, kindName, openDroppedPaths, openPrinterPicker, paintEnabledPrinters, readStyleFields, setStateFor, setSwitch, showSettingsPage, stateFor, styleNames, styleScopeOf } from "./ui5";
-import { hideAppMenu, paintPicker, showAppMenu, showHistory } from "./ui6";
-import { applySettings, revertSettings } from "./ui7";
+import { hideAppMenu, showAppMenu } from "./components/menubar";
+import { showHistory } from "./dialogs";
+import { applyDoc } from "./doc";
+import { insertMediaFiles, openDroppedPaths } from "./media-ui";
+import { paintStateStyles } from "./preview-ui";
+import { kindName, openPrinterPicker, paintEnabledPrinters, paintPicker } from "./print";
+import {
+  applySettings,
+  closeSettings,
+  draftFor,
+  fillStyleFields,
+  paintLookSample,
+  readStyleFields,
+  setStateFor,
+  showSettingsPage,
+  stateFor,
+  styleNames,
+  styleScopeOf,
+} from "./settings";
+import { isDocumentName, setSwitch } from "./util/dom";
+import { defaultStateStyles, themeBackColor, themeTextColor } from "./util/style";
 
 export function wireChrome(): void {
 rt.settingsEl.addEventListener("click", (event) => {
   const target = event.target as HTMLElement;
   const button = target.closest("button");
-  if (button?.id === "settings-apply") {
-    event.preventDefault();
-    applySettings();
-    return;
-  }
-  if (button?.dataset.act === "settings-cancel" || button?.id === "settings-cancel") {
-    revertSettings();
+  if (button?.dataset.act === "settings-close" || button?.id === "settings-close") {
+    closeSettings();
     return;
   }
   const page = target.closest<HTMLElement>("[data-settings-page]")?.dataset.settingsPage;
@@ -30,6 +41,7 @@ rt.settingsEl.addEventListener("click", (event) => {
     const name = switchBtn.dataset.switch;
     const box = rt.settingsForm.elements.namedItem(name) as HTMLInputElement;
     setSwitch(name, !box.checked);
+    applySettings();
     return;
   }
   const stateBtn = target.closest<HTMLElement>("[data-style-state]");
@@ -48,6 +60,7 @@ rt.settingsEl.addEventListener("click", (event) => {
     const state = stateFor(scope);
     draft[state][flag] = !draft[state][flag];
     fillStyleFields(rt.settingsForm, scope);
+    applySettings();
     return;
   }
   const themeBtn = target.closest<HTMLElement>("[data-style-theme]");
@@ -65,13 +78,21 @@ rt.settingsEl.addEventListener("click", (event) => {
       document.querySelector(names.none)?.classList.remove("active");
     }
     fillStyleFields(rt.settingsForm, scope);
+    applySettings();
     return;
   }
-  const noneBtn = target.closest<HTMLElement>("[data-style-back='none']");
-  if (noneBtn) {
-    const scope = styleScopeOf(noneBtn);
-    draftFor(scope)[stateFor(scope)].background = "";
+  const clearBtn = target.closest<HTMLElement>("[data-style-clear]");
+  if (clearBtn?.dataset.styleClear) {
+    const scope = styleScopeOf(clearBtn);
+    const draft = draftFor(scope);
+    const state = stateFor(scope);
+    if (clearBtn.dataset.styleClear === "back") {
+      draft[state].background = "";
+    } else {
+      draft[state].color = "";
+    }
     fillStyleFields(rt.settingsForm, scope);
+    applySettings();
     return;
   }
   const resetBtn = target.closest<HTMLElement>("[data-style-reset]");
@@ -90,6 +111,7 @@ rt.settingsEl.addEventListener("click", (event) => {
       rt.styleDraft[rt.styleState] = fresh[rt.styleState];
     }
     fillStyleFields(rt.settingsForm, scope);
+    applySettings();
     return;
   }
   const row = target.closest<HTMLElement>("[data-printer-index]");
@@ -161,29 +183,25 @@ document.querySelector("#printer-picker-form")!.addEventListener("submit", (even
 
 rt.settingsForm = document.querySelector<HTMLFormElement>("#settings-form")!;
 
+let settingsAutoTimer = 0;
+const scheduleAutoApply = () => {
+  window.clearTimeout(settingsAutoTimer);
+  settingsAutoTimer = window.setTimeout(() => {
+    settingsAutoTimer = 0;
+    applySettings();
+  }, 220);
+};
+
 rt.settingsForm.addEventListener("change", (event) => {
   const name = (event.target as HTMLElement).getAttribute("name") || "";
   if (name === "look") {
     paintLookSample((event.target as HTMLSelectElement).value);
   }
-  if (name.includes("style_")) {
+  if (name === "style_state" || name === "print_style_state") {
     const scope = name.startsWith("print_") ? "print" : "screen";
-    const names = styleNames(scope);
-    if (name === names.color) {
-      draftFor(scope)[stateFor(scope)].color = (event.target as HTMLInputElement).value;
-    }
-    if (name === names.back) {
-      draftFor(scope)[stateFor(scope)].background = (event.target as HTMLInputElement).value;
-    }
     readStyleFields(rt.settingsForm, scope);
+    setStateFor(scope, (event.target as HTMLSelectElement).value as keyof StateStyles);
     fillStyleFields(rt.settingsForm, scope);
-  }
-});
-
-rt.settingsForm.addEventListener("input", (event) => {
-  const name = (event.target as HTMLElement).getAttribute("name") || "";
-  if (name === "body_margin") {
-    paintStateStyles();
     return;
   }
   if (name.includes("style_")) {
@@ -191,11 +209,38 @@ rt.settingsForm.addEventListener("input", (event) => {
     const names = styleNames(scope);
     if (name === names.color) {
       draftFor(scope)[stateFor(scope)].color = (event.target as HTMLInputElement).value;
+      document.querySelector(names.theme)?.classList.remove("on");
     }
     if (name === names.back) {
       draftFor(scope)[stateFor(scope)].background = (event.target as HTMLInputElement).value;
+      document.querySelector(names.backTheme)?.classList.remove("on");
     }
     readStyleFields(rt.settingsForm, scope);
+    fillStyleFields(rt.settingsForm, scope);
+  }
+  applySettings();
+});
+
+rt.settingsForm.addEventListener("input", (event) => {
+  const name = (event.target as HTMLElement).getAttribute("name") || "";
+  if (name === "body_margin") {
+    paintStateStyles();
+  }
+  if (name.includes("style_")) {
+    const scope = name.startsWith("print_") ? "print" : "screen";
+    const names = styleNames(scope);
+    if (name === names.color) {
+      draftFor(scope)[stateFor(scope)].color = (event.target as HTMLInputElement).value;
+      document.querySelector(names.theme)?.classList.remove("on");
+    }
+    if (name === names.back) {
+      draftFor(scope)[stateFor(scope)].background = (event.target as HTMLInputElement).value;
+      document.querySelector(names.backTheme)?.classList.remove("on");
+    }
+    readStyleFields(rt.settingsForm, scope);
+  }
+  if (name !== "style_state" && name !== "print_style_state") {
+    scheduleAutoApply();
   }
 });
 

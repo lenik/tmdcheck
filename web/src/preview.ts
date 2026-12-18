@@ -1,5 +1,8 @@
 import MarkdownIt from "markdown-it";
 import type Token from "markdown-it/lib/token.mjs";
+import { icons } from "./icons";
+import { applyElementSize, imageMarkdown, mediaTag, parseSizeToken, readElementSize } from "./media";
+import { parseSchedule, scheduleKind, stripPrivate, type Schedule } from "./schedule";
 
 const TASK_RE = /^\[([ xXdD\-\/])\](?:[ \t]+([\s\S]*))?$/;
 
@@ -43,20 +46,29 @@ function findInline(tokens: Token[], start: number): Token | null {
   return null;
 }
 
+const BLOCK_LINE_TYPES = new Set([
+  "paragraph_open",
+  "heading_open",
+  "list_item_open",
+  "tr_open",
+  "blockquote_open",
+  "fence",
+  "code_block",
+  "hr",
+  "html_block",
+]);
+
 function taskPlugin(md: MarkdownIt): void {
   md.core.ruler.after("block", "tmd_source_lines", (state) => {
     for (const token of state.tokens) {
       if (!token.map || token.nesting === -1) {
         continue;
       }
-      if (
-        token.type.endsWith("_open") ||
-        token.type === "fence" ||
-        token.type === "code_block" ||
-        token.type === "hr" ||
-        token.type === "html_block"
-      ) {
-        token.attrSet("data-line", String(token.map[0] + 1));
+      if (BLOCK_LINE_TYPES.has(token.type)) {
+        const start = token.map[0] + 1;
+        const end = Math.max(start, token.map[1]);
+        token.attrSet("data-line", String(start));
+        token.attrSet("data-line-end", String(end));
       }
     }
   });
@@ -76,23 +88,53 @@ function taskPlugin(md: MarkdownIt): void {
         continue;
       }
       const mark = markFromChar(match[1]);
-      const rest = match[2] ?? "";
+      const raw = match[2] ?? "";
+      const priv = stripPrivate(raw);
+      const timed = parseSchedule(priv.text);
+      const rest = timed.text;
       inline.content = rest;
       if (inline.children && inline.children.length > 0) {
         const first = inline.children[0];
         if (first.type === "text") {
           first.content = first.content.replace(/^\[[ xXdD\-\/]\][ \t]*/, "");
         }
+        for (let c = inline.children.length - 1; c >= 0; c -= 1) {
+          const child = inline.children[c];
+          if (child.type !== "text" || !child.content) {
+            continue;
+          }
+          const stripped = parseSchedule(stripPrivate(child.content).text);
+          child.content = stripped.text;
+          if (stripped.text || stripPrivate(child.content).hidden || parseSchedule(child.content).schedule) {
+            break;
+          }
+        }
+        for (const child of inline.children) {
+          if (child.type === "text") {
+            child.content = child.content.replace(/\s*\{(?:private|hide)\}/gi, "");
+          }
+        }
       }
+      const line = (tokens[i].map?.[0] ?? 0) + 1;
+      const kind = mark === "open" ? scheduleKind(timed.schedule) : "";
       tokens[i].meta = {
         ...(tokens[i].meta || {}),
         task: true,
         mark,
         checked: mark !== "open",
-        line: (tokens[i].map?.[0] ?? 0) + 1,
+        line,
+        private: priv.hidden,
+        schedule: timed.schedule,
+        kind,
       };
       tokens[i].attrJoin("class", "task-item");
       tokens[i].attrJoin("class", `task-${mark}`);
+      if (priv.hidden) {
+        tokens[i].attrJoin("class", "task-private");
+      }
+      if (kind) {
+        tokens[i].attrJoin("class", `sched-${kind}`);
+      }
     }
   });
 
@@ -102,19 +144,76 @@ function taskPlugin(md: MarkdownIt): void {
 
   md.renderer.rules.list_item_open = (tokens, idx, options, env, self) => {
     const meta = tokens[idx].meta as
-      | { task?: boolean; checked?: boolean; line?: number; mark?: TaskMark }
+      | {
+          task?: boolean;
+          checked?: boolean;
+          line?: number;
+          mark?: TaskMark;
+          private?: boolean;
+          schedule?: Schedule | null;
+          kind?: string;
+        }
       | undefined;
     let html = defaultOpen(tokens, idx, options, env, self);
     if (meta?.task) {
       const mark = meta.mark ?? "open";
-      html = html.replace("<li", `<li draggable="true" data-line="${meta.line}" data-mark="${mark}"`);
+      const sched = meta.schedule ? ` data-sched="${md.utils.escapeHtml(meta.schedule.raw)}"` : "";
+      const priv = meta.private ? ` data-private="1"` : "";
+      html = html.replace(
+        "<li",
+        `<li draggable="true" data-line="${meta.line}" data-mark="${mark}"${priv}${sched}`,
+      );
       html += `<span class="task-check task-${mark}" data-line="${meta.line}" data-mark="${mark}" aria-hidden="true">${markGlyph(mark)}</span>`;
     }
     return html;
   };
+
+  const defaultClose =
+    md.renderer.rules.list_item_close ||
+    ((tokens, idx, options, _env, self) => self.renderToken(tokens, idx, options));
+
+  md.renderer.rules.list_item_close = (tokens, idx, options, env, self) => {
+    let open = idx - 1;
+    while (open >= 0 && tokens[open].type !== "list_item_open") {
+      open -= 1;
+    }
+    const meta = open >= 0
+      ? (tokens[open].meta as { task?: boolean; line?: number; private?: boolean; schedule?: Schedule | null; kind?: string } | undefined)
+      : undefined;
+    let html = "";
+    if (meta?.task && meta.private) {
+      html += `<button type="button" class="task-lock" data-line="${meta.line ?? ""}" title="Private" aria-label="Private">${icons.lock}</button>`;
+    }
+    if (meta?.task && meta.schedule) {
+      const s = meta.schedule;
+      const cls = meta.kind ? ` sched-${meta.kind}` : "";
+      const hasStart = Boolean(s.startDate || s.startTime);
+      const hasEnd = Boolean(s.endDate || s.endTime);
+      const parts: string[] = [];
+      if (hasStart) {
+        parts.push(`<span class="task-time-sdate">${md.utils.escapeHtml(s.startDate)}</span>`);
+        parts.push(`<span class="task-time-stime">${md.utils.escapeHtml(s.startTime)}</span>`);
+        if (hasEnd) {
+          parts.push(`<span class="task-time-sep">..</span>`);
+        }
+      }
+      if (hasEnd) {
+        parts.push(`<span class="task-time-edate">${md.utils.escapeHtml(s.endDate)}</span>`);
+        parts.push(`<span class="task-time-etime">${md.utils.escapeHtml(s.endTime)}</span>`);
+      }
+      html += `<span class="task-time${cls}" data-line="${meta.line ?? ""}" role="button"><span class="task-time-icon" aria-hidden="true">${icons.clock}</span>${parts.join("")}</span>`;
+    }
+    html += defaultClose(tokens, idx, options, env, self);
+    return html;
+  };
 }
 
-const MEDIA_TAG = /<(audio|video) controls src="([^"]+)"><\/\1>/g;
+const MEDIA_TAG = /<(audio|video)\b([^>]*)>\s*<\/\1>/gi;
+
+function mediaAttr(attrs: string, name: string): string {
+  const match = attrs.match(new RegExp(`${name}\\s*=\\s*"([^"]*)"`, "i"));
+  return match?.[1] ?? "";
+}
 
 function mediaPlugin(md: MarkdownIt): void {
   md.core.ruler.after("inline", "tmd_media_tags", (state) => {
@@ -124,7 +223,7 @@ function mediaPlugin(md: MarkdownIt): void {
       }
       const next: Token[] = [];
       for (const child of token.children) {
-        if (child.type !== "text" || !child.content.includes(" controls src=")) {
+        if (child.type !== "text" || !/<(?:audio|video)\b/i.test(child.content)) {
           next.push(child);
           continue;
         }
@@ -139,10 +238,17 @@ function mediaPlugin(md: MarkdownIt): void {
             text.content = child.content.slice(cursor, match.index);
             next.push(text);
           }
-          const tag = match[1];
-          const src = md.utils.escapeHtml(match[2]);
+          const tag = match[1].toLowerCase() as "audio" | "video";
+          const attrs = match[2] || "";
+          const src = md.utils.escapeHtml(mediaAttr(attrs, "src"));
+          const width = mediaAttr(attrs, "width");
+          const height = mediaAttr(attrs, "height");
+          const size = [
+            width ? ` width="${md.utils.escapeHtml(width)}"` : "",
+            height ? ` height="${md.utils.escapeHtml(height)}"` : "",
+          ].join("");
           const html = new state.Token("html_inline", "", 0);
-          html.content = `<${tag} controls src="${src}"></${tag}>`;
+          html.content = `<${tag} controls src="${src}"${size}></${tag}>`;
           next.push(html);
           cursor = match.index + match[0].length;
         }
@@ -205,6 +311,83 @@ function underlinePlugin(md: MarkdownIt): void {
   });
 }
 
+function imagePlugin(md: MarkdownIt): void {
+  const fallback =
+    md.renderer.rules.image ||
+    ((tokens, idx, options, _env, self) => self.renderToken(tokens, idx, options));
+  md.renderer.rules.image = (tokens, idx, options, env, self) => {
+    const token = tokens[idx];
+    const size = parseSizeToken(token.attrGet("title"));
+    if (size?.w) {
+      token.attrSet("width", String(size.w));
+    }
+    if (size?.h) {
+      token.attrSet("height", String(size.h));
+    }
+    if (size) {
+      token.attrSet("title", "");
+    }
+    return fallback(tokens, idx, options, env, self);
+  };
+}
+
+const SAFE_CSS_COLOR = /^(?:#[0-9a-f]{3,8}|(?:rgb|hsl)a?\([\d\s.,%/+-]+\)|[a-z]{3,24})$/i;
+
+function sanitizeColorStyle(raw: string): string {
+  const out: string[] = [];
+  for (const part of raw.split(";")) {
+    const idx = part.indexOf(":");
+    if (idx < 0) continue;
+    const prop = part.slice(0, idx).trim().toLowerCase();
+    const val = part.slice(idx + 1).trim();
+    if ((prop === "color" || prop === "background-color") && SAFE_CSS_COLOR.test(val)) {
+      out.push(`${prop}:${val} !important`);
+    }
+  }
+  return out.join(";");
+}
+
+function colorSpanPlugin(md: MarkdownIt): void {
+  md.core.ruler.after("underline", "color_span", (state) => {
+    for (const token of state.tokens) {
+      if (token.type !== "inline" || !token.children) continue;
+      const next: typeof token.children = [];
+      for (const child of token.children) {
+        if (child.type !== "text" || !child.content.includes("<span")) {
+          next.push(child);
+          continue;
+        }
+        const pattern = /<span\s+style="([^"]+)">([\s\S]*?)<\/span>/gi;
+        let cursor = 0;
+        let match: RegExpExecArray | null;
+        while ((match = pattern.exec(child.content))) {
+          const safeStyle = sanitizeColorStyle(match[1]);
+          if (!safeStyle) continue;
+          if (match.index > cursor) {
+            const t = new state.Token("text", "", 0);
+            t.content = child.content.slice(cursor, match.index);
+            next.push(t);
+          }
+          const open = new state.Token("html_inline", "", 0);
+          open.content = `<span class="tmd-color" style="${safeStyle}">`;
+          const inner = new state.Token("text", "", 0);
+          inner.content = match[2];
+          const close = new state.Token("html_inline", "", 0);
+          close.content = "</span>";
+          next.push(open, inner, close);
+          cursor = match.index + match[0].length;
+        }
+        if (cursor < child.content.length) {
+          const tail = new state.Token("text", "", 0);
+          tail.content = child.content.slice(cursor);
+          next.push(tail);
+        }
+      }
+      token.children = next;
+    }
+  });
+}
+
 const md = new MarkdownIt({
   html: false,
   linkify: true,
@@ -212,13 +395,22 @@ const md = new MarkdownIt({
 })
   .use(taskPlugin)
   .use(mediaPlugin)
-  .use(underlinePlugin);
+  .use(underlinePlugin)
+  .use(colorSpanPlugin)
+  .use(imagePlugin);
 
 export function renderPreview(source: string): string {
   if (!source.trim()) {
     return "";
   }
   return md.render(source);
+}
+
+export function decoratePreviewMedia(root: ParentNode): void {
+  root.querySelectorAll<HTMLElement>("img,video").forEach((el) => {
+    const size = readElementSize(el);
+    applyElementSize(el, size);
+  });
 }
 
 function markChar(mark: string | undefined): string {
@@ -245,18 +437,25 @@ function inlineMarkdown(node: Node): string {
   if (!(node instanceof HTMLElement)) {
     return "";
   }
-  if (node.classList.contains("task-check")) {
+  if (
+    node.classList.contains("task-check") ||
+    node.classList.contains("task-time") ||
+    node.classList.contains("task-lock") ||
+    node.classList.contains("fold-btn")
+  ) {
     return "";
   }
   if (node.tagName === "BR") {
-    return "\n";
+    const next = node.nextSibling;
+    const trailing = !next || (next.nodeType === Node.TEXT_NODE && !(next.textContent ?? "").trim() && !next.nextSibling);
+    return trailing ? "" : "  \n";
   }
   if (node.tagName === "IMG") {
-    return `![${node.getAttribute("alt") ?? ""}](${mediaSrc(node)})`;
+    return imageMarkdown(node.getAttribute("alt") ?? "", mediaSrc(node), readElementSize(node));
   }
   if (node.tagName === "AUDIO" || node.tagName === "VIDEO") {
-    const tag = node.tagName.toLowerCase();
-    return `<${tag} controls src="${mediaSrc(node)}"></${tag}>`;
+    const tag = node.tagName.toLowerCase() as "audio" | "video";
+    return mediaTag(tag, mediaSrc(node), readElementSize(node));
   }
   const inner = [...node.childNodes].map(inlineMarkdown).join("");
   if (node.tagName === "STRONG" || node.tagName === "B") {
@@ -267,6 +466,12 @@ function inlineMarkdown(node: Node): string {
   }
   if (node.tagName === "U" || (node.tagName === "SPAN" && node.style.textDecoration.includes("underline"))) {
     return `<u>${inner}</u>`;
+  }
+  if (node.tagName === "SPAN" && (node.style.color || node.style.backgroundColor)) {
+    const parts: string[] = [];
+    if (node.style.color) parts.push(`color:${node.style.color}`);
+    if (node.style.backgroundColor) parts.push(`background-color:${node.style.backgroundColor}`);
+    return `<span style="${parts.join(";")}">${inner}</span>`;
   }
   if (node.tagName === "DEL" || node.tagName === "S") {
     return `~~${inner}~~`;
@@ -285,14 +490,22 @@ function blockMarkdown(node: Node, indent = ""): string {
     const text = (node.textContent ?? "").trim();
     return text ? `${indent}${text}\n` : "";
   }
-  if (!(node instanceof HTMLElement) || node.classList.contains("task-check")) {
+  if (
+    !(node instanceof HTMLElement) ||
+    node.classList.contains("task-check") ||
+    node.classList.contains("task-time") ||
+    node.classList.contains("task-lock")
+  ) {
     return "";
   }
   const tag = node.tagName;
   if (/^H[1-6]$/.test(tag)) {
     return `${indent}${"#".repeat(Number(tag[1]))} ${inlineMarkdown(node).trim()}\n\n`;
   }
-  if (tag === "P") {
+  if (
+    tag === "P" ||
+    (tag === "DIV" && !node.querySelector("p,h1,h2,h3,h4,h5,h6,ul,ol,table,blockquote,pre,hr,div"))
+  ) {
     const text = inlineMarkdown(node).trim();
     return text ? `${indent}${text}\n\n` : "";
   }
@@ -333,7 +546,9 @@ function blockMarkdown(node: Node, indent = ""): string {
       }
       const text = textParts.join("").replace(/\s+/g, " ").trim();
       if (child.classList.contains("task-item")) {
-        out += `${indent}${marker}[${markChar(child.dataset.mark)}] ${text}\n`;
+        const hidden = child.dataset.private === "1" ? " {private}" : "";
+        const sched = child.dataset.sched ? ` ${child.dataset.sched}` : "";
+        out += `${indent}${marker}[${markChar(child.dataset.mark)}] ${text}${hidden}${sched}\n`;
       } else {
         out += `${indent}${marker}${text}\n`;
       }

@@ -2,8 +2,17 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 use std::fs;
 use std::path::PathBuf;
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct WindowGeom {
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+}
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct StateStyle {
@@ -59,6 +68,32 @@ pub struct StateStyles {
     pub closed: StateStyle,
     #[serde(default = "struck_style")]
     pub canceled: StateStyle,
+    #[serde(default = "plain_style")]
+    pub time: StateStyle,
+    #[serde(default = "plain_style")]
+    pub overdue: StateStyle,
+    #[serde(default = "plain_style")]
+    pub due_now: StateStyle,
+    #[serde(default = "plain_style")]
+    pub urgent: StateStyle,
+    #[serde(default = "plain_style")]
+    pub due_soon: StateStyle,
+    #[serde(default = "plain_style")]
+    pub current: StateStyle,
+    #[serde(default = "plain_style")]
+    pub today: StateStyle,
+    #[serde(default = "plain_style")]
+    pub tomorrow: StateStyle,
+    #[serde(default = "plain_style")]
+    pub this_week: StateStyle,
+    #[serde(default = "plain_style")]
+    pub future: StateStyle,
+    #[serde(default = "plain_style")]
+    pub unscheduled: StateStyle,
+    #[serde(default = "plain_style")]
+    pub due: StateStyle,
+    #[serde(default = "plain_style")]
+    pub plan: StateStyle,
 }
 
 fn plain_style() -> StateStyle {
@@ -77,6 +112,25 @@ impl Default for StateStyles {
             done: StateStyle::plain(),
             closed: StateStyle::struck(),
             canceled: StateStyle::struck(),
+            time: StateStyle::plain(),
+            overdue: StateStyle {
+                bold: true,
+                ..StateStyle::plain()
+            },
+            due_now: StateStyle::plain(),
+            urgent: StateStyle {
+                bold: true,
+                ..StateStyle::plain()
+            },
+            due_soon: StateStyle::plain(),
+            current: StateStyle::plain(),
+            today: StateStyle::plain(),
+            tomorrow: StateStyle::plain(),
+            this_week: StateStyle::plain(),
+            future: StateStyle::plain(),
+            unscheduled: StateStyle::plain(),
+            due: StateStyle::plain(),
+            plan: StateStyle::plain(),
         }
     }
 }
@@ -104,10 +158,28 @@ pub struct AppConfig {
     pub tabs: bool,
     #[serde(default)]
     pub hide_closed: bool,
+    #[serde(default = "default_true")]
+    pub show_closed: bool,
+    #[serde(default = "default_true")]
+    pub show_hidden: bool,
     #[serde(default = "default_indent")]
     pub indent: String,
+    #[serde(default = "default_tab_size", deserialize_with = "de_string_or_u8")]
+    pub tab_size: String,
+    #[serde(default = "default_true")]
+    pub tab_as_spaces: bool,
+    #[serde(default = "default_indent_size")]
+    pub indent_size: u8,
+    #[serde(default = "default_tab_spaces")]
+    pub tab_spaces: u8,
     #[serde(default = "default_margin")]
     pub body_margin: String,
+    #[serde(default)]
+    pub line_height: String,
+    #[serde(default = "default_schedule_display")]
+    pub schedule_display: String,
+    #[serde(default = "default_task_spacing")]
+    pub task_spacing: String,
     #[serde(default = "default_media")]
     pub media_dir: String,
     #[serde(default = "default_locale")]
@@ -127,6 +199,16 @@ pub struct AppConfig {
     #[serde(default = "default_true")]
     pub show_tray: bool,
     #[serde(default)]
+    pub show_menubar: bool,
+    #[serde(default = "default_true")]
+    pub show_toolbar: bool,
+    #[serde(default)]
+    pub show_crumbs: bool,
+    #[serde(default = "default_true")]
+    pub borderless: bool,
+    #[serde(default)]
+    pub keep_running: bool,
+    #[serde(default)]
     pub changelog: bool,
     #[serde(default = "default_changelog")]
     pub changelog_file: String,
@@ -138,6 +220,8 @@ pub struct AppConfig {
     pub speech_ptt: String,
     #[serde(default)]
     pub recent_files: Vec<String>,
+    #[serde(default)]
+    pub monitor_geom: BTreeMap<String, WindowGeom>,
 }
 
 fn default_mode() -> String {
@@ -171,7 +255,9 @@ pub fn normalize_speech_key(raw: &str, fallback: &str) -> String {
 
 pub fn normalize_look(raw: &str) -> String {
     match raw.trim() {
-        "round" | "diamond" | "plain" | "badge" => raw.trim().to_string(),
+        "round" | "diamond" | "plain" | "badge" | "square" | "pill" | "check" | "ring" | "flag" => {
+            raw.trim().to_string()
+        }
         _ => default_look(),
     }
 }
@@ -187,11 +273,58 @@ fn default_true() -> bool {
 }
 
 fn default_indent() -> String {
-    "2".into()
+    "4em".into()
+}
+
+fn default_tab_size() -> String {
+    "4".into()
+}
+
+fn default_indent_size() -> u8 {
+    4
+}
+
+fn default_tab_spaces() -> u8 {
+    4
+}
+
+fn de_string_or_u8<'de, D>(deserializer: D) -> Result<String, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum StrOrNum {
+        Str(String),
+        Num(u64),
+    }
+    match StrOrNum::deserialize(deserializer)? {
+        StrOrNum::Str(s) => Ok(if s.trim().is_empty() {
+            default_tab_size()
+        } else {
+            s.trim().to_string()
+        }),
+        StrOrNum::Num(n) => Ok(n.to_string()),
+    }
 }
 
 fn default_margin() -> String {
     "16px 22px 32px".into()
+}
+
+fn default_schedule_display() -> String {
+    "right".into()
+}
+
+fn default_task_spacing() -> String {
+    "4px".into()
+}
+
+pub fn normalize_schedule_display(raw: &str) -> String {
+    match raw.trim() {
+        "above" | "below" | "left" | "hide" => raw.trim().to_string(),
+        _ => default_schedule_display(),
+    }
 }
 
 fn default_media() -> String {
@@ -234,8 +367,17 @@ impl Default for AppConfig {
             autosave: true,
             tabs: true,
             hide_closed: false,
+            show_closed: true,
+            show_hidden: true,
             indent: default_indent(),
+            tab_size: default_tab_size(),
+            tab_as_spaces: true,
+            indent_size: default_indent_size(),
+            tab_spaces: default_tab_spaces(),
             body_margin: default_margin(),
+            line_height: String::new(),
+            schedule_display: default_schedule_display(),
+            task_spacing: default_task_spacing(),
             media_dir: default_media(),
             locale: default_locale(),
             theme: default_theme(),
@@ -245,12 +387,18 @@ impl Default for AppConfig {
             printers: default_printers(),
             single_instance: true,
             show_tray: true,
+            show_menubar: false,
+            show_toolbar: true,
+            show_crumbs: false,
+            borderless: true,
+            keep_running: false,
             changelog: false,
             changelog_file: default_changelog(),
             look: default_look(),
             speech_toggle: default_speech_toggle(),
             speech_ptt: default_speech_ptt(),
             recent_files: Vec::new(),
+            monitor_geom: BTreeMap::new(),
         }
     }
 }
@@ -308,7 +456,10 @@ pub fn load_config() -> AppConfig {
     match fs::read_to_string(&path) {
         Ok(text) => {
             let mut cfg: AppConfig = serde_json::from_str(&text).unwrap_or_default();
-            if cfg.media_dir.trim().is_empty() || cfg.media_dir.trim() == "${name}/" {
+            if cfg.media_dir.trim().is_empty()
+                || cfg.media_dir.trim() == "${name}/"
+                || cfg.media_dir.trim() == "media"
+            {
                 cfg.media_dir = default_media();
             }
             if cfg.changelog_file.trim().is_empty() {
@@ -319,9 +470,13 @@ pub fn load_config() -> AppConfig {
             } else {
                 cfg.shortcut = normalize_shortcut(&cfg.shortcut);
             }
-            if !text.contains("\"printers\"") {
+            if !text.contains("\"printers\"") || cfg.printers.is_empty() {
                 cfg.printers = default_printers();
             }
+            if !text.contains("\"show_closed\"") {
+                cfg.show_closed = !cfg.hide_closed;
+            }
+            cfg.hide_closed = !cfg.show_closed;
             cfg.look = normalize_look(&cfg.look);
             cfg.recent_files.retain(|path| !path.trim().is_empty());
             cfg.recent_files.truncate(12);

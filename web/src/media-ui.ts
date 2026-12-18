@@ -1,0 +1,176 @@
+import { showAlert } from "./alert";
+import { invoke } from "@tauri-apps/api/core";
+import { showMenu } from "./components/context-menu";
+import { hidePick } from "./components/grid-picker";
+import { applyDoc } from "./doc";
+import { actionLines, insertSnippet } from "./edit-actions";
+import { paintStatus } from "./preview-ui";
+import { rt } from "./state";
+import type { DocumentDto } from "./types";
+import { fileToBase64, isDocumentName } from "./util/dom";
+import { mediaBlock, mediaMarkdown } from "./util/markdown";
+
+export function showMediaMenu(anchor: HTMLElement): void {
+  hidePick();
+  const rect = anchor.getBoundingClientRect();
+  showMenu(rect.left, rect.bottom + 4, [
+    { label: rt.t.video, act: "insert-video" },
+    { label: rt.t.audio, act: "insert-audio" },
+    { label: rt.t.record, act: "insert-record" },
+  ]);
+}
+
+export function toolAnchor(act: string): HTMLElement | null {
+  return document.querySelector<HTMLElement>(`[data-act="${act}"]`);
+}
+
+export async function insertMediaFiles(files: FileList | File[]): Promise<void> {
+  const list = Array.from(files);
+  if (!list.length) {
+    return;
+  }
+  const chunks: string[] = [];
+  for (const file of list) {
+    const saved = await invoke<{ markdown_path: string }>("save_media", {
+      name: file.name,
+      data: await fileToBase64(file),
+    });
+    chunks.push(mediaBlock(mediaMarkdown(file.name, saved.markdown_path, file.type)));
+  }
+  await insertSnippet(chunks.join(""));
+}
+
+export async function openDroppedPaths(paths: string[]): Promise<void> {
+  const docs = paths.filter((path) => isDocumentName(path));
+  const media = paths.filter((path) => !isDocumentName(path));
+  for (const path of docs) {
+    applyDoc(await invoke<DocumentDto>("open_path", { path }), true);
+  }
+  const chunks: string[] = [];
+  for (const path of media) {
+    const saved = await invoke<{ markdown_path: string; abs_path: string }>("import_media_path", { path });
+    const name = path.split(/[/\\]/).pop() || path;
+    chunks.push(mediaBlock(mediaMarkdown(name, saved.markdown_path, "")));
+  }
+  if (chunks.length) {
+    await insertSnippet(chunks.join(""));
+  }
+}
+
+export async function toggleRecord(): Promise<void> {
+  if (rt.recorder && rt.recorder.state === "recording") {
+    rt.recorder.stop();
+    return;
+  }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    rt.recordChunks = [];
+    rt.recorder = new MediaRecorder(stream);
+    rt.recorder.addEventListener("dataavailable", (event) => {
+      if (event.data.size) {
+        rt.recordChunks.push(event.data);
+      }
+    });
+    rt.recorder.addEventListener("stop", () => {
+      stream.getTracks().forEach((track) => track.stop());
+      const blob = new Blob(rt.recordChunks, { type: rt.recorder?.mimeType || "audio/webm" });
+      const file = new File([blob], `recording-${Date.now()}.webm`, { type: blob.type });
+      void insertMediaFiles([file]);
+      rt.recorder = null;
+    });
+    rt.recorder.start();
+  } catch (err) {
+    showAlert(`${rt.t.recordFailed}\n${String(err)}`);
+  }
+}
+
+export function clipSrcOnLine(line: number): string | null {
+  const text = rt.doc.content.split(/\n/)[line - 1] ?? "";
+  const match = text.match(/(?:src=["']([^"']+)["']|\]\(([^)]+)\)|!\[[^\]]*\]\(([^)]+)\))/);
+  return match?.[1] || match?.[2] || match?.[3] || null;
+}
+
+export function clipSrcFromSelection(): string | null {
+  for (const line of [...actionLines(), rt.focusLine]) {
+    const src = clipSrcOnLine(line);
+    if (src) {
+      return src;
+    }
+  }
+  return null;
+}
+
+export function selectionHasClip(): boolean {
+  const lines = actionLines();
+  return lines.some((line) => Boolean(clipSrcOnLine(line) || clipSrcFromSelection()));
+}
+
+export function previewContextItems(line: number, task: boolean, table = false): { label: string; act: string }[] {
+  const items: { label: string; act: string }[] = [];
+  if (task) {
+    items.push(
+      { label: `${rt.t.markAs}: ${rt.t.markDone}`, act: "done" },
+      { label: `${rt.t.markAs}: ${rt.t.markClosed}`, act: "closed" },
+      { label: `${rt.t.markAs}: ${rt.t.markCanceled}`, act: "canceled" },
+      { label: rt.t.markPrivate, act: "private" },
+      { label: rt.t.editSchedule, act: "edit-schedule" },
+      { label: rt.t.deleteItem, act: "delete" },
+    );
+  }
+  if (table) {
+    items.push(
+      { label: rt.t.rowAbove, act: "row-above" },
+      { label: rt.t.rowBelow, act: "row-below" },
+      { label: rt.t.rowDelete, act: "row-delete" },
+      { label: rt.t.colLeft, act: "col-left" },
+      { label: rt.t.colRight, act: "col-right" },
+      { label: rt.t.colDelete, act: "col-delete" },
+    );
+  }
+  if (clipSrcOnLine(line) || selectionHasClip()) {
+    items.push({ label: rt.t.convertText, act: "convert-text" });
+  }
+  items.push(
+    { label: `${rt.t.colorFg}…`, act: "edit-fg" },
+    { label: `${rt.t.colorBg}…`, act: "edit-bg" },
+  );
+  return items;
+}
+
+export function mediaClipLine(target: HTMLElement | null): number {
+  const media = target?.closest<HTMLElement>("img,audio,video");
+  const src = media?.getAttribute("data-src") || "";
+  if (!src) {
+    return 0;
+  }
+  const lines = rt.doc.content.split("\n");
+  const at = lines.findIndex((line) => line.includes(src));
+  return at >= 0 ? at + 1 : 0;
+}
+
+export async function convertSelection(): Promise<void> {
+  const src = clipSrcFromSelection();
+  if (!src) {
+    showAlert(rt.t.convertFailed);
+    return;
+  }
+  rt.stateEl.textContent = rt.t.converting;
+  try {
+    const text = await invoke<string>("transcribe_audio", { src });
+    const lines = actionLines();
+    const line = lines[0] ?? 0;
+    const next = line > 0 ? line + 1 : 0;
+    applyDoc(
+      await invoke<DocumentDto>("insert_before", {
+        line: next,
+        text: `${text}\n`,
+        content: rt.doc.content,
+      }),
+      true,
+    );
+  } catch (err) {
+    showAlert(`${rt.t.convertFailed}\n${String(err)}`);
+  } finally {
+    paintStatus();
+  }
+}

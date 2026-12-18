@@ -1,8 +1,9 @@
+import { showAlert } from "./alert";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { rt } from "./state";
 import type { DocumentDto, DiskEvent } from "./types";
-import { applyDoc, onOpen } from "./ui3";
+import { applyDoc, onOpen } from "./doc";
 
 export function wireDialog(): void {
 
@@ -38,6 +39,6 @@ void listen<string | null>("instance-open", (event) => {
   }
   void invoke<DocumentDto>("open_path", { path })
     .then((next) => applyDoc(next, true))
-    .catch((err) => window.alert(String(err)));
+    .catch((err) => showAlert(String(err)));
 });
 }

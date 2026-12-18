@@ -2,28 +2,100 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 
-use crate::cli::{hide_main, show_main, toggle_main};
+use crate::cli::{show_main, toggle_main};
 use crate::i18n::tr;
-use crate::session::{open_into_session, AppState};
+use crate::session::AppState;
 use std::fs;
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
-use std::time::{SystemTime, UNIX_EPOCH};
-use tauri::menu::{Menu, MenuItem};
+use tauri::image::Image;
+use tauri::menu::{IconMenuItem, Menu};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 
+fn tray_menu_icon(rows: [&str; 16], rgba: [u8; 4]) -> Image<'static> {
+    let mut buf = vec![0u8; 16 * 16 * 4];
+    for (y, row) in rows.iter().enumerate() {
+        for (x, ch) in row.bytes().take(16).enumerate() {
+            if ch != b'.' && ch != b' ' {
+                let i = (y * 16 + x) * 4;
+                buf[i..i + 4].copy_from_slice(&rgba);
+            }
+        }
+    }
+    Image::new_owned(buf, 16, 16)
+}
 
 pub(crate) fn setup_tray(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
-    let show = MenuItem::with_id(app, "show", tr("Show"), true, None::<&str>)?;
-    let open = MenuItem::with_id(app, "open", tr("Open…"), true, None::<&str>)?;
-    let quit = MenuItem::with_id(app, "quit", tr("Quit"), true, None::<&str>)?;
+    let show_icon = tray_menu_icon(
+        [
+            "................",
+            "..############..",
+            ".##############.",
+            ".##..........##.",
+            ".##############.",
+            ".##..........##.",
+            ".##..........##.",
+            ".##..........##.",
+            ".##..........##.",
+            ".##..........##.",
+            ".##..........##.",
+            ".##..........##.",
+            ".##############.",
+            "..############..",
+            "................",
+            "................",
+        ],
+        [59, 130, 246, 255],
+    );
+    let open_icon = tray_menu_icon(
+        [
+            "................",
+            "..#####.........",
+            ".#######........",
+            ".#############..",
+            ".##############.",
+            ".##..........##.",
+            ".##..........##.",
+            ".##..........##.",
+            ".##..........##.",
+            ".##..........##.",
+            ".##..........##.",
+            ".##..........##.",
+            ".##############.",
+            "..############..",
+            "................",
+            "................",
+        ],
+        [245, 158, 11, 255],
+    );
+    let quit_icon = tray_menu_icon(
+        [
+            "................",
+            ".......##.......",
+            ".......##.......",
+            "....##.##.##....",
+            "...##..##..##...",
+            "..##...##...##..",
+            "..##...##...##..",
+            "..##........##..",
+            "..##........##..",
+            "..##........##..",
+            "...##......##...",
+            "....##....##....",
+            ".....######.....",
+            "................",
+            "................",
+            "................",
+        ],
+        [239, 68, 68, 255],
+    );
+    let show = IconMenuItem::with_id(app, "show", tr("Show"), true, Some(show_icon), None::<&str>)?;
+    let open = IconMenuItem::with_id(app, "open", tr("Open…"), true, Some(open_icon), None::<&str>)?;
+    let quit = IconMenuItem::with_id(app, "quit", tr("Quit"), true, Some(quit_icon), None::<&str>)?;
     let menu = Menu::with_items(app, &[&show, &open, &quit])?;
-    let icon = app
-        .default_window_icon()
-        .cloned()
-        .ok_or("missing window icon")?;
+    let icon = tauri::include_image!("icons/32x32.png");
     TrayIconBuilder::with_id("tray")
         .icon(icon)
         .menu(&menu)
@@ -74,7 +146,10 @@ pub(crate) fn setup_shortcut(app: &AppHandle, shortcut: &str) {
         return;
     }
     if let Err(e) = app.global_shortcut().register(accel.as_str()) {
-        eprintln!("tmdcheck: cannot register {accel}: {e}");
+        let msg = e.to_string();
+        if !msg.contains("already register") {
+            eprintln!("tmdcheck: cannot register {accel}: {e}");
+        }
     }
 }
 
