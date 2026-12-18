@@ -157,3 +157,66 @@ export async function requestQuit(): Promise<void> {
     { signal: ac.signal },
   );
 }
+
+export async function confirmCloseTab(id: number, onClosed: (doc: DocumentDto) => void): Promise<void> {
+  const tab = rt.doc.tabs.find((t) => t.id === id);
+  const needsConfirm = Boolean(tab && (tab.dirty || (!tab.path && id === rt.doc.tab_id && rt.doc.content.trim().length > 0)));
+  if (!needsConfirm) {
+    const next = await invoke<DocumentDto>("close_tab", { id });
+    onClosed(next);
+    return;
+  }
+  const modal = document.querySelector<HTMLDivElement>("#quit-modal");
+  if (!modal) {
+    const next = await invoke<DocumentDto>("close_tab", { id });
+    onClosed(next);
+    return;
+  }
+  const titleEl = modal.querySelector<HTMLElement>("#quit-title");
+  const descEl = modal.querySelector<HTMLElement>("#quit-desc");
+  const listEl = modal.querySelector<HTMLUListElement>("#quit-list");
+  const saveBtn = modal.querySelector<HTMLButtonElement>("#quit-save");
+  const discardBtn = modal.querySelector<HTMLButtonElement>("#quit-discard");
+  const cancelBtn = modal.querySelector<HTMLButtonElement>("#quit-cancel");
+  if (titleEl) titleEl.textContent = rt.t.quitConfirmTitle;
+  if (descEl) descEl.textContent = rt.t.closeTabConfirmDesc;
+  if (saveBtn) saveBtn.textContent = rt.t.saveAndClose;
+  if (discardBtn) discardBtn.textContent = rt.t.discardAndClose;
+  if (cancelBtn) cancelBtn.textContent = rt.t.cancel;
+  if (listEl) {
+    listEl.innerHTML = "";
+    const li = document.createElement("li");
+    li.textContent = tab?.title || rt.t.untitled;
+    listEl.append(li);
+  }
+  modal.hidden = false;
+  saveBtn?.focus();
+  const ac = new AbortController();
+  const close = () => {
+    modal.hidden = true;
+    ac.abort();
+  };
+  cancelBtn?.addEventListener("click", close, { signal: ac.signal });
+  discardBtn?.addEventListener(
+    "click",
+    async () => {
+      close();
+      onClosed(await invoke<DocumentDto>("close_tab", { id }));
+    },
+    { signal: ac.signal },
+  );
+  saveBtn?.addEventListener(
+    "click",
+    async () => {
+      close();
+      try {
+        if (rt.doc.tab_id !== id) await invoke<DocumentDto>("switch_tab", { id });
+        await invoke<DocumentDto>("save_document");
+        onClosed(await invoke<DocumentDto>("close_tab", { id }));
+      } catch {
+        /* user cancelled Save As */
+      }
+    },
+    { signal: ac.signal },
+  );
+}

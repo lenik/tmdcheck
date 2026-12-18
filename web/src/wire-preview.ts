@@ -124,11 +124,16 @@ rt.previewEl.addEventListener("click", (event) => {
   if (!item?.dataset.line) {
     return;
   }
-  if (rt.designMode) {
-    rt.focusLine = Number(item.dataset.line);
-    rt.insertAfter = false;
-    paintSelection();
-    syncSourceFromPreview(rt.focusLine);
+  const isCheck = Boolean(target?.closest(".task-check"));
+  if (!isCheck && !event.altKey) {
+    if (rt.designMode) {
+      rt.focusLine = Number(item.dataset.line);
+      rt.insertAfter = false;
+      paintSelection();
+      syncSourceFromPreview(rt.focusLine);
+    } else {
+      syncSourceFromPreview(Number(item.dataset.line));
+    }
     return;
   }
   if (rt.suppressTaskClick) {

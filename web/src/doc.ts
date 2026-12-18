@@ -387,12 +387,21 @@ export async function onMode(mode: Mode): Promise<void> {
   const next = await invoke<DocumentDto>("set_mode", { mode });
   rt.doc.mode = asMode(next.mode);
   paintMode();
-  if (rt.doc.mode !== "source") {
-    rt.previewEl.parentElement?.focus();
-  }
   if (rt.doc.mode === "split") {
     syncSplitFromSource();
   }
+  requestAnimationFrame(() => {
+    if (rt.doc.mode === "source") {
+      rt.editor.focus();
+    } else if (rt.doc.mode === "split") {
+      if (rt.designMode) rt.previewEl.focus({ preventScroll: true });
+      else rt.editor.focus();
+    } else if (rt.designMode) {
+      rt.previewEl.focus({ preventScroll: true });
+    } else {
+      rt.previewEl.parentElement?.focus();
+    }
+  });
 }
 
 export function onChromeClick(event: Event): void {
