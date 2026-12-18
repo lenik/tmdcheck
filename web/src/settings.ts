@@ -77,14 +77,17 @@ export function openSettings(page = "general"): void {
   setSwitch("changelog", Boolean(rt.doc.settings.changelog));
   (form.elements.namedItem("changelog_file") as HTMLInputElement).value = rt.doc.settings.changelog_file || "${file}.log";
   const shortcutVal = rt.doc.settings.shortcut || "Win+Shift+T";
-  const speechToggleVal = rt.doc.settings.speech_toggle || "F6";
-  const speechPttVal = rt.doc.settings.speech_ptt || "F12";
+  const speechToggleVal = rt.doc.settings.speech_toggle || "F3";
+  const speechPttVal = rt.doc.settings.speech_ptt || "F4";
+  const speechAsrVal = rt.doc.settings.speech_asr || "F6";
   (form.elements.namedItem("shortcut") as HTMLInputElement).value = shortcutVal;
   (form.elements.namedItem("speech_toggle") as HTMLInputElement).value = speechToggleVal;
   (form.elements.namedItem("speech_ptt") as HTMLInputElement).value = speechPttVal;
+  (form.elements.namedItem("speech_asr") as HTMLInputElement).value = speechAsrVal;
   syncShortcutDisplay("shortcut", shortcutVal);
   syncShortcutDisplay("speech_toggle", speechToggleVal);
   syncShortcutDisplay("speech_ptt", speechPttVal);
+  syncShortcutDisplay("speech_asr", speechAsrVal);
   (form.elements.namedItem("asr_url") as HTMLInputElement).value = rt.doc.settings.asr_url || "";
   (form.elements.namedItem("asr_api_key") as HTMLInputElement).value = rt.doc.settings.asr_api_key || "";
   (form.elements.namedItem("asr_model") as HTMLInputElement).value = rt.doc.settings.asr_model || "funasr";
@@ -152,6 +155,7 @@ export function applySettings(): void {
       shortcut: (form.elements.namedItem("shortcut") as HTMLInputElement).value,
       speech_toggle: (form.elements.namedItem("speech_toggle") as HTMLInputElement).value,
       speech_ptt: (form.elements.namedItem("speech_ptt") as HTMLInputElement).value,
+      speech_asr: (form.elements.namedItem("speech_asr") as HTMLInputElement).value,
       asr_url: (form.elements.namedItem("asr_url") as HTMLInputElement).value.trim(),
       asr_api_key: (form.elements.namedItem("asr_api_key") as HTMLInputElement).value.trim(),
       asr_model: (form.elements.namedItem("asr_model") as HTMLInputElement).value.trim() || "funasr",

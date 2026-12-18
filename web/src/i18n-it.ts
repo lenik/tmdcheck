@@ -75,6 +75,7 @@ export const it: Messages = {
   speechPtt: "Premi per parlare",
   speechListening: "Ascolto…",
   speechFailed: "Impossibile convertire la voce in testo.",
+  speechAsr: "Attiva/disattiva ASR",
   settingsVoice: "Voce",
   asrUrl: "URL endpoint ASR",
   asrApiKey: "Chiave API",

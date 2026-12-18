@@ -75,6 +75,7 @@ export const fr: Messages = {
   speechPtt: "Appuyer pour parler",
   speechListening: "Écoute…",
   speechFailed: "Impossible de convertir la voix en texte.",
+  speechAsr: "Basculer ASR",
   settingsVoice: "Voix",
   asrUrl: "URL du point de terminaison ASR",
   asrApiKey: "Clé API",

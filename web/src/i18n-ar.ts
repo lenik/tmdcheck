@@ -75,6 +75,7 @@ export const ar: Messages = {
   speechPtt: "اضغط للتحدث",
   speechListening: "جارٍ الاستماع…",
   speechFailed: "تعذّر تحويل الصوت إلى نص.",
+  speechAsr: "تبديل ASR",
   settingsVoice: "الصوت",
   asrUrl: "رابط خدمة ASR",
   asrApiKey: "مفتاح API",

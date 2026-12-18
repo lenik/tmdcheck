@@ -45,7 +45,7 @@ import { asMode } from "./scroll-sync";
 import { closeFontPrefsDialog } from "./font-prefs";
 import { closeSettings, openSettings } from "./settings";
 import { closeShortcutCapture } from "./shortcut-capture";
-import { startSpeech, stopSpeech } from "./speech";
+import { startSpeech, stopSpeech, toggleImmersiveAsr } from "./speech";
 import { isTabKey, shortcutMatches } from "./util/dom";
 
 export function wireKeys(): void {
@@ -393,12 +393,7 @@ window.addEventListener("keydown", (event) => {
       return;
     }
   }
-  if (event.key === "F3") {
-    event.preventDefault();
-    searchNext(event.shiftKey);
-    return;
-  }
-  if (shortcutMatches(event, rt.doc.settings.speech_toggle || "F6") && !event.repeat) {
+  if (shortcutMatches(event, rt.doc.settings.speech_toggle || "F3") && !event.repeat) {
     event.preventDefault();
     if (rt.speechHold === "toggle") {
       void stopSpeech();
@@ -407,11 +402,21 @@ window.addEventListener("keydown", (event) => {
     }
     return;
   }
-  if (shortcutMatches(event, rt.doc.settings.speech_ptt || "F12") && !event.repeat) {
+  if (shortcutMatches(event, rt.doc.settings.speech_ptt || "F4") && !event.repeat) {
     event.preventDefault();
     if (!rt.speechHold) {
       void startSpeech("ptt");
     }
+    return;
+  }
+  if (shortcutMatches(event, rt.doc.settings.speech_asr || "F6") && !event.repeat) {
+    event.preventDefault();
+    void toggleImmersiveAsr();
+    return;
+  }
+  if (event.key === "F3") {
+    event.preventDefault();
+    searchNext(event.shiftKey);
     return;
   }
   if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === "l") {

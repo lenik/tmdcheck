@@ -75,6 +75,7 @@ export const ja: Messages = {
   speechPtt: "押して話す",
   speechListening: "聞き取り中…",
   speechFailed: "音声をテキストに変換できませんでした。",
+  speechAsr: "ASR 切り替え",
   settingsVoice: "音声",
   asrUrl: "ASR エンドポイント URL",
   asrApiKey: "API キー",

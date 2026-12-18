@@ -100,6 +100,7 @@ export type SettingsDto = {
   look: string;
   speech_toggle: string;
   speech_ptt: string;
+  speech_asr: string;
   asr_url: string;
   asr_api_key: string;
   asr_model: string;

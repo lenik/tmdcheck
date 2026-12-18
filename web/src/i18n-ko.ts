@@ -75,6 +75,7 @@ export const ko: Messages = {
   speechPtt: "눌러서 말하기",
   speechListening: "듣는 중…",
   speechFailed: "음성을 텍스트로 변환할 수 없습니다.",
+  speechAsr: "ASR 전환",
   settingsVoice: "음성",
   asrUrl: "ASR 엔드포인트 URL",
   asrApiKey: "API 키",

@@ -113,6 +113,7 @@ export function applyChrome(): void {
   labeled("#lab-shortcut", icons.help, rt.t.activateShortcut);
   labeled("#lab-speech-toggle", icons.speech, rt.t.speechToggle);
   labeled("#lab-speech-ptt", icons.record, rt.t.speechPtt);
+  labeled("#lab-speech-asr", icons.speech, rt.t.speechAsr);
   labeled("#lab-asr-url", icons.speech, rt.t.asrUrl);
   labeled("#lab-asr-key", icons.lock, rt.t.asrApiKey);
   labeled("#lab-asr-model", icons.speech, rt.t.asrModel);
@@ -189,6 +190,7 @@ export function applyChrome(): void {
   capIcon("#btn-cap-shortcut");
   capIcon("#btn-cap-speech-toggle");
   capIcon("#btn-cap-speech-ptt");
+  capIcon("#btn-cap-speech-asr");
   set("#shortcut-capture-title", rt.t.captureTitle);
   set("#capture-clear", rt.t.scheduleClear);
   set("#capture-cancel", rt.t.cancel);

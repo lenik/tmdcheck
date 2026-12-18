@@ -60,6 +60,7 @@ pub(crate) struct SettingsPatch {
     pub(crate) look: Option<String>,
     pub(crate) speech_toggle: Option<String>,
     pub(crate) speech_ptt: Option<String>,
+    pub(crate) speech_asr: Option<String>,
     pub(crate) asr_url: Option<String>,
     pub(crate) asr_api_key: Option<String>,
     pub(crate) asr_model: Option<String>,
@@ -227,8 +228,9 @@ pub(crate) async fn save_settings(
             cfg.changelog_file = if v.trim().is_empty() { "${file}.log".into() } else { v };
         }
         if let Some(v) = patch.look { cfg.look = normalize_look(&v); }
-        if let Some(v) = patch.speech_toggle { cfg.speech_toggle = normalize_speech_key(&v, "F6"); }
-        if let Some(v) = patch.speech_ptt { cfg.speech_ptt = normalize_speech_key(&v, "F12"); }
+        if let Some(v) = patch.speech_toggle { cfg.speech_toggle = normalize_speech_key(&v, "F3"); }
+        if let Some(v) = patch.speech_ptt { cfg.speech_ptt = normalize_speech_key(&v, "F4"); }
+        if let Some(v) = patch.speech_asr { cfg.speech_asr = normalize_speech_key(&v, "F6"); }
         if let Some(v) = patch.asr_url { cfg.asr_url = v.trim().to_string(); }
         if let Some(v) = patch.asr_api_key { cfg.asr_api_key = v.trim().to_string(); }
         if let Some(v) = patch.asr_model {

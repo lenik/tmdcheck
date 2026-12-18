@@ -39,10 +39,10 @@ export function showHelp(): void {
           const shown =
             keys === "Win+Shift+T" || keys === "Ctrl+Alt+T"
               ? rt.doc.settings.shortcut || "Win+Shift+T"
-              : keys === "F6"
-                ? rt.doc.settings.speech_toggle || "F6"
-                : keys === "F12"
-                  ? rt.doc.settings.speech_ptt || "F12"
+              : keys === "F6" || keys === "F3"
+                ? rt.doc.settings.speech_toggle || "F3"
+                : keys === "F12" || keys === "F4"
+                  ? rt.doc.settings.speech_ptt || "F4"
                   : keys;
           return `<div><dt>${shown}</dt><dd>${label}</dd></div>`;
         })

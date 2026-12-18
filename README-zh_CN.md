@@ -8,16 +8,26 @@
 ### 预览模式与任务日程
 ![预览模式与任务日程](docs/screenshots/preview-schedules.png)
 
-### 分栏实时编辑（源码 + 预览）
+![日程日期与时间轴选择器](docs/screenshots/schedule-dialog.png)
+
+### 分栏实时编辑、任务状态与指示器外观
 ![分栏实时编辑](docs/screenshots/split-editor.png)
+
+![任务状态、嵌套与徽章外观](docs/screenshots/private-and-placement.png)
 
 ### 跨文件项目任务日程聚合（`Ctrl+Shift+T`）
 ![项目任务日程聚合](docs/screenshots/project-agenda.png)
 
-### 语音 / ASR 设置与字体偏好
+### 外观、语音 / ASR、样式与字体偏好
+![外观、指示器样式与日程位置](docs/screenshots/settings-appearance.png)
+
 ![语音与 ASR 设置](docs/screenshots/settings-voice.png)
 
-![样式与字体偏好设置](docs/screenshots/font-preferences.png)
+![显示样式与字体偏好](docs/screenshots/settings-styles.png)
+
+![打印样式设置](docs/screenshots/settings-print-styles.png)
+
+![字体偏好对话框](docs/screenshots/font-preferences.png)
 
 ## 核心特性
 

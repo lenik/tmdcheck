@@ -8,16 +8,26 @@
 ### Preview Mode & Task Schedules
 ![Preview mode with task schedules](docs/screenshots/preview-schedules.png)
 
-### Split Mode (Live Source & Preview)
+![Schedule date and timeline picker](docs/screenshots/schedule-dialog.png)
+
+### Split Mode, Task States & Indicator Looks
 ![Split editor with live preview](docs/screenshots/split-editor.png)
+
+![Task states, nesting, and badge indicator look](docs/screenshots/private-and-placement.png)
 
 ### Multi-File Project Task Agenda (`Ctrl+Shift+T`)
 ![Project task agenda modal](docs/screenshots/project-agenda.png)
 
-### Voice / ASR Settings & Font Preferences
+### Appearance, Voice / ASR, Styles & Font Preferences
+![Appearance, indicator looks, and schedule placement](docs/screenshots/settings-appearance.png)
+
 ![Voice and ASR settings](docs/screenshots/settings-voice.png)
 
-![Display styles and font preferences](docs/screenshots/font-preferences.png)
+![Display styles and font preferences](docs/screenshots/settings-styles.png)
+
+![Print styles configuration](docs/screenshots/settings-print-styles.png)
+
+![Font preferences dialog](docs/screenshots/font-preferences.png)
 
 ## Features
 

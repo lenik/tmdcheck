@@ -12,7 +12,11 @@ let working: FontPrefs = { sans: [], serif: [], mono: [] };
 export function fontPrefsSummaryText(prefs: FontPrefs = rt.fontPrefsDraft): string {
   const fmtList = (items: string[], fallback: string) =>
     items.length ? items.join(", ") : fallback;
-  return `${rt.t.fontSans}: ${fmtList(prefs.sans, "sans-serif")} · ${rt.t.fontSerif}: ${fmtList(prefs.serif, "serif")} · ${rt.t.fontMono}: ${fmtList(prefs.mono, "monospace")}`;
+  return [
+    `${rt.t.fontSans}: ${fmtList(prefs.sans, "sans-serif")}`,
+    `${rt.t.fontSerif}: ${fmtList(prefs.serif, "serif")}`,
+    `${rt.t.fontMono}: ${fmtList(prefs.mono, "monospace")}`,
+  ].join("\n");
 }
 
 export function paintFontPrefsSummary(): void {

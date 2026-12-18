@@ -499,9 +499,10 @@
   gap: 0;
   width: 100%;
   border: 1px solid var(--line);
-  border-radius: 3px;
+  border-radius: 0;
   overflow: hidden;
 }
+.dialog .swatch-dot,
 .swatch-dot {
   width: 100%;
   aspect-ratio: 1;
@@ -733,11 +734,11 @@ button.font-prefs-link:hover,
 
 .font-prefs-link-text {
   font-size: 11px;
+  line-height: 1.45;
   color: var(--muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 100%;
+  white-space: pre-line;
+  text-align: left;
+  width: 100%;
 }
 
 .font-prefs-dialog {

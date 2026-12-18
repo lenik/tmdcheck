@@ -365,7 +365,11 @@
   flex-wrap: wrap;
   gap: 4px;
 }
+.dialog button.agenda-chip,
 .agenda-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   height: 22px;
   padding: 0 8px;
   border: 1px solid var(--line);
@@ -373,6 +377,7 @@
   background: var(--panel);
   color: var(--text);
   font-size: 11px;
+  line-height: 1;
   cursor: pointer;
 }
 .agenda-chip.active {

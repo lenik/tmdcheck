@@ -53,6 +53,11 @@ tmdcheck (0.2.0) unstable; urgency=medium
     Shortcut Capture child dialog, auto-save Font Preferences and
     captured shortcuts on change, and support ~/.config/tmdcheck/.env
     defaults for ASR settings.
+  * Make palette color swatches sharp-cornered, fix Agenda tag chip
+    vertical centering, render Font Preferences summary across separate
+    lines, set default voice hotkeys to F3 (toggle recording), F4 (push
+    to record), and F6 (toggle immersive ASR), and recapture compact
+    screenshots covering schedules, appearance, styles, and agenda.
 
  -- Lenik (谢继雷) <lenik@bodz.net>  Fri, 18 Dec 2026 19:26:55 +0800
 

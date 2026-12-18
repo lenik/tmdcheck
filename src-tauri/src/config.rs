@@ -346,6 +346,8 @@ pub struct AppConfig {
     pub speech_toggle: String,
     #[serde(default = "default_speech_ptt")]
     pub speech_ptt: String,
+    #[serde(default = "default_speech_asr")]
+    pub speech_asr: String,
     #[serde(default = "default_asr_url")]
     pub asr_url: String,
     #[serde(default)]
@@ -377,11 +379,15 @@ fn default_look() -> String {
 }
 
 fn default_speech_toggle() -> String {
-    "F6".into()
+    "F3".into()
 }
 
 fn default_speech_ptt() -> String {
-    "F12".into()
+    "F4".into()
+}
+
+fn default_speech_asr() -> String {
+    "F6".into()
 }
 
 pub fn default_asr_url() -> String {
@@ -556,6 +562,7 @@ impl Default for AppConfig {
             look: default_look(),
             speech_toggle: default_speech_toggle(),
             speech_ptt: default_speech_ptt(),
+            speech_asr: default_speech_asr(),
             asr_url: default_asr_url(),
             asr_api_key: String::new(),
             asr_model: default_asr_model(),
