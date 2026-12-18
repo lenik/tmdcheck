@@ -251,6 +251,7 @@
   border-radius: 4px;
 }
 
+.preview-body.hide-done li.task-done,
 .preview-body.hide-closed li.task-closed,
 .preview-body.hide-closed li.task-canceled,
 .preview-body.hide-private li.task-private {

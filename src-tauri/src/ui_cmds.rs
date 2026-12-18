@@ -26,8 +26,12 @@ pub(crate) struct SettingsPatch {
     pub(crate) autosave: Option<bool>,
     pub(crate) tabs: Option<bool>,
     pub(crate) hide_closed: Option<bool>,
+    pub(crate) show_done: Option<bool>,
     pub(crate) show_closed: Option<bool>,
     pub(crate) show_hidden: Option<bool>,
+    pub(crate) task_order: Option<String>,
+    pub(crate) task_group: Option<String>,
+    pub(crate) show_group_header: Option<bool>,
     pub(crate) indent: Option<String>,
     pub(crate) tab_size: Option<String>,
     pub(crate) tab_as_spaces: Option<bool>,
@@ -141,12 +145,30 @@ pub(crate) async fn save_settings(
             cfg.hide_closed = v;
             cfg.show_closed = !v;
         }
+        if let Some(v) = patch.show_done {
+            cfg.show_done = v;
+        }
         if let Some(v) = patch.show_closed {
             cfg.show_closed = v;
             cfg.hide_closed = !v;
         }
         if let Some(v) = patch.show_hidden {
             cfg.show_hidden = v;
+        }
+        if let Some(v) = patch.task_order {
+            let trimmed = v.trim();
+            if matches!(trimmed, "default" | "due" | "start" | "priority" | "alpha" | "state") {
+                cfg.task_order = trimmed.to_string();
+            }
+        }
+        if let Some(v) = patch.task_group {
+            let trimmed = v.trim();
+            if matches!(trimmed, "none" | "priority" | "state" | "due") {
+                cfg.task_group = trimmed.to_string();
+            }
+        }
+        if let Some(v) = patch.show_group_header {
+            cfg.show_group_header = v;
         }
         if let Some(v) = patch.indent {
             cfg.indent = v;

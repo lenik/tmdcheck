@@ -65,8 +65,12 @@ export type SettingsDto = {
   autosave: boolean;
   tabs: boolean;
   hide_closed: boolean;
+  show_done: boolean;
   show_closed: boolean;
   show_hidden: boolean;
+  task_order: string;
+  task_group: string;
+  show_group_header: boolean;
   indent: string;
   tab_size: string;
   tab_as_spaces: boolean;

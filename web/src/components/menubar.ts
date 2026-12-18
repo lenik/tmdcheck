@@ -170,7 +170,9 @@ export function menuItems(id: string): MenuItem[] {
           { label: rt.t.groupDueDate, act: "task-group-due", checked: rt.taskGroup === "due" },
         ],
       },
+      { label: rt.t.showGroupHeader, act: "show-group-header", checked: Boolean(rt.doc.settings.show_group_header) },
       { label: "", act: "", sep: true },
+      { label: rt.t.showDone, act: "show-done", checked: rt.doc.settings.show_done !== false },
       { label: rt.t.showHidden, act: "show-hidden", accel: "Ctrl+Alt+H", checked: rt.doc.settings.show_hidden !== false },
       { label: rt.t.showClosed, act: "show-closed", accel: "Ctrl+Alt+C", checked: rt.doc.settings.show_closed !== false },
     ];
@@ -369,8 +371,13 @@ export function showSubmenu(act: string): void {
     })
     .join("");
   rt.menuEl.querySelectorAll("button").forEach((b) => b.classList.remove("active"));
-  rt.menuEl.style.left = `${Math.min(rect.right + 2, window.innerWidth - rt.menuEl.offsetWidth - 8)}px`;
-  rt.menuEl.style.top = `${rect.top}px`;
+  const subLeft =
+    rect.right - 2 + rt.menuEl.offsetWidth <= window.innerWidth - 8
+      ? rect.right - 2
+      : Math.max(8, rect.left - rt.menuEl.offsetWidth + 2);
+  const subTop = Math.max(8, Math.min(rect.top, window.innerHeight - rt.menuEl.offsetHeight - 8));
+  rt.menuEl.style.left = `${Math.round(subLeft)}px`;
+  rt.menuEl.style.top = `${Math.round(subTop)}px`;
 }
 
 export function hideAppMenu(): void {
@@ -482,13 +489,26 @@ export function runMenuAct(act: string): void {
     }
   }
   if (act.startsWith("task-order-")) {
-    rt.taskOrder = act.slice("task-order-".length) as typeof rt.taskOrder;
+    const val = act.slice("task-order-".length) as typeof rt.taskOrder;
+    rt.taskOrder = val;
+    rt.doc.settings.task_order = val;
     paintPreview(true);
+    void invoke<DocumentDto>("save_settings", { patch: { task_order: val } }).then((next) => applyDoc(next, false));
     return;
   }
   if (act.startsWith("task-group-")) {
-    rt.taskGroup = act.slice("task-group-".length) as typeof rt.taskGroup;
+    const val = act.slice("task-group-".length) as typeof rt.taskGroup;
+    rt.taskGroup = val;
+    rt.doc.settings.task_group = val;
     paintPreview(true);
+    void invoke<DocumentDto>("save_settings", { patch: { task_group: val } }).then((next) => applyDoc(next, false));
+    return;
+  }
+  if (act === "show-group-header") {
+    const nextVal = !rt.doc.settings.show_group_header;
+    rt.doc.settings.show_group_header = nextVal;
+    paintPreview(true);
+    void invoke<DocumentDto>("save_settings", { patch: { show_group_header: nextVal } }).then((next) => applyDoc(next, false));
     return;
   }
   if (act.startsWith("sched-display-")) {
@@ -516,11 +536,13 @@ export function runMenuAct(act: string): void {
     void toggleGitBlame(rt.editor, rt.doc.path);
   }
   if (act === "print-settings") openSettings("print");
-  if (act === "show-hidden" || act === "show-closed") {
+  if (act === "show-done" || act === "show-hidden" || act === "show-closed") {
     const patch =
-      act === "show-hidden"
-        ? { show_hidden: rt.doc.settings.show_hidden === false }
-        : { show_closed: rt.doc.settings.show_closed === false };
+      act === "show-done"
+        ? { show_done: rt.doc.settings.show_done === false }
+        : act === "show-hidden"
+          ? { show_hidden: rt.doc.settings.show_hidden === false }
+          : { show_closed: rt.doc.settings.show_closed === false };
     void invoke<DocumentDto>("save_settings", { patch }).then((next) => applyDoc(next, false));
   }
   if (act === "private") void togglePrivate();

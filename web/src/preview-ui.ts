@@ -451,7 +451,10 @@ export function paintPreview(force = false): void {
   const pane = previewPane();
   const previewTop = pane.scrollTop;
   const html = renderPreview(rt.doc.content, extensionsEnabled());
+  rt.taskOrder = (rt.doc.settings.task_order || "default") as typeof rt.taskOrder;
+  rt.taskGroup = (rt.doc.settings.task_group || "none") as typeof rt.taskGroup;
   rt.previewEl.innerHTML = html || `<p class="empty">${rt.t.emptyPreview}</p>`;
+  rt.previewEl.classList.toggle("hide-done", rt.doc.settings.show_done === false);
   rt.previewEl.classList.toggle("hide-closed", rt.doc.settings.show_closed === false);
   rt.previewEl.classList.toggle("hide-private", rt.doc.settings.show_hidden === false);
   rt.previewEl.dataset.look = normalizeLook(rt.doc.settings.look);

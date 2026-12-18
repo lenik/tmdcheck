@@ -1,3 +1,18 @@
+tmdcheck (0.2.2) unstable; urgency=medium
+
+  * Rework Task Group By to order grouped items together without
+    collapsing lists, and add a "Show task group header" toggle (off by
+    default) with a half-indent outdent and compact text-width underline.
+  * Add Task -> Show done toggle and persist all task view settings
+    (task_order, task_group, show_group_header, show_done, show_closed,
+    show_hidden) across restarts.
+  * Stabilize submenu hover navigation with a 260ms close grace timer
+    and 2px overlap between parent menu and submenu.
+  * Replace Undo/Redo icons and fill in missing icons across all
+    menubar and submenu items.
+
+ -- Lenik (谢继雷) <lenik@bodz.net>  Fri, 18 Dec 2026 23:59:00 +0800
+
 tmdcheck (0.2.1) unstable; urgency=medium
 
   * Fix "Use the system language" resolving to Chinese after a previous

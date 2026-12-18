@@ -95,8 +95,9 @@ function groupKey(li: HTMLElement, group: TaskGroup): { rank: number; label: str
 }
 
 export function organizePreviewTasks(root: HTMLElement): void {
-  const order = rt.taskOrder;
-  const group = rt.taskGroup;
+  const order = (rt.doc.settings.task_order || rt.taskOrder || "default") as TaskOrder;
+  const group = (rt.doc.settings.task_group || rt.taskGroup || "none") as TaskGroup;
+  const showHeader = Boolean(rt.doc.settings.show_group_header);
   if (order === "default" && group === "none") return;
 
   const lists = [...root.querySelectorAll<HTMLElement>("ul, ol")];
@@ -104,7 +105,7 @@ export function organizePreviewTasks(root: HTMLElement): void {
     const items = [...list.children].filter(
       (c): c is HTMLElement => c instanceof HTMLElement && c.classList.contains("task-item"),
     );
-    if (items.length < 2 && group === "none") continue;
+    if (items.length < 2 && !(group !== "none" && showHeader)) continue;
     if (!items.length) continue;
 
     if (order !== "default") {
@@ -129,14 +130,17 @@ export function organizePreviewTasks(root: HTMLElement): void {
       );
       const frag = document.createDocumentFragment();
       for (const bucket of sortedBuckets) {
-        const head = document.createElement("li");
-        head.className = "task-group-head";
-        head.contentEditable = "false";
-        head.textContent = `${bucket.label} (${bucket.items.length})`;
-        frag.append(head);
+        if (showHeader) {
+          const head = document.createElement("li");
+          head.className = "task-group-head";
+          head.contentEditable = "false";
+          const span = document.createElement("span");
+          span.textContent = `${bucket.label} (${bucket.items.length})`;
+          head.append(span);
+          frag.append(head);
+        }
         for (const item of bucket.items) frag.append(item);
       }
-      for (const item of items) item.remove();
       list.append(frag);
     } else if (order !== "default") {
       const frag = document.createDocumentFragment();

@@ -281,9 +281,17 @@ pub struct AppConfig {
     #[serde(default)]
     pub hide_closed: bool,
     #[serde(default = "default_true")]
+    pub show_done: bool,
+    #[serde(default = "default_true")]
     pub show_closed: bool,
     #[serde(default = "default_true")]
     pub show_hidden: bool,
+    #[serde(default = "default_task_order")]
+    pub task_order: String,
+    #[serde(default = "default_task_group")]
+    pub task_group: String,
+    #[serde(default)]
+    pub show_group_header: bool,
     #[serde(default = "default_indent")]
     pub indent: String,
     #[serde(default = "default_tab_size", deserialize_with = "de_string_or_u8")]
@@ -520,6 +528,14 @@ pub fn default_printers() -> Vec<PrinterRef> {
     ]
 }
 
+fn default_task_order() -> String {
+    "default".into()
+}
+
+fn default_task_group() -> String {
+    "none".into()
+}
+
 impl Default for AppConfig {
     fn default() -> Self {
         Self {
@@ -529,8 +545,12 @@ impl Default for AppConfig {
             autosave: true,
             tabs: true,
             hide_closed: false,
+            show_done: true,
             show_closed: true,
             show_hidden: true,
+            task_order: default_task_order(),
+            task_group: default_task_group(),
+            show_group_header: false,
             indent: default_indent(),
             tab_size: default_tab_size(),
             tab_as_spaces: true,

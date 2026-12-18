@@ -107,6 +107,7 @@ export function printHtml(useTheme = rt.doc.settings.print_with_theme): string {
   const look = normalizeLook(rt.doc.settings.look);
   const schedMode = rt.doc.settings.schedule_display || "right";
   const bodyClasses: string[] = [];
+  if (rt.previewEl.classList.contains("hide-done")) bodyClasses.push("hide-done");
   if (rt.previewEl.classList.contains("hide-closed")) bodyClasses.push("hide-closed");
   if (rt.previewEl.classList.contains("hide-private")) bodyClasses.push("hide-private");
   const clone = rt.previewEl.cloneNode(true) as HTMLElement;
@@ -198,7 +199,7 @@ export function printHtml(useTheme = rt.doc.settings.print_with_theme): string {
     * { box-sizing: border-box; }
     html, body { margin: 0; padding: 0; background: ${bg}; color: ${fg}; }
     body { padding: 3pt 5pt; font: ${fontSize}/1.38 ${sansStack}; }
-    body.hide-closed li.task-closed, body.hide-closed li.task-canceled, body.hide-private li.task-private { display: none; }
+    body.hide-done li.task-done, body.hide-closed li.task-closed, body.hide-closed li.task-canceled, body.hide-private li.task-private { display: none; }
     h1, h2, h3, h4 { margin: 0.6em 0 0.3em; line-height: 1.25; page-break-after: avoid; }
     h1 { font-size: 1.45em; border-bottom: 0.8pt solid ${line}; padding-bottom: 2pt; }
     h2 { font-size: 1.2em; }
@@ -244,7 +245,8 @@ export function printHtml(useTheme = rt.doc.settings.print_with_theme): string {
     .task-ext-at { color: ${accent}; border-color: ${accent}; }
     .task-ext-tag { color: ${muted}; }
     .task-time-recur { margin-right: 2pt; font-weight: 700; color: ${accent}; }
-    li.task-group-head { list-style: none; margin: 6pt 0 2pt; padding: 1pt 0; border-bottom: 0.75pt solid ${line}; font-size: 0.85em; font-weight: 700; text-transform: uppercase; color: ${muted}; }
+    li.task-group-head { list-style: none; margin: 6pt 0 2pt calc(var(--task-indent, 2ch) * -0.5); padding: 1pt 0; font-size: 0.85em; font-weight: 700; text-transform: uppercase; color: ${muted}; }
+    li.task-group-head > span { display: inline-block; padding-bottom: 1pt; border-bottom: 0.75pt solid ${line}; }
     table { width: 100%; border-collapse: collapse; margin: 0.45em 0; font-size: 0.92em; }
     th, td { border: 0.75pt solid ${line}; padding: 2.5pt 4pt; text-align: left; }
     th { background: ${codeBg}; font-weight: 700; }

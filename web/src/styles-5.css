@@ -386,15 +386,19 @@ input, textarea, .cm-editor, .cm-content, .cm-line,
 }
 .preview-body li.task-group-head {
   list-style: none;
-  margin: 10px 0 3px;
+  margin: 10px 0 3px calc(var(--task-indent, 2ch) * -0.5);
   padding: 2px 0;
-  border-bottom: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
   font-size: 0.78em;
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--muted);
   user-select: none;
+}
+.preview-body li.task-group-head > span {
+  display: inline-block;
+  padding-bottom: 1px;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
 }
 .preview-body li.task-group-head:first-child {
   margin-top: 2px;

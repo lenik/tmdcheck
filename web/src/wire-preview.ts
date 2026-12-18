@@ -422,6 +422,15 @@ rt.appMenu.addEventListener("click", (event) => {
   }
 });
 
+let submenuCloseTimer = 0;
+
+function cancelSubmenuClose(): void {
+  if (submenuCloseTimer) {
+    window.clearTimeout(submenuCloseTimer);
+    submenuCloseTimer = 0;
+  }
+}
+
 rt.appMenu.addEventListener("mouseover", (event) => {
   const button = (event.target as HTMLElement).closest<HTMLButtonElement>("button");
   if (button) {
@@ -431,13 +440,25 @@ rt.appMenu.addEventListener("mouseover", (event) => {
   }
   const act = button?.dataset.appMenu;
   if (isSubmenuAct(act)) {
+    cancelSubmenuClose();
     showSubmenu(act!);
   } else if (rt.menuEl.dataset.owner && rt.menuEl.dataset.owner !== "crumb") {
-    hideMenu();
+    cancelSubmenuClose();
+    submenuCloseTimer = window.setTimeout(() => {
+      submenuCloseTimer = 0;
+      if (rt.menuEl.dataset.owner && rt.menuEl.dataset.owner !== "crumb") {
+        hideMenu();
+      }
+    }, 260);
   }
 });
 
+rt.menuEl.addEventListener("mouseenter", () => {
+  cancelSubmenuClose();
+});
+
 rt.menuEl.addEventListener("mouseover", (event) => {
+  cancelSubmenuClose();
   const button = (event.target as HTMLElement).closest<HTMLButtonElement>("button");
   if (!button) {
     return;
