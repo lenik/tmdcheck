@@ -25,9 +25,43 @@ pub struct PrintChoice {
     pub label: String,
 }
 
+fn workspace_labelutils_src() -> Option<PathBuf> {
+    let mut candidates = Vec::new();
+    if let Ok(exe) = std::env::current_exe() {
+        for anc in exe.ancestors().skip(1).take(5) {
+            candidates.push(anc.join("labelutils").join("src"));
+        }
+    }
+    candidates.push(
+        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("..")
+            .join("..")
+            .join("labelutils")
+            .join("src"),
+    );
+    for dir in candidates {
+        if dir.join("labelutils").join("__init__.py").is_file() {
+            return Some(dir);
+        }
+    }
+    None
+}
+
 fn run(bin: &str, args: &[&str]) -> Result<(bool, String, String), String> {
-    let output = Command::new(bin)
-        .args(args)
+    let mut cmd = Command::new(bin);
+    cmd.args(args);
+    if matches!(bin, "aclas" | "xprinter") {
+        if let Some(src) = workspace_labelutils_src() {
+            let mut entries = vec![src];
+            if let Some(existing) = std::env::var_os("PYTHONPATH") {
+                entries.extend(std::env::split_paths(&existing));
+            }
+            if let Ok(joined) = std::env::join_paths(entries) {
+                cmd.env("PYTHONPATH", joined);
+            }
+        }
+    }
+    let output = cmd
         .output()
         .map_err(|e| format!("{bin}: {e}"))?;
     Ok((
@@ -287,7 +321,11 @@ fn print_generic(device: &str, file: &Path, theme: bool) -> Result<(), String> {
         };
         let html_s = html.to_string_lossy().into_owned();
         let pdf_s = pdf.to_string_lossy().into_owned();
-        let (ok, _out, err) = run("weasyprint", &[&html_s, &pdf_s])?;
+        let css_file = file.with_extension("print.css");
+        let _ = fs::write(&css_file, "@page { margin: 14mm; }\n");
+        let css_s = css_file.to_string_lossy().into_owned();
+        let (ok, _out, err) = run("weasyprint", &["-s", &css_s, &html_s, &pdf_s])?;
+        let _ = fs::remove_file(&css_file);
         if ok {
             job = pdf;
         } else if theme {
