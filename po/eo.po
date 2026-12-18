@@ -36,8 +36,8 @@ msgid "start window size"
 msgstr "komenca fenestra grando"
 
 #: src-tauri/src/lib.rs:184
-msgid "start window placement, default top-left"
-msgstr "komenca loko, defaŭlte supre-maldekstre"
+msgid "start window placement on the current monitor"
+msgstr "komenca fenestra loko sur la nuna ekrano"
 
 #: src-tauri/src/lib.rs:186
 msgid "window without a system frame"
@@ -54,6 +54,10 @@ msgstr "tenu la fenestron super aliaj"
 #: src-tauri/src/lib.rs:192
 msgid "disable tabs at start"
 msgstr "malŝaltu langetojn je starto"
+
+#: src-tauri/src/cli.rs:34
+msgid "file tree root"
+msgstr "radiko de la dosierarbo"
 
 #: src-tauri/src/lib.rs:91
 msgid "display this help and exit"
@@ -73,7 +77,8 @@ msgstr "Kopirajto (C) {year} {author}"
 
 #: src-tauri/src/lib.rs:111
 msgid "License AGPL-3.0-or-later: <https://www.gnu.org/licenses/agpl-3.0.html>"
-msgstr "Permesilo AGPL-3.0-or-later: <https://www.gnu.org/licenses/agpl-3.0.html>"
+msgstr ""
+"Permesilo AGPL-3.0-or-later: <https://www.gnu.org/licenses/agpl-3.0.html>"
 
 #: src-tauri/src/lib.rs:115
 msgid "This is free software: you are free to change and redistribute it."
@@ -84,8 +89,12 @@ msgid "This project opposes AI exploitation and AI hegemony."
 msgstr "Ĉi tiu projekto kontraŭas ekspluatadon kaj hegemonion de AI."
 
 #: src-tauri/src/lib.rs:121
-msgid "This project rejects mindless MIT-style licensing and politically naive BSD-style licensing."
-msgstr "Ĉi tiu projekto rifuzas senpensajn MIT-stilajn permesilojn kaj politike naivajn BSD-stilajn permesilojn."
+msgid ""
+"This project rejects mindless MIT-style licensing and politically naive BSD-"
+"style licensing."
+msgstr ""
+"Ĉi tiu projekto rifuzas senpensajn MIT-stilajn permesilojn kaj politike "
+"naivajn BSD-stilajn permesilojn."
 
 #: src-tauri/src/lib.rs:126
 msgid "There is NO WARRANTY, to the extent permitted by law."

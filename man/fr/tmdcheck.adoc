@@ -32,23 +32,23 @@ réordonnancement par glisser-déposer, insertion de média, enregistrement auto
 impression sont disponibles. Réglages est dans le menu Affichage. Le bouton **Conception**
 de la barre d’outils garde l’icône crayon et démarre désactivé. En Exécution, un clic fait défiler une tâche.
 Conception montre un curseur dans l’aperçu, un clic ne fait que déplacer le curseur, et le
-texte rendu est modifiable. En Conception, **Tab** et **Maj+Tab** indentent, **Alt+Haut** et
+texte rendu est modifiable. En Conception, **Tab** et **Maj+Tab** passent d’une cellule de tableau à l’autre, et indentent ailleurs. **Alt+Haut** et
 **Alt+Bas** échangent, **Ctrl+Alt+Haut** et **Ctrl+Alt+Bas** dupliquent, et
-**Suppr** retire le texte sélectionné. La source
-garde une graisse normale quand la fenêtre est étroite ou qu’un redimensionnement fait apparaître une barre de défilement,
-et le cadre source remplit le volet. Aperçu, Partagé et Source remplissent la
+**Suppr** retire le texte sélectionné. La source et le volet de fichiers
+gardent une graisse normale quand un redimensionnement fait apparaître une barre de défilement,
+et le cadre source remplit le volet. La marge du document est à l’intérieur de ce cadre. Aperçu, Partagé et Source remplissent la
 fenêtre. La marge du document s’applique à Source, y compris le volet source en
 Partagé. **Ctrl+D** supprime la ligne source courante, et **Ctrl+Alt+Haut** ou
 **Ctrl+Alt+Bas** la duplique. **Ctrl+B**, **Ctrl+I** et **Ctrl+U** mettent en forme
 la sélection source. Les boutons **B**, **I** et **U** de la barre d’outils marchent en Source et
-en Aperçu. **Ctrl+T** ouvre un nouvel onglet. L’outil **Média** ouvre Vidéo, Audio et
+en Aperçu. **Ctrl+T** commence un nouveau document. L’outil **Média** ouvre Vidéo, Audio et
 Enregistrement. Appuyez sur un bouton numéros, puces ou tableau et faites glisser sur le sélecteur de cases
 pour choisir la taille. Numéros insère une liste ordonnée, et puces une liste non ordonnée.
 Un appui relâché avec peu ou pas de glissement insère 3 numéros ou puces,
-ou un tableau de 2 lignes et 3 colonnes. L’insertion va après le dernier élément sélectionné.
+ou un tableau de 2 lignes et 3 colonnes. Une liste ou un tableau va après la ligne courante si elle n’est pas une tâche, sinon après l’élément de tâche. Les images insérées s’affichent dans l’aperçu. Une image ou une vidéo peut indiquer une taille. Le menu Tâche affiche les éléments cachés et fermés, tous deux actifs par défaut. Le volet de fichiers est à gauche des onglets et du document.
 Partagé garde la source et l’aperçu sur la même ligne, et la ligne courante reste alignée
-entre les deux volets en Exécution et en Conception. Un fil d’Ariane au-dessus des onglets ouvre les voisins
-du segment de chemin cliqué. **Ctrl+L** montre le volet de fichiers, qui suit le document ouvert.
+entre les deux volets en Exécution et en Conception. Un fil d’Ariane au-dessus du volet de fichiers et du document commence au répertoire du projet et ouvre les voisins
+du segment de chemin cliqué. **Ctrl+L** montre le volet de fichiers. L’arbre suit le document ouvert quand le fichier courant change. Les dossiers et les fichiers montrent des icônes de type.
 Arborescence et Emplacements sont de petites icônes en bas à gauche, et les fichiers cachés
 utilisent une petite icône en bas à droite. **F5** bascule Conception et Exécution. **F11** bascule
 le plein écran. La dictée utilise les touches des Réglages, **F3** pour
@@ -57,13 +57,14 @@ nomme un fichier audio, la dictée lit ce fichier au lieu du microphone. Un chem
 relatif est résolu depuis le répertoire de travail.
 Un clic droit sur une sélection qui contient de l’audio la convertit en texte.
 Les Réglages remplissent la fenêtre, avec des groupes à gauche : Général, Apparence, Styles,
-Styles d’impression et Impression. Général garde le dossier média, les onglets, l’enregistrement automatique,
-l’instance unique, l’icône de zone de notification, un journal des changements, le raccourci de fenêtre,
+Styles d’impression et Impression. Général garde l’instance unique, l’icône de zone de notification,
+rester actif comme application de zone de notification (désactivé par défaut),
+les onglets, l’enregistrement automatique, un journal des changements, l’emplacement média relatif au document (défaut *${name}*), le raccourci de fenêtre,
 et les touches de dictée et de maintien. Apparence garde langue, thème, indentation, marge et
 éléments cachés, et l’un des cinq aspects d’indicateur : Case, Rond, Losange, Simple et
-Badge. Les styles et les styles d’impression peuvent être réinitialisés, utilisent des tailles en points, et suivent
-la couleur du thème jusqu’au choix d’une couleur personnalisée. Appliquer et Annuler restent dans
-les Réglages. La liste d’imprimantes commence par Aclas et Xprinter et montre le
+Badge. Les styles et les styles d’impression choisissent Classe, État de tâche ou Planning dans une liste groupée.
+**Tout réinitialiser** suit cette liste, et **Réinitialiser** reste en bas. Un aperçu de couleur est sur la même ligne, une croix efface une couleur personnalisée, et le bouton palette garde la couleur du thème. Appliquer et Annuler restent dans
+les Réglages. La liste d’imprimantes commence par la classe Aclas et la classe Xprinter et montre le
 modèle détecté en gris. **Imprimer** dans la barre d’outils et le menu Fichier, ou **Ctrl+P**, envoie le
 document courant. **Réglages d’impression** mémorise l’impression avec le style du thème
 (désactivé par défaut) et une liste ordonnée d’imprimantes activées. **Ajouter**
@@ -76,7 +77,7 @@ En aperçu, les flèches sélectionnent des éléments, **Espace** bascule fait,
 **Alt+Haut** et **Alt+Bas** échangent avec l’élément voisin.
 **F2** renomme le fichier de l’onglet courant. **Ctrl+Q** quitte.
 Les sélecteurs de langue et de thème changent la langue et les couleurs de la fenêtre.
-Fermer la fenêtre cache l’applet dans la zone de notification. **Win+Maj+T**
+Fermer la fenêtre quitte le programme. Si *Rester actif comme application de zone de notification* est activé, fermer cache la fenêtre, et **Win+Maj+T**
 montre ou cache la fenêtre.
 
 Si _FICHIER_ est omis, *tmdcheck* rouvre le dernier document s’il existe encore,

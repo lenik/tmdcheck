@@ -35,25 +35,24 @@ Impostazioni è nel menu Visualizza. L’interruttore **Progetto** della barra
 mantiene l’icona a matita e parte spento. In Esecuzione un clic cicla
 un’attività. Progetto mostra un cursore nell’anteprima, un clic sposta solo il
 cursore e il testo reso è modificabile. In Progetto, **Tab** e **Maiusc+Tab**
-rientrano, **Alt+Su** e **Alt+Giù** scambiano, **Ctrl+Alt+Su** e
+passano tra le celle della tabella e rientrano altrove. **Alt+Su** e **Alt+Giù** scambiano, **Ctrl+Alt+Su** e
 **Ctrl+Alt+Giù** duplicano, e **Canc** rimuove il testo selezionato. La
-sorgente mantiene il peso normale quando la finestra è stretta o un
+sorgente e il pannello file mantengono il peso normale quando un
 ridimensionamento mostra una barra di scorrimento, e il riquadro sorgente
-riempie il pannello. Anteprima, Divisa e Sorgente riempiono la finestra. Il
+riempie il pannello. Il margine del documento sta dentro quel riquadro. Anteprima, Divisa e Sorgente riempiono la finestra. Il
 margine del documento si applica a Sorgente, compreso il pannello sorgente in
 Divisa. **Ctrl+D** elimina la riga sorgente corrente e **Ctrl+Alt+Su** o
 **Ctrl+Alt+Giù** la duplica. **Ctrl+B**, **Ctrl+I** e **Ctrl+U** formattano la
 selezione sorgente. I pulsanti **B**, **I** e **U** della barra funzionano in
-Sorgente e Anteprima. **Ctrl+T** apre una nuova scheda. Lo strumento **Media**
+Sorgente e Anteprima. **Ctrl+T** inizia un nuovo documento. Lo strumento **Media**
 apre Video, Audio e Registrazione. Premere un pulsante numeri, punti elenco o
 tabella e trascinare sul selettore di celle per scegliere la dimensione. Numeri
 inserisce un elenco ordinato e i punti elenco un elenco non ordinato. Una
 pressione con poco o nessun trascinamento inserisce 3 numeri o punti elenco, o
-una tabella di 2 righe e 3 colonne. L’inserimento va dopo l’ultimo elemento
-selezionato. Divisa tiene sorgente e anteprima sulla stessa riga, e la riga
+una tabella di 2 righe e 3 colonne. Un elenco o una tabella va dopo la riga corrente se non è un’attività, altrimenti dopo l’elemento attività. Le immagini inserite compaiono nell’anteprima. Un’immagine o un video può indicare una dimensione. Il menu Attività mostra gli elementi nascosti e chiusi, entrambi attivi all’avvio. Il pannello file sta a sinistra delle schede e del documento. Divisa tiene sorgente e anteprima sulla stessa riga, e la riga
 corrente resta allineata tra i due pannelli in Esecuzione e Progetto. Un
-percorso sopra le schede apre gli elementi fratelli del segmento selezionato.
-**Ctrl+L** mostra il pannello file, che segue il documento aperto. Albero e
+percorso sopra il pannello file e il documento parte dalla directory del progetto e apre gli elementi fratelli del segmento selezionato.
+**Ctrl+L** mostra il pannello file. L’albero segue il documento aperto quando cambia il file corrente. Cartelle e file mostrano icone di tipo. Albero e
 Luoghi sono piccole icone in basso a sinistra, e i file nascosti usano una
 piccola icona in basso a destra. **F5** passa tra Progetto ed Esecuzione.
 **F11** attiva lo schermo intero. L’input vocale usa i tasti delle Impostazioni,
@@ -62,14 +61,13 @@ cursore. Quando *AUDIO_SRC* indica un file audio, l’input vocale legge quel fi
 invece del microfono. Un percorso relativo è risolto dalla directory di lavoro.
 Il clic destro su una selezione che contiene audio la converte in testo.
 Impostazioni riempie la finestra, con gruppi a sinistra: Generale, Aspetto,
-Stili, Stili di stampa e Stampa. Generale conserva cartella media, schede,
-salvataggio automatico, istanza singola, icona del vassoio, registro delle
-modifiche, scorciatoia della finestra e i tasti di voce e di pressione.
+Stili, Stili di stampa e Stampa. Generale conserva istanza singola, icona del vassoio, restare in esecuzione come applicazione del vassoio (spento per impostazione), schede,
+salvataggio automatico, registro delle modifiche, posizione media relativa al documento (predefinito *${name}*), scorciatoia della finestra e i tasti di voce e di pressione.
 Aspetto conserva lingua, tema, rientro, margine ed elementi nascosti, e uno dei
 cinque aspetti dell’indicatore: Riquadro, Tondo, Rombo, Semplice e Distintivo.
-Stili e stili di stampa si possono reimpostare, usano dimensioni in punti e
-seguono il colore del tema finché non si sceglie un colore proprio. Applica e
-Annulla restano in Impostazioni. L’elenco stampanti parte da Aclas e Xprinter e
+Stili e stili di stampa scelgono Classe, Stato attività o Programma da un elenco raggruppato.
+**Reimposta tutto** sta accanto all’elenco e **Reimposta** resta in basso. L’anteprima del colore è sulla stessa riga, una croce cancella un colore proprio e il pulsante tavolozza mantiene il colore del tema. Applica e
+Annulla restano in Impostazioni. L’elenco stampanti parte dalla classe Aclas e dalla classe Xprinter e
 mostra in grigio il modello rilevato. **Stampa** nella barra e nel menu File, o
 **Ctrl+P**, invia il documento corrente. **Impostazioni di stampa** memorizza se
 stampare con lo stile del tema (spento per impostazione) e un elenco ordinato di
@@ -81,8 +79,8 @@ pronta. In anteprima, le frecce selezionano gli elementi, **Spazio** commuta
 fatto, **Ctrl+D** elimina la selezione, **Ctrl+Z** annulla e **Ctrl+Y** ripete.
 **Alt+Su** e **Alt+Giù** scambiano con l’elemento vicino. **F2** rinomina il
 file della scheda corrente. **Ctrl+Q** esce. I selettori di lingua e tema
-cambiano lingua e colori della finestra. Chiudere la finestra nasconde l’applet
-nel vassoio di sistema. **Win+Maiusc+T** mostra o nasconde la finestra.
+cambiano lingua e colori della finestra. Chiudere la finestra esce dal programma.
+Con *Restare in esecuzione come applicazione del vassoio* attivo, chiudere nasconde la finestra e **Win+Maiusc+T** mostra o nasconde la finestra.
 
 Se _FILE_ è omesso, *tmdcheck* riapre l’ultimo documento se esiste ancora,
 altrimenti parte con un buffer vuoto.
