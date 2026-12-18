@@ -6,6 +6,7 @@ mod cli;
 mod config;
 mod desktop;
 mod doc_cmds;
+mod drafts;
 mod files;
 mod i18n;
 mod place;
@@ -24,6 +25,7 @@ use crate::doc_cmds::*;
 use crate::ui_cmds::*;
 use crate::files::{content_fingerprint, read_text};
 use crate::i18n::init_i18n;
+use crate::drafts::{discard_crash_drafts, list_crash_drafts, recover_crash_drafts};
 use crate::session::{abs_path, attach_watch, flush_autosave, AppState, Session, Tab, WindowDto};
 use std::path::PathBuf;
 use std::sync::Mutex;
@@ -165,6 +167,9 @@ pub fn run() {
             rename_tab,
             close_tab,
             list_demos,
+            list_crash_drafts,
+            recover_crash_drafts,
+            discard_crash_drafts,
             quit_app,
             reorder_tabs,
             save_settings,
@@ -242,6 +247,7 @@ pub fn run() {
                                 api.prevent_close();
                                 hide_main(&hide);
                             } else {
+                                crate::drafts::clear_session_drafts();
                                 hide.exit(0);
                             }
                         }

@@ -206,6 +206,8 @@ pub struct AppConfig {
     pub show_crumbs: bool,
     #[serde(default = "default_true")]
     pub borderless: bool,
+    #[serde(default = "default_true")]
+    pub md_extensions: bool,
     #[serde(default)]
     pub keep_running: bool,
     #[serde(default)]
@@ -391,6 +393,7 @@ impl Default for AppConfig {
             show_toolbar: true,
             show_crumbs: false,
             borderless: true,
+            md_extensions: true,
             keep_running: false,
             changelog: false,
             changelog_file: default_changelog(),

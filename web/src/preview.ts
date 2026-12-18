@@ -9,28 +9,16 @@ const TASK_RE = /^\[([ xXdD\-\/])\](?:[ \t]+([\s\S]*))?$/;
 export type TaskMark = "open" | "done" | "closed" | "canceled";
 
 export function markGlyph(mark: TaskMark): string {
-  if (mark === "done") {
-    return '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.2 6.4 11.2 12.5 4.6"/></svg>';
-  }
-  if (mark === "closed") {
-    return '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.2 8h9.6"/></svg>';
-  }
-  if (mark === "canceled") {
-    return '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8"/><path d="M12 4 4 12"/></svg>';
-  }
+  if (mark === "done") return '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.2 6.4 11.2 12.5 4.6"/></svg>';
+  if (mark === "closed") return '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.2 8h9.6"/></svg>';
+  if (mark === "canceled") return '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8"/><path d="M12 4 4 12"/></svg>';
   return "";
 }
 
 export function markFromChar(ch: string): TaskMark {
-  if (ch === " " || ch === "") {
-    return "open";
-  }
-  if (ch === "-" ) {
-    return "closed";
-  }
-  if (ch === "/") {
-    return "canceled";
-  }
+  if (ch === " " || ch === "") return "open";
+  if (ch === "-") return "closed";
+  if (ch === "/") return "canceled";
   return "done";
 }
 
@@ -87,10 +75,11 @@ function taskPlugin(md: MarkdownIt): void {
       if (!match) {
         continue;
       }
+      const ext = state.env?.ext !== false;
       const mark = markFromChar(match[1]);
       const raw = match[2] ?? "";
-      const priv = stripPrivate(raw);
-      const timed = parseSchedule(priv.text);
+      const priv = ext ? stripPrivate(raw) : { text: raw, hidden: false };
+      const timed = ext ? parseSchedule(priv.text) : { text: priv.text, schedule: null };
       const rest = timed.text;
       inline.content = rest;
       if (inline.children && inline.children.length > 0) {
@@ -98,20 +87,22 @@ function taskPlugin(md: MarkdownIt): void {
         if (first.type === "text") {
           first.content = first.content.replace(/^\[[ xXdD\-\/]\][ \t]*/, "");
         }
-        for (let c = inline.children.length - 1; c >= 0; c -= 1) {
-          const child = inline.children[c];
-          if (child.type !== "text" || !child.content) {
-            continue;
+        if (ext) {
+          for (let c = inline.children.length - 1; c >= 0; c -= 1) {
+            const child = inline.children[c];
+            if (child.type !== "text" || !child.content) {
+              continue;
+            }
+            const stripped = parseSchedule(stripPrivate(child.content).text);
+            child.content = stripped.text;
+            if (stripped.text || stripPrivate(child.content).hidden || parseSchedule(child.content).schedule) {
+              break;
+            }
           }
-          const stripped = parseSchedule(stripPrivate(child.content).text);
-          child.content = stripped.text;
-          if (stripped.text || stripPrivate(child.content).hidden || parseSchedule(child.content).schedule) {
-            break;
-          }
-        }
-        for (const child of inline.children) {
-          if (child.type === "text") {
-            child.content = child.content.replace(/\s*\{(?:private|hide)\}/gi, "");
+          for (const child of inline.children) {
+            if (child.type === "text") {
+              child.content = child.content.replace(/\s*\\?\{(?:private|hide)\}/gi, "");
+            }
           }
         }
       }
@@ -399,11 +390,11 @@ const md = new MarkdownIt({
   .use(colorSpanPlugin)
   .use(imagePlugin);
 
-export function renderPreview(source: string): string {
+export function renderPreview(source: string, ext = true): string {
   if (!source.trim()) {
     return "";
   }
-  return md.render(source);
+  return md.render(source, { ext });
 }
 
 export function decoratePreviewMedia(root: ParentNode): void {

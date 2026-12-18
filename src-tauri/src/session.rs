@@ -56,6 +56,7 @@ pub(crate) struct SettingsDto {
     pub(crate) show_toolbar: bool,
     pub(crate) show_crumbs: bool,
     pub(crate) borderless: bool,
+    pub(crate) md_extensions: bool,
     pub(crate) keep_running: bool,
     pub(crate) changelog: bool,
     pub(crate) changelog_file: String,
@@ -186,6 +187,7 @@ impl Session {
                 show_toolbar: cfg.show_toolbar,
                 show_crumbs: cfg.show_crumbs,
                 borderless: cfg.borderless,
+                md_extensions: cfg.md_extensions,
                 keep_running: cfg.keep_running,
                 changelog: cfg.changelog,
                 changelog_file: cfg.changelog_file.clone(),
@@ -381,6 +383,12 @@ pub(crate) fn write_active(state: &AppState, path: &Path, content: &str) -> Resu
 }
 
 pub(crate) fn flush_autosave(app: &AppHandle, state: &AppState) -> Result<bool, String> {
+    {
+        let session = state.session.lock().expect("session");
+        for tab in &session.tabs {
+            crate::drafts::sync_tab_draft(tab.id, tab.path.is_some(), &tab.content);
+        }
+    }
     let autosave = state.config.lock().expect("config").autosave;
     if !autosave {
         return Ok(false);

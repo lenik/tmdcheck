@@ -68,6 +68,7 @@ export function openSettings(page = "general"): void {
   setSwitch("single_instance", rt.doc.settings.single_instance !== false);
   setSwitch("show_tray", rt.doc.settings.show_tray !== false);
   setSwitch("borderless", rt.doc.settings.borderless !== false);
+  setSwitch("md_extensions", rt.doc.settings.md_extensions !== false);
   setSwitch("keep_running", Boolean(rt.doc.settings.keep_running));
   setSwitch("changelog", Boolean(rt.doc.settings.changelog));
   (form.elements.namedItem("changelog_file") as HTMLInputElement).value = rt.doc.settings.changelog_file || "${file}.log";
@@ -124,6 +125,7 @@ export function applySettings(): void {
       single_instance: (form.elements.namedItem("single_instance") as HTMLInputElement).checked,
       show_tray: (form.elements.namedItem("show_tray") as HTMLInputElement).checked,
       borderless: (form.elements.namedItem("borderless") as HTMLInputElement).checked,
+      md_extensions: (form.elements.namedItem("md_extensions") as HTMLInputElement).checked,
       keep_running: (form.elements.namedItem("keep_running") as HTMLInputElement).checked,
       changelog: (form.elements.namedItem("changelog") as HTMLInputElement).checked,
       changelog_file: (form.elements.namedItem("changelog_file") as HTMLInputElement).value,
