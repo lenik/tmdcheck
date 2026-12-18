@@ -170,6 +170,8 @@ pub fn run() {
             list_crash_drafts,
             recover_crash_drafts,
             discard_crash_drafts,
+            has_unsaved_docs,
+            force_quit_app,
             quit_app,
             reorder_tabs,
             save_settings,
@@ -247,8 +249,21 @@ pub fn run() {
                                 api.prevent_close();
                                 hide_main(&hide);
                             } else {
-                                crate::drafts::clear_session_drafts();
-                                hide.exit(0);
+                                let has_unsaved = {
+                                    let st = hide.state::<AppState>();
+                                    let session = st.session.lock().expect("session");
+                                    session
+                                        .tabs
+                                        .iter()
+                                        .any(|t| t.dirty || (t.path.is_none() && !t.content.trim().is_empty()))
+                                };
+                                if has_unsaved {
+                                    api.prevent_close();
+                                    let _ = hide.emit("confirm-quit", ());
+                                } else {
+                                    crate::drafts::clear_session_drafts();
+                                    hide.exit(0);
+                                }
                             }
                         }
                         WindowEvent::Moved(_) | WindowEvent::Resized(_) | WindowEvent::Focused(true) => {

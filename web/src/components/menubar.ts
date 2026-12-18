@@ -1,4 +1,5 @@
-import { showAlert } from "../alert";
+import { requestQuit, showAlert } from "../alert";
+import { openSearchDialog, searchNext } from "../search-dialog";
 import { invoke } from "@tauri-apps/api/core";
 import { showAbout, showHelp } from "../dialogs";
 import { applyDoc, onMode, onNew, onOpen, onSave, onSaveAs } from "../doc";
@@ -28,6 +29,7 @@ export function menuRoots(): { id: string; label: string; access: string }[] {
   return [
     { id: "file", label: rt.t.menuFile, access: rt.t.menuAccessFile },
     { id: "edit", label: rt.t.menuEdit, access: rt.t.menuAccessEdit },
+    { id: "search", label: rt.t.menuSearch, access: rt.t.menuAccessSearch },
     { id: "insert", label: rt.t.menuInsert, access: rt.t.menuAccessInsert },
     { id: "task", label: rt.t.menuTask, access: rt.t.menuAccessTask },
     { id: "view", label: rt.t.menuView, access: rt.t.menuAccessView },
@@ -67,6 +69,15 @@ export function menuItems(id: string): MenuItem[] {
       { label: "", act: "", sep: true },
       { label: rt.t.closeTab, act: "close-tab", accel: "Ctrl+W" },
       { label: rt.t.quit, act: "quit", accel: "Ctrl+Q" },
+    ];
+  }
+  if (id === "search") {
+    return [
+      { label: rt.t.findTitle, act: "find", accel: "Ctrl+F" },
+      { label: rt.t.replaceTitle, act: "replace", accel: "Ctrl+H" },
+      { label: "", act: "", sep: true },
+      { label: rt.t.findNext, act: "find-next", accel: "F3" },
+      { label: rt.t.findPrev, act: "find-prev", accel: "Shift+F3" },
     ];
   }
   if (id === "edit") {
@@ -354,7 +365,11 @@ export function runMenuAct(act: string): void {
   if (act === "close-tab") {
     void invoke<DocumentDto>("close_tab", { id: rt.doc.tab_id }).then((next) => applyDoc(next, true));
   }
-  if (act === "quit") void invoke("quit_app");
+  if (act === "find") openSearchDialog(false);
+  if (act === "replace") openSearchDialog(true);
+  if (act === "find-next") searchNext(false);
+  if (act === "find-prev") searchNext(true);
+  if (act === "quit") void requestQuit();
   if (act === "done" || act === "closed" || act === "canceled") void markLine(act, true);
   if (act === "delete") void deleteLine();
   if (act === "undo") void undoEdit();

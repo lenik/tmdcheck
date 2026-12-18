@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import { checkCrashDrafts } from "./alert";
+import { checkCrashDrafts, requestQuit } from "./alert";
+import { wireSearchDialog } from "./search-dialog";
 import { createThemeSwitcher } from "vibe-themes/web/browser";
 import { rt } from "./state";
 import "vibe-themes/web/base.css";
@@ -33,6 +34,11 @@ wireDialog();
 wireScheduleDialog();
 wireColorDialog();
 wireAlert();
+wireSearchDialog();
+
+void listen("confirm-quit", () => {
+  void requestQuit();
+});
 wireShortcutCapture();
 wireKeys();
 
@@ -156,7 +162,7 @@ void Promise.all([
       },
     });
     rt.themeSwitcher.host.classList.add("toolbar-theme");
-    rt.themeSwitcher.host.dataset.corner = "bottom-right";
+    rt.themeSwitcher.host.dataset.corner = "bottom-left";
     void checkCrashDrafts((recovered) => applyDoc(recovered, true));
   })
   .catch(() => {

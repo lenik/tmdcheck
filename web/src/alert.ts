@@ -91,3 +91,69 @@ export async function checkCrashDrafts(onRecovered: (doc: DocumentDto) => void):
     { once: true },
   );
 }
+
+export async function requestQuit(): Promise<void> {
+  const unsaved = await invoke<string[]>("has_unsaved_docs").catch(() => []);
+  if (!unsaved.length) {
+    void invoke("quit_app");
+    return;
+  }
+  const modal = document.querySelector<HTMLDivElement>("#quit-modal");
+  if (!modal) {
+    void invoke("quit_app");
+    return;
+  }
+  const titleEl = modal.querySelector<HTMLElement>("#quit-title");
+  const descEl = modal.querySelector<HTMLElement>("#quit-desc");
+  const listEl = modal.querySelector<HTMLUListElement>("#quit-list");
+  const saveBtn = modal.querySelector<HTMLButtonElement>("#quit-save");
+  const discardBtn = modal.querySelector<HTMLButtonElement>("#quit-discard");
+  const cancelBtn = modal.querySelector<HTMLButtonElement>("#quit-cancel");
+  if (titleEl) titleEl.textContent = rt.t.quitConfirmTitle;
+  if (descEl) descEl.textContent = rt.t.quitConfirmDesc;
+  if (saveBtn) saveBtn.textContent = rt.t.saveAndQuit;
+  if (discardBtn) discardBtn.textContent = rt.t.discardAndQuit;
+  if (cancelBtn) cancelBtn.textContent = rt.t.cancel;
+  if (listEl) {
+    listEl.innerHTML = "";
+    for (const name of unsaved) {
+      const li = document.createElement("li");
+      li.textContent = name;
+      listEl.append(li);
+    }
+  }
+  modal.hidden = false;
+  saveBtn?.focus();
+  const ac = new AbortController();
+  const close = () => {
+    modal.hidden = true;
+    ac.abort();
+  };
+  cancelBtn?.addEventListener("click", close, { signal: ac.signal });
+  discardBtn?.addEventListener(
+    "click",
+    () => {
+      close();
+      void invoke("force_quit_app");
+    },
+    { signal: ac.signal },
+  );
+  saveBtn?.addEventListener(
+    "click",
+    async () => {
+      close();
+      try {
+        for (const tab of rt.doc.tabs) {
+          if (tab.dirty || !tab.path) {
+            await invoke<DocumentDto>("switch_tab", { id: tab.id });
+            await invoke<DocumentDto>("save_document");
+          }
+        }
+        void invoke("quit_app");
+      } catch {
+        /* user cancelled Save As dialog */
+      }
+    },
+    { signal: ac.signal },
+  );
+}

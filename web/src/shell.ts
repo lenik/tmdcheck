@@ -1,3 +1,4 @@
+import { EXTRA_MODALS_HTML } from "./shell-modals";
 import { invoke } from "@tauri-apps/api/core";
 import appIconUrl from "./assets/tmdcheck.svg";
 import { createEditor } from "./editor";
@@ -98,12 +99,12 @@ rt.app.innerHTML = `
       </div>
     </div>
     <div class="status">
+      ${iconButton('data-act="locale"', icons.locale, rt.t.locale)}
+      ${iconButton('data-act="theme"', icons.theme, rt.t.theme)}
       <span class="path" id="path"></span>
       <span id="cursor-pos"></span>
       <span id="tasks"></span>
       <span id="state"></span>
-      ${iconButton('data-act="locale"', icons.locale, rt.t.locale)}
-      ${iconButton('data-act="theme"', icons.theme, rt.t.theme)}
     </div>
     <div class="menu" id="menu" hidden></div>
     <div class="pick" id="pick" hidden></div>
@@ -135,8 +136,8 @@ rt.app.innerHTML = `
               <label class="stack"><span id="lab-changelog-file"></span><input name="changelog_file" placeholder="\${file}.log" /></label>
               <label class="stack"><span id="lab-media"></span><input name="media_dir" placeholder="\${name}" /></label>
               <label class="stack"><span id="lab-shortcut"></span><span class="shortcut-row"><input name="shortcut" placeholder="Win+Shift+T" /><button type="button" class="capture-btn" data-capture-target="shortcut" id="btn-cap-shortcut"></button></span></label>
-              <label class="stack"><span id="lab-speech-toggle"></span><span class="shortcut-row"><input name="speech_toggle" placeholder="F3" /><button type="button" class="capture-btn" data-capture-target="speech_toggle" id="btn-cap-speech-toggle"></button></span></label>
-              <label class="stack"><span id="lab-speech-ptt"></span><span class="shortcut-row"><input name="speech_ptt" placeholder="F4" /><button type="button" class="capture-btn" data-capture-target="speech_ptt" id="btn-cap-speech-ptt"></button></span></label>
+              <label class="stack"><span id="lab-speech-toggle"></span><span class="shortcut-row"><input name="speech_toggle" placeholder="F6" /><button type="button" class="capture-btn" data-capture-target="speech_toggle" id="btn-cap-speech-toggle"></button></span></label>
+              <label class="stack"><span id="lab-speech-ptt"></span><span class="shortcut-row"><input name="speech_ptt" placeholder="F12" /><button type="button" class="capture-btn" data-capture-target="speech_ptt" id="btn-cap-speech-ptt"></button></span></label>
             </section>
             <section class="settings-page" data-settings-page="appearance" hidden>
               <label class="stack"><span id="lab-locale"></span>
@@ -371,45 +372,39 @@ rt.app.innerHTML = `
     <div class="modal" id="color-modal" hidden>
       <div class="dialog color-dialog">
         <h2 id="color-title"></h2>
-        <div class="swatch-grid" id="color-swatches"></div>
         <div class="mixer-tabs">
-          <button type="button" data-mixer-mode="rgb" class="active">RGB</button>
+          <button type="button" data-mixer-mode="swatches" class="active">Swatches</button>
+          <button type="button" data-mixer-mode="rgb">RGB</button>
           <button type="button" data-mixer-mode="hsv">HSV</button>
           <input type="text" id="color-hex" placeholder="#dc2626" />
           <span class="color-chip-preview" id="color-sample"></span>
         </div>
-        <div class="mixer-sliders">
-          <label><span id="mix-l1">R</span><input type="range" id="mix-s1" min="0" max="255" /><span id="mix-v1">0</span></label>
-          <label><span id="mix-l2">G</span><input type="range" id="mix-s2" min="0" max="255" /><span id="mix-v2">0</span></label>
-          <label><span id="mix-l3">B</span><input type="range" id="mix-s3" min="0" max="255" /><span id="mix-v3">0</span></label>
+        <div id="color-pane-swatches">
+          <div class="swatch-grid" id="color-swatches"></div>
+          <div class="recent-wrap" id="color-recent-wrap" hidden>
+            <div class="recent-label" id="color-recent-label">Recent</div>
+            <div class="swatch-grid recent-grid" id="color-recent"></div>
+          </div>
+        </div>
+        <div class="mixer-body" id="color-pane-mixer" hidden>
+          <div class="mixer-map-wrap">
+            <canvas id="color-map" width="160" height="160"></canvas>
+            <span class="mixer-cursor" id="color-map-cursor"></span>
+          </div>
+          <div class="mixer-sliders">
+            <label><span id="mix-l1">R</span><input type="range" id="mix-s1" min="0" max="255" /><span id="mix-v1">0</span></label>
+            <label><span id="mix-l2">G</span><input type="range" id="mix-s2" min="0" max="255" /><span id="mix-v2">0</span></label>
+            <label><span id="mix-l3">B</span><input type="range" id="mix-s3" min="0" max="255" /><span id="mix-v3">0</span></label>
+          </div>
         </div>
         <div class="dialog-actions">
           <button type="button" data-act="color-clear" id="color-clear"></button>
-          <button type="button" data-act="color-apply" id="color-apply"></button>
           <button type="button" data-act="color-cancel" id="color-cancel"></button>
+          <button type="button" class="primary" data-act="color-apply" id="color-apply">OK</button>
         </div>
       </div>
     </div>
-    <div class="modal" id="alert-modal" hidden>
-      <div class="dialog alert-dialog">
-        <h2 id="alert-title">tmdcheck</h2>
-        <p id="alert-body"></p>
-        <div class="dialog-actions">
-          <button type="button" id="alert-ok">OK</button>
-        </div>
-      </div>
-    </div>
-    <div class="modal" id="recover-modal" hidden>
-      <div class="dialog alert-dialog">
-        <h2 id="recover-title"></h2>
-        <p id="recover-desc"></p>
-        <ul class="recover-list" id="recover-list"></ul>
-        <div class="dialog-actions">
-          <button type="button" id="recover-discard"></button>
-          <button type="button" class="primary" id="recover-ok"></button>
-        </div>
-      </div>
-    </div>
+    ${EXTRA_MODALS_HTML}
     <div class="modal" id="help" hidden>
       <div class="dialog">
         <h2 id="help-title"></h2>

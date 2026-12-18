@@ -1,3 +1,5 @@
+import { requestQuit } from "./alert";
+import { closeSearchDialog, openSearchDialog, searchNext } from "./search-dialog";
 import { invoke } from "@tauri-apps/api/core";
 import { rt } from "./state";
 import type { DocumentDto } from "./types";
@@ -57,6 +59,7 @@ window.addEventListener(
     ) {
       event.preventDefault();
       event.stopPropagation();
+      event.stopImmediatePropagation();
       switchSplitPaneWithCaret();
     }
   },
@@ -291,7 +294,20 @@ window.addEventListener("keydown", (event) => {
     void invoke("window_toggle_fullscreen");
     return;
   }
-  if (shortcutMatches(event, rt.doc.settings.speech_toggle || "F3") && !event.repeat) {
+  if (event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey && event.key >= "1" && event.key <= "9") {
+    const tab = rt.doc.tabs[Number(event.key) - 1];
+    if (tab) {
+      event.preventDefault();
+      void invoke<DocumentDto>("switch_tab", { id: tab.id }).then((next) => applyDoc(next, true));
+      return;
+    }
+  }
+  if (event.key === "F3") {
+    event.preventDefault();
+    searchNext(event.shiftKey);
+    return;
+  }
+  if (shortcutMatches(event, rt.doc.settings.speech_toggle || "F6") && !event.repeat) {
     event.preventDefault();
     if (rt.speechHold === "toggle") {
       void stopSpeech();
@@ -300,7 +316,7 @@ window.addEventListener("keydown", (event) => {
     }
     return;
   }
-  if (shortcutMatches(event, rt.doc.settings.speech_ptt || "F4") && !event.repeat) {
+  if (shortcutMatches(event, rt.doc.settings.speech_ptt || "F12") && !event.repeat) {
     event.preventDefault();
     if (!rt.speechHold) {
       void startSpeech("ptt");
@@ -350,6 +366,7 @@ window.addEventListener("keydown", (event) => {
     const colorModal = document.querySelector<HTMLDivElement>("#color-modal");
     if (colorModal && !colorModal.hidden) {
       closeColorDialog();
+    closeSearchDialog();
       return;
     }
     closeSettings();
@@ -432,18 +449,18 @@ window.addEventListener("keydown", (event) => {
   } else if (key === "w") {
     event.preventDefault();
     void invoke<DocumentDto>("close_tab", { id: rt.doc.tab_id }).then((next) => applyDoc(next, true));
+  } else if (key === "f" && !event.altKey && !event.shiftKey) {
+    event.preventDefault();
+    openSearchDialog(false);
+  } else if (key === "h" && !event.altKey && !event.shiftKey) {
+    event.preventDefault();
+    openSearchDialog(true);
   } else if (key === "q") {
     event.preventDefault();
-    void invoke("quit_app");
+    void requestQuit();
   } else if (isTabKey(event)) {
     event.preventDefault();
     if (asMode(rt.doc.mode) === "split" && !event.shiftKey) {
-      if (sourceFocused()) {
-        rt.previewEl.tabIndex = -1;
-        rt.previewEl.focus();
-      } else {
-        rt.editor.focus();
-      }
       return;
     }
     const ids = rt.doc.tabs.map((tab) => tab.id);

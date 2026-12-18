@@ -514,6 +514,23 @@ pub(crate) fn list_demos() -> Vec<String> {
 }
 
 #[tauri::command]
+pub(crate) fn has_unsaved_docs(state: tauri::State<'_, AppState>) -> Vec<String> {
+    let session = state.session.lock().expect("session");
+    session
+        .tabs
+        .iter()
+        .filter(|t| t.dirty || (t.path.is_none() && !t.content.trim().is_empty()))
+        .map(|t| t.title())
+        .collect()
+}
+
+#[tauri::command]
+pub(crate) fn force_quit_app(app: AppHandle) {
+    crate::drafts::clear_session_drafts();
+    app.exit(0);
+}
+
+#[tauri::command]
 pub(crate) fn quit_app(app: AppHandle) {
     let _ = flush_autosave(&app, &app.state::<AppState>());
     crate::drafts::clear_session_drafts();
