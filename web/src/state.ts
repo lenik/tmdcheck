@@ -1,5 +1,5 @@
 import type { EditorView } from "@codemirror/view";
-import { messages } from "./i18n";
+import { messages, type Locale } from "./i18n";
 import { type TaskMark } from "./preview";
 import type {
   DocumentDto,
@@ -11,7 +11,7 @@ import type {
 import { defaultPrintStyles, defaultStateStyles } from "./util/style";
 
 export const rt = {
-  locale: "en" as "en" | "zh_CN",
+  locale: "en" as Locale,
   systemLocale: "en",
   t: messages("en"),
   themeSwitcher: null as ThemeSwitcher | null,
@@ -169,6 +169,7 @@ export const rt = {
   videoInput: null as unknown as HTMLInputElement,
   audioInput: null as unknown as HTMLInputElement,
   localeMenu: null as unknown as HTMLDivElement,
+  lookMenu: null as unknown as HTMLDivElement,
   appMenu: null as unknown as HTMLDivElement,
   menubar: null as unknown as HTMLElement,
   titlebar: null as unknown as HTMLDivElement,

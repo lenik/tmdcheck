@@ -95,11 +95,25 @@ function slotTitle(slot: number): string {
   return `${d.text} ${d.ampm}`;
 }
 
-function timeToSlot(raw: string): number | null {
+function startTimeToSlot(raw: string): number | null {
   const m = raw.trim().match(/^(\d{1,2}):(\d{2})$/);
   if (!m) return null;
   const mins = Number(m[1]) * 60 + Number(m[2]);
   return Math.max(0, Math.min(47, Math.floor(mins / 30)));
+}
+
+function endTimeToSlot(raw: string): number | null {
+  const m = raw.trim().match(/^(\d{1,2}):(\d{2})$/);
+  if (!m) return null;
+  const mins = Number(m[1]) * 60 + Number(m[2]);
+  if (mins <= 0) return 0;
+  return Math.max(0, Math.min(47, Math.ceil(mins / 30) - 1));
+}
+
+function slotBand(slot: number): string {
+  if (slot <= 11 || slot >= 42) return "band-night";
+  if ((slot >= 12 && slot <= 17) || (slot >= 36 && slot <= 41)) return "band-twilight";
+  return "band-day";
 }
 
 function getField(form: HTMLFormElement, name: string): HTMLInputElement {
@@ -134,10 +148,25 @@ function paintTimeline(): void {
   const strip = document.querySelector<HTMLElement>("#sched-timeline");
   if (!strip) return;
   const { startTime, endTime } = readDialogSchedule();
-  const s = timeToSlot(startTime);
-  const e = timeToSlot(endTime);
-  const lo = s !== null && e !== null ? Math.min(s, e) : s ?? e;
-  const hi = s !== null && e !== null ? Math.max(s, e) : s ?? e;
+  const s = startTimeToSlot(startTime);
+  const e = endTimeToSlot(endTime);
+  let lo: number | null = null;
+  let hi: number | null = null;
+  if (s !== null && e !== null) {
+    if (startTime === endTime) {
+      lo = s;
+      hi = s;
+    } else {
+      lo = Math.min(s, e);
+      hi = Math.max(s, e);
+    }
+  } else if (s !== null) {
+    lo = s;
+    hi = s;
+  } else if (e !== null) {
+    lo = e;
+    hi = e;
+  }
   strip.querySelectorAll<HTMLElement>(".time-slot").forEach((el) => {
     const idx = Number(el.dataset.slot);
     const inRange = lo !== null && hi !== null && idx >= lo && idx <= hi;
@@ -233,8 +262,8 @@ function paintClockModeUI(): void {
   const ticksEl = strip.querySelector<HTMLElement>(".time-ticks");
   if (ticksEl) {
     const labels = use24h
-      ? ["0", "3", "6", "9", "12", "15", "18", "21", "24"]
-      : ["12a", "3a", "6a", "9a", "12p", "3p", "6p", "9p", "12a"];
+      ? ["0", "3", "6", "9", "12", "15", "18", "21"]
+      : ["12a", "3a", "6a", "9a", "12p", "3p", "6p", "9p"];
     ticksEl.innerHTML = labels.map((l) => `<span>${l}</span>`).join("");
   }
 }
@@ -244,7 +273,8 @@ function buildTimeline(): void {
   if (!strip || strip.childElementCount) return;
   const slots = Array.from({ length: 48 }, (_, i) => {
     const hourMark = i % 2 === 0 ? " hour" : "";
-    return `<div class="time-slot${hourMark}" data-slot="${i}" title="${slotTitle(i)}" role="button" tabindex="-1"></div>`;
+    const band = ` ${slotBand(i)}`;
+    return `<div class="time-slot${hourMark}${band}" data-slot="${i}" title="${slotTitle(i)}" role="button" tabindex="-1"></div>`;
   }).join("");
   strip.innerHTML = `<div class="time-slots">${slots}</div><div class="time-ticks"></div>`;
   paintClockModeUI();

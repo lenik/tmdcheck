@@ -1,1 +1,4 @@
-src-tauri/src/lib.rs
+src-tauri/src/cli.rs
+src-tauri/src/desktop.rs
+src-tauri/src/doc_cmds.rs
+src-tauri/src/session.rs

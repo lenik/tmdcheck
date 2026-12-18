@@ -11,7 +11,7 @@ import { hideMenu, showMenu } from "./components/context-menu";
 import { finishPickDrag, hidePick, movePickDrag, onPickPointerDown } from "./components/grid-picker";
 import { hideAppMenu, isSubmenuAct, runMenuAct, showAppMenu, showCrumbDir, showSubmenu } from "./components/menubar";
 import { closeTabFromEvent } from "./components/tabs";
-import { commitLocale, hideLocaleMenu } from "./components/theme-locale";
+import { commitLocale, commitLook, hideLocaleMenu, hideLookMenu } from "./components/theme-locale";
 import { applyDoc, onChromeClick, onNew } from "./doc";
 import { deleteLine, markLine } from "./edit-actions";
 import { wireMediaEdit } from "./media-edit";
@@ -515,6 +515,15 @@ rt.localeMenu.addEventListener("click", (event) => {
   }
   hideLocaleMenu();
   commitLocale(choice.dataset.locale);
+});
+
+rt.lookMenu.addEventListener("click", (event) => {
+  const choice = (event.target as HTMLElement).closest<HTMLElement>("[data-look-choice]");
+  if (!choice?.dataset.lookChoice) {
+    return;
+  }
+  hideLookMenu();
+  commitLook(choice.dataset.lookChoice);
 });
 
 document.addEventListener("selectionchange", () => {

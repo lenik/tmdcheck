@@ -126,3 +126,15 @@ msgstr "打开…"
 #: src-tauri/src/lib.rs:438
 msgid "Quit"
 msgstr "退出"
+
+#: src-tauri/src/cli.rs:36
+msgid "jump to heading or section anchor (#header or #2.1)"
+msgstr "跳转到标题或章节锚点（#header 或 #2.1）"
+
+#: src-tauri/src/doc_cmds.rs:429
+msgid "invalid file name"
+msgstr "无效的文件名"
+
+#: src-tauri/src/doc_cmds.rs:454
+msgid "{path}: already exists"
+msgstr "{path}：已存在"

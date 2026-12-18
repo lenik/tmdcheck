@@ -126,3 +126,15 @@ msgstr "Öffnen…"
 #: src-tauri/src/lib.rs:438
 msgid "Quit"
 msgstr "Beenden"
+
+#: src-tauri/src/cli.rs:36
+msgid "jump to heading or section anchor (#header or #2.1)"
+msgstr "zu Überschrift oder Abschnittsanker springen (#header oder #2.1)"
+
+#: src-tauri/src/doc_cmds.rs:429
+msgid "invalid file name"
+msgstr "ungültiger Dateiname"
+
+#: src-tauri/src/doc_cmds.rs:454
+msgid "{path}: already exists"
+msgstr "{path}: existiert bereits"

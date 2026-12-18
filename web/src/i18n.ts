@@ -1,6 +1,25 @@
+import { ar } from "./i18n-ar";
+import { de } from "./i18n-de";
+import { es } from "./i18n-es";
+import { fr } from "./i18n-fr";
+import { it } from "./i18n-it";
+import { ja } from "./i18n-ja";
+import { ko } from "./i18n-ko";
 import { zh_CN } from "./i18n-zh";
 
-export type Locale = "en" | "zh_CN";
+export type Locale = "en" | "fr" | "it" | "de" | "es" | "zh_CN" | "ja" | "ko" | "ar";
+
+export const LOCALE_CHOICES: readonly { id: Locale; label: string; lang: string; rtl?: boolean }[] = [
+  { id: "en", label: "English", lang: "en" },
+  { id: "fr", label: "Français", lang: "fr" },
+  { id: "it", label: "Italiano", lang: "it" },
+  { id: "de", label: "Deutsch", lang: "de" },
+  { id: "es", label: "Español", lang: "es" },
+  { id: "zh_CN", label: "简体中文", lang: "zh-CN" },
+  { id: "ja", label: "日本語", lang: "ja" },
+  { id: "ko", label: "한국어", lang: "ko" },
+  { id: "ar", label: "العربية", lang: "ar", rtl: true },
+];
 
 const en = {
   app: "tmdcheck",
@@ -402,8 +421,20 @@ const en = {
 
 export type Messages = typeof en;
 
+const ALL_MESSAGES: Record<Locale, Messages> = {
+  en,
+  fr,
+  it,
+  de,
+  es,
+  zh_CN,
+  ja,
+  ko,
+  ar,
+};
+
 export function messages(locale: Locale = "en"): Messages {
-  return locale === "zh_CN" ? zh_CN : en;
+  return ALL_MESSAGES[locale] ?? en;
 }
 
 export function fmt(template: string, vars: Record<string, string | number>): string {
@@ -411,5 +442,18 @@ export function fmt(template: string, vars: Record<string, string | number>): st
 }
 
 export function normalizeLocale(raw: string): Locale {
-  return raw.toLowerCase().startsWith("zh") ? "zh_CN" : "en";
+  const s = (raw || "").trim().toLowerCase().replace(/_/g, "-");
+  if (s.startsWith("zh")) return "zh_CN";
+  if (s.startsWith("fr")) return "fr";
+  if (s.startsWith("it")) return "it";
+  if (s.startsWith("de")) return "de";
+  if (s.startsWith("es")) return "es";
+  if (s.startsWith("ja")) return "ja";
+  if (s.startsWith("ko")) return "ko";
+  if (s.startsWith("ar")) return "ar";
+  return "en";
+}
+
+export function localeInfo(locale: Locale): { id: Locale; label: string; lang: string; rtl?: boolean } {
+  return LOCALE_CHOICES.find((c) => c.id === locale) ?? LOCALE_CHOICES[0];
 }
