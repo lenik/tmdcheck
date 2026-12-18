@@ -144,31 +144,32 @@ pub(crate) fn compute_line_diff(old_text: &str, new_text: &str) -> Vec<GitDiffLi
 }
 
 #[tauri::command]
-pub(crate) fn git_file_diff(path: String, content: String) -> Vec<GitDiffLine> {
-    let file = Path::new(&path);
-    let Some((root, rel)) = git_root_and_rel(file) else {
-        return Vec::new();
-    };
-    let spec = format!("HEAD:{rel}");
-    let out = Command::new("git")
-        .args(["show", &spec])
-        .current_dir(&root)
-        .output();
-    match out {
-        Ok(o) if o.status.success() => {
-            let head = String::from_utf8_lossy(&o.stdout);
-            compute_line_diff(&head, &content)
-        }
-        _ => {
-            // Untracked file in git repo: mark non-empty lines as added if inside repo
-            (1..=content.lines().count())
+pub(crate) async fn git_file_diff(path: String, content: String) -> Vec<GitDiffLine> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let file = Path::new(&path);
+        let Some((root, rel)) = git_root_and_rel(file) else {
+            return Vec::new();
+        };
+        let spec = format!("HEAD:{rel}");
+        let out = Command::new("git")
+            .args(["show", &spec])
+            .current_dir(&root)
+            .output();
+        match out {
+            Ok(o) if o.status.success() => {
+                let head = String::from_utf8_lossy(&o.stdout);
+                compute_line_diff(&head, &content)
+            }
+            _ => (1..=content.lines().count())
                 .map(|line| GitDiffLine {
                     line,
                     kind: "added".to_string(),
                 })
-                .collect()
+                .collect(),
         }
-    }
+    })
+    .await
+    .unwrap_or_default()
 }
 
 pub(crate) fn parse_porcelain_blame(stdout: &str) -> Vec<GitBlameLine> {
@@ -251,21 +252,25 @@ fn format_unix_date(secs: i64) -> String {
 }
 
 #[tauri::command]
-pub(crate) fn git_file_blame(path: String) -> Vec<GitBlameLine> {
-    let file = Path::new(&path);
-    let Some((root, rel)) = git_root_and_rel(file) else {
-        return Vec::new();
-    };
-    let out = Command::new("git")
-        .args(["blame", "--line-porcelain", "--", &rel])
-        .current_dir(&root)
-        .output();
-    match out {
-        Ok(o) if o.status.success() => {
-            parse_porcelain_blame(&String::from_utf8_lossy(&o.stdout))
+pub(crate) async fn git_file_blame(path: String) -> Vec<GitBlameLine> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let file = Path::new(&path);
+        let Some((root, rel)) = git_root_and_rel(file) else {
+            return Vec::new();
+        };
+        let out = Command::new("git")
+            .args(["blame", "--line-porcelain", "--", &rel])
+            .current_dir(&root)
+            .output();
+        match out {
+            Ok(o) if o.status.success() => {
+                parse_porcelain_blame(&String::from_utf8_lossy(&o.stdout))
+            }
+            _ => Vec::new(),
         }
-        _ => Vec::new(),
-    }
+    })
+    .await
+    .unwrap_or_default()
 }
 
 #[cfg(test)]

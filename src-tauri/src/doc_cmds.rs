@@ -41,13 +41,8 @@ pub(crate) fn version_info() -> VersionInfo {
 }
 
 #[tauri::command]
-pub(crate) fn ui_locale(state: tauri::State<AppState>) -> String {
-    let loc = state.config.lock().expect("config").locale.clone();
-    if loc == "en" || loc == "zh_CN" {
-        loc
-    } else {
-        crate::i18n::ui_locale()
-    }
+pub(crate) fn ui_locale() -> String {
+    crate::i18n::ui_locale()
 }
 
 fn extract_voice_wav_links(markdown: &str) -> std::collections::BTreeSet<String> {

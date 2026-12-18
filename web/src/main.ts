@@ -179,7 +179,6 @@ void Promise.all([
   .then(([localeName, next]) => {
     rt.systemLocale = localeName;
     applyLocaleSetting(next.settings.locale);
-    void refreshDemos();
     applyTheme(next.settings.theme);
     applyWindowChrome(next.window);
     applyChrome();
@@ -187,26 +186,31 @@ void Promise.all([
     if (asMode(next.mode) !== "source") {
       rt.previewEl.parentElement?.focus();
     }
-    localStorage.setItem("tmdcheck-vibe-theme", next.settings.theme || "innocent");
-    if (!localStorage.getItem("tmdcheck-vibe-view")) {
-      localStorage.setItem("tmdcheck-vibe-view", "icon");
-    }
-    rt.themeSwitcher = createThemeSwitcher({
-      corner: "top-right",
-      storageKey: "tmdcheck-vibe-theme",
-      viewModeKey: "tmdcheck-vibe-view",
-      defaultThemeId: next.settings.theme || "innocent",
-      onChange: (themeId, meta) => {
-        applyTheme(themeId);
-        if (meta.preview) {
-          return;
+    requestAnimationFrame(() => {
+      window.setTimeout(() => {
+        void refreshDemos();
+        localStorage.setItem("tmdcheck-vibe-theme", next.settings.theme || "innocent");
+        if (!localStorage.getItem("tmdcheck-vibe-view")) {
+          localStorage.setItem("tmdcheck-vibe-view", "icon");
         }
-        persistTheme(themeId);
-      },
+        rt.themeSwitcher = createThemeSwitcher({
+          corner: "top-right",
+          storageKey: "tmdcheck-vibe-theme",
+          viewModeKey: "tmdcheck-vibe-view",
+          defaultThemeId: next.settings.theme || "innocent",
+          onChange: (themeId, meta) => {
+            applyTheme(themeId);
+            if (meta.preview) {
+              return;
+            }
+            persistTheme(themeId);
+          },
+        });
+        rt.themeSwitcher.host.classList.add("toolbar-theme");
+        rt.themeSwitcher.host.dataset.corner = "bottom-left";
+        void checkCrashDrafts((recovered) => applyDoc(recovered, true));
+      }, 0);
     });
-    rt.themeSwitcher.host.classList.add("toolbar-theme");
-    rt.themeSwitcher.host.dataset.corner = "bottom-left";
-    void checkCrashDrafts((recovered) => applyDoc(recovered, true));
   })
   .catch(() => {
     applyChrome();

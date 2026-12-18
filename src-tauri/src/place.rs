@@ -202,6 +202,17 @@ pub(crate) fn apply_window(win: &WebviewWindow, cli: &Cli, content: &str, cfg: &
     let _ = win.set_position(LogicalPosition::new(x, y));
 }
 
+static GEOM_DIRTY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+pub(crate) fn flush_window_geom(app: &AppHandle) {
+    if !GEOM_DIRTY.swap(false, std::sync::atomic::Ordering::AcqRel) {
+        return;
+    }
+    let state = app.state::<AppState>();
+    let cfg = state.config.lock().expect("config").clone();
+    let _ = save_config(&cfg);
+}
+
 pub(crate) fn remember_window(app: &AppHandle) {
     let Some(win) = app.get_webview_window("main") else {
         return;
@@ -228,10 +239,13 @@ pub(crate) fn remember_window(app: &AppHandle) {
     if geom.w < 200.0 || geom.h < 160.0 {
         return;
     }
+    let key = monitor_key(&monitor);
     let state = app.state::<AppState>();
     let mut cfg = state.config.lock().expect("config");
-    cfg.monitor_geom.insert(monitor_key(&monitor), geom);
-    let _ = save_config(&cfg);
+    if cfg.monitor_geom.get(&key) != Some(&geom) {
+        cfg.monitor_geom.insert(key, geom);
+        GEOM_DIRTY.store(true, std::sync::atomic::Ordering::Release);
+    }
 }
 
 #[cfg(test)]

@@ -351,10 +351,12 @@ export function applyDoc(next: DocumentDto, replaceEditor: boolean): void {
   paintMode();
   paintTabs();
   paintCrumbs();
-  paintNav();
+  void paintNav();
   paintPreview(true);
-  refreshGitDiff(rt.editor, rt.doc.path, rt.doc.content, switched);
-  void refreshGitBlame(rt.editor, rt.doc.path, switched);
+  if (rt.doc.mode !== "preview") {
+    refreshGitDiff(rt.editor, rt.doc.path, rt.doc.content, switched);
+    void refreshGitBlame(rt.editor, rt.doc.path, switched);
+  }
   applyWindowChrome(rt.doc.window);
   if (next.fragment) {
     navigateToAnchor(next.fragment);

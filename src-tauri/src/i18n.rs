@@ -49,10 +49,19 @@ pub fn ui_locale() -> String {
             {
                 continue;
             }
-            if first.to_ascii_lowercase().starts_with("zh") {
-                return "zh_CN".to_string();
-            }
-            return "en".to_string();
+            let lower = first.to_ascii_lowercase();
+            let lang = lower.split(['_', '-']).next().unwrap_or("");
+            return match lang {
+                "zh" => "zh_CN".to_string(),
+                "ja" => "ja".to_string(),
+                "ko" => "ko".to_string(),
+                "de" => "de".to_string(),
+                "fr" => "fr".to_string(),
+                "es" => "es".to_string(),
+                "it" => "it".to_string(),
+                "ar" => "ar".to_string(),
+                _ => "en".to_string(),
+            };
         }
     }
     "en".to_string()

@@ -1,3 +1,22 @@
+tmdcheck (0.2.1) unstable; urgency=medium
+
+  * Fix "Use the system language" resolving to Chinese after a previous
+    non-English session by returning the real OS locale from ui_locale()
+    and mapping all 9 supported languages in src-tauri/src/i18n.rs.
+  * Speed up startup and silence benign GTK/Gdk/global-shortcut startup
+    warnings: move git_file_diff/git_file_blame to async spawn_blocking,
+    skip git gutter work in Preview mode, debounce window geometry disk
+    writes, avoid redundant startup apply_window/save_config calls, and
+    defer non-critical frontend init (theme switcher, demos, crash
+    drafts) until after first paint.
+  * Preview Indicator Look live in the currently opened document when
+    hovering or focusing items in the Indicator Look menu, reverting on
+    leave/dismiss.
+  * Recapture all 13 compact screenshots with the Tomboy (light) theme,
+    including Indicator Look live hover preview on demo/overview.md.
+
+ -- Lenik (谢继雷) <lenik@bodz.net>  Fri, 18 Dec 2026 22:48:31 +0800
+
 tmdcheck (0.2.0) unstable; urgency=medium
 
   * Add full keyboard navigation for file tree and breadcrumb popups

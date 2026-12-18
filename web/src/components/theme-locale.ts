@@ -72,9 +72,14 @@ export function showLocaleMenu(anchor: HTMLElement): void {
   positionPopupMenu(rt.localeMenu, anchor);
 }
 
+export function previewLook(look: string | null): void {
+  rt.previewEl.dataset.look = normalizeLook(look ?? rt.doc.settings.look);
+}
+
 export function hideLookMenu(): void {
   rt.lookMenu.hidden = true;
   rt.lookMenu.innerHTML = "";
+  previewLook(null);
 }
 
 export function showLookMenu(anchor: HTMLElement): void {

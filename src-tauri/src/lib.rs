@@ -111,12 +111,17 @@ pub fn run() {
         next_id: 2,
     };
     if let Some(path) = abs_start.as_ref() {
-        let mut saved = persist;
-        saved.last_file = Some(path.display().to_string());
-        remember_recent(&mut saved.recent_files, &path.display().to_string());
-        let _ = save_config(&saved);
-        cfg.last_file = saved.last_file.clone();
-        cfg.recent_files = saved.recent_files.clone();
+        let path_str = path.display().to_string();
+        let already_latest = persist.last_file.as_deref() == Some(path_str.as_str())
+            && persist.recent_files.first().map(String::as_str) == Some(path_str.as_str());
+        if !already_latest {
+            let mut saved = persist;
+            saved.last_file = Some(path_str.clone());
+            remember_recent(&mut saved.recent_files, &path_str);
+            let _ = save_config(&saved);
+            cfg.last_file = saved.last_file.clone();
+            cfg.recent_files = saved.recent_files.clone();
+        }
     }
 
     let shortcut = cfg.shortcut.clone();
@@ -255,7 +260,6 @@ pub fn run() {
                     .content
                     .clone();
                 let cfg = handle.state::<AppState>().config.lock().expect("config").clone();
-                apply_window(&win, &cli_for_setup, &content, &cfg);
                 allow_microphone(&win);
                 show_main(&handle);
                 apply_window(&win, &cli_for_setup, &content, &cfg);
@@ -267,6 +271,7 @@ pub fn run() {
                     match event {
                         WindowEvent::CloseRequested { api, .. } => {
                             crate::place::remember_window(&hide);
+                            crate::place::flush_window_geom(&hide);
                             let _ = flush_autosave(&hide, &hide.state::<AppState>());
                             let keep = hide
                                 .state::<AppState>()
@@ -318,6 +323,7 @@ pub fn run() {
             let auto_app = app.handle().clone();
             std::thread::spawn(move || loop {
                 std::thread::sleep(std::time::Duration::from_secs(3));
+                crate::place::flush_window_geom(&auto_app);
                 let state = auto_app.state::<AppState>();
                 if let Ok(true) = flush_autosave(&auto_app, &state) {
                     let _ = auto_app.emit("doc-autosaved", state.snapshot());
