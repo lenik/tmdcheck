@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>net.bodz.tmdcheck</id>
+  <metadata_license>FSFAP</metadata_license>
+  <project_license>AGPL-3.0-or-later</project_license>
+  <name>tmdcheck</name>
+  <summary>Todo-markdown applet and daily Markdown editor</summary>
+  <summary xml:lang="zh_CN">待办 Markdown 小组件和日常编辑器</summary>
+  <description>
+    <p>
+      tmdcheck renders Markdown with GitHub-style task lists and lets you click
+      a checkbox to toggle tasks directly in the file, with live split preview,
+      task schedules, private items, and system tray integration.
+    </p>
+  </description>
+  <launchable type="desktop-id">tmdcheck.desktop</launchable>
+  <icon type="stock">tmdcheck</icon>
+  <url type="homepage">https://github.com/lenik/tmdcheck</url>
+  <categories>
+    <category>Office</category>
+    <category>TextEditor</category>
+    <category>Utility</category>
+  </categories>
+  <provides>
+    <binary>tmdcheck</binary>
+  </provides>
+  <content_rating type="oars-1.1" />
+</component>

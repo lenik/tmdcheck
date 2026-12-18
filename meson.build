@@ -76,7 +76,12 @@ install_data(
     install_dir: datadir / 'mime' / 'packages',
 )
 
-foreach size : ['32x32', '128x128', '256x256']
+install_data(
+    'data/metainfo/net.bodz.tmdcheck.metainfo.xml',
+    install_dir: datadir / 'metainfo',
+)
+
+foreach size : ['16x16', '24x24', '32x32', '48x48', '64x64', '128x128', '256x256']
     install_data(
         'data/icons/hicolor' / size / 'apps' / 'tmdcheck.png',
         install_dir: datadir / 'icons' / 'hicolor' / size / 'apps',
@@ -89,6 +94,11 @@ install_data(
 )
 
 install_data(
+    'data/icons/hicolor/128x128/apps/tmdcheck.png',
+    install_dir: datadir / 'pixmaps',
+)
+
+install_data(
     [
         'LICENSE',
         'README.md',
@@ -96,6 +106,14 @@ install_data(
         'changelog-zh_CN',
     ],
     install_dir: pkgdocdir,
+)
+
+install_data(
+    [
+        'demo/overview.md',
+        'demo/schedules.tmd',
+    ],
+    install_dir: pkgdocdir / 'demo',
 )
 
 install_data(
