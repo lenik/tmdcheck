@@ -1,0 +1,147 @@
+import { parseSchedule, scheduleBounds, scheduleKind, stripPrivate } from "./schedule";
+import { rt } from "./state";
+
+export type TaskOrder = "default" | "due" | "start" | "priority" | "alpha" | "state";
+export type TaskGroup = "none" | "priority" | "state" | "due";
+
+const STATE_RANK: Record<string, number> = { open: 0, done: 1, closed: 2, canceled: 3 };
+
+function rawLineText(li: HTMLElement): string {
+  const ln = Number(li.dataset.line || 0);
+  if (ln < 1) return "";
+  return rt.doc.content.split("\n")[ln - 1] ?? "";
+}
+
+function taskPriority(raw: string): number {
+  const m = raw.match(/\{\s*!(\d)\s*\}|(?:^|\s)!([1-5])(?:\s|$)|#p([1-5])\b/i);
+  if (m) return Number(m[1] || m[2] || m[3]);
+  if (/\b(?:urgent|critical|p1)\b/i.test(raw) || /(?:^|\s)!!!(?:\s|$)/.test(raw)) return 1;
+  if (/\b(?:high|p2)\b/i.test(raw) || /(?:^|\s)!!(?:\s|$)/.test(raw)) return 2;
+  if (/\b(?:medium|normal|p3)\b/i.test(raw)) return 3;
+  if (/\b(?:low|p4)\b/i.test(raw)) return 4;
+  return 99;
+}
+
+function taskLabel(li: HTMLElement): string {
+  const p = li.querySelector<HTMLElement>(":scope > p");
+  return (p?.textContent || li.textContent || "").trim().toLowerCase();
+}
+
+function taskBounds(raw: string): { start: number; due: number } {
+  const { schedule } = parseSchedule(stripPrivate(raw).text);
+  const b = scheduleBounds(schedule);
+  return {
+    start: b.start ? b.start.getTime() : Number.MAX_SAFE_INTEGER,
+    due: b.due ? b.due.getTime() : Number.MAX_SAFE_INTEGER,
+  };
+}
+
+function compareTasks(a: HTMLElement, b: HTMLElement, order: TaskOrder): number {
+  const ra = rawLineText(a);
+  const rb = rawLineText(b);
+  if (order === "due") {
+    return taskBounds(ra).due - taskBounds(rb).due;
+  }
+  if (order === "start") {
+    return taskBounds(ra).start - taskBounds(rb).start;
+  }
+  if (order === "priority") {
+    return taskPriority(ra) - taskPriority(rb);
+  }
+  if (order === "alpha") {
+    return taskLabel(a).localeCompare(taskLabel(b));
+  }
+  if (order === "state") {
+    const sa = STATE_RANK[a.dataset.mark || "open"] ?? 9;
+    const sb = STATE_RANK[b.dataset.mark || "open"] ?? 9;
+    return sa - sb;
+  }
+  return 0;
+}
+
+function groupKey(li: HTMLElement, group: TaskGroup): { rank: number; label: string } {
+  const raw = rawLineText(li);
+  if (group === "priority") {
+    const p = taskPriority(raw);
+    if (p <= 1) return { rank: 1, label: rt.t.groupP1 };
+    if (p === 2) return { rank: 2, label: rt.t.groupP2 };
+    if (p === 3) return { rank: 3, label: rt.t.groupP3 };
+    if (p < 99) return { rank: 4, label: rt.t.groupP4 };
+    return { rank: 99, label: rt.t.groupNone };
+  }
+  if (group === "state") {
+    const mark = li.dataset.mark || "open";
+    const labels: Record<string, string> = {
+      open: rt.t.stateOpen,
+      done: rt.t.stateDone,
+      closed: rt.t.stateClosed,
+      canceled: rt.t.stateCanceled,
+    };
+    return { rank: STATE_RANK[mark] ?? 9, label: labels[mark] || mark };
+  }
+  if (group === "due") {
+    const { schedule } = parseSchedule(stripPrivate(raw).text);
+    if (!schedule) return { rank: 99, label: rt.t.groupUnscheduled };
+    const kind = scheduleKind(schedule);
+    if (kind === "overdue") return { rank: 1, label: rt.t.groupOverdue };
+    if (kind === "due_now" || kind === "urgent" || kind === "due_soon" || kind === "current" || kind === "today") {
+      return { rank: 2, label: rt.t.groupToday };
+    }
+    if (kind === "tomorrow") return { rank: 3, label: rt.t.groupTomorrow };
+    if (kind === "this_week") return { rank: 4, label: rt.t.groupThisWeek };
+    return { rank: 5, label: schedule.endDate || schedule.startDate || rt.t.groupFuture };
+  }
+  return { rank: 0, label: "" };
+}
+
+export function organizePreviewTasks(root: HTMLElement): void {
+  const order = rt.taskOrder;
+  const group = rt.taskGroup;
+  if (order === "default" && group === "none") return;
+
+  const lists = [...root.querySelectorAll<HTMLElement>("ul, ol")];
+  for (const list of lists) {
+    const items = [...list.children].filter(
+      (c): c is HTMLElement => c instanceof HTMLElement && c.classList.contains("task-item"),
+    );
+    if (items.length < 2 && group === "none") continue;
+    if (!items.length) continue;
+
+    if (order !== "default") {
+      items.sort((a, b) => compareTasks(a, b, order));
+    }
+
+    const isTopLevel = !list.parentElement?.closest("li");
+    if (group !== "none" && isTopLevel) {
+      const buckets = new Map<string, { rank: number; label: string; items: HTMLElement[] }>();
+      for (const item of items) {
+        const g = groupKey(item, group);
+        const key = `${String(g.rank).padStart(2, "0")}:${g.label}`;
+        let bucket = buckets.get(key);
+        if (!bucket) {
+          bucket = { rank: g.rank, label: g.label, items: [] };
+          buckets.set(key, bucket);
+        }
+        bucket.items.push(item);
+      }
+      const sortedBuckets = [...buckets.values()].sort(
+        (a, b) => a.rank - b.rank || a.label.localeCompare(b.label),
+      );
+      const frag = document.createDocumentFragment();
+      for (const bucket of sortedBuckets) {
+        const head = document.createElement("li");
+        head.className = "task-group-head";
+        head.contentEditable = "false";
+        head.textContent = `${bucket.label} (${bucket.items.length})`;
+        frag.append(head);
+        for (const item of bucket.items) frag.append(item);
+      }
+      for (const item of items) item.remove();
+      list.append(frag);
+    } else if (order !== "default") {
+      const frag = document.createDocumentFragment();
+      for (const item of items) frag.append(item);
+      list.append(frag);
+    }
+  }
+}

@@ -1,5 +1,11 @@
 tmdcheck (0.1.1) unstable; urgency=medium
 
+  * Remove task-spacing gap between a parent task and its first sub-task,
+    simplify Display schedule menu labels, and make checkbox / Alt+click
+    toggle between Done and Open (switching other states to Done first).
+  * Add Task -> Order (Default, Due, Start, Priority, Alphabetic, State)
+    and Task -> Group by (None, Priority, State, Due Date) with compact
+    group headers in Preview.
   * Confirm before closing dirty/untitled tabs (Ctrl+W / middle-click),
     close any open dialog with Esc, and auto-focus caret on Ctrl+1/2/3.
   * In Preview, require checkbox click or Alt+click to toggle task state

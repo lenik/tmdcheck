@@ -192,3 +192,18 @@
   background: color-mix(in srgb, #f97316 32%, transparent);
   outline: 1px solid color-mix(in srgb, #ea580c 60%, transparent);
 }
+.preview-body li.task-group-head {
+  list-style: none;
+  margin: 10px 0 3px;
+  padding: 2px 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
+  font-size: 0.78em;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+  user-select: none;
+}
+.preview-body li.task-group-head:first-child {
+  margin-top: 2px;
+}
