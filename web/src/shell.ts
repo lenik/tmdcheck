@@ -371,35 +371,38 @@ rt.app.innerHTML = `
     </div>
     <div class="modal" id="color-modal" hidden>
       <div class="dialog color-dialog">
-        <h2 id="color-title"></h2>
-        <div class="mixer-tabs">
-          <button type="button" data-mixer-mode="swatches" class="active">Swatches</button>
-          <button type="button" data-mixer-mode="rgb">RGB</button>
-          <button type="button" data-mixer-mode="hsv">HSV</button>
-          <input type="text" id="color-hex" placeholder="#dc2626" />
+        <div class="color-tabs" role="tablist">
+          <button type="button" role="tab" data-mixer-mode="palette" class="active">Palette</button>
+          <button type="button" role="tab" data-mixer-mode="rgb">RGB</button>
+          <button type="button" role="tab" data-mixer-mode="hsl">HSL</button>
+          <button type="button" role="tab" data-mixer-mode="none">None</button>
+        </div>
+        <div class="color-panel">
+          <div id="color-pane-palette">
+            <div class="swatch-grid" id="color-swatches"></div>
+          </div>
+          <div class="mixer-body" id="color-pane-mixer" hidden>
+            <div class="mixer-map-wrap">
+              <canvas id="color-map" width="144" height="144"></canvas>
+              <span class="mixer-cursor" id="color-map-cursor"></span>
+            </div>
+            <div class="mixer-sliders">
+              <label><span id="mix-l1">R</span><input type="range" id="mix-s1" min="0" max="255" /><span id="mix-v1">0</span></label>
+              <label><span id="mix-l2">G</span><input type="range" id="mix-s2" min="0" max="255" /><span id="mix-v2">0</span></label>
+              <label><span id="mix-l3">B</span><input type="range" id="mix-s3" min="0" max="255" /><span id="mix-v3">0</span></label>
+            </div>
+          </div>
+          <div class="color-none-pane" id="color-pane-none" hidden>No color (clears color)</div>
+        </div>
+        <div class="color-code-row">
           <span class="color-chip-preview" id="color-sample"></span>
+          <input type="text" id="color-code" placeholder="#dc2626" />
         </div>
-        <div id="color-pane-swatches">
-          <div class="swatch-grid" id="color-swatches"></div>
-          <div class="recent-wrap" id="color-recent-wrap" hidden>
-            <div class="recent-label" id="color-recent-label">Recent</div>
-            <div class="swatch-grid recent-grid" id="color-recent"></div>
-          </div>
-        </div>
-        <div class="mixer-body" id="color-pane-mixer" hidden>
-          <div class="mixer-map-wrap">
-            <canvas id="color-map" width="160" height="160"></canvas>
-            <span class="mixer-cursor" id="color-map-cursor"></span>
-          </div>
-          <div class="mixer-sliders">
-            <label><span id="mix-l1">R</span><input type="range" id="mix-s1" min="0" max="255" /><span id="mix-v1">0</span></label>
-            <label><span id="mix-l2">G</span><input type="range" id="mix-s2" min="0" max="255" /><span id="mix-v2">0</span></label>
-            <label><span id="mix-l3">B</span><input type="range" id="mix-s3" min="0" max="255" /><span id="mix-v3">0</span></label>
-          </div>
+        <div class="recent-wrap" id="color-recent-wrap" hidden>
+          <div class="swatch-grid recent-grid" id="color-recent"></div>
         </div>
         <div class="dialog-actions">
-          <button type="button" data-act="color-clear" id="color-clear"></button>
-          <button type="button" data-act="color-cancel" id="color-cancel"></button>
+          <button type="button" data-act="color-cancel" id="color-cancel">Cancel</button>
           <button type="button" class="primary" data-act="color-apply" id="color-apply">OK</button>
         </div>
       </div>
