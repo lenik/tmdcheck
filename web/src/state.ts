@@ -71,6 +71,8 @@ export const rt = {
   altArmed: false,
   demos: [] as string[],
   foldedLines: new Set<number>(),
+  taskOrder: "default" as "default" | "due" | "start" | "priority" | "alpha" | "state",
+  taskGroup: "none" as "none" | "priority" | "state" | "due",
   doc: {
     path: null,
     content: "",

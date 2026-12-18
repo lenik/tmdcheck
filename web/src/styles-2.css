@@ -285,12 +285,10 @@
 
 .preview-body li.task-item > ul,
 .preview-body li.task-item > ol {
-  order: 3;
-  flex: 0 0 100%;
-  width: 100%;
-  margin: var(--task-spacing, 4px) 0 0;
-  padding-left: var(--task-indent);
+  order: 3; flex: 0 0 100%; width: 100%; margin: 0; padding-left: var(--task-indent);
 }
+.preview-body li.task-item > ul > li.task-item:first-child,
+.preview-body li.task-item > ol > li.task-item:first-child { margin-top: 0; }
 
 .preview-body .task-lock {
   display: inline-flex;

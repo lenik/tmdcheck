@@ -12,7 +12,7 @@ import { hideAppMenu, isSubmenuAct, runMenuAct, showAppMenu, showCrumbDir, showS
 import { closeTabFromEvent } from "./components/tabs";
 import { commitLocale, hideLocaleMenu } from "./components/theme-locale";
 import { applyDoc, onChromeClick, onNew } from "./doc";
-import { cycleLine, deleteLine, markLine } from "./edit-actions";
+import { deleteLine, markLine } from "./edit-actions";
 import { wireMediaEdit } from "./media-edit";
 import { clipSrcOnLine, convertSelection, mediaClipLine, previewContextItems, selectionHasClip, toggleRecord } from "./media-ui";
 import { paintNav } from "./nav";
@@ -141,11 +141,13 @@ rt.previewEl.addEventListener("click", (event) => {
     return;
   }
   const taskLine = Number(item.dataset.line);
-  if (!markOnLine(rt.doc.content, taskLine)) {
+  const curMark = markOnLine(rt.doc.content, taskLine);
+  if (!curMark) {
     return;
   }
   event.preventDefault();
-  void cycleLine(taskLine);
+  selectLines([taskLine], taskLine, taskLine);
+  void markLine(curMark === "done" ? "open" : "done");
 });
 
 rt.previewEl.addEventListener("mouseover", (event) => {

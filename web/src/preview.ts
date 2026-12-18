@@ -437,6 +437,7 @@ function inlineMarkdown(node: Node): string {
     node.classList.contains("task-check") ||
     node.classList.contains("task-time") ||
     node.classList.contains("task-lock") ||
+    node.classList.contains("task-group-head") ||
     node.classList.contains("fold-btn")
   ) {
     return "";

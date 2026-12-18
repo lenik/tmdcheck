@@ -18,6 +18,7 @@ import { fmt } from "./i18n";
 import { icons } from "./icons";
 import { indentCss, lineHeightCss, taskSpacingCss } from "./indent";
 import { alignScheduleColumns, decorateFoldsAndAnchors } from "./preview-enhance";
+import { organizePreviewTasks } from "./task-organize";
 import { countTasks, decoratePreviewMedia, previewToMarkdown, renderPreview } from "./preview";
 import { resolveSchedStyle, SCHED_KINDS } from "./schedule";
 import { asMode, holdScrollSync, previewPane, revealPreviewLine } from "./scroll-sync";
@@ -402,6 +403,7 @@ export function paintPreview(force = false): void {
   pane.scrollTop = previewTop;
   paintDesign();
   decorateFoldsAndAnchors(rt.previewEl);
+  organizePreviewTasks(rt.previewEl);
   alignScheduleColumns(rt.previewEl);
   paintStatus();
   void hydrateMedia();

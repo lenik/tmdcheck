@@ -1,4 +1,5 @@
 import { requestQuit, showAlert } from "../alert";
+import { paintPreview } from "../preview-ui";
 import { openSearchDialog, searchNext } from "../search-dialog";
 import { invoke } from "@tauri-apps/api/core";
 import { showAbout, showHelp } from "../dialogs";
@@ -115,6 +116,29 @@ export function menuItems(id: string): MenuItem[] {
       { label: rt.t.markCanceled, act: "canceled" },
       { label: rt.t.markPrivate, act: "private", accel: "Ctrl+'" },
       { label: rt.t.editSchedule, act: "edit-schedule", accel: "Ctrl+Alt+S" },
+      { label: "", act: "", sep: true },
+      {
+        label: rt.t.taskOrder,
+        act: "task-order",
+        submenu: [
+          { label: rt.t.orderDefault, act: "task-order-default", checked: rt.taskOrder === "default" },
+          { label: rt.t.orderDue, act: "task-order-due", checked: rt.taskOrder === "due" },
+          { label: rt.t.orderStart, act: "task-order-start", checked: rt.taskOrder === "start" },
+          { label: rt.t.orderPriority, act: "task-order-priority", checked: rt.taskOrder === "priority" },
+          { label: rt.t.orderAlpha, act: "task-order-alpha", checked: rt.taskOrder === "alpha" },
+          { label: rt.t.orderState, act: "task-order-state", checked: rt.taskOrder === "state" },
+        ],
+      },
+      {
+        label: rt.t.taskGroupBy,
+        act: "task-group",
+        submenu: [
+          { label: rt.t.groupOff, act: "task-group-none", checked: rt.taskGroup === "none" },
+          { label: rt.t.groupPriority, act: "task-group-priority", checked: rt.taskGroup === "priority" },
+          { label: rt.t.groupState, act: "task-group-state", checked: rt.taskGroup === "state" },
+          { label: rt.t.groupDueDate, act: "task-group-due", checked: rt.taskGroup === "due" },
+        ],
+      },
       { label: "", act: "", sep: true },
       { label: rt.t.showHidden, act: "show-hidden", accel: "Ctrl+Alt+H", checked: rt.doc.settings.show_hidden !== false },
       { label: rt.t.showClosed, act: "show-closed", accel: "Ctrl+Alt+C", checked: rt.doc.settings.show_closed !== false },
@@ -317,6 +341,16 @@ export function runMenuAct(act: string): void {
         .then((next) => applyDoc(next, true))
         .catch((err) => showAlert(`${rt.t.openFailed}\n${String(err)}`));
     }
+  }
+  if (act.startsWith("task-order-")) {
+    rt.taskOrder = act.slice("task-order-".length) as typeof rt.taskOrder;
+    paintPreview(true);
+    return;
+  }
+  if (act.startsWith("task-group-")) {
+    rt.taskGroup = act.slice("task-group-".length) as typeof rt.taskGroup;
+    paintPreview(true);
+    return;
   }
   if (act.startsWith("sched-display-")) {
     const value = act.slice("sched-display-".length);
