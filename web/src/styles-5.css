@@ -27,17 +27,44 @@
   color: var(--muted);
   white-space: nowrap;
 }
+.search-float {
+  position: fixed;
+  top: 56px;
+  right: 24px;
+  z-index: 80;
+  min-width: 430px;
+  max-width: 92vw;
+  resize: both;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.24);
+}
+.search-float[hidden] {
+  display: none;
+}
 .search-dialog {
-  width: min(440px, 94vw);
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
 }
 .search-head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
-  margin-bottom: 10px;
+  margin: -10px -12px 10px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+  cursor: move;
+  user-select: none;
 }
-.search-head h2 {
-  margin: 0;
+.search-title {
+  font-size: 13px;
+  font-weight: 600;
 }
 .search-count {
   font-size: 12px;
@@ -47,18 +74,66 @@
 .search-row {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-bottom: 8px;
+  gap: 6px;
+  margin-bottom: 7px;
 }
 .search-row input[type="text"],
 .search-row select {
   flex: 1;
   min-width: 0;
 }
-.search-opt {
+.search-tog {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--muted);
+  cursor: pointer;
+}
+.search-tog.active {
+  border-color: var(--accent);
+  background: var(--selected);
+  color: var(--accent);
+}
+.search-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 8px;
+  flex-wrap: wrap;
+}
+.search-actions button {
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  padding: 4px 8px;
   font-size: 12px;
   white-space: nowrap;
+}
+.search-actions button[hidden] {
+  display: none;
+}
+.search-actions button[data-act="search-close"] {
+  margin-left: auto;
+}
+.cm-search-hit {
+  background: color-mix(in srgb, #facc15 45%, transparent);
+  border-radius: 2px;
+}
+.cm-search-hit-cur {
+  background: color-mix(in srgb, #f97316 65%, transparent);
+  outline: 1px solid #ea580c;
+}
+.preview-body .search-hit {
+  background: color-mix(in srgb, #facc15 24%, transparent);
+  border-radius: 4px;
+}
+.preview-body .search-hit-cur {
+  background: color-mix(in srgb, #f97316 32%, transparent);
+  outline: 1px solid color-mix(in srgb, #ea580c 60%, transparent);
 }
