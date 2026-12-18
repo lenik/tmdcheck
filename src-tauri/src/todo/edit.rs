@@ -396,7 +396,17 @@ pub fn insert_before_line(text: &str, line: usize, chunk: &str) -> String {
     out
 }
 
+#[cfg(test)]
 pub fn reorder_task_item(text: &str, from_line: usize, to_line: usize) -> Result<String, String> {
+    reorder_task_item_at(text, from_line, to_line, None)
+}
+
+pub fn reorder_task_item_at(
+    text: &str,
+    from_line: usize,
+    to_line: usize,
+    after: Option<bool>,
+) -> Result<String, String> {
     if from_line == 0 || to_line == 0 {
         return Err("line number is 1-based".into());
     }
@@ -425,11 +435,12 @@ pub fn reorder_task_item(text: &str, from_line: usize, to_line: usize) -> Result
             kept.push(*chunk);
         }
     }
-    let insert_at = if from < to {
-        // After removal, the target block shifts left by the moved span.
-        te - (fe - fs)
+    let place_after = after.unwrap_or(from < to);
+    let raw_target = if place_after { te } else { ts };
+    let insert_at = if raw_target > fs {
+        raw_target - (fe - fs)
     } else {
-        ts
+        raw_target
     };
     let mut out = String::new();
     for chunk in kept.iter().take(insert_at) {

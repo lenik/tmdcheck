@@ -6,7 +6,7 @@ mod parse;
 
 pub use edit::{
     copy_task_blocks, cycle_task_line, delete_task_item, delete_task_items, duplicate_task_items_at,
-    insert_before_line, reorder_task_item, set_task_mark, set_task_marks,
+    insert_before_line, reorder_task_item_at, set_task_mark, set_task_marks,
     swap_task_selection, toggle_task_line,
 };
 pub use parse::parse_mark_name;
@@ -18,6 +18,7 @@ pub use parse::TaskMark;
 #[cfg(test)]
 mod tests {
     use super::*;
+    use super::edit::reorder_task_item;
 
     #[test]
     fn toggles_unchecked_dash() {

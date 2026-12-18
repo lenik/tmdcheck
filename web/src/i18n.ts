@@ -8,6 +8,7 @@ const en = {
   open: "Open",
   save: "Save",
   saveAs: "Save As",
+  revertFile: "Revert",
   preview: "Preview",
   split: "Split",
   source: "Source",

@@ -15,7 +15,8 @@ import { showMediaMenu, toggleRecord } from "./media-ui";
 import { paintCrumbs, paintNav } from "./nav";
 import { applyZoom, paintDesign, paintMode, paintPreview, toggleDesignMode } from "./preview-ui";
 import { printDoc } from "./print";
-import { asMode, syncSplitFromSource } from "./scroll-sync";
+import { asMode, revealPreviewLine, syncSplitFromPreview, syncSplitFromSource } from "./scroll-sync";
+import { placePreviewCaret, previewCaretLocation } from "./split-sync";
 import { openSettings } from "./settings";
 import { rt } from "./state";
 import type { DocumentDto, Mode } from "./types";
@@ -384,22 +385,56 @@ export async function onSaveAs(): Promise<void> {
 }
 
 export async function onMode(mode: Mode): Promise<void> {
+  const prev = asMode(rt.doc.mode);
+  const fromSource = prev === "source" || (prev === "split" && Boolean(document.activeElement?.closest(".cm-editor")));
+  const srcHead = rt.editor.state.selection.main.head;
+  const srcLineObj = rt.editor.state.doc.lineAt(srcHead);
+  const srcLine = srcLineObj.number;
+  const srcCol = srcHead - srcLineObj.from;
+  const prevCaret = previewCaretLocation();
+
   const next = await invoke<DocumentDto>("set_mode", { mode });
   rt.doc.mode = asMode(next.mode);
   paintMode();
-  if (rt.doc.mode === "split") {
-    syncSplitFromSource();
-  }
+
+  const syncEditorToLine = (line: number, col = 0) => {
+    const doc = rt.editor.state.doc;
+    const clamped = Math.max(1, Math.min(doc.lines, line));
+    const ln = doc.line(clamped);
+    const pos = Math.min(ln.to, ln.from + Math.max(0, col));
+    rt.editor.dispatch({ selection: { anchor: pos }, scrollIntoView: true });
+    rt.editor.focus();
+  };
+
   requestAnimationFrame(() => {
     if (rt.doc.mode === "source") {
-      rt.editor.focus();
+      if (prev === "preview" || (prev === "split" && !fromSource)) {
+        syncEditorToLine(prevCaret?.line || rt.focusLine || 1, prevCaret?.col || 0);
+      } else {
+        rt.editor.focus();
+      }
     } else if (rt.doc.mode === "split") {
-      if (rt.designMode) rt.previewEl.focus({ preventScroll: true });
-      else rt.editor.focus();
-    } else if (rt.designMode) {
-      rt.previewEl.focus({ preventScroll: true });
+      if (prev === "source") {
+        rt.editor.focus();
+        syncSplitFromSource();
+      } else if (prev === "preview") {
+        if (rt.designMode) rt.previewEl.focus({ preventScroll: true });
+        else rt.previewEl.parentElement?.focus();
+        syncSplitFromPreview();
+      } else {
+        syncSplitFromSource();
+      }
     } else {
-      rt.previewEl.parentElement?.focus();
+      // -> preview
+      if (rt.designMode) {
+        const targetLine = fromSource ? srcLine : prevCaret?.line || rt.focusLine || 1;
+        const targetCol = fromSource ? srcCol : prevCaret?.col || 0;
+        placePreviewCaret(targetLine, targetCol);
+        rt.previewEl.focus({ preventScroll: true });
+      } else {
+        revealPreviewLine(fromSource ? srcLine : rt.focusLine || 1);
+        rt.previewEl.parentElement?.focus();
+      }
     }
   });
 }

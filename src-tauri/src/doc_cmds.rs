@@ -11,7 +11,7 @@ use crate::session::{
 };
 use crate::todo::{
     copy_task_blocks, cycle_task_line, delete_task_item, delete_task_items, duplicate_task_items_at,
-    insert_before_line, parse_mark_name, reorder_task_item, set_task_mark, set_task_marks,
+    insert_before_line, parse_mark_name, set_task_mark, set_task_marks,
     swap_task_selection, toggle_task_line,
 };
 use serde::{Deserialize, Serialize};
@@ -98,6 +98,7 @@ pub(crate) async fn new_document(app: AppHandle, state: tauri::State<'_, AppStat
             path: None,
             title_override: None,
             content: String::new(),
+            loaded_content: String::new(),
             dirty: false,
             save_count: 0,
             disk_fp: content_fingerprint(""),
@@ -379,8 +380,9 @@ pub(crate) async fn reorder_task(
     from_line: usize,
     to_line: usize,
     content: String,
+    after: Option<bool>,
 ) -> Result<DocumentDto, String> {
-    let next = reorder_task_item(&content, from_line, to_line)?;
+    let next = crate::todo::reorder_task_item_at(&content, from_line, to_line, after)?;
     apply_content_edit(&app, &state, next, true)
 }
 
@@ -511,23 +513,6 @@ pub(crate) fn list_demos() -> Vec<String> {
         }
     }
     Vec::new()
-}
-
-#[tauri::command]
-pub(crate) fn has_unsaved_docs(state: tauri::State<'_, AppState>) -> Vec<String> {
-    let session = state.session.lock().expect("session");
-    session
-        .tabs
-        .iter()
-        .filter(|t| t.dirty || (t.path.is_none() && !t.content.trim().is_empty()))
-        .map(|t| t.title())
-        .collect()
-}
-
-#[tauri::command]
-pub(crate) fn force_quit_app(app: AppHandle) {
-    crate::drafts::clear_session_drafts();
-    app.exit(0);
 }
 
 #[tauri::command]

@@ -63,6 +63,8 @@ export function menuItems(id: string): MenuItem[] {
       { label: "", act: "", sep: true },
       { label: rt.t.save, act: "save", accel: "Ctrl+S" },
       { label: rt.t.saveAs, act: "saveas", accel: "Ctrl+Shift+S" },
+      { label: rt.t.revertFile, act: "revert" },
+      { label: rt.t.revertFile, act: "revert" },
       { label: rt.t.autosave, act: "autosave", accel: "Ctrl+Shift+A", checked: rt.doc.settings.autosave },
       { label: "", act: "", sep: true },
       { label: rt.t.print, act: "print", accel: "Ctrl+P" },
@@ -211,11 +213,23 @@ export async function showCrumbDir(path: string): Promise<void> {
 }
 
 export function isSubmenuAct(act: string | undefined): boolean {
-  return act === "recents" || act === "demo" || act === "display-schedule";
+  return (
+    act === "recents" ||
+    act === "demo" ||
+    act === "display-schedule" ||
+    act === "task-order" ||
+    act === "task-group"
+  );
+}
+
+function submenuRoot(act: string): string {
+  if (act === "display-schedule") return "view";
+  if (act === "task-order" || act === "task-group") return "task";
+  return "file";
 }
 
 export function showSubmenu(act: string): void {
-  const rootId = act === "display-schedule" ? "view" : "file";
+  const rootId = submenuRoot(act);
   const button = rt.appMenu.querySelector<HTMLElement>(`[data-app-menu="${act}"]`);
   const items = menuItems(rootId).find((item) => item.act === act)?.submenu ?? [];
   if (!button || !items.length) {
@@ -320,8 +334,14 @@ export function runMenuAct(act: string): void {
     hidePick();
   }
   if (isSubmenuAct(act)) {
-    showAppMenu(act === "display-schedule" ? "view" : "file");
+    showAppMenu(submenuRoot(act));
     showSubmenu(act);
+    return;
+  }
+  if (act === "revert") {
+    void invoke<DocumentDto>("revert_document")
+      .then((next) => applyDoc(next, true))
+      .catch((err) => showAlert(String(err)));
     return;
   }
   if (act === "new" || act === "new-tab") void onNew();
