@@ -18,6 +18,7 @@ import { clipSrcOnLine, convertSelection, mediaClipLine, previewContextItems, se
 import { paintNav } from "./nav";
 import {
   commitDesignEdit,
+  paintCursorPos,
   paintPreview,
   paintSelection,
   scheduleDesignEdit,
@@ -538,23 +539,20 @@ rt.localeMenu.addEventListener("click", (event) => {
   commitLocale(choice.dataset.locale);
 });
 
+document.addEventListener("selectionchange", () => {
+  if (!rt.designMode || document.activeElement !== rt.previewEl) return;
+  const caret = previewCaretLocation();
+  if (caret) paintCursorPos(caret.line, caret.col + 1);
+});
+
 rt.menuEl.addEventListener("click", (event) => {
   const subAct = (event.target as HTMLElement).closest<HTMLElement>("[data-sub-act]")?.dataset.subAct;
-  if (subAct) {
-    hideMenu();
-    runMenuAct(subAct);
-    return;
-  }
+  if (subAct) { hideMenu(); runMenuAct(subAct); return; }
   const crumb = (event.target as HTMLElement).closest<HTMLElement>("[data-crumb-open]")?.dataset.crumbOpen;
   if (crumb) {
     hideMenu();
-    if ((event.target as HTMLElement).closest<HTMLElement>("[data-crumb-dir]")) {
-      void showCrumbDir(crumb);
-    } else {
-      void invoke<DocumentDto>("open_path", { path: crumb })
-        .then((next) => applyDoc(next, true))
-        .catch((err) => showAlert(`${rt.t.openFailed}\n${String(err)}`));
-    }
+    if ((event.target as HTMLElement).closest<HTMLElement>("[data-crumb-dir]")) void showCrumbDir(crumb);
+    else void invoke<DocumentDto>("open_path", { path: crumb }).then((next) => applyDoc(next, true)).catch((err) => showAlert(`${rt.t.openFailed}\n${String(err)}`));
     return;
   }
 });

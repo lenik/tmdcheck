@@ -61,15 +61,33 @@ export function paintDesign(): void {
 }
 
 export function toggleDesignMode(): void {
+  const pane = previewPane();
+  const top = pane.scrollTop;
+  const left = pane.scrollLeft;
+  holdScrollSync();
   rt.designMode = !rt.designMode;
   paintMode();
   if (rt.designMode && asMode(rt.doc.mode) !== "source") {
-    rt.previewEl.focus();
+    rt.previewEl.focus({ preventScroll: true });
   }
+  pane.scrollTop = top;
+  pane.scrollLeft = left;
+  requestAnimationFrame(() => {
+    pane.scrollTop = top;
+    pane.scrollLeft = left;
+  });
+}
+
+export function paintCursorPos(line: number, col: number): void {
+  if (!rt.cursorPosEl) return;
+  rt.cursorPosEl.textContent = fmt(rt.t.cursorPos, { line: Math.max(1, line), col: Math.max(1, col) });
 }
 
 export function paintStatus(): void {
   rt.pathEl.textContent = rt.doc.path || rt.t.untitled;
+  if (rt.cursorPosEl && !rt.cursorPosEl.textContent) {
+    paintCursorPos(rt.focusLine || 1, 1);
+  }
   const counts = countTasks(rt.previewEl);
   rt.tasksEl.textContent =
     counts.total > 0 ? fmt(rt.t.tasks, { done: counts.done, total: counts.total }) : "";
@@ -126,7 +144,6 @@ export function stylesNow(): StateStyles {
 
 export function paintStateStyles(): void {
   const styles = stylesNow();
-  rt.previewEl.style.padding = "";
   rt.sourcePane.style.padding = "";
   let margin = rt.doc.settings.body_margin || "16px 22px 32px";
   if (!rt.settingsEl.hidden) {
@@ -135,7 +152,7 @@ export function paintStateStyles(): void {
       margin = next;
     }
   }
-  rt.sourcePane.style.setProperty("--doc-margin", margin);
+  rt.previewEl.style.padding = margin;
   rt.previewEl.querySelectorAll<HTMLElement>(".task-item").forEach((item) => {
     const mark = (item.dataset.mark ?? "open") as keyof StateStyles;
     const base = styles[mark] ?? plainStyle();
@@ -286,6 +303,7 @@ export function commitDesignEdit(): void {
   const caret = previewCaretLocation();
   if (caret) {
     rt.focusLine = caret.line;
+    paintCursorPos(caret.line, caret.col + 1);
     paintSelection();
     syncSourceFromPreview(caret.line);
   }
@@ -348,13 +366,23 @@ export function scheduleDesignEdit(): void {
   rt.designTimer = window.setTimeout(commitDesignEdit, 180);
 }
 
+export function extensionsEnabled(path = rt.doc.path): boolean {
+  if (!path) return true;
+  const lower = path.toLowerCase();
+  if (lower.endsWith(".tmd")) return true;
+  if (lower.endsWith(".md") || lower.endsWith(".markdown")) {
+    return rt.doc.settings.md_extensions !== false;
+  }
+  return true;
+}
+
 export function paintPreview(force = false): void {
   if (!force && previewHasFocus()) {
     return;
   }
   const pane = previewPane();
   const previewTop = pane.scrollTop;
-  const html = renderPreview(rt.doc.content);
+  const html = renderPreview(rt.doc.content, extensionsEnabled());
   rt.previewEl.innerHTML = html || `<p class="empty">${rt.t.emptyPreview}</p>`;
   rt.previewEl.classList.toggle("hide-closed", rt.doc.settings.show_closed === false);
   rt.previewEl.classList.toggle("hide-private", rt.doc.settings.show_hidden === false);
@@ -551,46 +579,15 @@ export function handlePreviewKey(event: KeyboardEvent): boolean {
     void toggleDone();
     return true;
   }
-  if (meta && !event.shiftKey && event.key.toLowerCase() === "z") {
-    event.preventDefault();
-    void undoEdit();
-    return true;
-  }
-  if (meta && !event.shiftKey && event.key.toLowerCase() === "y") {
-    event.preventDefault();
-    void redoEdit();
-    return true;
-  }
-  if (meta && !event.shiftKey && event.key.toLowerCase() === "d") {
-    event.preventDefault();
-    void deleteLine();
-    return true;
-  }
-  if (meta && !event.shiftKey && event.key.toLowerCase() === "c") {
-    event.preventDefault();
-    void copySelection(false);
-    return true;
-  }
-  if (meta && !event.shiftKey && event.key.toLowerCase() === "x") {
-    event.preventDefault();
-    void copySelection(true);
-    return true;
-  }
-  if (meta && !event.shiftKey && event.key.toLowerCase() === "v") {
-    event.preventDefault();
-    void pasteBefore();
-    return true;
-  }
-  if (meta && !event.shiftKey && event.key.toLowerCase() === "k") {
-    event.preventDefault();
-    void toggleMark("canceled");
-    return true;
-  }
-  if (meta && (event.key === "[" || event.code === "BracketLeft")) {
-    event.preventDefault();
-    void toggleMark("open");
-    return true;
-  }
+  const k = event.key.toLowerCase();
+  if (meta && !event.shiftKey && k === "z") { event.preventDefault(); void undoEdit(); return true; }
+  if (meta && !event.shiftKey && k === "y") { event.preventDefault(); void redoEdit(); return true; }
+  if (meta && !event.shiftKey && k === "d") { event.preventDefault(); void deleteLine(); return true; }
+  if (meta && !event.shiftKey && k === "c") { event.preventDefault(); void copySelection(false); return true; }
+  if (meta && !event.shiftKey && k === "x") { event.preventDefault(); void copySelection(true); return true; }
+  if (meta && !event.shiftKey && k === "v") { event.preventDefault(); void pasteBefore(); return true; }
+  if (meta && !event.shiftKey && k === "k") { event.preventDefault(); void toggleMark("canceled"); return true; }
+  if (meta && (event.key === "[" || event.code === "BracketLeft")) { event.preventDefault(); void toggleMark("open"); return true; }
   if (meta && (event.key === "]" || event.code === "BracketRight")) {
     event.preventDefault();
     void toggleMark("closed");
