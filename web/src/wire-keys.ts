@@ -1,4 +1,4 @@
-import { requestQuit } from "./alert";
+import { confirmCloseTab, requestQuit } from "./alert";
 import { closeSearchDialog, openSearchDialog, searchNext } from "./search-dialog";
 import { invoke } from "@tauri-apps/api/core";
 import { rt } from "./state";
@@ -45,6 +45,39 @@ export function wireKeys(): void {
 window.addEventListener(
   "keydown",
   (event) => {
+    if (event.key === "Escape") {
+      const openIds = [
+        "search-modal",
+        "color-modal",
+        "schedule-modal",
+        "printer-picker",
+        "alert-modal",
+        "recover-modal",
+        "quit-modal",
+        "settings",
+        "help",
+        "about",
+        "history",
+      ];
+      for (const id of openIds) {
+        const el = document.getElementById(id);
+        if (el && !el.hidden) {
+          event.preventDefault();
+          event.stopPropagation();
+          event.stopImmediatePropagation();
+          if (id === "search-modal") closeSearchDialog();
+          else if (id === "color-modal") closeColorDialog();
+          else if (id === "schedule-modal") closeScheduleDialog();
+          else if (id === "alert-modal") closeAlert();
+          else if (id === "settings") closeSettings();
+          else if (id === "help") rt.helpEl.hidden = true;
+          else if (id === "about") rt.aboutEl.hidden = true;
+          else if (id === "history") rt.historyEl.hidden = true;
+          else el.hidden = true;
+          return;
+        }
+      }
+    }
     if (
       event.ctrlKey &&
       !event.metaKey &&
@@ -448,7 +481,7 @@ window.addEventListener("keydown", (event) => {
     void onNew();
   } else if (key === "w") {
     event.preventDefault();
-    void invoke<DocumentDto>("close_tab", { id: rt.doc.tab_id }).then((next) => applyDoc(next, true));
+    void confirmCloseTab(rt.doc.tab_id, (next) => applyDoc(next, true));
   } else if (key === "f" && !event.altKey && !event.shiftKey) {
     event.preventDefault();
     openSearchDialog(false);

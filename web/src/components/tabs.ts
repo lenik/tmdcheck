@@ -1,4 +1,4 @@
-import { showAlert } from "../alert";
+import { confirmCloseTab, showAlert } from "../alert";
 import { invoke } from "@tauri-apps/api/core";
 import { applyDoc } from "../doc";
 import { rt } from "../state";
@@ -108,7 +108,5 @@ export function closeTabFromEvent(event: MouseEvent): void {
     return;
   }
   event.preventDefault();
-  void invoke<DocumentDto>("close_tab", { id: Number(tab.dataset.tab) }).then((next) =>
-    applyDoc(next, true),
-  );
+  void confirmCloseTab(Number(tab.dataset.tab), (next) => applyDoc(next, true));
 }
