@@ -157,11 +157,13 @@ function renderSwatches(): void {
   const box = document.querySelector<HTMLElement>("#color-swatches");
   if (box) box.innerHTML = SWATCHES.map(mk).join("");
   const recent = loadRecent();
-  const wrap = document.querySelector<HTMLElement>("#color-recent-wrap");
   const rbox = document.querySelector<HTMLElement>("#color-recent");
-  if (wrap && rbox) {
-    wrap.hidden = recent.length === 0;
-    rbox.innerHTML = recent.map(mk).join("");
+  if (rbox) {
+    const slots: string[] = recent.map(mk);
+    while (slots.length < 12) {
+      slots.push('<span class="swatch-dot swatch-empty" aria-hidden="true"></span>');
+    }
+    rbox.innerHTML = slots.join("");
   }
 }
 
