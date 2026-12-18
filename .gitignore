@@ -123,7 +123,7 @@ web/dist/
 src-tauri/gen/
 src-tauri/target/
 nohup.out
-pnpm-lock.yaml
+package-lock.json
 rpmbuild/
 srcsheet.txt
 stamp-h1

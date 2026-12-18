@@ -125,12 +125,12 @@ Open via `Ctrl+,` or **View → Settings**:
 
 ```bash
 sudo apt install meson ninja-build gettext asciidoctor \
-    rustc cargo nodejs npm pkg-config \
+    rustc cargo nodejs pkg-config \
     libgtk-3-dev libwebkit2gtk-4.1-dev librsvg2-dev \
     libayatana-appindicator3-dev libssl-dev
 ```
 
-Requires `rustc` ≥ 1.85. When `http_proxy` / `https_proxy` are set, npm and Cargo fetches honor them.
+Requires `rustc` ≥ 1.85 and `pnpm`. When `http_proxy` / `https_proxy` are set, pnpm and Cargo fetches honor them.
 
 ### Build & Test
 

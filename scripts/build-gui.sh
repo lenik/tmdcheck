@@ -26,6 +26,12 @@ if [ -z "${CARGO_HOME:-}" ] && [ -n "$REAL_HOME" ] && [ -d "$REAL_HOME/.cargo" ]
   export CARGO_HOME="$REAL_HOME/.cargo"
 fi
 
+for p in "$REAL_HOME/.local/share/pnpm/bin" "$REAL_HOME/.local/bin" "$REAL_HOME/.local/share/pnpm"; do
+  if [ -d "$p" ] && [[ ":$PATH:" != *":$p:"* ]]; then
+    export PATH="$PATH:$p"
+  fi
+done
+
 WEB="$SOURCE_ROOT/web"
 TAURI="$SOURCE_ROOT/src-tauri"
 if [ -n "${CARGO_TARGET_DIR:-}" ] && { [ -w "$CARGO_TARGET_DIR" ] || { [ ! -e "$CARGO_TARGET_DIR" ] && [ -w "$(dirname "$CARGO_TARGET_DIR")" ]; }; }; then
@@ -76,9 +82,9 @@ hash_paths() {
 
 WEB_STAMP_FILE="$BUILD_ROOT/.web-dist.stamp"
 BUILD_STAMP_FILE="$BUILD_ROOT/.tmdcheck-build.stamp"
-NPM_STAMP_FILE="$WEB/node_modules/.tmdcheck-npm.stamp"
+PNPM_STAMP_FILE="$WEB/node_modules/.tmdcheck-pnpm.stamp"
 
-WEB_HASH=$(hash_paths "$WEB" index.html package.json package-lock.json tsconfig.json vite.config.ts src)
+WEB_HASH=$(hash_paths "$WEB" index.html package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.json vite.config.ts src)
 TAURI_HASH=$(hash_paths "$TAURI" Cargo.toml Cargo.lock build.rs tauri.conf.json capabilities icons src)
 ALL_HASH="${WEB_HASH}:${TAURI_HASH}"
 
@@ -87,8 +93,8 @@ if [ -x "$OUT" ] && [ -f "$BUILD_STAMP_FILE" ] && [ "$(cat "$BUILD_STAMP_FILE")"
   exit 0
 fi
 
-if ! command -v npm >/dev/null 2>&1; then
-  echo "build-gui: npm not found" >&2
+if ! command -v pnpm >/dev/null 2>&1; then
+  echo "build-gui: pnpm not found" >&2
   exit 1
 fi
 if ! command -v cargo >/dev/null 2>&1; then
@@ -99,19 +105,19 @@ fi
 if [ ! -f "$WEB/dist/index.html" ] || [ ! -f "$WEB_STAMP_FILE" ] || [ "$(cat "$WEB_STAMP_FILE")" != "$WEB_HASH" ]; then
   (
     cd "$WEB"
-    NPM_HASH=$(hash_paths "$WEB" package.json package-lock.json)
-    if [ ! -d node_modules ] || [ ! -f "$NPM_STAMP_FILE" ] || [ "$(cat "$NPM_STAMP_FILE")" != "$NPM_HASH" ]; then
-      if [ -f package-lock.json ]; then
-        npm ci --no-audit --no-fund
+    PNPM_HASH=$(hash_paths "$WEB" package.json pnpm-lock.yaml pnpm-workspace.yaml)
+    if [ ! -d node_modules ] || [ ! -f "$PNPM_STAMP_FILE" ] || [ "$(cat "$PNPM_STAMP_FILE")" != "$PNPM_HASH" ]; then
+      if [ -f pnpm-lock.yaml ]; then
+        pnpm install --frozen-lockfile --offline 2>/dev/null || pnpm install --frozen-lockfile
       else
-        npm install --no-audit --no-fund
+        pnpm install
       fi
       if [ -f node_modules/esbuild/install.js ]; then
         node node_modules/esbuild/install.js
       fi
-      printf '%s\n' "$NPM_HASH" > "$NPM_STAMP_FILE"
+      printf '%s\n' "$PNPM_HASH" > "$PNPM_STAMP_FILE"
     fi
-    npm run build
+    pnpm run build
   )
   mkdir -p "$BUILD_ROOT"
   printf '%s\n' "$WEB_HASH" > "$WEB_STAMP_FILE"

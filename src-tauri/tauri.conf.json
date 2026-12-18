@@ -4,9 +4,9 @@
   "version": "0.1.0",
   "identifier": "net.bodz.tmdcheck",
   "build": {
-    "beforeDevCommand": "npm --prefix ../web run dev",
+    "beforeDevCommand": "pnpm --dir ../web run dev",
     "devUrl": "http://localhost:1420",
-    "beforeBuildCommand": "npm --prefix ../web run build",
+    "beforeBuildCommand": "pnpm --dir ../web run build",
     "frontendDist": "../web/dist"
   },
   "app": {

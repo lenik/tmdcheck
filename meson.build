@@ -27,7 +27,16 @@ project_year = 2026
 fs = import('fs')
 asciidoctor = find_program('asciidoctor', required: true)
 cargo = find_program('cargo', required: true)
-npm = find_program('npm', required: true)
+pnpm_dirs = []
+_user_pnpm_bin = run_command(
+    'sh',
+    '-c', 'printf %s "${HOME:-}/.local/share/pnpm/bin"',
+    check: false,
+).stdout().strip()
+if _user_pnpm_bin != ''
+    pnpm_dirs += [_user_pnpm_bin]
+endif
+pnpm = find_program('pnpm', dirs: pnpm_dirs, required: false)
 bash = find_program('bash', required: true)
 
 prefix = get_option('prefix')

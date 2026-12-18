@@ -125,12 +125,12 @@ tmdcheck --geom 720x640 --placement tl --opacity 90% notes.md
 
 ```bash
 sudo apt install meson ninja-build gettext asciidoctor \
-    rustc cargo nodejs npm pkg-config \
+    rustc cargo nodejs pkg-config \
     libgtk-3-dev libwebkit2gtk-4.1-dev librsvg2-dev \
     libayatana-appindicator3-dev libssl-dev
 ```
 
-需要 `rustc` ≥ 1.85。设置了 `http_proxy` / `https_proxy` 时，npm 与 Cargo 的网络获取会自动走代理。
+需要 `rustc` ≥ 1.85 与 `pnpm`。设置了 `http_proxy` / `https_proxy` 时，pnpm 与 Cargo 的网络获取会自动走代理。
 
 ### 构建与测试
 
