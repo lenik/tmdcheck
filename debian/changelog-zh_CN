@@ -7,6 +7,11 @@ tmdcheck (0.2.0) unstable; urgency=medium
   * 新增 CalDAV 与 iCalendar (.ics) VTODO 双向导入导出同步、保留主题/颜色/日程列的独立 HTML 与 PDF 导出、源码视图 Git 差异边栏指示与可切换行内 Blame，以及基于 AES-256-GCM 密码解锁的加密隐私任务块（{enc:...} {.private}）。
   * 重新整理 README.md 与 README-zh_CN.md 结构，按功能模块、命令行选项、语法、快捷键、设置与构建分节呈现。
   * 为 demo/ 示例文档新增 zh_CN、ja、ko、fr、de、es、it、ar 多语言翻译，并在切换界面语言时自动重载已打开且未修改的示例文档。
+  * 将前端构建与锁文件由 npm 切换为 pnpm。
+  * 修复预览模式下 Ctrl+Alt+C 被误拦截的问题，并为右键上下文菜单增加视口边界自动翻转与钳位。
+  * 修复打印预览中复选框勾选态 SVG 渲染异常，并将任务指示器外观（look）与日程位置（右/左/上/下/隐藏）同步应用至打印与打印预览。
+  * 在状态栏新增实时录音/识别状态胶囊（含脉冲红点、计时器与点击停止）。
+  * 参照 Vinput 与 fcitx5 VoiceInput 机制升级语音听写：采用 PipeWire/PulseAudio/ALSA 原生 16kHz 原始 PCM 采集与音量归一化，并自动发现 Vinput、fcitx5 VoiceInput 及环境变量中的本地 FunASR OpenAI 兼容接口。
 
  -- Lenik (谢继雷) <lenik@bodz.net>  Fri, 18 Dec 2026 19:26:55 +0800
 

@@ -22,6 +22,19 @@ tmdcheck (0.2.0) unstable; urgency=medium
   * Add localized demo/ documents for zh_CN, ja, ko, fr, de, es, it,
     and ar, and automatically reload unmodified open demo documents
     when switching UI locale.
+  * Switch web frontend build and lockfile from npm to pnpm.
+  * Fix Ctrl+Alt+C (show/hide closed tasks) being intercepted in
+    Preview mode, and clamp right-click context menus inside the
+    window viewport.
+  * Fix printed checkbox SVG rendering (explicit inline stroke/fill)
+    and apply indicator look and schedule placement (right/left/above/
+    below/hide) to print and print preview.
+  * Add a live recording/transcribing status pill with timer and
+    click-to-stop in the status bar.
+  * Upgrade speech dictation to stream raw 16kHz PCM via PipeWire/
+    PulseAudio/ALSA with peak normalization and auto-discover local
+    FunASR OpenAI-compatible endpoints from Vinput and fcitx5
+    VoiceInput configurations.
 
  -- Lenik (谢继雷) <lenik@bodz.net>  Fri, 18 Dec 2026 19:26:55 +0800
 

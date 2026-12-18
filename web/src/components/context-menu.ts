@@ -71,13 +71,30 @@ export function menuIcon(act: string): string {
 }
 
 export function showMenu(x: number, y: number, items: { label: string; act: string }[]): void {
-  rt.menuEl.hidden = false;
-  rt.menuEl.style.left = `${x}px`;
-  rt.menuEl.style.top = `${y}px`;
   rt.menuEl.innerHTML = items
     .map(
       (item) =>
         `<button type="button" data-menu="${item.act}"><span class="menu-icon">${menuIcon(item.act)}</span><span>${item.label}</span></button>`,
     )
     .join("");
+  rt.menuEl.style.maxHeight = `${Math.max(120, window.innerHeight - 16)}px`;
+  rt.menuEl.style.overflowY = "auto";
+  rt.menuEl.hidden = false;
+  const width = rt.menuEl.offsetWidth;
+  const height = rt.menuEl.offsetHeight;
+  const pad = 8;
+  const left =
+    x + width <= window.innerWidth - pad
+      ? Math.max(pad, x)
+      : x - width >= pad
+        ? x - width
+        : Math.max(pad, window.innerWidth - width - pad);
+  const top =
+    y + height <= window.innerHeight - pad
+      ? Math.max(pad, y)
+      : y - height >= pad
+        ? y - height
+        : Math.max(pad, window.innerHeight - height - pad);
+  rt.menuEl.style.left = `${Math.round(left)}px`;
+  rt.menuEl.style.top = `${Math.round(top)}px`;
 }

@@ -103,6 +103,7 @@ rt.app.innerHTML = `
       ${iconButton('data-act="theme"', icons.theme, rt.t.theme)}
       ${iconButton('data-act="look"', icons.look, rt.t.look)}
       <span class="path" id="path"></span>
+      <button type="button" class="rec-state" id="rec-state" hidden></button>
       <span id="cursor-pos"></span>
       <span id="tasks"></span>
       <span id="state"></span>
@@ -500,6 +501,8 @@ rt.pathEl = document.querySelector<HTMLSpanElement>("#path")!;
 rt.cursorPosEl = document.querySelector<HTMLSpanElement>("#cursor-pos")!;
 
 rt.tasksEl = document.querySelector<HTMLSpanElement>("#tasks")!;
+
+rt.recStateEl = document.querySelector<HTMLButtonElement>("#rec-state")!;
 
 rt.stateEl = document.querySelector<HTMLSpanElement>("#state")!;
 

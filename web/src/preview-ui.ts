@@ -84,6 +84,55 @@ export function paintCursorPos(line: number, col: number): void {
   rt.cursorPosEl.textContent = fmt(rt.t.cursorPos, { line: Math.max(1, line), col: Math.max(1, col) });
 }
 
+export function paintRecordingStatus(): void {
+  const el = rt.recStateEl;
+  if (!el) return;
+  const mediaRecording =
+    rt.recordNative || Boolean(rt.recorder && rt.recorder.state === "recording");
+  const speechListening = Boolean(
+    !rt.speechBusy && (rt.speechHold || rt.speechSim || rt.speechRecorder || rt.speechContext),
+  );
+  const speechConverting = Boolean(rt.speechBusy);
+
+  const active = mediaRecording || speechListening || speechConverting;
+  if (!active) {
+    el.hidden = true;
+    el.classList.remove("busy");
+    el.innerHTML = "";
+    rt.recStartedAt = 0;
+    if (rt.recTimer) {
+      window.clearInterval(rt.recTimer);
+      rt.recTimer = 0;
+    }
+    return;
+  }
+
+  if ((mediaRecording || speechListening) && !rt.recStartedAt) {
+    rt.recStartedAt = Date.now();
+  }
+  if ((mediaRecording || speechListening) && !rt.recTimer) {
+    rt.recTimer = window.setInterval(() => paintRecordingStatus(), 500);
+  }
+  if (speechConverting && rt.recTimer) {
+    window.clearInterval(rt.recTimer);
+    rt.recTimer = 0;
+  }
+
+  const elapsed = rt.recStartedAt ? Math.max(0, Math.floor((Date.now() - rt.recStartedAt) / 1000)) : 0;
+  const mm = String(Math.floor(elapsed / 60)).padStart(2, "0");
+  const ss = String(elapsed % 60).padStart(2, "0");
+  const label = speechConverting
+    ? rt.t.converting
+    : speechListening
+      ? `${rt.t.speechListening} ${mm}:${ss}`
+      : `${rt.t.record} ${mm}:${ss}`;
+
+  el.hidden = false;
+  el.classList.toggle("busy", speechConverting);
+  el.title = speechConverting ? rt.t.converting : label;
+  el.innerHTML = `<span class="rec-dot" aria-hidden="true"></span><span>${label}</span>`;
+}
+
 export function paintStatus(): void {
   rt.pathEl.textContent = rt.doc.path || rt.t.untitled;
   if (rt.cursorPosEl && !rt.cursorPosEl.textContent) {
@@ -95,6 +144,7 @@ export function paintStatus(): void {
   const saves = rt.doc.save_count ?? 0;
   rt.stateEl.textContent = `${rt.doc.dirty ? rt.t.unsaved : rt.t.saved} (${saves})`;
   rt.stateEl.className = rt.doc.dirty ? "dirty" : "";
+  paintRecordingStatus();
   const name = rt.doc.path ? rt.doc.path.split("/").pop() || rt.t.untitled : rt.t.untitled;
   const title = `${rt.doc.dirty ? "● " : ""}${name} — ${rt.t.app}`;
   if (document.title !== title) {
@@ -582,15 +632,15 @@ export function handlePreviewKey(event: KeyboardEvent): boolean {
     return true;
   }
   const k = event.key.toLowerCase();
-  if (meta && !event.shiftKey && k === "z") { event.preventDefault(); void undoEdit(); return true; }
-  if (meta && !event.shiftKey && k === "y") { event.preventDefault(); void redoEdit(); return true; }
-  if (meta && !event.shiftKey && k === "d") { event.preventDefault(); void deleteLine(); return true; }
-  if (meta && !event.shiftKey && k === "c") { event.preventDefault(); void copySelection(false); return true; }
-  if (meta && !event.shiftKey && k === "x") { event.preventDefault(); void copySelection(true); return true; }
-  if (meta && !event.shiftKey && k === "v") { event.preventDefault(); void pasteBefore(); return true; }
-  if (meta && !event.shiftKey && k === "k") { event.preventDefault(); void toggleMark("canceled"); return true; }
-  if (meta && (event.key === "[" || event.code === "BracketLeft")) { event.preventDefault(); void toggleMark("open"); return true; }
-  if (meta && (event.key === "]" || event.code === "BracketRight")) {
+  if (meta && !event.altKey && !event.shiftKey && k === "z") { event.preventDefault(); void undoEdit(); return true; }
+  if (meta && !event.altKey && !event.shiftKey && k === "y") { event.preventDefault(); void redoEdit(); return true; }
+  if (meta && !event.altKey && !event.shiftKey && k === "d") { event.preventDefault(); void deleteLine(); return true; }
+  if (meta && !event.altKey && !event.shiftKey && k === "c") { event.preventDefault(); void copySelection(false); return true; }
+  if (meta && !event.altKey && !event.shiftKey && k === "x") { event.preventDefault(); void copySelection(true); return true; }
+  if (meta && !event.altKey && !event.shiftKey && k === "v") { event.preventDefault(); void pasteBefore(); return true; }
+  if (meta && !event.altKey && !event.shiftKey && k === "k") { event.preventDefault(); void toggleMark("canceled"); return true; }
+  if (meta && !event.altKey && (event.key === "[" || event.code === "BracketLeft")) { event.preventDefault(); void toggleMark("open"); return true; }
+  if (meta && !event.altKey && (event.key === "]" || event.code === "BracketRight")) {
     event.preventDefault();
     void toggleMark("closed");
     return true;

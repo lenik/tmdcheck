@@ -4,7 +4,7 @@ import { showMenu } from "./components/context-menu";
 import { hidePick } from "./components/grid-picker";
 import { applyDoc } from "./doc";
 import { actionLines, insertSnippet } from "./edit-actions";
-import { paintStatus } from "./preview-ui";
+import { paintRecordingStatus, paintStatus } from "./preview-ui";
 import { rt } from "./state";
 import type { DocumentDto } from "./types";
 import { fileToBase64, isDocumentName } from "./util/dom";
@@ -58,9 +58,35 @@ export async function openDroppedPaths(paths: string[]): Promise<void> {
 }
 
 export async function toggleRecord(): Promise<void> {
+  if (rt.recordNative) {
+    rt.recordNative = false;
+    paintRecordingStatus();
+    try {
+      const path = await invoke<string>("stop_native_rec");
+      const saved = await invoke<{ markdown_path: string; abs_path: string }>("import_media_path", { path });
+      void invoke("remove_temp", { path });
+      const name = saved.markdown_path.split(/[/\\]/).pop() || `recording-${Date.now()}.wav`;
+      await insertSnippet(mediaBlock(mediaMarkdown(name, saved.markdown_path, "audio/wav")));
+    } catch (err) {
+      showAlert(`${rt.t.recordFailed}\n${String(err)}`);
+    } finally {
+      paintRecordingStatus();
+    }
+    return;
+  }
   if (rt.recorder && rt.recorder.state === "recording") {
     rt.recorder.stop();
+    paintRecordingStatus();
     return;
+  }
+  try {
+    await invoke<string>("start_native_rec");
+    rt.recordNative = true;
+    rt.recStartedAt = Date.now();
+    paintRecordingStatus();
+    return;
+  } catch {
+    // Fall back to browser MediaRecorder if native capture is unavailable.
   }
   try {
     const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -77,9 +103,13 @@ export async function toggleRecord(): Promise<void> {
       const file = new File([blob], `recording-${Date.now()}.webm`, { type: blob.type });
       void insertMediaFiles([file]);
       rt.recorder = null;
+      paintRecordingStatus();
     });
     rt.recorder.start();
+    rt.recStartedAt = Date.now();
+    paintRecordingStatus();
   } catch (err) {
+    paintRecordingStatus();
     showAlert(`${rt.t.recordFailed}\n${String(err)}`);
   }
 }

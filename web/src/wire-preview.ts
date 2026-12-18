@@ -344,6 +344,15 @@ rt.toolbarEl = document.querySelector(".toolbar")!;
 
 rt.statusEl = document.querySelector(".status")!;
 
+rt.recStateEl.addEventListener("click", () => {
+  if (rt.speechBusy) return;
+  if (rt.speechHold || rt.speechSim || rt.speechRecorder || rt.speechContext) {
+    void stopSpeech();
+  } else if (rt.recordNative || (rt.recorder && rt.recorder.state === "recording")) {
+    void toggleRecord();
+  }
+});
+
 rt.menubar.addEventListener("mousedown", (event) => {
   if ((event.target as HTMLElement).closest("button")) {
     event.preventDefault();

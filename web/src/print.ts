@@ -6,7 +6,7 @@ import { openSettings } from "./settings";
 import { rt } from "./state";
 import type { FoundPrinter, PrinterRef, StateStyles } from "./types";
 import { escHtml } from "./util/dom";
-import { applyPrintItemStyle, defaultPrintStyles, monoStyle, sizeCss, styleIsSet } from "./util/style";
+import { applyPrintItemStyle, defaultPrintStyles, monoStyle, normalizeLook, sizeCss, styleIsSet } from "./util/style";
 
 export function kindName(kind: string): string {
   if (kind === "aclas") {
@@ -61,6 +61,39 @@ function replaceTagWithSpan(el: HTMLElement): HTMLSpanElement {
   return span;
 }
 
+function inlineSvgStroke(svg: SVGElement, stroke: string, strokeWidth = "1.9"): void {
+  svg.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+  svg.setAttribute("fill", "none");
+  svg.setAttribute("stroke", stroke);
+  svg.setAttribute("stroke-width", strokeWidth);
+  svg.setAttribute("stroke-linecap", "round");
+  svg.setAttribute("stroke-linejoin", "round");
+  svg.querySelectorAll("path, circle, rect, line, polyline, polygon").forEach((node) => {
+    node.setAttribute("fill", "none");
+    node.setAttribute("stroke", stroke);
+    node.setAttribute("stroke-width", strokeWidth);
+    node.setAttribute("stroke-linecap", "round");
+    node.setAttribute("stroke-linejoin", "round");
+  });
+}
+
+function printCheckSvg(mark: string, look: string, stroke: string, dotFill: string): string {
+  const attrs = `xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="${stroke}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"`;
+  if (mark === "done") {
+    return `<svg ${attrs}><path d="M3.2 8.2 L6.4 11.4 L12.8 4.4" fill="none" stroke="${stroke}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  }
+  if (mark === "closed") {
+    return `<svg ${attrs}><path d="M3.2 8 H12.8" fill="none" stroke="${stroke}" stroke-width="2.4" stroke-linecap="round"/></svg>`;
+  }
+  if (mark === "canceled") {
+    return `<svg ${attrs}><path d="M4 4 L12 12" fill="none" stroke="${stroke}" stroke-width="2.2" stroke-linecap="round"/><path d="M12 4 L4 12" fill="none" stroke="${stroke}" stroke-width="2.2" stroke-linecap="round"/></svg>`;
+  }
+  if (mark === "open" && look === "plain") {
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.8" fill="${dotFill}" stroke="none"/></svg>`;
+  }
+  return "";
+}
+
 export function printHtml(useTheme = rt.doc.settings.print_with_theme): string {
   const style = getComputedStyle(document.documentElement);
   const bg = useTheme ? style.getPropertyValue("--surface").trim() || "#ffffff" : "#ffffff";
@@ -69,8 +102,13 @@ export function printHtml(useTheme = rt.doc.settings.print_with_theme): string {
   const muted = useTheme ? style.getPropertyValue("--muted").trim() || "#555555" : "#000000";
   const line = useTheme ? style.getPropertyValue("--line").trim() || "#cccccc" : "#000000";
   const codeBg = useTheme ? style.getPropertyValue("--panel").trim() || "#f4f4f5" : "#ffffff";
+  const badgeOpenBg = useTheme ? codeBg : "#e5e7eb";
   const fontSize = sizeCss(rt.doc.settings.print_font_size || "8pt") || "8pt";
+  const look = normalizeLook(rt.doc.settings.look);
   const schedMode = rt.doc.settings.schedule_display || "right";
+  const bodyClasses: string[] = [];
+  if (rt.previewEl.classList.contains("hide-closed")) bodyClasses.push("hide-closed");
+  if (rt.previewEl.classList.contains("hide-private")) bodyClasses.push("hide-private");
   const clone = rt.previewEl.cloneNode(true) as HTMLElement;
   clone.querySelectorAll(".fold-btn, .media-resize, .task-time [hidden]").forEach((el) => el.remove());
   if (!useTheme) {
@@ -95,35 +133,48 @@ export function printHtml(useTheme = rt.doc.settings.print_with_theme): string {
     const chk = item.querySelector<HTMLElement>(":scope > .task-check");
     if (chk) {
       const span = replaceTagWithSpan(chk);
-      span.querySelectorAll("svg").forEach((svg) => {
-        svg.setAttribute("width", "9");
-        svg.setAttribute("height", "9");
-      });
+      const checkStroke =
+        look === "badge" && mark === "done"
+          ? bg
+          : mark === "done"
+            ? accent
+            : muted;
+      span.innerHTML = printCheckSvg(mark, look, checkStroke, muted);
     }
     const lock = item.querySelector<HTMLElement>(":scope > .task-lock");
     if (lock) {
       const span = replaceTagWithSpan(lock);
-      span.querySelectorAll("svg").forEach((svg) => {
+      span.querySelectorAll<SVGElement>("svg").forEach((svg) => {
         svg.setAttribute("width", "9");
         svg.setAttribute("height", "9");
+        inlineSvgStroke(svg, muted, "1.9");
       });
     }
     const time = item.querySelector<HTMLElement>(":scope > .task-time");
     if (time) {
-      time.removeAttribute("style");
-      applyPrintItemStyle(time, styles.time ?? monoStyle(), useTheme);
-      if (resolved) {
-        applyPrintItemStyle(time, resolved, useTheme);
-      }
-      time.querySelectorAll("svg").forEach((svg) => {
-        svg.setAttribute("width", "9");
-        svg.setAttribute("height", "9");
-      });
-      const p = item.querySelector<HTMLElement>(":scope > p");
-      if (p && (schedMode === "right" || schedMode === "above" || schedMode === "left")) {
-        p.before(time);
-      } else if (p && schedMode === "below") {
-        p.after(time);
+      if (schedMode === "hide") {
+        time.remove();
+      } else {
+        time.removeAttribute("style");
+        applyPrintItemStyle(time, styles.time ?? monoStyle(), useTheme);
+        if (resolved) {
+          applyPrintItemStyle(time, resolved, useTheme);
+        }
+        time.querySelectorAll<SVGElement>("svg").forEach((svg) => {
+          svg.setAttribute("width", "9");
+          svg.setAttribute("height", "9");
+          inlineSvgStroke(svg, muted, "1.9");
+        });
+        const p = item.querySelector<HTMLElement>(":scope > p");
+        if (p) {
+          if (schedMode === "right" || schedMode === "above") {
+            p.before(time);
+          } else if (schedMode === "left") {
+            p.prepend(time);
+          } else if (schedMode === "below") {
+            p.after(time);
+          }
+        }
       }
     }
   });
@@ -131,15 +182,20 @@ export function printHtml(useTheme = rt.doc.settings.print_with_theme): string {
     schedMode === "hide"
       ? ".task-time { display: none; }"
       : schedMode === "right"
-        ? ".task-time { float: right; margin-left: 6pt; font-size: 0.88em; color: " + muted + "; white-space: nowrap; }"
+        ? `.task-time { float: right; margin-left: 6pt; font-size: 0.88em; color: ${muted}; white-space: nowrap; }`
         : schedMode === "left"
-          ? ".task-time { display: inline-block; margin-right: 5pt; font-size: 0.88em; color: " + muted + "; white-space: nowrap; }"
-          : ".task-time { display: block; margin: 1pt 0; font-size: 0.88em; color: " + muted + "; }";
+          ? `.task-time { display: inline-block; margin-right: 5pt; font-size: 0.88em; color: ${muted}; white-space: nowrap; vertical-align: baseline; }`
+          : schedMode === "above"
+            ? `.task-time { display: block; margin: 0 0 1.5pt 0; font-size: 0.88em; color: ${muted}; }`
+            : `.task-time { display: block; margin: 1.5pt 0 0 0; font-size: 0.88em; color: ${muted}; }`;
+
+  const bodyClassAttr = bodyClasses.length ? ` class="${bodyClasses.join(" ")}"` : "";
 
   return `<!doctype html><html><head><meta charset="utf-8"><style>
     * { box-sizing: border-box; }
     html, body { margin: 0; padding: 0; background: ${bg}; color: ${fg}; }
     body { padding: 3pt 5pt; font: ${fontSize}/1.38 "LXGW WenKai", "Noto Sans CJK SC", "Noto Sans", sans-serif; }
+    body.hide-closed li.task-closed, body.hide-closed li.task-canceled, body.hide-private li.task-private { display: none; }
     h1, h2, h3, h4 { margin: 0.6em 0 0.3em; line-height: 1.25; page-break-after: avoid; }
     h1 { font-size: 1.45em; border-bottom: 0.8pt solid ${line}; padding-bottom: 2pt; }
     h2 { font-size: 1.2em; }
@@ -149,11 +205,27 @@ export function printHtml(useTheme = rt.doc.settings.print_with_theme): string {
     ul, ol { margin: 0.2em 0; padding-left: 1.35em; }
     ul.task-list, ol.task-list { list-style: none; padding-left: 0; margin: 0.18em 0; }
     li.task-item { list-style: none; position: relative; padding-left: 1.4em; margin: 0.2em 0; page-break-inside: avoid; }
+    body[data-look="pill"] li.task-item { padding-left: 1.85em; }
     li.task-item::after { content: ""; display: block; clear: both; }
     li.task-item > p { margin: 0; }
     li.task-item > ul.task-list, li.task-item > ol.task-list { margin: 0.1em 0 0; padding-left: 0.2em; }
-    .task-check { position: absolute; left: 0; top: 0.16em; display: inline-block; width: 0.95em; height: 0.95em; border: 0.9pt solid ${fg}; border-radius: 1.5pt; text-align: center; line-height: 0.9em; color: ${accent}; background: ${bg}; }
-    .task-check svg { display: inline-block; vertical-align: middle; fill: none; stroke: ${accent}; stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; }
+    .task-check { position: absolute; left: 0; top: 0.18em; display: inline-block; width: 0.96em; height: 0.96em; padding: 0.08em; border: 0.9pt solid ${fg}; border-radius: 1.5pt; text-align: center; line-height: 1; color: ${accent}; background: ${bg}; }
+    .task-check svg { display: block; width: 100%; height: 100%; fill: none; }
+    .task-check.task-done { border-color: ${accent}; background: ${useTheme ? codeBg : bg}; }
+    .task-check.task-closed { border-color: ${muted}; background: transparent; color: ${muted}; }
+    .task-check.task-canceled { border-color: transparent; background: transparent; color: ${muted}; }
+    body[data-look="round"] .task-check { border-radius: 50%; }
+    body[data-look="diamond"] .task-check { width: 0.8em; height: 0.8em; top: 0.24em; left: 0.08em; border-radius: 1.2pt; transform: rotate(45deg); }
+    body[data-look="diamond"] .task-check svg { transform: rotate(-45deg); }
+    body[data-look="plain"] .task-check { border-color: transparent; background: transparent; padding: 0; }
+    body[data-look="badge"] .task-check { border-radius: 999px; border-color: transparent; background: ${badgeOpenBg}; }
+    body[data-look="badge"] .task-check.task-done { background: ${accent}; color: ${bg}; }
+    body[data-look="badge"] .task-check.task-closed, body[data-look="badge"] .task-check.task-canceled { background: ${badgeOpenBg}; }
+    body[data-look="square"] .task-check { border-radius: 0; }
+    body[data-look="pill"] .task-check { width: 1.38em; border-radius: 999px; padding: 0.08em 0.25em; }
+    body[data-look="check"] .task-check { border-width: 1.35pt; border-radius: 2pt; background: ${useTheme ? codeBg : bg}; }
+    body[data-look="ring"] .task-check { border-radius: 50%; border-width: 1.5pt; border-style: double; }
+    body[data-look="flag"] .task-check { width: 0.9em; border-radius: 1.5pt 6pt 6pt 1.5pt; border-left-width: 2.2pt; }
     .task-lock { display: inline-block; margin-left: 2pt; vertical-align: middle; color: ${muted}; }
     .task-lock svg { display: inline-block; vertical-align: middle; fill: none; stroke: ${muted}; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
     .task-time-icon { display: inline-block; margin-right: 2pt; vertical-align: middle; }
@@ -163,9 +235,9 @@ export function printHtml(useTheme = rt.doc.settings.print_with_theme): string {
     .task-closed > p, .task-canceled > p { text-decoration: line-through; }
     .task-exts { display: inline-flex; gap: 3pt; margin-left: 4pt; vertical-align: middle; }
     .task-ext { display: inline-block; padding: 0.5pt 3.5pt; border-radius: 3pt; font-size: 0.78em; font-weight: 600; border: 0.6pt solid ${line}; background: ${codeBg}; color: ${fg}; }
-    .task-ext-prio.prio-1 { border-color: #dc2626; color: #dc2626; }
-    .task-ext-prio.prio-2 { border-color: #d97706; color: #d97706; }
-    .task-ext-prio.prio-3 { border-color: #2563eb; color: #2563eb; }
+    .task-ext-prio.prio-1 { border-color: ${useTheme ? "#dc2626" : fg}; color: ${useTheme ? "#dc2626" : fg}; }
+    .task-ext-prio.prio-2 { border-color: ${useTheme ? "#d97706" : fg}; color: ${useTheme ? "#d97706" : fg}; }
+    .task-ext-prio.prio-3 { border-color: ${useTheme ? "#2563eb" : fg}; color: ${useTheme ? "#2563eb" : fg}; }
     .task-ext-at { color: ${accent}; border-color: ${accent}; }
     .task-ext-tag { color: ${muted}; }
     .task-time-recur { margin-right: 2pt; font-weight: 700; color: ${accent}; }
@@ -178,7 +250,7 @@ export function printHtml(useTheme = rt.doc.settings.print_with_theme): string {
     pre { padding: 5pt 7pt; border: 0.75pt solid ${line}; border-radius: 2pt; background: ${codeBg}; white-space: pre-wrap; word-break: break-word; }
     pre code { padding: 0; border: 0; background: transparent; }
     img, video { max-width: 100%; height: auto; }
-  </style></head><body>${clone.innerHTML}</body></html>`;
+  </style></head><body data-look="${look}"${bodyClassAttr}>${clone.innerHTML}</body></html>`;
 }
 
 export async function printDoc(preview = false): Promise<void> {

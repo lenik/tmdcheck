@@ -1,6 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { showAlert } from "./alert";
-import { commitDesignEdit, paintStatus } from "./preview-ui";
+import { commitDesignEdit, paintRecordingStatus, paintStatus } from "./preview-ui";
 import { asMode } from "./scroll-sync";
 import { rt } from "./state";
 import { speechPeak, speechWav } from "./util/audio";
@@ -25,26 +25,62 @@ export async function simulatedAudio(): Promise<string | null> {
   return path && path.trim() ? path : null;
 }
 
+function insertTranscript(text: string): void {
+  if (!text) return;
+  if (rt.designMode && asMode(rt.doc.mode) !== "source") {
+    commitDesignEdit();
+  }
+  const sel = rt.editor.state.selection.main;
+  rt.editor.dispatch({
+    changes: { from: sel.from, to: sel.to, insert: text },
+    selection: { anchor: sel.from + text.length },
+  });
+}
+
 export async function startSpeech(hold: "toggle" | "ptt"): Promise<void> {
   if (rt.speechBusy || rt.speechRecorder || rt.speechContext || rt.speechHold || rt.speechSim) {
     return;
   }
   rt.speechHold = hold;
   rt.speechStopWanted = false;
+  rt.recStartedAt = Date.now();
+  paintRecordingStatus();
   try {
     const simulated = await simulatedAudio();
     if (simulated) {
       if (rt.speechStopWanted || rt.speechHold !== hold) {
         rt.speechHold = null;
+        paintRecordingStatus();
         return;
       }
       rt.speechSim = simulated;
-      rt.stateEl.textContent = rt.t.speechListening;
+      paintRecordingStatus();
       if (rt.speechStopWanted) {
         void stopSpeech();
       }
       return;
     }
+
+    // Prefer native PipeWire / PulseAudio 16kHz PCM capture (mirrors Vinput / fcitx5 VoiceInput)
+    // because WebKitGTK getUserMedia is unreliable on Linux desktops.
+    try {
+      await invoke<string>("start_native_rec");
+      if (rt.speechStopWanted || rt.speechHold !== hold) {
+        await invoke("stop_native_rec").catch(() => undefined);
+        rt.speechHold = null;
+        paintRecordingStatus();
+        return;
+      }
+      rt.speechSim = "__native__";
+      paintRecordingStatus();
+      if (rt.speechStopWanted) {
+        void stopSpeech();
+      }
+      return;
+    } catch {
+      // Fall back to browser MediaRecorder if native capture binaries are unavailable.
+    }
+
     let stream: MediaStream | null = null;
     try {
       if (navigator.mediaDevices?.getUserMedia) {
@@ -54,23 +90,13 @@ export async function startSpeech(hold: "toggle" | "ptt"): Promise<void> {
       stream = null;
     }
     if (!stream) {
-      await invoke<string>("start_native_rec");
-      if (rt.speechStopWanted || rt.speechHold !== hold) {
-        await invoke("stop_native_rec").catch(() => undefined);
-        rt.speechHold = null;
-        return;
-      }
-      rt.speechSim = "__native__";
-      rt.stateEl.textContent = rt.t.speechListening;
-      if (rt.speechStopWanted) {
-        void stopSpeech();
-      }
-      return;
+      throw new Error(rt.t.recordFailed);
     }
     if (rt.speechStopWanted || rt.speechHold !== hold) {
       stream.getTracks().forEach((track) => track.stop());
       rt.speechHold = null;
       rt.speechStream = null;
+      paintRecordingStatus();
       return;
     }
     rt.speechStream = stream;
@@ -98,7 +124,7 @@ export async function startSpeech(hold: "toggle" | "ptt"): Promise<void> {
     rt.speechSource.connect(rt.speechProcessor);
     rt.speechProcessor.connect(rt.speechMute);
     rt.speechMute.connect(rt.speechContext.destination);
-    rt.stateEl.textContent = rt.t.speechListening;
+    paintRecordingStatus();
     if (rt.speechStopWanted) {
       void stopSpeech();
     }
@@ -106,6 +132,7 @@ export async function startSpeech(hold: "toggle" | "ptt"): Promise<void> {
     await closeSpeechCapture();
     rt.speechRecorder = null;
     rt.speechHold = null;
+    paintRecordingStatus();
     showAlert(`${rt.t.speechFailed}\n${String(err)}`);
   }
 }
@@ -117,6 +144,7 @@ export async function stopSpeech(): Promise<void> {
   if (!recorder && !rt.speechContext && !simulated) {
     if (!rt.speechBusy) {
       rt.speechHold = null;
+      paintRecordingStatus();
     }
     return;
   }
@@ -127,29 +155,29 @@ export async function stopSpeech(): Promise<void> {
     rt.speechBusy = true;
     rt.speechSim = null;
     rt.speechHold = null;
+    paintRecordingStatus();
+    let tempPath: string | null = null;
     try {
-      rt.stateEl.textContent = rt.t.converting;
-      const src = simulated === "__native__" ? await invoke<string>("stop_native_rec") : simulated;
-      const text = (await invoke<string>("transcribe_audio", { src })).trim();
-      if (text) {
-        if (rt.designMode && asMode(rt.doc.mode) !== "source") {
-          commitDesignEdit();
-        }
-        const sel = rt.editor.state.selection.main;
-        rt.editor.dispatch({
-          changes: { from: sel.from, to: sel.to, insert: text },
-          selection: { anchor: sel.from + text.length },
-        });
+      const src =
+        simulated === "__native__" ? await invoke<string>("stop_native_rec") : simulated;
+      if (simulated === "__native__") {
+        tempPath = src;
       }
+      const text = (await invoke<string>("transcribe_audio", { src })).trim();
+      insertTranscript(text);
     } catch (err) {
       showAlert(`${rt.t.speechFailed}\n${String(err)}`);
     } finally {
+      if (tempPath) {
+        void invoke("remove_temp", { path: tempPath });
+      }
       rt.speechBusy = false;
       paintStatus();
     }
     return;
   }
   rt.speechBusy = true;
+  paintRecordingStatus();
   if (recorder && recorder.state !== "inactive") {
     const stopped = new Promise<void>((resolve) => {
       recorder.addEventListener("stop", () => resolve(), { once: true });
@@ -192,19 +220,10 @@ export async function stopSpeech(): Promise<void> {
       name,
       data: btoa(binary),
     });
-    rt.stateEl.textContent = rt.t.converting;
+    paintRecordingStatus();
     const text = (await invoke<string>("transcribe_audio", { src: path })).trim();
     void invoke("remove_temp", { path });
-    if (text) {
-      if (rt.designMode && asMode(rt.doc.mode) !== "source") {
-        commitDesignEdit();
-      }
-      const sel = rt.editor.state.selection.main;
-      rt.editor.dispatch({
-        changes: { from: sel.from, to: sel.to, insert: text },
-        selection: { anchor: sel.from + text.length },
-      });
-    }
+    insertTranscript(text);
   } catch (err) {
     showAlert(`${rt.t.speechFailed}\n${String(err)}`);
   } finally {
