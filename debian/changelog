@@ -1,5 +1,13 @@
 tmdcheck (0.1.1) unstable; urgency=medium
 
+  * Cache unsaved new documents under ~/.cache/tmdcheck/drafts and prompt
+    with a themed recovery dialog after an unexpected crash.
+  * Prevent unnecessary scrolling when toggling Preview Design mode (Ctrl+'),
+    restrict body_margin to Preview only, and show current Ln/Col in the
+    status bar.
+  * Support {...} / \{...} custom extensions unconditionally for .tmd files
+    with a configurable toggle to disable them for .md files; add
+    demo/roadmap.tmd.
   * Add View -> Show menu (F10, default off), Show toolbar (F9, default on),
     and Show breadcrumb (F8, default off), plus default-on Borderless window
     setting combining menubar, centered title, and window buttons on one row.

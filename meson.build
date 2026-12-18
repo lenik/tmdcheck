@@ -111,6 +111,7 @@ install_data(
 install_data(
     [
         'demo/overview.md',
+        'demo/roadmap.tmd',
         'demo/schedules.tmd',
     ],
     install_dir: pkgdocdir / 'demo',
