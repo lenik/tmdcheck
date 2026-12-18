@@ -1,6 +1,6 @@
 import { showAlert } from "./alert";
 import { invoke } from "@tauri-apps/api/core";
-import { applyLocaleSetting, fillThemeSelect, persistTheme } from "./components/theme-locale";
+import { applyLocaleSetting, fillThemeSelect, persistTheme, refreshDemos, syncDemoLocale } from "./components/theme-locale";
 import { applyChrome, applyDoc } from "./doc";
 import { markGlyph, type TaskMark } from "./preview";
 import { paintStateStyles } from "./preview-ui";
@@ -149,6 +149,8 @@ export function applySettings(): void {
       rt.themeSwitcher?.select(next.settings.theme || "innocent");
       applyChrome();
       applyDoc(next, false);
+      void refreshDemos();
+      void syncDemoLocale();
       rt.stateEl.textContent = rt.t.saved;
     })
     .catch((err) => showAlert(String(err)));

@@ -12,7 +12,7 @@ import { paintTabs } from "./components/tabs";
 import { hideMenu } from "./components/context-menu";
 import { hidePick, insertPick, paintPick } from "./components/grid-picker";
 import { paintStatus } from "./preview-ui";
-import { applyLocaleSetting, applyTheme, hideLocaleMenu, hideLookMenu, persistTheme } from "./components/theme-locale";
+import { applyLocaleSetting, applyTheme, hideLocaleMenu, hideLookMenu, persistTheme, refreshDemos } from "./components/theme-locale";
 import { hideAppMenu, paintMenubar } from "./components/menubar";
 import { applyChrome, applyDoc, applyWindowChrome } from "./doc";
 import { applySettings } from "./settings";
@@ -171,12 +171,11 @@ void listen<DocumentDto>("doc-autosaved", (event) => {
 void Promise.all([
   invoke<string>("ui_locale"),
   invoke<DocumentDto>("bootstrap"),
-  invoke<string[]>("list_demos").catch(() => []),
 ])
-  .then(([localeName, next, demos]) => {
+  .then(([localeName, next]) => {
     rt.systemLocale = localeName;
-    rt.demos = demos;
     applyLocaleSetting(next.settings.locale);
+    void refreshDemos();
     applyTheme(next.settings.theme);
     applyWindowChrome(next.window);
     applyChrome();

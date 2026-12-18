@@ -1,0 +1,41 @@
+# Hoja de ruta de tmdcheck
+
+Plan futuro e hitos de funciones para **tmdcheck** — el estudio de listas Markdown y `.tmd` sin distracciones.
+
+## 0.1.x — Pulido y fiabilidad
+
+- [x] Autoguardado periódico en segundo plano y escritura atómica de archivos
+- [x] Caché de borradores de recuperación ante fallos en `~/.cache/tmdcheck/drafts`
+- [x] Sincronización bidireccional de cursor de línea y columna en vista dividida (`Ctrl+Tab`)
+- [x] Rangos de horario en tareas (`{ YYYY-MM-DD HH:MM .. HH:MM }`) con selector visual de línea de tiempo 0–23 h
+- [x] Colores personalizados portables `<span style="...">` con mezclador RGB/HSV de 64 muestras y resaltado en Código
+- [x] Respaldo nativo de grabación de audio en Linux para dictado con `F3`/`F4`
+- [x] Navegación completa por teclado para el árbol de archivos y menús de ruta { 2026-12-20 .. 2026-12-28 }
+- [x] Reordenación y cambio de nivel de tareas por arrastrar y soltar { 2026-12-22 .. 2027-01-05 }
+
+## 0.2.x — Productividad y extensiones
+
+- [x] Horarios recurrentes (diario, semanal, mensual `{ every mon,wed 09:00 }`) { 2027-01-10 .. 2027-01-25 }
+- [x] Notificaciones de recordatorio de escritorio para tareas `due_soon` y `due_now` { 2027-01-15 .. 2027-02-01 }
+- [x] Insignias de extensión `{...}` personalizadas:
+  - [x] Etiquetas de prioridad (`{ !1 }`, `{ !2 }`, `{ !3 }`)
+  - [x] Duración estimada y seguimiento de tiempo (`{ est 30m }`)
+  - [x] Responsables y etiquetas de contexto (`{ @work }`, `{ #release }`)
+
+- [x] Paleta de comandos rápida (`Ctrl+K`) para saltar a archivos, encabezados y `#anchors` { 2027-02-01 .. 2027-02-15 }
+- [x] Vista de agenda multiarchivo que reúne tareas abiertas y programadas del proyecto { 2027-02-15 .. 2027-03-01 }
+
+## 0.3.x — Sincronización, exportación y ecosistema
+
+- [x] Exportación y sincronización bidireccional CalDAV / iCalendar (`.ics`) para tareas programadas { 2027-03-10 .. 2027-04-01 }
+- [x] Exportación a PDF y HTML independiente conservando tema, colores y columnas de horario
+- [x] Indicadores de diff de Git en el margen y blame en línea en la vista Código
+- [x] Bloques de tareas privadas cifrados con desbloqueo mediante frase de contraseña {private}
+
+## Arquitectura y empaquetado
+
+| Área | Destino | Notas |
+| --- | --- | --- |
+| Linux | Debian / Ubuntu / Arch | GTK/WebKitGTK nativo + Meson + compilación Cargo sin conexión |
+| macOS / Windows | Paquetes multiplataforma | Ventana sin bordes y menús nativos |
+| Formato de archivo | `.tmd` y `.md` | `.tmd` activa siempre las extensiones `{...}`; opcional para `.md` |

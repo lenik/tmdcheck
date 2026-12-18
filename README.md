@@ -1,182 +1,127 @@
 # tmdcheck
 
-**tmd** is Markdown with todo extensions (GitHub-style task lists).
-**tmdcheck** is a desktop applet that renders those files, lets you click a
-task to cycle open, done, and closed, and is also a Markdown editor for daily
-use.
+**tmd** is Markdown with todo extensions (`.tmd` / `.md` GitHub-style task lists, schedules, and `{...}` attributes).  
+**tmdcheck** (also installed as `tmd`) is a lightweight desktop applet and daily Markdown editor built with Tauri, GTK/WebKitGTK, and CodeMirror.
 
-## Run
+## Features
+
+### Views & Editing
+- **Three view modes** (`Ctrl+1` / `Ctrl+2` / `Ctrl+3`): **Preview**, **Split** (with bidirectional line/column caret and scroll sync), and **Source**.
+- **Run & Design preview** (`F5`):
+  - **Run** (default): click any task checkbox to cycle open → done → closed (canceled `/` returns to open).
+  - **Design**: inline rich-text editing with caret, text selection, table cell navigation (`Tab` / `Shift+Tab`), and drag handles to resize images and videos.
+- **Multi-tab workspace**: reorder tabs by dragging, middle-click to close, double-click the strip for a new tab, `F2` to rename in place, and drop Markdown files onto the window to open.
+- **File tree & breadcrumbs** (`Ctrl+L`): project tree (auto-rooted at `--project-dir`, VCS root, or home) and Places view with file-type icons and full keyboard navigation (arrows, `Enter`/`Space`, `Home`/`End`, `Escape`, type-ahead).
+- **Autosave & crash recovery**: periodic background autosave, atomic file writes, disk-change reload/conflict prompts, **File → Revert**, and crash-recovery drafts in `~/.cache/tmdcheck/drafts`.
+- **Source Git integration**: live Git diff gutter markers (added/modified/deleted vs `HEAD`) and toggleable inline blame.
+
+### Tasks & `.tmd` Extensions
+- **Task states & nesting**: `[ ]` open, `[x]`/`[X]` done, `[-]` closed, `[/]` canceled, with arbitrary nesting and 3-zone drag-and-drop reparenting (before / child / after).
+- **Schedules & recurring tasks**:
+  - Time ranges at the end of a task (e.g. `{ 09:00 .. 17:30 }`, `{ .. 2026-12-20 17:30 }`), with visual 0–23h timeline picker, 12h/24h toggle, and quick presets.
+  - Recurring schedules (`{ every day 09:00 }`, `{ every mon,wed 09:00 }`, `{ every 15 10:00 }`).
+  - Automatic urgency evaluation (Overdue, Due Now, Urgent, Due Soon, Active, Today, Tomorrow, This Week, Upcoming, Unscheduled) and desktop reminder notifications with clickable in-app toasts.
+- **Custom `{...}` extension badges**:
+  - Priority tags (`{ !1 }` – `{ !5 }`, click to cycle)
+  - Estimated duration & live timer (`{ est 30m }`, `{ spent ... }`)
+  - Assignees & context tags (`{ @work }`, `{ #release }`)
+- **Private & encrypted tasks**:
+  - `{private}` hides sensitive items when **Show hidden** (`Ctrl+Alt+H`) is off; **Show closed** (`Ctrl+Alt+C`) toggles closed items.
+  - Passphrase-protected AES-256-GCM encrypted task blocks (`{enc:...} {.private}`) with session unlock, permanent decrypt, and lock-all.
+
+### Productivity, Media & Speech
+- **Quick Command Palette** (`Ctrl+K` in Search menu): fuzzy jump to project files, open tabs, `#headings`/`#anchors`, `@tasks`, and `>commands`.
+- **Multi-file Project Task Agenda** (`Ctrl+Shift+T`): aggregates open and scheduled tasks across the project tree with grouping, filtering, inline checkbox toggles, and jump-to-line.
+- **Media & attachments**: drag, paste, or insert images, audio, video, or recordings; saved into the configurable relative media directory (`${name}/` by default, supporting `${name}`, `${file}`, `${dir}`).
+- **Speech input & transcription**: toggle or push-to-talk dictation (configurable in Settings, default `F6`/`F12` or `F3`/`F4`), right-click audio to **Convert to text**, and optional `AUDIO_SRC=<file>` override for testing.
+
+### Print, Export & Sync
+- **Printing** (`Ctrl+P`): ordered printer priority list supporting **Aclas**, **Xprinter** (thermal label printers with automatic media detection and `--scale fit`), and generic CUPS queues via WeasyPrint, with dedicated monochrome-optimized **Print styles**.
+- **Export**: standalone self-contained HTML (with inlined media) and PDF export preserving theme, colors, and schedule columns.
+- **Calendar sync**: bidirectional iCalendar (`.ics` VTODO) import/export and CalDAV pull/push sync.
+
+### Appearance, Tray & Localization
+- **Themes & indicator looks**: `vibe-themes` switcher, 10 checkbox/indicator looks (Box, Round, Diamond, Plain, Badge, Square, Pill, Check, Ring, Flag), custom colors (`<span style="...">`), and per-state screen & print styling.
+- **9 UI languages**: English, Français, Italiano, Deutsch, Español, 简体中文, 日本語, 한국어, and العربية (RTL), plus localized `demo/` sample documents that reload automatically on locale switch when unmodified.
+- **Tray mode**: optional **Keep running as tray app** with a global show/hide shortcut (`Win+Shift+T` by default).
+
+## Usage & CLI Options
 
 ```bash
-tmdcheck                 # last file, or an empty buffer
-tmdcheck notes.md        # open a document in preview
-tmdcheck --preview notes.md
+tmdcheck                                     # reopen last file or empty buffer
+tmd notes.tmd                                # short alias for tmdcheck
+tmdcheck --preview notes.md                  # start in Preview mode
 tmdcheck --geom 720x640 --placement tl --opacity 90% notes.md
 ```
 
-- **Run** is the starting preview mode: click a task to cycle open, done, and
-  closed. Canceled (`/`) returns to open. The toolbar **Design** toggle keeps
-  the pencil icon and starts off. Design shows a caret, a click only moves the
-  caret, and the rendered text is editable. In Design, **Tab** and **Shift+Tab**
-  move between table cells, and indent or unindent elsewhere. **Alt+Up** and **Alt+Down** swap items, and
-  **Ctrl+Alt+Up** and **Ctrl+Alt+Down** duplicate the selection. **Delete**
-  removes the selected text.
-- Preview, Split, and Source fill the window. The document margin applies
-  to Source, including the source pane in Split. Source keeps a regular
-  weight when the window is narrow or a resize shows a scrollbar, and the
-  source frame fills the pane. The file pane keeps the same regular weight
-  when its scrollbar appears, and that scrollbar shows only when the tree
-  does not fit. The document margin sits inside the source frame. **Ctrl+D** deletes the current line, and
-  **Ctrl+Alt+Up** or **Ctrl+Alt+Down** duplicates it. **Ctrl+B**, **Ctrl+I**,
-  and **Ctrl+U** bold, italicize, and underline the selection. The toolbar
-  **B**, **I**, and **U** buttons do the same in Source and Preview.
-  **Ctrl+T** starts a new document.
-- Toolbar buttons mark the current item done, closed, or canceled. Clicking the
-  same mark again restores the unchecked state. Buttons in one toolbar group
-  join together, with rounded ends. Save As, auto save, and shortcuts live in
-  the menu. Settings stays in the View menu. **Alt** opens the menu bar.
-  **F**, **E**, **I**, **T**, **V**, and **H** then choose File, Edit, Insert,
-  Task, View, and Help. Edit holds undo, redo, cut, copy, paste, and delete.
-  File → Recents… lists recent documents. Insert holds task, numbers, bullets, table, image,
-  video, audio, and record, each with a shortcut.
-- The window wraps the toolbar onto more rows when it is narrow. Language and
-  theme icons sit on the status bar without a border.
-- **Print** on the toolbar and in the File menu sends the current document.
-  **Ctrl+P** does the same. Print settings in Settings choose whether to print
-  with the theme style (off by default) and keep an ordered list of enabled
-  printers. **Add** opens Select printer: first the class Aclas, Xprinter, or
-  Generic, then an optional actual printer from `aclas list`, `xprinter list`,
-  or the system queues. Leaving the actual printer unset keeps the class, and
-  tmdcheck picks a matching printer when the job runs. Print walks that list
-  and uses the first printer that is ready.
-- In Source, the character inside `[ ]` is a task state, not a link. Changing
-  that state keeps the caret where it was.
-- Right-click a task for **Mark as** (Done / Closed / Canceled), **Private**,
-  and **Delete**. Right-click a table cell to insert or delete a row or column.
-  Right-click a selection or line that contains audio to **Convert to text**.
-  Drag a task to reorder it, including nested lines. Run does not select
-  preview text. Design can select text, and can drag a handle to resize an
-  image or video.
-- A task can end with a time or a time range, shown on the right of the
-  preview. Today’s date is omitted. Examples: `..17:30`,
-  `..2026-12-20 17:30`, `12:45..17:30`, and `2026-12-20 12:45..17:30`.
-  The current time marks the item urgent, due, or planned. Styles for the
-  time, urgent, due, and plan states are in Settings.
-- `{private}` on a task hides it when **Show hidden** is off. **Show hidden**
-  and **Show closed** are on the Task menu, default on. **Ctrl+Alt+H** and
-  **Ctrl+Alt+C** toggle them. **Ctrl+Alt+P** marks the current task private.
-- An image or video can carry a size: `![photo](shot.png "320x180")`,
-  `<video controls src="clip.mp4" width="320" height="180"></video>`.
-- Drop, paste, or pick images and other media. Files land in the document
-  relative media location from Settings (`${name}` next to the document by
-  default, created on save).
-  `${name}` is the file name without its extension, `${file}` is the file name,
-  and `${dir}` is the document directory.
-  **Media** opens Video, Audio, and Record. Press a numbers, bullets, or table
-  button and drag across the cell picker to choose the size. Numbers inserts an
-  ordered list, and bullets inserts an unordered list. A press and
-  release with little or no drag inserts the default: 3 numbers or bullet items,
-  or a table of 2 rows and 3 columns. A list or table goes after the current
-  line when that line is not a task, and after the task item otherwise. In Split, the source and the preview scroll to the
-  same line, and the current line stays in step between the two panes in
-  both Run and Design.
-- A breadcrumb above the file pane and the document shows the current path
-  from the project directory. Click a segment to open its siblings, then
-  choose a file or enter a folder.
-- Tabs: middle-click closes a tab, double-click the empty strip opens a new
-  tab, drag to reorder, right-click for tab commands. **F2** renames the tab
-  file in place. The tab strip and the page share one divider.
-- **Ctrl+L** shows or hides the file pane. It starts hidden. The tree follows
-  the open document when the current file changes, such as a tab switch.
-  Folders and files show type icons. Tree and Places are small icons at the
-  bottom left of the pane, and hidden files use a small icon at the bottom
-  right. The pane sits to the left of the tab strip and the document. Tree
-  roots at `--project-dir`. When that option is omitted, the root is the
-  nearest parent that is a version-control root, the home directory, a drive
-  root, or the system root. Places roots at Home, Desktop, Documents,
-  Downloads, and the file system.
-- **F5** switches Design and Run. **F11** toggles fullscreen.
-- Speech input uses the keys in Settings. **F3** starts and stops dictation.
-  Hold **F4** to dictate, and release it to stop. The transcript is inserted
-  at the caret. When `AUDIO_SRC` names an audio file, speech input reads
-  that file instead of the microphone. A relative path is resolved from the
-  working directory.
-- **Preview / Split / Source** switch the applet and the editor.
-- Close the window to quit. Turn on **Keep running as tray app** to hide the window instead. **Win+Shift+T** shows or hides the window while the applet is running.
-- Unsaved edits stay in the buffer unless auto save is on and the document
-  already has a path. If the file changes on disk and the buffer is clean,
-  tmdcheck reloads it; if the buffer is dirty, it asks before reload.
-- Locale and the vibe-themes switcher change window language and colors.
+| Option | Description |
+| --- | --- |
+| `--preview` | Start in Preview mode |
+| `--geom W[xH]` | Initial window size |
+| `-d DIR`, `--project-dir DIR` | Root directory for the file tree |
+| `--placement WHERE` | Initial monitor placement (defaults to centered or last saved position) |
+| `--borderless` | Hide system window frame and draw a custom title bar |
+| `--opacity NUM` | Window opacity (`0`–`1.0` or percentage such as `80%`) |
+| `-T`, `--topmost` | Keep window above other windows |
+| `--no-tabs` | Hide the tab bar on startup |
+| `-h`, `--help` | Show CLI help |
+| `--version` | Show version |
 
-Supported options:
-
-- `--preview` — start in preview mode
-- `--geom W[xH]` — start window size
-- `-d DIR`, `--project-dir DIR` — file-tree root
-- `--placement WHERE` — start placement on the current monitor. Without this option, the window starts centered, or at the last position and size saved for that monitor.
-- `--borderless` — window without a system frame; the app draws its own bar
-- `--opacity NUM` — `0`–`1.0` or a percent such as `80%`
-- `-T`, `--topmost` — keep the window above others
-- `--no-tabs` — hide tabs at start
-- `-h`, `--help`
-- `--version`
-
-Settings fill the window. The left side groups General, Appearance, Styles,
-Print styles, and Print. General keeps single instance, the tray icon,
-**Keep running as tray app** (off by default), multi-tab support, auto save,
-a changelog, the document relative media location (default `${name}`), and
-the shortcut that shows or hides the window, plus the speech toggle and
-push-to-talk keys. Appearance keeps the
-language, theme, indent size (`NUM` plus an optional unit such as `sp`,
-`ch`, or `tab`), document margin, and indicator look. Ten looks change the
-check, closed, and canceled shapes: Box, Round, Diamond, Plain, Badge,
-Square, Pill, Check, Ring, and Flag. Settings labels use regular weight.
-Styles and Print styles choose a state from a grouped list: Class
-(Default, Hover), Task State (Done, Closed, Canceled), and Schedule
-(Plan, Current, Urgent, Due). **Reset all** sits beside that list. Each
-style can set the font, size in points, bold, italic, strikethrough,
-underline, text color, and background. The color preview sits on the same
-line, and a small cross clears a custom color. The palette button keeps
-the theme color. **Reset** at the bottom restores the current state.
-Apply saves the open page and leaves Settings open. Cancel restores the
-last applied values. The enabled printer list starts with the Aclas class
-and the Xprinter class. A class entry reads `Aclas (enabled class)`, and the
-detected model appears in gray under it. A named printer reads
-`Aclas - <actual info>`.
-
-In preview, **Up** and **Down** select an item. **Shift** with those keys, or
-with **PageUp** and **PageDown**, extends the selection. **Space** toggles
-done. **Ctrl+K**, **Ctrl+[**, and **Ctrl+]** toggle canceled, unchecked, and
-closed, and a second press restores the previous state. **Ctrl+D** deletes the
-selection, **Ctrl+Z** undoes, and **Ctrl+Y** redoes. **Alt+Up** and **Alt+Down**
-swap the selection with the previous or next item. **Ctrl+Alt+Up** and
-**Ctrl+Alt+Down** duplicate it. **Ctrl+C**, **Ctrl+X**, and **Ctrl+V** copy,
-cut, and paste before the selection. **Ctrl+PageUp** and **Ctrl+PageDown**
-switch tabs. **Ctrl+Shift+PageUp** and **Ctrl+Shift+PageDown** move the open
-tab left or right. Dropping a Markdown file on the window opens it. **Ctrl+=** and **Ctrl++** zoom in, **Ctrl+-** zooms out, and
-**Ctrl+0** resets zoom. **Ctrl+P** prints the document. **Ctrl+,** opens
-Settings, **Ctrl+W** closes the tab, and **Ctrl+Q** quits. Help includes
-**About**. About shows the version, and **Show version info** opens the
-version history from the changelog.
-
-## Task lists
+## Task & `.tmd` Syntax
 
 ```markdown
-- [ ] open
-- [x] done
-- [X] done
-- [-] closed
-- [/] canceled
-  * [ ] nested
-1. [ ] ordered
+- [ ] Open task { !1 } { @work } { #release }
+- [x] Done task { est 30m } { spent 25m }
+- [-] Closed task
+- [/] Canceled task
+  * [ ] Nested subtask { 09:00 .. 11:30 }
+1. [ ] Ordered task { every mon,wed 09:00 }
+- [ ] Secret item {private}
 ```
 
-Checkboxes inside fenced code blocks are left alone. A click rewrites only the
-marker on that source line.
+Checkboxes inside fenced code blocks are ignored. Toggling a task rewrites only its marker on the source line.  
+`.tmd` files always enable `{...}` extensions; `.md` files can enable them in Settings.
 
-## Build and test
+## Keyboard Shortcuts
 
-### Build dependencies (Debian example)
+| Category | Shortcut | Action |
+| --- | --- | --- |
+| **Views & Files** | `Ctrl+1` / `2` / `3` | Preview / Split / Source |
+| | `F5` / `F11` | Toggle Design / Run · Toggle fullscreen |
+| | `Ctrl+L` | Toggle file tree pane |
+| | `Ctrl+N` / `Ctrl+T` / `Ctrl+O` | New / Open document |
+| | `Ctrl+S` / `Ctrl+Shift+S` | Save / Save As |
+| | `Ctrl+W` / `Ctrl+Q` | Close tab / Quit |
+| | `Ctrl+PageUp` / `PageDown` | Previous / Next tab (`+Shift` to move tab) |
+| | `F2` | Rename current tab file in place |
+| **Tasks (Preview)** | `Up` / `Down` (`+Shift`) | Select / extend task selection |
+| | `Space` | Toggle done |
+| | `Ctrl+[` / `Ctrl+]` | Toggle unchecked / closed |
+| | `Alt+Up` / `Alt+Down` | Swap task with previous / next item |
+| | `Ctrl+Alt+Up` / `Down` | Duplicate selection / line |
+| | `Ctrl+'` / `Ctrl+Alt+P` | Toggle `{private}` |
+| | `Ctrl+Alt+H` / `Ctrl+Alt+C` | Toggle Show hidden / Show closed |
+| **Edit & Format** | `Ctrl+B` / `Ctrl+I` / `Ctrl+U` | Bold / Italic / Underline |
+| | `Ctrl+Shift+C` | Text & highlight color picker |
+| | `Ctrl+D` | Delete selection / current line |
+| | `Ctrl+Z` / `Ctrl+Y` | Undo / Redo |
+| **Tools & Window** | `Ctrl+F` / `Ctrl+H` | Find / Replace |
+| | `Ctrl+K` / `Ctrl+Shift+T` | Command Palette / Project Task Agenda |
+| | `Ctrl+P` / `Ctrl+,` | Print / Settings |
+| | `Ctrl+=` / `Ctrl+-` / `Ctrl+0` | Zoom in / out / reset |
+| | `Win+Shift+T` | Global show / hide window (configurable) |
+
+## Settings Overview
+
+Open via `Ctrl+,` or **View → Settings**:
+- **General**: single instance, tray icon, keep running as tray app, tabs, autosave, changelog log, media directory (`${name}`), global window shortcut, speech toggle & push-to-talk keys.
+- **Appearance**: language, theme, indent size (`sp`/`ch`/`tab`), document margin, schedule display position, and indicator look.
+- **Styles / Print styles**: per-state font, size, weight/decoration, foreground, and background for Class (Default, Hover), Task State (Done, Closed, Canceled), and Schedule (Overdue, Due Now, Urgent, Due Soon, Active, Today, Tomorrow, This Week, Upcoming, Unscheduled).
+- **Print**: theme printing toggle, default print font size (`8pt`), and ordered printer list (Aclas, Xprinter, Generic).
+
+## Build, Test & Packaging
+
+### Dependencies (Debian / Ubuntu)
 
 ```bash
 sudo apt install meson ninja-build gettext asciidoctor \
@@ -185,65 +130,35 @@ sudo apt install meson ninja-build gettext asciidoctor \
     libayatana-appindicator3-dev libssl-dev
 ```
 
-`rustc` 1.85 or newer. Network fetches for npm and crates use the local proxy
-when `http_proxy` / `https_proxy` are set.
+Requires `rustc` ≥ 1.85. When `http_proxy` / `https_proxy` are set, npm and Cargo fetches honor them.
 
-### Configure and build
-
-Use the absolute build directory `/build`:
+### Build & Test
 
 ```bash
-meson setup /build
-ninja -C /build
+meson setup build
+ninja -C build
+meson test -C build
 ```
 
-Meson runs `scripts/build-gui.sh`, which builds the Vite frontend and the Tauri
-release binary.
+Meson runs `scripts/build-gui.sh` (Vite frontend + Tauri release binary) and `cargo test` for Rust unit tests.
 
-### Run tests
+### i18n (gettext)
+
+CLI `--help` / `--version` catalogs live in `po/` (target `po/LINGUAS`: `ar bn de es fr hi id it ja ko pt ru sv ta te th tr ur vi zh_CN zh_TW`). Installed binaries load system locale catalogs; dev builds prefer `build/po`.
 
 ```bash
-meson test -C /build
+ninja -C build posync
+LANGUAGE=zh_CN build/tmdcheck --help
 ```
 
-Meson runs `cargo test` for the task-list parser, toggle, and atomic file write.
-
-## i18n (gettext)
-
-CLI `--help` / `--version` strings live in `po/`. The window chrome is English
-and Simplified Chinese.
-
-Tmdcheck style recommends `po/LINGUAS` cover at least: **ar bn de es fr hi id it
-ja ko pt ru sv ta te th tr ur vi zh_CN zh_TW** (English is the msgid source;
-`zh-cn`/`zh-tw` map to `zh_CN`/`zh_TW`).
-
-- Installed runtime loads translations from the system locale dir.
-- Dev runtime (`/build/tmdcheck`) prefers project-local translations from `/build/po` if present.
-
-### Sync translation catalogs
+### Install & Debian Package
 
 ```bash
-ninja -C /build posync
-```
+meson install -C build
+ninja -C build install-symlinks      # dev symlinks
+ninja -C build uninstall-symlinks
 
-### Quick locale testing
-
-```bash
-LANGUAGE=zh_CN /build/tmdcheck --help
-```
-
-## Install / symlink helpers
-
-```bash
-meson install -C /build
-ninja -C /build install-symlinks
-ninja -C /build uninstall-symlinks
-```
-
-## Debian package
-
-```bash
-dpkg-buildpackage -us -uc
+dpkg-buildpackage -us -uc            # build .deb package
 ```
 
 ## License

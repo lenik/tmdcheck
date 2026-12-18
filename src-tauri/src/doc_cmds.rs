@@ -478,8 +478,7 @@ pub(crate) async fn rename_tab(
     Ok(state.snapshot())
 }
 
-#[tauri::command]
-pub(crate) fn list_demos() -> Vec<String> {
+fn demo_dirs() -> Vec<PathBuf> {
     let mut candidates: Vec<PathBuf> = Vec::new();
     if let Ok(exe) = std::env::current_exe() {
         if let Some(dir) = exe.parent() {
@@ -491,11 +490,85 @@ pub(crate) fn list_demos() -> Vec<String> {
     }
     candidates.push(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../demo"));
     candidates.push(PathBuf::from("/usr/share/doc/tmdcheck/demo"));
+    let mut out: Vec<PathBuf> = Vec::new();
     for dir in candidates {
+        if !dir.is_dir() {
+            continue;
+        }
+        let canon = std::fs::canonicalize(&dir).unwrap_or(dir);
+        if !out.contains(&canon) {
+            out.push(canon);
+        }
+    }
+    out
+}
+
+fn locale_candidates(locale: &str) -> Vec<String> {
+    let trimmed = locale.trim();
+    if trimmed.is_empty() {
+        return Vec::new();
+    }
+    let normalized = trimmed.replace('-', "_");
+    let lower = normalized.to_ascii_lowercase();
+    if lower == "en" || lower.starts_with("en_") {
+        return Vec::new();
+    }
+    let mut out = Vec::new();
+    if let Some((lang, region)) = normalized.split_once('_') {
+        let canonical = format!("{}_{}", lang.to_ascii_lowercase(), region.to_ascii_uppercase());
+        out.push(canonical);
+        if !out.contains(&normalized) {
+            out.push(normalized.clone());
+        }
+        let base = lang.to_ascii_lowercase();
+        if !out.contains(&base) {
+            out.push(base);
+        }
+    } else {
+        out.push(lower);
+    }
+    out
+}
+
+fn resolve_demo_for_locale(demo_root: &Path, filename: &str, locale: Option<&str>) -> PathBuf {
+    if let Some(loc) = locale {
+        for cand in locale_candidates(loc) {
+            let localized = demo_root.join(&cand).join(filename);
+            if localized.is_file() {
+                return std::fs::canonicalize(&localized).unwrap_or(localized);
+            }
+        }
+    }
+    let fallback = demo_root.join(filename);
+    std::fs::canonicalize(&fallback).unwrap_or(fallback)
+}
+
+fn match_demo_doc(path: &Path, roots: &[PathBuf]) -> Option<(PathBuf, String)> {
+    let canon = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+    for root in roots {
+        let Ok(rel) = canon.strip_prefix(root) else {
+            continue;
+        };
+        let parts: Vec<&std::ffi::OsStr> = rel.iter().collect();
+        let filename = match parts.as_slice() {
+            [file] => file.to_string_lossy().into_owned(),
+            [_locale_dir, file] => file.to_string_lossy().into_owned(),
+            _ => continue,
+        };
+        if root.join(&filename).is_file() {
+            return Some((root.clone(), filename));
+        }
+    }
+    None
+}
+
+#[tauri::command]
+pub(crate) fn list_demos(locale: Option<String>) -> Vec<String> {
+    for dir in demo_dirs() {
         let Ok(rd) = std::fs::read_dir(&dir) else {
             continue;
         };
-        let mut out: Vec<String> = rd
+        let mut names: Vec<String> = rd
             .flatten()
             .map(|e| e.path())
             .filter(|p| {
@@ -505,15 +578,70 @@ pub(crate) fn list_demos() -> Vec<String> {
                         Some("md" | "tmd" | "markdown")
                     )
             })
-            .filter_map(|p| std::fs::canonicalize(&p).ok().or(Some(p)))
-            .map(|p| p.to_string_lossy().into_owned())
+            .filter_map(|p| p.file_name().map(|n| n.to_string_lossy().into_owned()))
             .collect();
-        if !out.is_empty() {
-            out.sort();
-            return out;
+        if !names.is_empty() {
+            names.sort();
+            return names
+                .into_iter()
+                .map(|name| {
+                    resolve_demo_for_locale(&dir, &name, locale.as_deref())
+                        .to_string_lossy()
+                        .into_owned()
+                })
+                .collect();
         }
     }
     Vec::new()
+}
+
+#[tauri::command]
+pub(crate) fn switch_demo_locale(
+    app: AppHandle,
+    state: tauri::State<'_, AppState>,
+    locale: String,
+) -> Result<Option<DocumentDto>, String> {
+    let roots = demo_dirs();
+    if roots.is_empty() {
+        return Ok(None);
+    }
+    let mut changed = false;
+    {
+        let mut session = state.session.lock().expect("session");
+        for tab in &mut session.tabs {
+            if tab.dirty {
+                continue;
+            }
+            let Some(current) = tab.path.as_ref() else {
+                continue;
+            };
+            let Some((root, filename)) = match_demo_doc(current, &roots) else {
+                continue;
+            };
+            let target = resolve_demo_for_locale(&root, &filename, Some(&locale));
+            let cur_canon = std::fs::canonicalize(current).unwrap_or_else(|_| current.clone());
+            if target == cur_canon || !target.is_file() {
+                continue;
+            }
+            let Ok(content) = std::fs::read_to_string(&target) else {
+                continue;
+            };
+            tab.disk_fp = content_fingerprint(&content);
+            tab.loaded_content = content.clone();
+            tab.content = content;
+            tab.path = Some(target);
+            tab.dirty = false;
+            tab.title_override = None;
+            attach_watch(&app, tab);
+            changed = true;
+        }
+    }
+    if changed {
+        let _ = app.emit("document-replaced", ());
+        Ok(Some(state.snapshot()))
+    } else {
+        Ok(None)
+    }
 }
 
 #[tauri::command]
@@ -569,4 +697,52 @@ pub(crate) async fn reorder_tabs(state: tauri::State<'_, AppState>, ids: Vec<u64
         .unwrap_or(0);
     drop(session);
     Ok(state.snapshot())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn locale_candidates_normalize_and_fallback() {
+        assert!(locale_candidates("en").is_empty());
+        assert!(locale_candidates("en_US").is_empty());
+        assert_eq!(locale_candidates("zh-cn"), vec!["zh_CN", "zh_cn", "zh"]);
+        assert_eq!(locale_candidates("zh_CN"), vec!["zh_CN", "zh"]);
+        assert_eq!(locale_candidates("ja"), vec!["ja"]);
+    }
+
+    #[test]
+    fn resolve_and_match_localized_demos() {
+        let root = std::env::temp_dir().join(format!(
+            "tmdcheck-demo-test-{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(root.join("zh_CN")).unwrap();
+        std::fs::write(root.join("overview.md"), "# EN\n").unwrap();
+        std::fs::write(root.join("zh_CN/overview.md"), "# ZH\n").unwrap();
+
+        let canon_root = std::fs::canonicalize(&root).unwrap();
+        let zh = resolve_demo_for_locale(&canon_root, "overview.md", Some("zh-CN"));
+        assert_eq!(zh, canon_root.join("zh_CN/overview.md"));
+
+        let fallback = resolve_demo_for_locale(&canon_root, "overview.md", Some("sv"));
+        assert_eq!(fallback, canon_root.join("overview.md"));
+
+        let en = resolve_demo_for_locale(&canon_root, "overview.md", Some("en"));
+        assert_eq!(en, canon_root.join("overview.md"));
+
+        let roots = vec![canon_root.clone()];
+        assert_eq!(
+            match_demo_doc(&zh, &roots),
+            Some((canon_root.clone(), "overview.md".to_string()))
+        );
+        assert_eq!(
+            match_demo_doc(&en, &roots),
+            Some((canon_root.clone(), "overview.md".to_string()))
+        );
+
+        let _ = std::fs::remove_dir_all(&root);
+    }
 }

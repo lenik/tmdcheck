@@ -1,0 +1,26 @@
+# Demo de estados de horario
+
+Este archivo `.tmd` muestra los atributos de horario `{ [DATE] [TIME] .. [DATE] [TIME] }` y las 10 clases de estado evaluadas.
+Haz clic en cualquier insignia de horario a la derecha para abrir el diálogo de Horario (con selector 12h/24h y ajustes rápidos).
+
+## Ejemplos de sintaxis de rango
+
+- [ ] Rango completo de fecha y hora { 2026-12-18 14:00 .. 2026-12-18 16:00 }
+- [ ] Abreviatura del mismo día { 2026-12-18 09:00 .. 11:30 }
+- [ ] Rango solo de hora (hoy) { 10:00 .. 18:00 }
+- [ ] Solo fin / vencimiento { .. 2026-12-19 18:00 }
+- [ ] Solo rango de fechas { 2026-12-20 .. 2026-12-22 }
+- [ ] Solo inicio (sin vencimiento) { 2026-12-18 08:00 .. }
+
+## Referencia de clases evaluadas
+
+- [ ] 1. Vencida Overdue (`now > due + 15m`) { .. 2020-01-01 12:00 }
+- [ ] 2. Vence ahora Due Now (`|now - due| <= 15m`) — prueba el ajuste **En 15 min**
+- [ ] 3. Crítica / Urgente (`<= 1h`) — prueba el ajuste **En la próxima hora**
+- [ ] 4. Vence pronto Due Soon (`1h..3h`) — prueba el ajuste **En 3 horas**
+- [ ] 5. En curso Current / Active (`start <= now <= due`) { 00:00 .. 23:59 }
+- [ ] 6. Hoy Today (`hoy 23:59`, `> 3h`) — prueba el ajuste **Hoy**
+- [ ] 7. Mañana Tomorrow — prueba el ajuste **Mañana**
+- [ ] 8. Esta semana This Week (`domingo 23:59`) — prueba el ajuste **Esta semana**
+- [ ] 9. Próxima / Futuro Upcoming / Future (`próxima semana+`) { .. 2028-01-15 }
+- [ ] 10. Sin programar Unscheduled (sin hora de vencimiento)

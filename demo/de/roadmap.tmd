@@ -1,0 +1,41 @@
+# tmdcheck Roadmap
+
+Zukunftsplan und Funktionsmeilensteine für **tmdcheck** — das ablenkungsfreie Markdown- und `.tmd`-Checklisten-Studio.
+
+## 0.1.x — Feinschliff & Zuverlässigkeit
+
+- [x] Periodisches automatisches Speichern im Hintergrund und atomare Dateischreibvorgänge
+- [x] Absturzwiederherstellungs-Entwurfscache unter `~/.cache/tmdcheck/drafts`
+- [x] Bidirektionale Zeilen- & Spalten-Cursorsynchronisation in der geteilten Ansicht (`Ctrl+Tab`)
+- [x] Aufgaben-Zeiträume (`{ YYYY-MM-DD HH:MM .. HH:MM }`) mit visuellem 0–23-Uhr-Zeitachsen-Wähler
+- [x] Portable `<span style="...">`-Farben mit 64-Farben-RGB/HSV-Mischer & Quelltext-Hervorhebung
+- [x] Nativer Linux-Audioaufnahme-Fallback für `F3`/`F4`-Spracheingabe
+- [x] Vollständige Tastaturnavigation für Dateibaum und Breadcrumb-Popups { 2026-12-20 .. 2026-12-28 }
+- [x] Drag-and-Drop-Neuanordnung und Elternwechsel über verschachtelte Einrückungsebenen { 2026-12-22 .. 2027-01-05 }
+
+## 0.2.x — Produktivität & Erweiterungen
+
+- [x] Wiederkehrende Zeitpläne (täglich, wöchentlich, monatlich `{ every mon,wed 09:00 }`) { 2027-01-10 .. 2027-01-25 }
+- [x] Desktop-Erinnerungsbenachrichtigungen für `due_soon`- und `due_now`-Aufgaben { 2027-01-15 .. 2027-02-01 }
+- [x] Benutzerdefinierte `{...}`-Erweiterungs-Badges:
+  - [x] Prioritäts-Tags (`{ !1 }`, `{ !2 }`, `{ !3 }`)
+  - [x] Geschätzte Dauer & Zeiterfassung (`{ est 30m }`)
+  - [x] Bearbeiter- / Kontext-Labels (`{ @work }`, `{ #release }`)
+
+- [x] Schnellbefehlspalette (`Ctrl+K`) zum Springen zu Dateien, Überschriften und `#anchors` { 2027-02-01 .. 2027-02-15 }
+- [x] Dateiübergreifende Aufgaben-Agenda für offene & geplante Aufgaben im gesamten Projektbaum { 2027-02-15 .. 2027-03-01 }
+
+## 0.3.x — Synchronisation, Export & Ökosystem
+
+- [x] Bidirektionaler CalDAV- / iCalendar-(`.ics`)-Export für geplante Aufgaben { 2027-03-10 .. 2027-04-01 }
+- [x] PDF- & eigenständiger HTML-Export unter Beibehaltung von Theme, Farben und Zeitplanspalten
+- [x] Git-Diff-Markierungen am Rand und Inline-Blame in der Quelltext-Ansicht
+- [x] Verschlüsselte private Aufgabenblöcke mit Passphrase-Entsperrung {private}
+
+## Architektur & Paketierung
+
+| Bereich | Ziel | Hinweise |
+| --- | --- | --- |
+| Linux | Debian / Ubuntu / Arch | Natives GTK/WebKitGTK + Meson + Cargo-Offline-Build |
+| macOS / Windows | Plattformübergreifende Pakete | Rahmenlose Fenster & native Menüs |
+| Dateiformat | `.tmd` & `.md` | `.tmd` aktiviert `{...}`-Erweiterungen immer; optional für `.md` |

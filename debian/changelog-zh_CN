@@ -5,6 +5,8 @@ tmdcheck (0.2.0) unstable; urgency=medium
   * 新增循环日程（{ every day/mon,wed/15 HH:MM }）、桌面到期提醒与可点击应用内通知卡片，以及自定义 {...} 扩展徽章（{ !1..5 } 优先级、{ est 30m }/{ spent ... } 工时预估与实时计时器、{ @assignee } 负责人、{ #tag } 标签）。
   * 新增 Ctrl+K 快速命令面板（支持文件、标签页、#标题/锚点、@任务及 >命令跳转）与 Ctrl+Shift+T 跨文件项目任务日程聚合视图。
   * 新增 CalDAV 与 iCalendar (.ics) VTODO 双向导入导出同步、保留主题/颜色/日程列的独立 HTML 与 PDF 导出、源码视图 Git 差异边栏指示与可切换行内 Blame，以及基于 AES-256-GCM 密码解锁的加密隐私任务块（{enc:...} {.private}）。
+  * 重新整理 README.md 与 README-zh_CN.md 结构，按功能模块、命令行选项、语法、快捷键、设置与构建分节呈现。
+  * 为 demo/ 示例文档新增 zh_CN、ja、ko、fr、de、es、it、ar 多语言翻译，并在切换界面语言时自动重载已打开且未修改的示例文档。
 
  -- Lenik (谢继雷) <lenik@bodz.net>  Fri, 18 Dec 2026 19:26:55 +0800
 

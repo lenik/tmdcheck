@@ -148,10 +148,30 @@ export function persistTheme(themeId: string): void {
   });
 }
 
+export function refreshDemos(): Promise<void> {
+  return invoke<string[]>("list_demos", { locale: rt.locale })
+    .then((demos) => {
+      rt.demos = demos;
+    })
+    .catch(() => {});
+}
+
+export function syncDemoLocale(): Promise<void> {
+  return invoke<DocumentDto | null>("switch_demo_locale", { locale: rt.locale })
+    .then((updated) => {
+      if (updated) {
+        applyDoc(updated, true);
+      }
+    })
+    .catch(() => {});
+}
+
 export function commitLocale(nextLocale: string): void {
   void invoke<DocumentDto>("save_settings", { patch: { locale: nextLocale } }).then((next) => {
     applyLocaleSetting(next.settings.locale);
     applyChrome();
     applyDoc(next, false);
+    void refreshDemos();
+    void syncDemoLocale();
   });
 }

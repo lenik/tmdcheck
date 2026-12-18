@@ -179,6 +179,7 @@ pub fn run() {
             rename_tab,
             close_tab,
             list_demos,
+            switch_demo_locale,
             list_crash_drafts,
             recover_crash_drafts,
             discard_crash_drafts,

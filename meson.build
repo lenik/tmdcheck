@@ -124,13 +124,9 @@ install_data(
     install_dir: pkgdocdir,
 )
 
-install_data(
-    [
-        'demo/overview.md',
-        'demo/roadmap.tmd',
-        'demo/schedules.tmd',
-    ],
-    install_dir: pkgdocdir / 'demo',
+install_subdir(
+    'demo',
+    install_dir: pkgdocdir,
 )
 
 install_data(

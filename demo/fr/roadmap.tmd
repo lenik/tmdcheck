@@ -1,0 +1,41 @@
+# Feuille de route de tmdcheck
+
+Plan d’évolution et jalons fonctionnels de **tmdcheck** — le studio de listes Markdown et `.tmd` sans distraction.
+
+## 0.1.x — Finitions et fiabilité
+
+- [x] Enregistrement automatique périodique en arrière-plan et écriture atomique
+- [x] Cache de brouillons de récupération après plantage dans `~/.cache/tmdcheck/drafts`
+- [x] Synchronisation bidirectionnelle du curseur ligne/colonne en vue divisée (`Ctrl+Tab`)
+- [x] Plages horaires de tâches (`{ YYYY-MM-DD HH:MM .. HH:MM }`) avec sélecteur visuel 0–23 h
+- [x] Couleurs personnalisées portables `<span style="...">` avec nuancier 64 teintes RGB/HSV et surlignage Source
+- [x] Solution de secours d’enregistrement audio Linux natif pour la dictée `F3`/`F4`
+- [x] Navigation clavier complète pour l’arborescence de fichiers et le fil d’Ariane { 2026-12-20 .. 2026-12-28 }
+- [x] Réorganisation et changement de parent par glisser-déposer à travers les niveaux d’indentation { 2026-12-22 .. 2027-01-05 }
+
+## 0.2.x — Productivité et extensions
+
+- [x] Horaires récurrents (quotidien, hebdomadaire, mensuel `{ every mon,wed 09:00 }`) { 2027-01-10 .. 2027-01-25 }
+- [x] Notifications de rappel sur le bureau pour les tâches `due_soon` et `due_now` { 2027-01-15 .. 2027-02-01 }
+- [x] Badges d’extensions `{...}` personnalisés :
+  - [x] Étiquettes de priorité (`{ !1 }`, `{ !2 }`, `{ !3 }`)
+  - [x] Durée estimée et suivi du temps (`{ est 30m }`)
+  - [x] Responsables et étiquettes de contexte (`{ @work }`, `{ #release }`)
+
+- [x] Palette de commandes rapide (`Ctrl+K`) pour sauter aux fichiers, titres et `#anchors` { 2027-02-01 .. 2027-02-15 }
+- [x] Vue d’agenda multi-fichiers regroupant les tâches ouvertes et planifiées du projet { 2027-02-15 .. 2027-03-01 }
+
+## 0.3.x — Synchronisation, export et écosystème
+
+- [x] Export et synchronisation bidirectionnelle CalDAV / iCalendar (`.ics`) pour les tâches planifiées { 2027-03-10 .. 2027-04-01 }
+- [x] Export PDF et HTML autonome conservant le thème, les couleurs et les colonnes d’horaires
+- [x] Indicateurs de diff Git dans la marge et blame en ligne en vue Source
+- [x] Blocs de tâches privées chiffrés avec déverrouillage par phrase secrète {private}
+
+## Architecture et empaquetage
+
+| Domaine | Cible | Remarques |
+| --- | --- | --- |
+| Linux | Debian / Ubuntu / Arch | GTK/WebKitGTK natif + Meson + compilation Cargo hors ligne |
+| macOS / Windows | Paquets multiplateformes | Fenêtre sans bordure et menus natifs |
+| Format de fichier | `.tmd` & `.md` | `.tmd` active toujours les extensions `{...}` ; optionnel pour `.md` |
