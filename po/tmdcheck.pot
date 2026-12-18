@@ -34,7 +34,7 @@ msgid "start window size"
 msgstr ""
 
 #: src-tauri/src/lib.rs:184
-msgid "start window placement, default top-left"
+msgid "start window placement on the current monitor"
 msgstr ""
 
 #: src-tauri/src/lib.rs:186
@@ -51,6 +51,10 @@ msgstr ""
 
 #: src-tauri/src/lib.rs:192
 msgid "disable tabs at start"
+msgstr ""
+
+#: src-tauri/src/cli.rs:34
+msgid "file tree root"
 msgstr ""
 
 #: src-tauri/src/lib.rs:91

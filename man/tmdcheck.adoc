@@ -32,26 +32,44 @@ drag-and-drop reorder, media insert, auto save, a Settings dialog, About, and
 print are available. Settings is on the View menu. The toolbar **Design**
 toggle keeps the pencil icon and starts off. Run clicks cycle a task. Design
 shows a caret in the preview, a click only moves the caret, and the rendered
-text is editable. In Design, **Tab** and **Shift+Tab** indent, **Alt+Up** and
-**Alt+Down** swap, **Ctrl+Alt+Up** and **Ctrl+Alt+Down** duplicate, and
-**Delete** removes the selected text. Source
-keeps regular weight when the window is narrow or a resize shows a scrollbar,
-and the source frame fills the pane. Preview, Split, and Source fill the
+text is editable. In Design, **Tab** and **Shift+Tab** move between table cells, and indent
+elsewhere. **Alt+Up** and **Alt+Down** swap, **Ctrl+Alt+Up** and
+**Ctrl+Alt+Down** duplicate, and **Delete** removes the selected text. Source
+and the file pane keep regular weight when a resize shows a scrollbar,
+and the source frame fills the pane. The file pane shows a scrollbar only
+when the tree does not fit. The document margin sits inside that frame. Preview, Split, and Source fill the
 window. The document margin applies to Source, including the source pane in
 Split. **Ctrl+D** deletes the current source line, and **Ctrl+Alt+Up** or
 **Ctrl+Alt+Down** duplicates it. **Ctrl+B**, **Ctrl+I**, and **Ctrl+U** format
 the source selection. Toolbar **B**, **I**, and **U** work in Source and
-Preview. **Ctrl+T** opens a new tab. The **Media** tool opens Video, Audio, and
+Preview. **Ctrl+T** starts a new document. The **Media** tool opens Video, Audio, and
 Record. Press a numbers, bullets, or table button and drag across the cell picker
 to choose the size. Numbers inserts an ordered list, and bullets inserts an
 unordered list. A press and release with little or no drag inserts 3 numbers
-or bullet items, or a table of 2 rows and 3 columns. The insert goes after the
-last selected item. Split keeps the source and the preview on the same line,
+or bullet items, or a table of 2 rows and 3 columns. A list or table goes after
+the current line when that line is not a task, and after the task item otherwise.
+Inserted images render in the preview. An image or video can name a size, as in
+*![photo](shot.png "320x180")* or a *width* and *height* on the video tag.
+Design can drag a handle to resize that image or video. Run does not select
+preview text. Right-click a table cell to insert or delete a row or column.
+A task may end with a time or range, shown on the right: *..17:30*,
+*..2026-12-20 17:30*, *12:45..17:30*, or *2026-12-20 12:45..17:30*.
+Today's date is omitted. The current time marks the item urgent, due, or
+planned, and those styles are in Settings. *{private}* marks a private task.
+The Task menu toggles *Show hidden* and *Show closed*, both on by default,
+with *Ctrl+Alt+H* and *Ctrl+Alt+C*. *Ctrl+Alt+P* toggles the private flag.
+Split keeps the source and the preview on the same line,
 and the current line stays in step between the two panes in Run and Design.
-A breadcrumb above the tabs opens siblings of the clicked path segment.
-**Ctrl+L** shows the file pane, which follows the open document. Tree and
+A breadcrumb above the file pane and the document starts at the project
+directory and opens siblings of the clicked path segment.
+**Ctrl+L** shows the file pane. The tree follows the open document when the
+current file changes. Folders and files show type icons. The pane sits
+to the left of the tab strip and the document. Tree and
 Places are small icons at the bottom left, and hidden files use a small icon
-at the bottom right. **F5** switches Design and Run. **F11** toggles
+at the bottom right. Tree roots at *--project-dir*. When that option is
+omitted, the root is the nearest parent that is a version-control root, the
+home directory, a drive root, or the system root.
+**F5** switches Design and Run. **F11** toggles
 fullscreen. Speech input uses Settings keys, **F3** to toggle and **F4** to
 hold, and inserts the transcript at the caret. When *AUDIO_SRC* names an
 audio file, speech input reads that file instead of the microphone. A relative
@@ -59,16 +77,21 @@ path is resolved from the working directory.
 Right-click a selection
 that contains audio to convert it to text. Settings fill the window, with groups on
 the left: General, Appearance, Styles, Print styles, and Print. General keeps
-the media folder, tabs, auto save, single instance, the tray icon, a changelog,
-the window shortcut, and the speech toggle and push-to-talk keys. Appearance
+single instance, the tray icon, keep running as a tray app (off by default),
+tabs, auto save, a changelog, the document relative media location
+(default *${name}*), the window shortcut, and the speech toggle and
+push-to-talk keys. Appearance
 keeps language, theme, indent, margin, and
-hidden items, and one of five indicator looks: Box, Round, Diamond, Plain, and
-Badge. Styles and Print styles can be reset, use point sizes, and follow
-the theme color until a custom color is chosen. Apply and Cancel stay in
-Settings. The printer list starts with Aclas and Xprinter and shows the
-detected model in gray.
+one of ten indicator looks: Box, Round, Diamond, Plain, Badge, Square, Pill,
+Check, Ring, and Flag. Settings labels use regular weight.
+Styles and Print styles choose Class, Task State, or Schedule from a grouped
+list. *Reset all* follows that list, and *Reset* stays at the bottom. A color
+preview sits on the same line, a cross clears a custom color, and the palette
+button keeps the theme color. Apply and Cancel stay in
+Settings. The printer list starts with the Aclas class and the Xprinter class
+and shows the detected model in gray.
 **Print** on the toolbar and in the File menu, or **Ctrl+P**, sends the
-current document. **Print settings** stores whether to print with the theme
+current document. The Print page in Settings stores whether to print with the theme
 style (off by default) and an ordered list of enabled printers. **Add**
 opens Select printer: first the class Aclas, Xprinter, or Generic, then an
 optional actual printer from `aclas list`, `xprinter list`, or the system
@@ -80,8 +103,8 @@ In preview, the arrow keys select items, **Space** toggles done, and
 **F2** renames the current tab file.
 **Ctrl+Q** quits.
 Locale and theme switchers change the window language and colors.
-Closing the window hides the applet in the system tray. **Win+Shift+T**
-shows or hides the window.
+Closing the window quits. With *Keep running as tray app* on, close hides
+the window, and **Win+Shift+T** shows or hides it.
 
 If _FILE_ is omitted, *tmdcheck* reopens the last document when it still
 exists, otherwise it starts with an empty buffer.
@@ -97,9 +120,14 @@ If the buffer has unsaved edits, *tmdcheck* asks before reloading.
 *--geom W[xH]*::
   Start window size. Width alone keeps the default height.
 
+*-d DIR*, *--project-dir DIR*::
+  Root of the file tree. When omitted, the root is found by walking upward
+  to a version-control root, *$HOME*, a drive root, or the system root.
+
 *--placement WHERE*::
-  Start window placement. Default *tl* / *top-left*. Also accepts
-  *tr*, *bl*, *br*, *c*, *t*, *b*, *l*, and *r*.
+  Start window placement on the current monitor. When omitted, the window
+  opens centered, or at the last position and size saved for that monitor.
+  Also accepts *tl*, *tr*, *bl*, *br*, *c*, *t*, *b*, *l*, and *r*.
 
 *--borderless*::
   Open without a system frame. The window draws its own title bar.
@@ -133,7 +161,8 @@ If the buffer has unsaved edits, *tmdcheck* asks before reloading.
 
 *$XDG_CONFIG_HOME/tmdcheck/state.json*::
   Last file, view mode, tray shortcut, speech keys, auto save, tabs, indent,
-  hide-closed, media folder, document margin, locale, theme,
+  show-hidden, show-closed, media folder, document margin, locale, theme,
+  and the last window position and size for each monitor,
   item state styles, and print settings.
   Falls back to *$HOME/.config/tmdcheck/state.json*.
 

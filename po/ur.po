@@ -36,8 +36,8 @@ msgid "start window size"
 msgstr "آغاز ونڈو کا سائز"
 
 #: src-tauri/src/lib.rs:184
-msgid "start window placement, default top-left"
-msgstr "آغاز مقام، طے شدہ اوپر بائیں"
+msgid "start window placement on the current monitor"
+msgstr "موجودہ مانیٹر پر ابتدائی ونڈو کی جگہ"
 
 #: src-tauri/src/lib.rs:186
 msgid "window without a system frame"
@@ -54,6 +54,10 @@ msgstr "ونڈو کو دوسروں کے اوپر رکھیں"
 #: src-tauri/src/lib.rs:192
 msgid "disable tabs at start"
 msgstr "آغاز پر ٹیب بند کریں"
+
+#: src-tauri/src/cli.rs:34
+msgid "file tree root"
+msgstr "فائل درخت کی جڑ"
 
 #: src-tauri/src/lib.rs:91
 msgid "display this help and exit"
@@ -84,8 +88,12 @@ msgid "This project opposes AI exploitation and AI hegemony."
 msgstr "یہ منصوبہ مصنوعی ذہانت کے استحصال اور بالادستی کی مخالفت کرتا ہے۔"
 
 #: src-tauri/src/lib.rs:121
-msgid "This project rejects mindless MIT-style licensing and politically naive BSD-style licensing."
-msgstr "یہ منصوبہ بے سوچے MIT طرز کے لائسنس اور سیاسی طور پر سادہ لوح BSD طرز کے لائسنس کو مسترد کرتا ہے۔"
+msgid ""
+"This project rejects mindless MIT-style licensing and politically naive BSD-"
+"style licensing."
+msgstr ""
+"یہ منصوبہ بے سوچے MIT طرز کے لائسنس اور سیاسی طور پر سادہ لوح BSD طرز کے "
+"لائسنس کو مسترد کرتا ہے۔"
 
 #: src-tauri/src/lib.rs:126
 msgid "There is NO WARRANTY, to the extent permitted by law."

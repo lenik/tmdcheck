@@ -34,25 +34,23 @@ e impresión. Ajustes está en el menú Ver. El conmutador **Diseño** de la bar
 conserva el icono de lápiz y empieza apagado. En Ejecución, un clic recorre una
 tarea. Diseño muestra un cursor en la vista previa, un clic solo mueve el cursor
 y el texto representado se puede editar. En Diseño, **Tab** y **Mayús+Tab**
-sangran, **Alt+Arriba** y **Alt+Abajo** intercambian, **Ctrl+Alt+Arriba** y
-**Ctrl+Alt+Abajo** duplican, y **Supr** quita el texto seleccionado. El origen
-mantiene el peso normal cuando la ventana es estrecha o un cambio de tamaño
-muestra una barra de desplazamiento, y el marco de origen llena el panel.
+pasan entre celdas de tabla y sangran en los demás sitios. **Alt+Arriba** y **Alt+Abajo** intercambian, **Ctrl+Alt+Arriba** y
+**Ctrl+Alt+Abajo** duplican, y **Supr** quita el texto seleccionado. El origen y el panel de archivos
+mantienen el peso normal cuando un cambio de tamaño
+muestra una barra de desplazamiento, y el marco de origen llena el panel. El margen del documento queda dentro de ese marco.
 Vista previa, Dividida y Origen llenan la ventana. El margen del documento se
 aplica a Origen, incluido el panel de origen en Dividida. **Ctrl+D** elimina la
 línea de origen actual, y **Ctrl+Alt+Arriba** o **Ctrl+Alt+Abajo** la duplica.
 **Ctrl+B**, **Ctrl+I** y **Ctrl+U** dan formato a la selección de origen. Los
 botones **B**, **I** y **U** de la barra funcionan en Origen y Vista previa.
-**Ctrl+T** abre una pestaña nueva. La herramienta **Medios** abre Vídeo, Audio y
+**Ctrl+T** empieza un documento nuevo. La herramienta **Medios** abre Vídeo, Audio y
 Grabación. Pulse un botón de números, viñetas o tabla y arrastre por el selector
 de celdas para elegir el tamaño. Números inserta una lista ordenada y viñetas
 una lista sin orden. Una pulsación con poco o ningún arrastre inserta 3 números
-o viñetas, o una tabla de 2 filas y 3 columnas. La inserción va después del
-último elemento seleccionado. Dividida mantiene el origen y la vista previa en
+o viñetas, o una tabla de 2 filas y 3 columnas. Una lista o tabla va después de la línea actual si no es una tarea, y si no después del elemento de tarea. Las imágenes insertadas se ven en la vista previa. Una imagen o un vídeo puede indicar un tamaño. El menú Tarea muestra los elementos ocultos y cerrados, ambos activos de inicio. El panel de archivos queda a la izquierda de las pestañas y del documento. Dividida mantiene el origen y la vista previa en
 la misma línea, y la línea actual permanece alineada entre ambos paneles en
-Ejecución y Diseño. Una ruta encima de las pestañas abre los hermanos del
-segmento pulsado. **Ctrl+L** muestra el panel de archivos, que sigue el
-documento abierto. Árbol y Lugares son iconos pequeños abajo a la izquierda, y
+Ejecución y Diseño. Una ruta encima del panel de archivos y del documento empieza en el directorio del proyecto y abre los hermanos del
+segmento pulsado. **Ctrl+L** muestra el panel de archivos. El árbol sigue el documento abierto cuando cambia el archivo actual. Las carpetas y los archivos muestran iconos de tipo. Árbol y Lugares son iconos pequeños abajo a la izquierda, y
 los archivos ocultos usan un icono pequeño abajo a la derecha. **F5** cambia
 Diseño y Ejecución. **F11** cambia la pantalla completa. La entrada de voz usa
 las teclas de Ajustes, **F3** para alternar y **F4** para mantener, e inserta la
@@ -61,14 +59,13 @@ entrada de voz lee ese archivo en lugar del micrófono. Una ruta relativa se
 resuelve desde el directorio de trabajo. El clic derecho en una selección que
 contiene audio la convierte en texto. Ajustes llena la ventana, con grupos a la
 izquierda: General, Apariencia, Estilos, Estilos de impresión e Impresión.
-General guarda la carpeta de medios, las pestañas, el guardado automático, la
-instancia única, el icono de bandeja, un registro de cambios, el atajo de
+General guarda la instancia única, el icono de bandeja, seguir en ejecución como aplicación de bandeja (apagado de forma predeterminada), las pestañas, el guardado automático,
+un registro de cambios, la ubicación de medios relativa al documento (predeterminado *${name}*), el atajo de
 ventana y las teclas de voz y de mantener pulsado. Apariencia guarda idioma,
 tema, sangría, margen y elementos ocultos, y uno de cinco aspectos de indicador:
 Caja, Redondo, Rombo, Simple e Insignia. Los estilos y los estilos de impresión
-se pueden restablecer, usan tamaños en puntos y siguen el color del tema hasta
-que se elige un color propio. Aplicar y Cancelar permanecen en Ajustes. La lista
-de impresoras empieza con Aclas y Xprinter y muestra en gris el modelo detectado.
+eligen Clase, Estado de tarea u Horario en una lista agrupada. **Restablecer todo** va junto a esa lista y **Restablecer** queda abajo. La vista previa del color está en la misma línea, una cruz borra un color propio y el botón de paleta mantiene el color del tema. Aplicar y Cancelar permanecen en Ajustes. La lista
+de impresoras empieza con la clase Aclas y la clase Xprinter y muestra en gris el modelo detectado.
 **Imprimir** en la barra y en el menú Archivo, o **Ctrl+P**, envía el documento
 actual. **Ajustes de impresión** guarda si se imprime con el estilo del tema
 (apagado de forma predeterminada) y una lista ordenada de impresoras activas.
@@ -81,7 +78,7 @@ vista previa, las flechas seleccionan elementos, **Espacio** cambia hecho,
 **Alt+Arriba** y **Alt+Abajo** intercambian con el elemento vecino. **F2**
 cambia el nombre del archivo de la pestaña actual. **Ctrl+Q** sale. Los
 selectores de idioma y tema cambian el idioma y los colores de la ventana.
-Cerrar la ventana oculta el applet en la bandeja del sistema. **Win+Mayús+T**
+Cerrar la ventana sale del programa. Con *Seguir en ejecución como aplicación de bandeja* activado, cerrar oculta la ventana y **Win+Mayús+T**
 muestra u oculta la ventana.
 
 Si se omite _ARCHIVO_, *tmdcheck* vuelve a abrir el último documento si aún

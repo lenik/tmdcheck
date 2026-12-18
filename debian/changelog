@@ -1,3 +1,150 @@
+tmdcheck (0.1.1) unstable; urgency=medium
+
+  * Add View -> Show menu (F10, default off), Show toolbar (F9, default on),
+    and Show breadcrumb (F8, default off), plus default-on Borderless window
+    setting combining menubar, centered title, and window buttons on one row.
+  * Simplify New File icon (standard width without plus badge), add native
+    Linux audio recorder fallback (pw-record/parecord/arecord) for F3/F4
+    speech-to-text, and replace system window.alert dialogs with a themed
+    in-app alert dialog.
+  * Restore native time inputs in the Schedule dialog and add a 0-23h
+    0.5-hour clickable/draggable range strip above Start/End.
+  * Redesign Color Mixer as a pure semantic-free color picker with 64
+    swatches and RGB/HSV mixer modes, fix background color and Clear color,
+    and preview <span style="..."> colors as live highlights in Source view.
+  * Align schedule date and time sub-columns separately in both left and
+    right display modes, and left-align all sibling tasks after the left
+    schedule column.
+  * Make Preview headings/sections and nested lists collapsible/expandable
+    with persistent fold toggles.
+  * Add heading & section-number anchor support (#header, #2.1) and CLI
+    -f / --fragment ANCHOR option to jump to an anchor on startup.
+  * Add custom text & background color support via portable Markdown
+    <span style="color:...;background-color:..."> with toolbar buttons,
+    Ctrl+Shift+C color mixer dialog, and RMB menu (user colors override
+    theme defaults).
+  * Redesign app logo/icon as a transparent monochrome brushed-titanium
+    checkmark and embed native 32x32 tray icon so system tray renders
+    cleanly.
+  * Fix nested task indentation (remove negative margin that cancelled
+    nested padding) and default Indent size to 4em.
+  * Replace separate Indent size / Tab-as-spaces controls with inline
+    "Insert Tab as N spaces" (0/empty disables, default 4), add Line height
+    setting (supports % of default line-height), allow % of line-height for
+    Task spacing, and auto-apply all settings changes in realtime.
+  * Show current filename (and dirty indicator) in both native OS and
+    borderless window titlebars.
+  * Fix Print Styles color swatch box sizing, style Tab size & Indent size
+    as borderless inline inputs, allow CSS units in Tab size, and default
+    Tab as spaces to on and Indent size to 4.
+  * Remove redundant Apply button from Settings (changes apply in realtime)
+    and make Close dismiss Settings immediately like Esc.
+  * Add crisp 16x16 icons to system tray RMB menu items.
+  * Redesign tmdcheck large/medium/small app icons and center-align the
+    About dialog with app logo, name, version, description, and copyright.
+  * Remove left vertical stripe on scheduled tasks, add View -> Display
+    schedule submenu & Settings option (right, above, below, left, hide),
+    and add Task spacing setting.
+  * Fix nested subtasks rendering as horizontal columns instead of indented
+    sub-items, and keep done tasks visible when hiding closed tasks
+    (Ctrl+Alt+C).
+  * Show folder/filetype icons on breadcrumb items and popup entries, widen
+    the New File icon, fix checkable menu item alignment (no icon on checked
+    menus), move Auto save to File and Settings to Edit, dismiss flyout
+    submenus when moving away or opening another menu, bind Ctrl+Alt+S to
+    the Schedule dialog, and add File -> Demo submenu.
+  * Save dirty documents periodically (every 3 seconds and on close/hide/quit)
+    instead of writing to disk on every keystroke or click.
+  * Sync caret line and column when switching between Source and Preview with
+    Ctrl+Tab in Split view.
+  * Fix Source/Preview current-line desync after inserting hard line breaks or
+    splitting paragraphs by tracking [data-line, data-line-end] ranges,
+    re-indexing live Preview blocks on Design edits, and highlighting only the
+    single active block.
+  * Design large (256px), medium (64px), and small (32px) tmdcheck icons;
+    reuse in the About dialog, install hicolor/pixmaps icons, and add
+    AppStream metainfo for desktop and APT repository software centers.
+  * Show clickable lock indicator after private tasks in preview to remove
+    {private}, and open the schedule dialog when clicking a date range.
+  * Use theme colors by default for all evaluated schedule classes.
+  * Add 12h/24h time toggle and quick range presets to the schedule dialog.
+  * Allow deleting, copying, and duplicating any line (not only task lines).
+  * Migrate legacy "media" media_dir to "${name}" so uploads for a.md go
+    to a/* by default.
+  * Add key-capture dialog for editing shortcuts in Settings.
+  * Use .md as default extension, filter *.md;*.tmd in Open dialog, and
+    offer .tmd filter option in Save As dialog.
+  * Add demo/ sample documents showcasing all features.
+  * Bind Ctrl+Alt+O and Ctrl+Alt+U to insert fixed-count lists directly,
+    and focus/keyboard-navigate the Ctrl+Alt+T table picker with arrow keys.
+  * Show the current session's save count in the status bar.
+  * Insert literal Tab (or configured spaces) on empty selection in source
+    view, indent/unindent only on selection, add Tab size / Insert Tab as
+    spaces / Indent size settings, and switch Source/Preview with Ctrl+Tab
+    in Split view.
+  * Add padlock icon for Private, row/column icons for table context menu,
+    and clock icon beside preview schedule times.
+  * Add Task -> Edit schedule dialog ({ [DATE] [TIME] .. [DATE] [TIME] })
+    and 10 evaluated schedule status classes with inherited default styles.
+  * Disable WebKitGTK GPU compositing mode on Linux by default to fix
+    unexpected bold text on scrollbars and scrolled documents.
+  * Add Ctrl+' shortcut to toggle private tasks, and center task icons with
+    the first line's line-height.
+  * Speed up ninja builds with ThinLTO, mold/lld auto-detection, npm/web
+    caching, and source hash stamps; clean up Rust compiler warnings.
+  * Fill the editor pane to the full window width and height when the file
+    pane or borderless titlebar is hidden.
+  * Separate regular and bold font families and remove geometricPrecision
+    hinting override so source text renders at regular weight.
+  * Exclude initial document load and tab switches from undo history so
+    Undo does not clear the opened file.
+  * Toggle or skip closing markers on repeated Ctrl+B / Ctrl+I / Ctrl+U
+    in source view.
+  * Add File -> Print preview (aclas/xprinter print --preview).
+  * Show an icon for View -> Files, update Fullscreen and About icons,
+    rename Insert -> Media to Attachment, and vertically center task icons.
+  * Keep Ctrl+Alt insert, private, and visibility shortcuts from opening
+    the file pane or the print dialog.
+  * Move the preview focus to a clicked non-task line before inserting.
+  * Center the decorated window on the current monitor.
+  * Apply preview table row and column edits from the context menu.
+  * Keep a right-click on a table cell from cycling a task.
+  * Match Ctrl+Alt shortcuts by key position when the letter arrives as a control character.
+  * Resize a preview image from a mouse drag as well as a pointer drag.
+  * Place the file pane to the left of the tab strip and the document.
+  * Insert lists and tables after the current line when that line is not a task.
+  * Render inserted images in preview, and size images and video from Markdown.
+  * Resize a preview image or video in Design.
+  * Highlight Media submenu items on hover.
+  * Edit table rows and columns from the preview context menu.
+  * Leave preview text unselected in Run.
+  * Add a private task flag, and Task menu toggles for hidden and closed items.
+  * Open on the current monitor, centered, and restore that monitor's last geometry.
+  * Drop File Print settings and New tab, and use a simpler New icon.
+  * Keep Settings labels at regular weight, and add five indicator looks.
+  * Root the file tree at --project-dir, or the nearest project directory.
+  * Show task times on the right, and style urgent, due, and planned items.
+  * Keep the file pane and the source view at regular weight when a scrollbar appears.
+  * Put the document margin inside the source frame.
+  * Show folder and file-type icons in the file tree.
+  * Follow the open document in the tree only when the current file changes.
+  * Start the breadcrumb at the project directory, above the file pane and the document.
+  * Leave the preview still when the source line is already visible.
+  * Highlight only the current list item when the first source list line is selected.
+  * Move between table cells with Tab in Design.
+  * Reorder Settings, and group style states in one list.
+  * Show a compact color preview, a clear control, and a palette theme toggle.
+  * Start print settings with the Aclas and Xprinter classes.
+  * Let a new document fill the pane.
+  * Highlight only the hovered menu item.
+  * Use a digit icon for ordered lists, an empty file for New, and a
+    trash icon for Delete.
+  * Keep the file pane and the source view at regular weight, and show
+    the file pane scrollbar only when the tree does not fit.
+  * Quit when the window closes, unless Keep running as tray app is on.
+
+ -- Lenik (谢继雷) <lenik@bodz.net>  Thu, 17 Dec 2026 23:55:00 +0800
+
 tmdcheck (0.1.0) unstable; urgency=medium
 
   * Rewrite tmdcheck as a Tauri todo-markdown applet and editor.

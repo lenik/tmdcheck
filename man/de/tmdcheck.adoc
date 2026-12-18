@@ -34,26 +34,27 @@ ein Einstellungsdialog, Info und Druck sind verfügbar. Einstellungen stehen im
 Menü Ansicht. Der Werkzeugleisten-Schalter **Entwurf** behält das Bleistift-Symbol
 und startet aus. Im Laufmodus wechselt ein Klick den Aufgabenzustand. Entwurf
 zeigt eine Schreibmarke in der Vorschau, ein Klick bewegt nur die Schreibmarke,
-und der dargestellte Text ist bearbeitbar. Im Entwurf rücken **Tab** und
-**Umschalt+Tab** ein, **Alt+Hoch** und **Alt+Runter** tauschen, **Strg+Alt+Hoch**
+und der dargestellte Text ist bearbeitbar. Im Entwurf wechseln **Tab** und
+**Umschalt+Tab** zwischen Tabellenzellen und rücken sonst ein. **Alt+Hoch** und **Alt+Runter** tauschen, **Strg+Alt+Hoch**
 und **Strg+Alt+Runter** duplizieren, und **Entf** entfernt den ausgewählten Text.
-Die Quelle behält normale Schriftstärke, wenn das Fenster schmal ist oder eine
+Quelle und Dateibereich behalten normale Schriftstärke, wenn eine
 Größenänderung eine Bildlaufleiste zeigt, und der Quellrahmen füllt den Bereich.
+Der Dokumentrand liegt innerhalb dieses Rahmens.
 Vorschau, Geteilt und Quelle füllen das Fenster. Der Dokumentrand gilt nur für
 Quelle, auch für den Quellbereich in Geteilt. **Strg+D** löscht die aktuelle
 Quellzeile, **Strg+Alt+Hoch** oder **Strg+Alt+Runter** dupliziert sie.
 **Strg+B**, **Strg+I** und **Strg+U** formatieren die Quellauswahl. Die
 Werkzeugleisten-Knöpfe **B**, **I** und **U** wirken in Quelle und Vorschau.
-**Strg+T** öffnet einen neuen Reiter. Das Werkzeug **Medien** öffnet Video, Audio
+**Strg+T** beginnt ein neues Dokument. Das Werkzeug **Medien** öffnet Video, Audio
 und Aufnahme. Ein Druck auf Nummern, Aufzählung oder Tabelle und Ziehen über die
 Zellenauswahl wählt die Größe. Nummern fügt eine geordnete Liste ein, Aufzählung
 eine ungeordnete. Ein Druck ohne nennenswertes Ziehen fügt 3 Nummern oder
-Aufzählungspunkte oder eine Tabelle mit 2 Zeilen und 3 Spalten ein. Die Einfügung
-steht nach dem letzten ausgewählten Eintrag. Geteilt hält Quelle und Vorschau auf
+Aufzählungspunkte oder eine Tabelle mit 2 Zeilen und 3 Spalten ein. Eine Liste oder Tabelle kommt nach der aktuellen Zeile, wenn diese keine Aufgabe ist, sonst nach dem Aufgabeneintrag. Eingefügte Bilder erscheinen in der Vorschau. Bild und Video können eine Größe tragen. Der Aufgabenmenüpunkt zeigt verborgene und geschlossene Einträge, beide standardmäßig an. Die Dateileiste liegt links von Reitern und Dokument. Geteilt hält Quelle und Vorschau auf
 derselben Zeile, und die aktuelle Zeile bleibt in Lauf und Entwurf zwischen beiden
-Bereichen gleich. Eine Pfadleiste über den Reitern öffnet Geschwister des
-angeklickten Pfadteils. **Strg+L** zeigt den Dateibereich, der dem offenen
-Dokument folgt. Baum und Orte sind kleine Symbole unten links, versteckte Dateien
+Bereichen gleich. Eine Pfadleiste über dem Dateibereich und dem Dokument beginnt
+beim Projektverzeichnis und öffnet Geschwister des angeklickten Pfadteils.
+**Strg+L** zeigt den Dateibereich. Der Baum folgt dem offenen Dokument, wenn sich
+die aktuelle Datei ändert. Ordner und Dateien zeigen Typsymbole. Baum und Orte sind kleine Symbole unten links, versteckte Dateien
 nutzen ein kleines Symbol unten rechts. **F5** wechselt Entwurf und Lauf.
 **F11** schaltet Vollbild um. Spracheingabe nutzt die Tasten in den Einstellungen,
 **F3** zum Umschalten und **F4** zum Halten, und fügt das Transkript an der
@@ -61,14 +62,18 @@ Schreibmarke ein. Wenn *AUDIO_SRC* eine Audiodatei nennt, liest die Spracheingab
 diese Datei statt des Mikrofons. Ein relativer Pfad wird vom Arbeitsverzeichnis
 aufgelöst. Rechtsklick auf eine Auswahl mit Audio wandelt sie in Text um.
 Einstellungen füllen das Fenster, mit Gruppen links: Allgemein, Erscheinung,
-Stile, Druckstile und Druck. Allgemein behält Medienordner, Reiter, automatisches
-Speichern, Einzelinstanz, Infobereichssymbol, Änderungsprotokoll, Fenstertaste
-sowie die Tasten für Spracheingabe und Gedrückthalten. Erscheinung behält Sprache,
+Stile, Druckstile und Druck. Allgemein behält Einzelinstanz, Infobereichssymbol,
+Weiterlaufen als Infobereich-Programm (standardmäßig aus),
+Reiter, automatisches Speichern, Änderungsprotokoll, den dokumentrelativen
+Medienort (Standard *${name}*), die Fenstertaste sowie die Tasten für
+Spracheingabe und Gedrückthalten. Erscheinung behält Sprache,
 Thema, Einzug, Rand und ausgeblendete Einträge sowie eines von fünf
 Anzeigesymbolen: Kasten, Rund, Raute, Schlicht und Abzeichen. Stile und Druckstile
-lassen sich zurücksetzen, nutzen Punktgrößen und folgen der Themenfarbe, bis eine
-eigene Farbe gewählt wird. Anwenden und Abbrechen bleiben in den Einstellungen.
-Die Druckerliste beginnt mit Aclas und Xprinter und zeigt das erkannte Modell
+wählen Klasse, Aufgabenstatus oder Zeitplan aus einer gruppierten Liste.
+**Alle zurücksetzen** steht neben der Liste, **Zurücksetzen** bleibt unten. Eine
+Farbvorschau steht in derselben Zeile, ein Kreuz löscht eine eigene Farbe, und
+die Palette behält die Themenfarbe. Anwenden und Abbrechen bleiben in den Einstellungen.
+Die Druckerliste beginnt mit der Klasse Aclas und der Klasse Xprinter und zeigt das erkannte Modell
 grau. **Drucken** in der Werkzeugleiste und im Menü Datei oder **Strg+P** sendet
 das aktuelle Dokument. **Druckeinstellungen** speichern, ob mit dem Themenstil
 gedruckt wird (standardmäßig aus), und eine geordnete Liste aktivierter Drucker.
@@ -81,7 +86,8 @@ schaltet erledigt, **Strg+D** löscht die Auswahl, **Strg+Z** macht rückgängig
 **Strg+Y** wiederholt. **Alt+Hoch** und **Alt+Runter** tauschen mit dem Nachbarn.
 **F2** benennt die Datei des aktuellen Reiters um. **Strg+Q** beendet.
 Sprach- und Themenumschalter ändern Fenstersprache und Farben. Das Schließen des
-Fensters verbirgt das Applet im Infobereich. **Win+Umschalt+T** zeigt oder
+Fensters beendet das Programm. Ist *Weiterlaufen als Infobereich-Programm* an,
+verbirgt Schließen das Fenster, und **Win+Umschalt+T** zeigt oder
 verbirgt das Fenster.
 
 Fehlt _DATEI_, öffnet *tmdcheck* das letzte Dokument erneut, wenn es noch

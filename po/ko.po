@@ -36,8 +36,8 @@ msgid "start window size"
 msgstr "시작 창 크기"
 
 #: src-tauri/src/lib.rs:184
-msgid "start window placement, default top-left"
-msgstr "시작 창 위치, 기본값 왼쪽 위"
+msgid "start window placement on the current monitor"
+msgstr "현재 모니터에서의 시작 창 위치"
 
 #: src-tauri/src/lib.rs:186
 msgid "window without a system frame"
@@ -54,6 +54,10 @@ msgstr "창을 다른 창 위에 유지"
 #: src-tauri/src/lib.rs:192
 msgid "disable tabs at start"
 msgstr "시작할 때 탭 끄기"
+
+#: src-tauri/src/cli.rs:34
+msgid "file tree root"
+msgstr "파일 트리 루트"
 
 #: src-tauri/src/lib.rs:91
 msgid "display this help and exit"
@@ -73,7 +77,8 @@ msgstr "저작권 (C) {year} {author}"
 
 #: src-tauri/src/lib.rs:111
 msgid "License AGPL-3.0-or-later: <https://www.gnu.org/licenses/agpl-3.0.html>"
-msgstr "라이선스 AGPL-3.0-or-later: <https://www.gnu.org/licenses/agpl-3.0.html>"
+msgstr ""
+"라이선스 AGPL-3.0-or-later: <https://www.gnu.org/licenses/agpl-3.0.html>"
 
 #: src-tauri/src/lib.rs:115
 msgid "This is free software: you are free to change and redistribute it."
@@ -84,8 +89,12 @@ msgid "This project opposes AI exploitation and AI hegemony."
 msgstr "이 프로젝트는 AI 착취와 AI 패권에 반대합니다."
 
 #: src-tauri/src/lib.rs:121
-msgid "This project rejects mindless MIT-style licensing and politically naive BSD-style licensing."
-msgstr "이 프로젝트는 무분별한 MIT식 라이선스와 정치적으로 순진한 BSD식 라이선스를 거부합니다."
+msgid ""
+"This project rejects mindless MIT-style licensing and politically naive BSD-"
+"style licensing."
+msgstr ""
+"이 프로젝트는 무분별한 MIT식 라이선스와 정치적으로 순진한 BSD식 라이선스를 거"
+"부합니다."
 
 #: src-tauri/src/lib.rs:126
 msgid "There is NO WARRANTY, to the extent permitted by law."
