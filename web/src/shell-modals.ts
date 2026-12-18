@@ -31,16 +31,16 @@ export const EXTRA_MODALS_HTML = `
         </div>
       </div>
     </div>
-    <div class="modal" id="search-modal" hidden>
+    <div class="search-float" id="search-modal" hidden>
       <form class="dialog search-dialog" id="search-form">
-        <div class="search-head">
-          <h2 id="search-title"></h2>
+        <div class="search-head" id="search-drag">
+          <span class="search-title" id="search-title"></span>
           <span class="search-count" id="search-count">0 / 0</span>
         </div>
         <div class="search-row">
           <input type="text" name="query" placeholder="Find text..." />
-          <label class="search-opt"><input type="checkbox" name="case_sens" /> Aa</label>
-          <label class="search-opt"><input type="checkbox" name="use_regex" /> .*</label>
+          <button type="button" class="search-tog" id="btn-case-sens" aria-pressed="false" title="Match Case (Alt+C)"><svg viewBox="0 0 16 16" width="14" height="14"><text x="1.5" y="12" font-size="10.5" font-weight="600" fill="currentColor" font-family="sans-serif">Aa</text></svg></button>
+          <button type="button" class="search-tog" id="btn-use-regex" aria-pressed="false" title="Regular Expression (Alt+E)"><svg viewBox="0 0 16 16" width="14" height="14"><circle cx="4" cy="11.5" r="1.4" fill="currentColor"/><path d="M10.5 3.5v6M7.9 5l5.2 3M13.1 5l-5.2 3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button>
         </div>
         <div class="search-row">
           <select name="task_state">
@@ -77,15 +77,13 @@ export const EXTRA_MODALS_HTML = `
               <option value="clear-sched">Clear schedule</option>
             </select>
           </div>
-          <div class="dialog-actions">
-            <button type="button" data-act="search-replace">Replace</button>
-            <button type="button" data-act="search-replace-all">Replace All</button>
-          </div>
         </div>
-        <div class="dialog-actions">
-          <button type="button" data-act="search-prev">Prev</button>
-          <button type="submit" class="primary" data-act="search-next">Next</button>
-          <button type="button" data-act="search-close">Close</button>
+        <div class="search-actions">
+          <button type="submit" class="primary" data-act="search-next" title="Find Next (Alt+F)"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg><span><u>F</u>ind</span></button>
+          <button type="button" data-act="search-prev" title="Find Backward (Alt+B)"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3.5 5.5 8 10 12.5"/></svg><span><u>B</u>ackward</span></button>
+          <button type="button" data-act="search-replace" id="btn-search-replace" title="Replace (Alt+R)"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h8l-2-2"/><path d="M13 11H5l2 2"/></svg><span><u>R</u>eplace</span></button>
+          <button type="button" data-act="search-replace-all" id="btn-search-replace-all" title="Replace All (Alt+A)"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4.5h9l-2-2"/><path d="M13.5 9h-9l2 2"/><path d="M4.5 13.5h7"/></svg><span>Replace <u>A</u>ll</span></button>
+          <button type="button" data-act="search-close" title="Close (Esc)"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="m4 4 8 8M12 4 4 12"/></svg><span>Close</span></button>
         </div>
       </form>
     </div>

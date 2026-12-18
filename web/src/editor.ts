@@ -1,7 +1,7 @@
 import { defaultKeymap, history, historyKeymap, indentLess, indentMore } from "@codemirror/commands";
 import { markdown } from "@codemirror/lang-markdown";
 import { HighlightStyle, indentUnit, syntaxHighlighting } from "@codemirror/language";
-import { Compartment, EditorState, Transaction } from "@codemirror/state";
+import { Compartment, EditorState, StateEffect, StateField, Transaction } from "@codemirror/state";
 import {
   Decoration,
   type DecorationSet,
@@ -203,6 +203,32 @@ const taskMarks = ViewPlugin.fromClass(
   { decorations: (plugin) => plugin.decorations },
 );
 
+const setSearchHitsEffect = StateEffect.define<{ from: number; to: number; current?: boolean }[]>();
+const searchHitMark = Decoration.mark({ class: "cm-search-hit" });
+const searchCurMark = Decoration.mark({ class: "cm-search-hit cm-search-hit-cur" });
+
+const searchHitsField = StateField.define<DecorationSet>({
+  create: () => Decoration.none,
+  update(decos, tr) {
+    let next = tr.docChanged ? decos.map(tr.changes) : decos;
+    for (const e of tr.effects) {
+      if (e.is(setSearchHitsEffect)) {
+        const ranges = e.value
+          .filter((r) => r.from < r.to)
+          .sort((a, b) => a.from - b.from)
+          .map((r) => (r.current ? searchCurMark : searchHitMark).range(r.from, r.to));
+        next = Decoration.set(ranges, true);
+      }
+    }
+    return next;
+  },
+  provide: (f) => EditorView.decorations.from(f),
+});
+
+export function setEditorSearchHighlights(view: EditorView, hits: { from: number; to: number; current?: boolean }[]): void {
+  view.dispatch({ effects: setSearchHitsEffect.of(hits) });
+}
+
 export function createEditor(
   parent: HTMLElement,
   doc: string,
@@ -225,6 +251,7 @@ export function createEditor(
         syntaxHighlighting(markdownHighlight),
         taskMarks,
         colorHighlightPlugin,
+        searchHitsField,
         keymap.of([...defaultKeymap, ...historyKeymap]),
         indentConf.of(indentExtensions(tabSize, tabAsSpaces, indentSize)),
         EditorView.lineWrapping,
