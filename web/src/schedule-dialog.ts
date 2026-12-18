@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import { parseSchedule, scheduleKind, serializeSchedule, setScheduleOnLine, type SchedKind } from "./schedule";
+import { parseSchedule, scheduleKind, serializeSchedule, setScheduleOnLine, type Recurrence, type SchedKind } from "./schedule";
 import { rt } from "./state";
 import type { DocumentDto } from "./types";
 import { applyDoc } from "./doc";
@@ -124,6 +124,41 @@ function getAmpmBtn(form: HTMLFormElement, name: string): HTMLButtonElement | nu
   return form.querySelector<HTMLButtonElement>(`[data-ampm="${name}"]`);
 }
 
+function readDialogRecurrence(): Recurrence | undefined {
+  const form = document.querySelector<HTMLFormElement>("#schedule-form")!;
+  const freq = (form.querySelector<HTMLSelectElement>("#sched-recur-freq")?.value || "none") as
+    | "none"
+    | "daily"
+    | "weekly"
+    | "monthly";
+  if (freq === "none") return undefined;
+  if (freq === "daily") return { freq: "daily", interval: 1, label: "daily" };
+  if (freq === "weekly") {
+    const days = [...form.querySelectorAll<HTMLButtonElement>("#sched-recur-days button.active")]
+      .map((b) => Number(b.dataset.rday))
+      .sort((a, b) => a - b);
+    const names = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
+    return {
+      freq: "weekly",
+      interval: 1,
+      weekdays: days.length ? days : undefined,
+      label: days.length ? days.map((d) => names[d]).join(",") : "weekly",
+    };
+  }
+  const mday = Math.max(1, Math.min(31, Number(form.querySelector<HTMLInputElement>("#sched-recur-mday")?.value || "1")));
+  return { freq: "monthly", interval: 1, monthDay: mday, label: `day ${mday}` };
+}
+
+function paintRecurControls(): void {
+  const form = document.querySelector<HTMLFormElement>("#schedule-form");
+  if (!form) return;
+  const freq = form.querySelector<HTMLSelectElement>("#sched-recur-freq")?.value || "none";
+  const daysEl = form.querySelector<HTMLElement>("#sched-recur-days");
+  const mdayEl = form.querySelector<HTMLElement>("#sched-recur-mday");
+  if (daysEl) daysEl.hidden = freq !== "weekly";
+  if (mdayEl) mdayEl.hidden = freq !== "monthly";
+}
+
 function readDialogSchedule() {
   const form = document.querySelector<HTMLFormElement>("#schedule-form")!;
   return {
@@ -131,6 +166,7 @@ function readDialogSchedule() {
     startTime: parseTimeTo24(getField(form, "start_time").value, getAmpmBtn(form, "start_time")?.textContent || "AM"),
     endDate: normalizeDate(getField(form, "end_date").value),
     endTime: parseTimeTo24(getField(form, "end_time").value, getAmpmBtn(form, "end_time")?.textContent || "AM"),
+    recur: readDialogRecurrence(),
   };
 }
 
@@ -185,12 +221,21 @@ function writeTimeField(form: HTMLFormElement, name: string, hhmm24: string): vo
   }
 }
 
-function writeDialogSchedule(s: { startDate: string; startTime: string; endDate: string; endTime: string }): void {
+function writeDialogSchedule(s: { startDate: string; startTime: string; endDate: string; endTime: string; recur?: Recurrence }): void {
   const form = document.querySelector<HTMLFormElement>("#schedule-form")!;
   getField(form, "start_date").value = s.startDate;
   writeTimeField(form, "start_time", s.startTime);
   getField(form, "end_date").value = s.endDate;
   writeTimeField(form, "end_time", s.endTime);
+  const freqSel = form.querySelector<HTMLSelectElement>("#sched-recur-freq");
+  if (freqSel) freqSel.value = s.recur?.freq || "none";
+  form.querySelectorAll<HTMLButtonElement>("#sched-recur-days button").forEach((btn) => {
+    const d = Number(btn.dataset.rday);
+    btn.classList.toggle("active", Boolean(s.recur?.weekdays?.includes(d)));
+  });
+  const mdayInput = form.querySelector<HTMLInputElement>("#sched-recur-mday");
+  if (mdayInput) mdayInput.value = String(s.recur?.monthDay || new Date().getDate());
+  paintRecurControls();
   paintSchedulePreview();
 }
 
@@ -296,6 +341,7 @@ export function openScheduleDialog(line?: number): void {
     startTime: schedule?.startTime ?? "",
     endDate: schedule?.endDate ?? "",
     endTime: schedule?.endTime ?? "",
+    recur: schedule?.recur,
   });
   rt.scheduleEl.hidden = false;
   const form = document.querySelector<HTMLFormElement>("#schedule-form")!;
@@ -336,7 +382,16 @@ export function wireScheduleDialog(): void {
     });
   };
   form.addEventListener("input", () => paintSchedulePreview());
-  form.addEventListener("change", () => paintSchedulePreview());
+  form.addEventListener("change", () => {
+    paintRecurControls();
+    paintSchedulePreview();
+  });
+  form.querySelectorAll<HTMLButtonElement>("#sched-recur-days button").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      btn.classList.toggle("active");
+      paintSchedulePreview();
+    });
+  });
   form.addEventListener("submit", (event) => {
     event.preventDefault();
     commitSchedule(false);

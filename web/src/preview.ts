@@ -3,6 +3,8 @@ import type Token from "markdown-it/lib/token.mjs";
 import { icons } from "./icons";
 import { applyElementSize, imageMarkdown, mediaTag, parseSizeToken, readElementSize } from "./media";
 import { compactEndDate, parseSchedule, scheduleKind, stripPrivate, type Schedule } from "./schedule";
+import { extractEncToken, getCachedDecryption } from "./crypto-blocks";
+import { parseTaskExtensions, renderExtBadges, stripExtTokensFromInlineText, type TaskExtensions } from "./task-ext";
 
 const TASK_RE = /^\[([ xXdD\-\/])\](?:[ \t]+([\s\S]*))?$/;
 
@@ -83,8 +85,11 @@ function taskPlugin(md: MarkdownIt): void {
       const mark = markFromChar(match[1]);
       const raw = match[2] ?? "";
       const priv = ext ? stripPrivate(raw) : { text: raw, hidden: false };
+      const encInfo = ext ? extractEncToken(priv.text) : null;
+      const encPlain = encInfo ? getCachedDecryption(encInfo.token) : undefined;
       const timed = ext ? parseSchedule(priv.text) : { text: priv.text, schedule: null };
-      const rest = timed.text;
+      const extParsed = ext ? parseTaskExtensions(timed.text) : { text: timed.text, ext: { priority: null, estMinutes: null, estRaw: "", spentMinutes: null, assignees: [], tags: [], rawTokens: [] } };
+      const rest = extParsed.text;
       inline.content = rest;
       if (inline.children && inline.children.length > 0) {
         const first = inline.children[0];
@@ -92,20 +97,33 @@ function taskPlugin(md: MarkdownIt): void {
           first.content = first.content.replace(/^\[[ xXdD\-\/]\][ \t]*/, "");
         }
         if (ext) {
-          for (let c = inline.children.length - 1; c >= 0; c -= 1) {
-            const child = inline.children[c];
-            if (child.type !== "text" || !child.content) {
-              continue;
+          if (encInfo) {
+            // Replace encrypted token display with locked/unlocked UI
+            const replacement = new state.Token("html_inline", "", 0);
+            if (encPlain !== undefined) {
+              replacement.content = `<span class="task-enc-unlocked" title="Encrypted on disk (unlocked in session)">🔓</span> ${md.utils.escapeHtml(encPlain)}`;
+            } else {
+              replacement.content = `<button type="button" class="task-enc-locked" data-enc-unlock="1" title="Click to unlock with passphrase">🔒 Encrypted private block (click to unlock)</button>`;
             }
-            const stripped = parseSchedule(stripPrivate(child.content).text);
-            child.content = stripped.text;
-            if (stripped.text || stripPrivate(child.content).hidden || parseSchedule(child.content).schedule) {
-              break;
+            inline.children = [replacement];
+          } else {
+            for (let c = inline.children.length - 1; c >= 0; c -= 1) {
+              const child = inline.children[c];
+              if (child.type !== "text" || !child.content) {
+                continue;
+              }
+              const stripped = parseSchedule(stripPrivate(child.content).text);
+              child.content = stripped.text;
+              if (stripped.text || stripPrivate(child.content).hidden || parseSchedule(child.content).schedule) {
+                break;
+              }
             }
-          }
-          for (const child of inline.children) {
-            if (child.type === "text") {
-              child.content = child.content.replace(/\s*\\?\{\.?(?:private|hide)\}/gi, "");
+            for (const child of inline.children) {
+              if (child.type === "text") {
+                child.content = stripExtTokensFromInlineText(
+                  child.content.replace(/\s*\\?\{\.?(?:private|hide)\}/gi, ""),
+                );
+              }
             }
           }
         }
@@ -121,11 +139,16 @@ function taskPlugin(md: MarkdownIt): void {
         private: priv.hidden,
         schedule: timed.schedule,
         kind,
+        exts: extParsed.ext,
+        encRaw: encInfo ? encInfo.full : "",
       };
       tokens[i].attrJoin("class", "task-item");
       tokens[i].attrJoin("class", `task-${mark}`);
       if (priv.hidden) {
         tokens[i].attrJoin("class", "task-private");
+      }
+      if (encInfo) {
+        tokens[i].attrJoin("class", encPlain !== undefined ? "task-enc-open" : "task-enc-sealed");
       }
       if (kind) {
         tokens[i].attrJoin("class", `sched-${kind}`);
@@ -147,6 +170,8 @@ function taskPlugin(md: MarkdownIt): void {
           private?: boolean;
           schedule?: Schedule | null;
           kind?: string;
+          exts?: TaskExtensions;
+          encRaw?: string;
         }
       | undefined;
     let html = defaultOpen(tokens, idx, options, env, self);
@@ -154,9 +179,13 @@ function taskPlugin(md: MarkdownIt): void {
       const mark = meta.mark ?? "open";
       const sched = meta.schedule ? ` data-sched="${md.utils.escapeHtml(meta.schedule.raw)}"` : "";
       const priv = meta.private ? ` data-private="1"` : "";
+      const extsAttr = meta.exts?.rawTokens.length
+        ? ` data-exts="${md.utils.escapeHtml(meta.exts.rawTokens.join(" "))}"`
+        : "";
+      const encAttr = meta.encRaw ? ` data-enc="${md.utils.escapeHtml(meta.encRaw)}"` : "";
       html = html.replace(
         "<li",
-        `<li draggable="true" data-line="${meta.line}" data-mark="${mark}"${priv}${sched}`,
+        `<li draggable="true" data-line="${meta.line}" data-mark="${mark}"${priv}${sched}${extsAttr}${encAttr}`,
       );
       html += `<span class="task-check task-${mark}" data-line="${meta.line}" data-mark="${mark}" aria-hidden="true">${markGlyph(mark)}</span>`;
     }
@@ -173,9 +202,19 @@ function taskPlugin(md: MarkdownIt): void {
       open -= 1;
     }
     const meta = open >= 0
-      ? (tokens[open].meta as { task?: boolean; line?: number; private?: boolean; schedule?: Schedule | null; kind?: string } | undefined)
+      ? (tokens[open].meta as {
+          task?: boolean;
+          line?: number;
+          private?: boolean;
+          schedule?: Schedule | null;
+          kind?: string;
+          exts?: TaskExtensions;
+        } | undefined)
       : undefined;
     let html = "";
+    if (meta?.task && meta.exts && meta.exts.rawTokens.length) {
+      html += renderExtBadges(meta.exts, meta.line ?? 0);
+    }
     if (meta?.task && meta.private) {
       html += `<button type="button" class="task-lock" data-line="${meta.line ?? ""}" title="Private" aria-label="Private">${icons.lock}</button>`;
     }
@@ -185,6 +224,9 @@ function taskPlugin(md: MarkdownIt): void {
       const hasStart = Boolean(s.startDate || s.startTime);
       const hasEnd = Boolean(s.endDate || s.endTime);
       const parts: string[] = [];
+      if (s.recur) {
+        parts.push(`<span class="task-time-recur" title="Repeats ${md.utils.escapeHtml(s.recur.label)}">↻ ${md.utils.escapeHtml(s.recur.label)}</span>`);
+      }
       if (hasStart) {
         parts.push(`<span class="task-time-sdate">${md.utils.escapeHtml(s.startDate)}</span>`);
         parts.push(`<span class="task-time-stime">${md.utils.escapeHtml(s.startTime)}</span>`);
@@ -197,7 +239,8 @@ function taskPlugin(md: MarkdownIt): void {
         parts.push(`<span class="task-time-edate">${md.utils.escapeHtml(endDate)}</span>`);
         parts.push(`<span class="task-time-etime">${md.utils.escapeHtml(s.endTime)}</span>`);
       }
-      html += `<span class="task-time${cls}" data-line="${meta.line ?? ""}" data-sdate="${md.utils.escapeHtml(s.startDate)}" data-stime="${md.utils.escapeHtml(s.startTime)}" data-edate="${md.utils.escapeHtml(s.endDate)}" data-etime="${md.utils.escapeHtml(s.endTime)}" role="button"><span class="task-time-icon" aria-hidden="true">${icons.clock}</span>${parts.join("")}</span>`;
+      const recurAttr = s.recur ? ` data-recur="${md.utils.escapeHtml(s.recur.label)}"` : "";
+      html += `<span class="task-time${cls}" data-line="${meta.line ?? ""}" data-sdate="${md.utils.escapeHtml(s.startDate)}" data-stime="${md.utils.escapeHtml(s.startTime)}" data-edate="${md.utils.escapeHtml(s.endDate)}" data-etime="${md.utils.escapeHtml(s.endTime)}"${recurAttr} role="button"><span class="task-time-icon" aria-hidden="true">${icons.clock}</span>${parts.join("")}</span>`;
     }
     html += defaultClose(tokens, idx, options, env, self);
     return html;
@@ -437,6 +480,8 @@ function inlineMarkdown(node: Node): string {
     node.classList.contains("task-check") ||
     node.classList.contains("task-time") ||
     node.classList.contains("task-lock") ||
+    node.classList.contains("task-exts") ||
+    node.classList.contains("task-enc-unlocked") ||
     node.classList.contains("task-group-head") ||
     node.classList.contains("fold-btn")
   ) {
@@ -491,7 +536,8 @@ function blockMarkdown(node: Node, indent = ""): string {
     !(node instanceof HTMLElement) ||
     node.classList.contains("task-check") ||
     node.classList.contains("task-time") ||
-    node.classList.contains("task-lock")
+    node.classList.contains("task-lock") ||
+    node.classList.contains("task-exts")
   ) {
     return "";
   }
@@ -543,9 +589,12 @@ function blockMarkdown(node: Node, indent = ""): string {
       }
       const text = textParts.join("").replace(/\s+/g, " ").trim();
       if (child.classList.contains("task-item")) {
-        const hidden = child.dataset.private === "1" ? " {private}" : "";
+        const enc = child.dataset.enc;
+        const hidden = child.dataset.private === "1" ? " {.private}" : "";
+        const exts = child.dataset.exts ? ` ${child.dataset.exts}` : "";
         const sched = child.dataset.sched ? ` ${child.dataset.sched}` : "";
-        out += `${indent}${marker}[${markChar(child.dataset.mark)}] ${text}${hidden}${sched}\n`;
+        const bodyOut = enc ? enc : text;
+        out += `${indent}${marker}[${markChar(child.dataset.mark)}] ${bodyOut}${exts}${hidden}${sched}\n`;
       } else {
         out += `${indent}${marker}${text}\n`;
       }

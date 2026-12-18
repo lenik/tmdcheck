@@ -25,12 +25,21 @@ export const SCHED_KINDS: SchedKind[] = [
   "unscheduled",
 ];
 
+export type Recurrence = {
+  freq: "daily" | "weekly" | "monthly";
+  interval: number;
+  weekdays?: number[]; // 0=Sun..6=Sat
+  monthDay?: number; // 1..31
+  label: string;
+};
+
 export type Schedule = {
   raw: string;
   startDate: string;
   startTime: string;
   endDate: string;
   endTime: string;
+  recur?: Recurrence;
 };
 
 const DATE_PART = "\\d{4}-\\d{2}-\\d{2}";
@@ -40,9 +49,27 @@ const BRACE_SCHED_RE = /\\?\{\s*([^}]+?)\s*\}/g;
 const BARE_SCHED_RE =
   /(?:^|\s)(?:(\d{4}-\d{2}-\d{2})\s+)?(?:(\d{1,2}:\d{2}))?\.\.(?:(\d{4}-\d{2}-\d{2})\s+)?(\d{1,2}:\d{2})\s*$/;
 
+const DAY_MAP: Record<string, number> = {
+  sun: 0, sunday: 0,
+  mon: 1, monday: 1,
+  tue: 2, tues: 2, tuesday: 2,
+  wed: 3, wednesday: 3,
+  thu: 4, thur: 4, thurs: 4, thursday: 4,
+  fri: 5, friday: 5,
+  sat: 6, saturday: 6,
+};
+const DAY_NAMES = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
+
 function padTime(raw: string): string {
   const [h, m] = raw.split(":");
   return `${h.padStart(2, "0")}:${m}`;
+}
+
+function localDate(now: Date): string {
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
 }
 
 function parsePoint(raw: string): { date: string; time: string } | null {
@@ -60,10 +87,123 @@ function parsePoint(raw: string): { date: string; time: string } | null {
   return { date: m[1] || "", time: m[2] ? padTime(m[2]) : "" };
 }
 
+function parseRecurrenceBody(body: string): Omit<Schedule, "raw"> | null {
+  const m = body.trim().match(/^every\s+(.+)$/i);
+  if (!m) return null;
+  let rest = m[1].trim();
+  let startTime = "";
+  let endTime = "";
+
+  // Extract optional trailing time range `HH:MM .. HH:MM` or single `HH:MM`
+  const rangeM = rest.match(/(\d{1,2}:\d{2})\s*\.\.\s*(\d{1,2}:\d{2})\s*$/);
+  if (rangeM && rangeM.index !== undefined) {
+    startTime = padTime(rangeM[1]);
+    endTime = padTime(rangeM[2]);
+    rest = rest.slice(0, rangeM.index).trim();
+  } else {
+    const singleM = rest.match(/(\d{1,2}:\d{2})\s*$/);
+    if (singleM && singleM.index !== undefined) {
+      endTime = padTime(singleM[1]);
+      rest = rest.slice(0, singleM.index).trim();
+    }
+  }
+
+  const low = rest.toLowerCase();
+  let recur: Recurrence | null = null;
+
+  if (!low || low === "day" || low === "daily" || low === "1d") {
+    recur = { freq: "daily", interval: 1, label: "daily" };
+  } else if (/^(\d+)\s*(?:d|day|days)$/.test(low)) {
+    const n = Math.max(1, Number(low.match(/^(\d+)/)![1]));
+    recur = { freq: "daily", interval: n, label: n === 1 ? "daily" : `${n}d` };
+  } else if (low === "weekday" || low === "weekdays") {
+    recur = { freq: "weekly", interval: 1, weekdays: [1, 2, 3, 4, 5], label: "mon-fri" };
+  } else if (low === "weekend" || low === "weekends") {
+    recur = { freq: "weekly", interval: 1, weekdays: [0, 6], label: "sat,sun" };
+  } else if (low === "week" || low === "weekly" || low === "1w") {
+    recur = { freq: "weekly", interval: 1, label: "weekly" };
+  } else if (/^(\d+)\s*(?:w|wk|week|weeks)$/.test(low)) {
+    const n = Math.max(1, Number(low.match(/^(\d+)/)![1]));
+    recur = { freq: "weekly", interval: n, label: `${n}w` };
+  } else if (low === "month" || low === "monthly" || low === "1m") {
+    recur = { freq: "monthly", interval: 1, monthDay: 1, label: "monthly" };
+  } else if (/^(\d{1,2})(?:st|nd|rd|th)?$/.test(low)) {
+    const day = Math.max(1, Math.min(31, Number(low.match(/^(\d{1,2})/)![1])));
+    recur = { freq: "monthly", interval: 1, monthDay: day, label: `day ${day}` };
+  } else {
+    const tokens = low.split(/[\s,]+/).filter(Boolean);
+    const days: number[] = [];
+    for (const tok of tokens) {
+      if (tok in DAY_MAP) {
+        if (!days.includes(DAY_MAP[tok])) days.push(DAY_MAP[tok]);
+      } else {
+        return null;
+      }
+    }
+    if (days.length) {
+      days.sort((a, b) => a - b);
+      recur = {
+        freq: "weekly",
+        interval: 1,
+        weekdays: days,
+        label: days.map((d) => DAY_NAMES[d]).join(","),
+      };
+    }
+  }
+
+  if (!recur) return null;
+  const nextDay = nextOccurrenceDate(recur, endTime || startTime, new Date());
+  return {
+    startDate: startTime ? nextDay : "",
+    startTime,
+    endDate: nextDay,
+    endTime,
+    recur,
+  };
+}
+
+export function nextOccurrenceDate(recur: Recurrence, timeStr: string, now = new Date()): string {
+  const [hh, mm] = timeStr ? timeStr.split(":").map(Number) : [23, 59];
+  const cand = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hh, mm, 0, 0);
+  const pastNow = (d: Date) => d.getTime() < now.getTime() - 15 * 60 * 1000;
+
+  if (recur.freq === "daily") {
+    if (pastNow(cand)) {
+      cand.setDate(cand.getDate() + recur.interval);
+    }
+    return localDate(cand);
+  }
+  if (recur.freq === "weekly") {
+    const days = recur.weekdays && recur.weekdays.length ? recur.weekdays : [now.getDay()];
+    for (let offset = 0; offset <= 14; offset += 1) {
+      const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset, hh, mm, 0, 0);
+      if (days.includes(d.getDay()) && !pastNow(d)) {
+        return localDate(d);
+      }
+    }
+    cand.setDate(cand.getDate() + 7 * recur.interval);
+    return localDate(cand);
+  }
+  // monthly
+  const targetDay = recur.monthDay ?? now.getDate();
+  const makeMonthly = (year: number, month: number) => {
+    const lastDay = new Date(year, month + 1, 0).getDate();
+    return new Date(year, month, Math.min(targetDay, lastDay), hh, mm, 0, 0);
+  };
+  let mCand = makeMonthly(now.getFullYear(), now.getMonth());
+  if (pastNow(mCand)) {
+    mCand = makeMonthly(now.getFullYear(), now.getMonth() + recur.interval);
+  }
+  return localDate(mCand);
+}
+
 function parseBraceBody(body: string): Omit<Schedule, "raw"> | null {
   const trimmed = body.trim();
-  if (!trimmed || /^(?:private|hide)$/i.test(trimmed)) {
+  if (!trimmed || /^\.?(?:private|hide)$/i.test(trimmed)) {
     return null;
+  }
+  if (/^every\b/i.test(trimmed)) {
+    return parseRecurrenceBody(trimmed);
   }
   if (trimmed.includes("..")) {
     const idx = trimmed.indexOf("..");
@@ -136,7 +276,29 @@ export function parseSchedule(text: string): { text: string; schedule: Schedule 
   };
 }
 
+export function serializeRecurrence(recur: Recurrence, startTime = "", endTime = ""): string {
+  let spec = "day";
+  if (recur.freq === "daily") {
+    spec = recur.interval > 1 ? `${recur.interval}d` : "day";
+  } else if (recur.freq === "weekly") {
+    if (recur.weekdays && recur.weekdays.length) {
+      spec = recur.weekdays.map((d) => DAY_NAMES[d]).join(",");
+    } else {
+      spec = recur.interval > 1 ? `${recur.interval}w` : "week";
+    }
+  } else if (recur.freq === "monthly") {
+    spec = recur.monthDay ? String(recur.monthDay) : "month";
+  }
+  const st = startTime.trim() ? padTime(startTime.trim()) : "";
+  const et = endTime.trim() ? padTime(endTime.trim()) : "";
+  const timePart = st && et ? `${st} .. ${et}` : et || st;
+  return `{ every ${spec}${timePart ? ` ${timePart}` : ""} }`;
+}
+
 export function serializeSchedule(s: Omit<Schedule, "raw">): string {
+  if (s.recur) {
+    return serializeRecurrence(s.recur, s.startTime, s.endTime);
+  }
   const startDate = s.startDate.trim();
   const startTime = s.startTime.trim() ? padTime(s.startTime.trim()) : "";
   const endDate = s.endDate.trim();
@@ -165,13 +327,6 @@ export function setScheduleOnLine(line: string, schedule: Omit<Schedule, "raw"> 
   return attr ? `${stripped.replace(/\s+$/, "")} ${attr}` : stripped;
 }
 
-function localDate(now: Date): string {
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, "0");
-  const d = String(now.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
-}
-
 function makeDate(day: string, time: string, endOfDay: boolean): Date {
   const [y, mo, d] = day.split("-").map(Number);
   if (!time) {
@@ -186,6 +341,12 @@ function makeDate(day: string, time: string, endOfDay: boolean): Date {
 export function scheduleBounds(schedule: Schedule | null, now = new Date()): { start: Date | null; due: Date | null } {
   if (!schedule) {
     return { start: null, due: null };
+  }
+  if (schedule.recur) {
+    const day = nextOccurrenceDate(schedule.recur, schedule.endTime || schedule.startTime, now);
+    const start = schedule.startTime ? makeDate(day, schedule.startTime, false) : null;
+    const due = makeDate(day, schedule.endTime || schedule.startTime, !schedule.endTime && !schedule.startTime);
+    return { start, due };
   }
   const today = localDate(now);
   const hasStart = Boolean(schedule.startDate || schedule.startTime);
@@ -280,6 +441,10 @@ export function compactEndDate(startDate: string, endDate: string): string {
 }
 
 export function formatSchedule(schedule: Schedule, now = new Date()): string {
+  if (schedule.recur) {
+    const t = [schedule.startTime, schedule.endTime].filter(Boolean).join("..");
+    return `↻ ${schedule.recur.label}${t ? ` ${t}` : ""}`;
+  }
   const today = localDate(now);
   const startDate = schedule.startDate && schedule.startDate !== today ? schedule.startDate : "";
   const endDate =

@@ -381,8 +381,9 @@ pub(crate) async fn reorder_task(
     to_line: usize,
     content: String,
     after: Option<bool>,
+    reparent: Option<String>,
 ) -> Result<DocumentDto, String> {
-    let next = crate::todo::reorder_task_item_at(&content, from_line, to_line, after)?;
+    let next = crate::todo::reorder_task_item_at(&content, from_line, to_line, after, reparent.as_deref())?;
     apply_content_edit(&app, &state, next, true)
 }
 

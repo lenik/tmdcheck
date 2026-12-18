@@ -398,7 +398,31 @@ pub fn insert_before_line(text: &str, line: usize, chunk: &str) -> String {
 
 #[cfg(test)]
 pub fn reorder_task_item(text: &str, from_line: usize, to_line: usize) -> Result<String, String> {
-    reorder_task_item_at(text, from_line, to_line, None)
+    reorder_task_item_at(text, from_line, to_line, None, None)
+}
+
+fn leading_ws_bytes(line: &str) -> usize {
+    line.bytes().take_while(|b| *b == b' ' || *b == b'\t').count()
+}
+
+fn reindent_chunk(chunk: &str, delta: isize, use_tabs: bool) -> String {
+    let body = line_body(chunk);
+    if body.trim().is_empty() {
+        return chunk.to_string();
+    }
+    let suffix = &chunk[body.len()..];
+    let cur = indent_width(body) as isize;
+    let next = (cur + delta).max(0) as usize;
+    let ws_end = leading_ws_bytes(body);
+    let rest = &body[ws_end..];
+    let indent = if use_tabs {
+        let tabs = next / 4;
+        let spaces = next % 4;
+        format!("{}{}", "\t".repeat(tabs), " ".repeat(spaces))
+    } else {
+        " ".repeat(next)
+    };
+    format!("{indent}{rest}{suffix}")
 }
 
 pub fn reorder_task_item_at(
@@ -406,6 +430,7 @@ pub fn reorder_task_item_at(
     from_line: usize,
     to_line: usize,
     after: Option<bool>,
+    reparent: Option<&str>,
 ) -> Result<String, String> {
     if from_line == 0 || to_line == 0 {
         return Err("line number is 1-based".into());
@@ -425,18 +450,51 @@ pub fn reorder_task_item_at(
     }
     let (fs, fe) = item_span(&bodies, from);
     let (ts, te) = item_span(&bodies, to);
-    if fs < te && ts < fe {
+    if fs < te && ts < fe && reparent != Some("child") {
+        // Prevent dropping a parent onto one of its own descendants.
+        if ts >= fs && ts < fe {
+            return Ok(text.to_string());
+        }
+    }
+    if ts >= fs && ts < fe {
         return Ok(text.to_string());
     }
-    let moving: Vec<&str> = chunks[fs..fe].to_vec();
+
+    let from_indent = indent_width(bodies[from]) as isize;
+    let to_indent = indent_width(bodies[to]) as isize;
+    let use_tabs = bodies[to].starts_with('\t') || (to_indent == 0 && bodies[from].starts_with('\t'));
+    let indent_step: isize = if use_tabs { 4 } else { 2 };
+
+    let mode = reparent.unwrap_or_else(|| if after.unwrap_or(from < to) { "after" } else { "before" });
+    let target_indent = match mode {
+        "child" => to_indent + indent_step,
+        "outdent" => (to_indent - indent_step).max(0),
+        _ => to_indent,
+    };
+    let delta = target_indent - from_indent;
+
+    let moving: Vec<String> = chunks[fs..fe]
+        .iter()
+        .map(|chunk| {
+            if delta == 0 {
+                (*chunk).to_string()
+            } else {
+                reindent_chunk(chunk, delta, use_tabs)
+            }
+        })
+        .collect();
+
     let mut kept: Vec<&str> = Vec::new();
     for (i, chunk) in chunks.iter().enumerate() {
         if i < fs || i >= fe {
             kept.push(*chunk);
         }
     }
-    let place_after = after.unwrap_or(from < to);
-    let raw_target = if place_after { te } else { ts };
+    let raw_target = match mode {
+        "before" => ts,
+        "child" => te,
+        _ => te,
+    };
     let insert_at = if raw_target > fs {
         raw_target - (fe - fs)
     } else {
@@ -446,8 +504,14 @@ pub fn reorder_task_item_at(
     for chunk in kept.iter().take(insert_at) {
         out.push_str(chunk);
     }
+    if !out.is_empty() && !out.ends_with('\n') {
+        out.push('\n');
+    }
     for chunk in &moving {
         out.push_str(chunk);
+    }
+    if !out.ends_with('\n') && insert_at < kept.len() {
+        out.push('\n');
     }
     for chunk in kept.iter().skip(insert_at) {
         out.push_str(chunk);

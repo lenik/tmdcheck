@@ -13,6 +13,7 @@ import {
   type ViewUpdate,
 } from "@codemirror/view";
 import { tags } from "@lezer/highlight";
+import { gitGutterExtensions } from "./git-gutter";
 
 const COLOR_SPAN_RE = /<span\s+style="([^"]+)">([\s\S]*?)<\/span>/gi;
 const SAFE_COLOR_VAL = /^(?:#[0-9a-f]{3,8}|(?:rgb|hsl)a?\([\d\s.,%/+-]+\)|[a-z]{3,24})$/i;
@@ -245,6 +246,7 @@ export function createEditor(
       doc,
       extensions: [
         lineNumbers(),
+        ...gitGutterExtensions(),
         highlightActiveLine(),
         historyConf.of(history()),
         markdown(),

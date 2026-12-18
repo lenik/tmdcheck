@@ -1,10 +1,20 @@
 import { showAlert } from "./alert";
+import { openAgendaModal } from "./agenda";
+import { openCryptoModal } from "./crypto-ui";
 import { invoke } from "@tauri-apps/api/core";
 import { editorLine } from "./editor";
 import { openScheduleDialog } from "./schedule-dialog";
 import { openColorDialog } from "./color-dialog";
 import { wirePreviewDrag } from "./preview-drag";
 import { navigateToAnchor, toggleFoldButton } from "./preview-enhance";
+import {
+  addSpentMinutesOnLine,
+  cyclePriorityOnLine,
+  formatTimerClock,
+  getActiveTimer,
+  startTaskTimer,
+  stopTaskTimer,
+} from "./task-ext";
 import { rt } from "./state";
 import type { StateStyles, DocumentDto } from "./types";
 import { hideMenu, showMenu } from "./components/context-menu";
@@ -16,7 +26,7 @@ import { applyDoc, onChromeClick, onNew } from "./doc";
 import { deleteLine, markLine } from "./edit-actions";
 import { wireMediaEdit } from "./media-edit";
 import { clipSrcOnLine, convertSelection, mediaClipLine, previewContextItems, selectionHasClip, toggleRecord } from "./media-ui";
-import { paintNav } from "./nav";
+import { handleNavKeydown, paintNav } from "./nav";
 import {
   commitDesignEdit,
   paintCursorPos,
@@ -67,6 +77,68 @@ rt.previewEl.addEventListener("click", (event) => {
     return;
   }
   if (target?.closest("a")) {
+    return;
+  }
+  const encUnlock = target?.closest<HTMLElement>("[data-enc-unlock]");
+  if (encUnlock) {
+    event.preventDefault();
+    event.stopPropagation();
+    openCryptoModal("unlock");
+    return;
+  }
+  const prioBtn = target?.closest<HTMLElement>("[data-ext-prio]");
+  if (prioBtn?.dataset.extPrio) {
+    event.preventDefault();
+    event.stopPropagation();
+    const ln = Number(prioBtn.dataset.extPrio);
+    const lines = rt.doc.content.split("\n");
+    if (ln >= 1 && ln <= lines.length) {
+      lines[ln - 1] = cyclePriorityOnLine(lines[ln - 1]);
+      void invoke<DocumentDto>("update_content", { content: lines.join("\n") }).then((next) => applyDoc(next, true));
+    }
+    return;
+  }
+  const timerBtn = target?.closest<HTMLElement>("[data-ext-timer]");
+  if (timerBtn?.dataset.extTimer) {
+    event.preventDefault();
+    event.stopPropagation();
+    const ln = Number(timerBtn.dataset.extTimer);
+    const cur = getActiveTimer();
+    const updateLiveBadges = () => {
+      const active = getActiveTimer();
+      rt.previewEl.querySelectorAll<HTMLElement>("[data-ext-timer]").forEach((el) => {
+        const isMe = Boolean(active && Number(el.dataset.extTimer) === active.line);
+        el.classList.toggle("running", isMe);
+        const g = el.querySelector(".ext-timer-glyph");
+        if (g) g.textContent = isMe ? "⏸" : "▶";
+        if (isMe && active) {
+          const sec = Math.max(0, Math.floor((Date.now() - active.startedAt) / 1000));
+          const lbl = el.querySelector(".ext-timer-label");
+          if (lbl) lbl.textContent = formatTimerClock(sec);
+        }
+      });
+    };
+    if (cur && cur.line === ln) {
+      const stopped = stopTaskTimer();
+      if (stopped) {
+        const mins = Math.max(1, Math.round(stopped.elapsedSeconds / 60));
+        const lines = rt.doc.content.split("\n");
+        if (ln >= 1 && ln <= lines.length) {
+          lines[ln - 1] = addSpentMinutesOnLine(lines[ln - 1], mins);
+          void invoke<DocumentDto>("update_content", { content: lines.join("\n") }).then((next) => applyDoc(next, true));
+        }
+      }
+    } else {
+      if (cur) stopTaskTimer();
+      startTaskTimer(ln, updateLiveBadges);
+    }
+    return;
+  }
+  const extFilterBtn = target?.closest<HTMLElement>("[data-ext-filter]");
+  if (extFilterBtn?.dataset.extFilter) {
+    event.preventDefault();
+    event.stopPropagation();
+    void openAgendaModal(extFilterBtn.dataset.extFilter);
     return;
   }
   const lockBtn = target?.closest<HTMLElement>(".task-lock");
@@ -405,6 +477,38 @@ rt.crumbsEl.addEventListener("click", (event) => {
   }
   const parent = path.slice(0, path.lastIndexOf("/")) || "/";
   void showCrumbDir(parent);
+});
+
+rt.crumbsEl.addEventListener("keydown", (event) => {
+  const crumbs = [...rt.crumbsEl.querySelectorAll<HTMLButtonElement>(".crumb")];
+  if (!crumbs.length) return;
+  const active = document.activeElement instanceof HTMLButtonElement ? crumbs.indexOf(document.activeElement) : -1;
+  if (event.key === "ArrowRight") {
+    event.preventDefault();
+    crumbs[(active + 1 + crumbs.length) % crumbs.length]?.focus();
+  } else if (event.key === "ArrowLeft") {
+    event.preventDefault();
+    crumbs[(active - 1 + crumbs.length) % crumbs.length]?.focus();
+  } else if (event.key === "ArrowDown" || event.key === "Enter" || event.key === " ") {
+    const btn = crumbs[active >= 0 ? active : crumbs.length - 1];
+    const path = btn?.dataset.crumb;
+    if (path) {
+      event.preventDefault();
+      const parent = path.slice(0, path.lastIndexOf("/")) || "/";
+      void showCrumbDir(parent, true);
+    }
+  }
+});
+
+rt.navEl.addEventListener("keydown", (event) => {
+  handleNavKeydown(event, (path) => {
+    void invoke<DocumentDto>("open_path", { path })
+      .then((next) => {
+        applyDoc(next, true);
+        rt.previewEl.parentElement?.focus();
+      })
+      .catch((err) => showAlert(`${rt.t.openFailed}\n${String(err)}`));
+  });
 });
 
 rt.navEl.addEventListener("click", (event) => {

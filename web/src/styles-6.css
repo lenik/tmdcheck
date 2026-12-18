@@ -1,0 +1,522 @@
+/* Keyboard focus for file tree & breadcrumbs */
+.nav-row:focus-visible,
+.crumb:focus-visible {
+  outline: 1.5px solid var(--accent);
+  outline-offset: -1.5px;
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+/* Drag-and-drop task reparenting (drop as nested child) */
+.preview li.task-item.drop-child {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  outline: 1.5px dashed var(--accent);
+  outline-offset: -1px;
+  border-radius: 5px;
+}
+.preview li.task-item.drop-child::after {
+  content: "↳ child";
+  position: absolute;
+  right: 6px;
+  top: 2px;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--accent);
+  background: var(--surface);
+  padding: 0 5px;
+  border-radius: 4px;
+  pointer-events: none;
+}
+
+/* Custom {...} extension badges (!1, est 30m, @assignee, #tag) */
+.task-exts {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-left: 6px;
+  vertical-align: middle;
+}
+.task-ext {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.task-ext:hover {
+  border-color: var(--accent);
+}
+.task-ext-prio.prio-1 {
+  background: color-mix(in srgb, #dc2626 16%, var(--panel));
+  border-color: #dc2626;
+  color: #dc2626;
+}
+.task-ext-prio.prio-2 {
+  background: color-mix(in srgb, #d97706 16%, var(--panel));
+  border-color: #d97706;
+  color: #d97706;
+}
+.task-ext-prio.prio-3 {
+  background: color-mix(in srgb, #2563eb 15%, var(--panel));
+  border-color: #2563eb;
+  color: #2563eb;
+}
+.task-ext-prio.prio-4,
+.task-ext-prio.prio-5 {
+  color: var(--muted);
+}
+.task-ext-est.running {
+  background: color-mix(in srgb, #16a34a 18%, var(--panel));
+  border-color: #16a34a;
+  color: #15803d;
+}
+.ext-timer-glyph {
+  font-size: 9px;
+}
+.task-ext-at {
+  background: color-mix(in srgb, var(--accent) 12%, var(--panel));
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+  color: var(--accent);
+}
+.task-ext-tag {
+  color: var(--muted);
+}
+
+/* Recurring schedule badge & dialog controls */
+.task-time-recur {
+  display: inline-block;
+  margin-right: 4px;
+  font-weight: 600;
+  color: var(--accent);
+}
+.sched-recur-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+.sched-recur-row select,
+.sched-recur-row input[type="number"] {
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 12px;
+}
+.sched-recur-row input[type="number"] {
+  width: 62px;
+}
+.sched-recur-days {
+  display: inline-flex;
+  gap: 3px;
+}
+.sched-recur-days button {
+  height: 24px;
+  min-width: 28px;
+  padding: 0 5px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 11px;
+  cursor: pointer;
+}
+.sched-recur-days button.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+/* Encrypted private task blocks */
+.task-enc-locked {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 9px;
+  border: 1px dashed color-mix(in srgb, var(--accent) 60%, var(--line));
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--accent) 10%, var(--panel));
+  color: var(--text);
+  font-size: 12px;
+  cursor: pointer;
+}
+.task-enc-locked:hover {
+  background: color-mix(in srgb, var(--accent) 18%, var(--panel));
+}
+.task-enc-unlocked {
+  font-size: 12px;
+  margin-right: 3px;
+}
+.crypto-pass-input {
+  width: 100%;
+  height: 32px;
+  padding: 0 10px;
+  margin: 8px 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+}
+
+/* Desktop reminder in-app toasts */
+.reminder-toasts {
+  position: fixed;
+  right: 14px;
+  bottom: 34px;
+  z-index: 1200;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 320px;
+}
+.reminder-toast {
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--accent);
+  border-radius: 7px;
+  padding: 8px 10px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+  cursor: pointer;
+  font-size: 12px;
+}
+.reminder-toast.due_now {
+  border-left-color: #dc2626;
+}
+.reminder-toast-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 2px;
+}
+.reminder-close {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 15px;
+  cursor: pointer;
+  padding: 0 3px;
+}
+.reminder-toast-body {
+  color: var(--muted);
+  word-break: break-word;
+}
+
+/* Command Palette (Ctrl+K) */
+.palette-dialog {
+  width: min(560px, 92vw);
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.palette-input {
+  width: 100%;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 14px;
+  outline: none;
+}
+.palette-list {
+  max-height: min(380px, 60vh);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.palette-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.palette-row:hover,
+.palette-row.active {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+.palette-icon {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+}
+.palette-icon svg {
+  width: 15px;
+  height: 15px;
+}
+.palette-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.palette-label {
+  font-size: 13px;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.palette-detail {
+  font-size: 11px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.palette-kind {
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  border: 1px solid var(--line);
+  color: var(--muted);
+}
+.palette-empty {
+  padding: 18px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/* Multi-file Project Task Agenda */
+.agenda-dialog {
+  width: min(760px, 94vw);
+  height: min(620px, 86vh);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+}
+.agenda-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.agenda-head h2 {
+  margin: 0;
+  font-size: 15px;
+}
+.agenda-summary {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--muted);
+}
+.agenda-head button {
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: 18px;
+  cursor: pointer;
+  padding: 0 6px;
+}
+.agenda-controls {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.agenda-controls input {
+  flex: 1 1 200px;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 12px;
+}
+.agenda-controls select {
+  height: 30px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 12px;
+}
+.agenda-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.agenda-chip {
+  height: 22px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--panel);
+  color: var(--text);
+  font-size: 11px;
+  cursor: pointer;
+}
+.agenda-chip.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+.agenda-body {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-right: 4px;
+}
+.agenda-group h3 {
+  margin: 0 0 6px;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 3px;
+}
+.agenda-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.agenda-row:hover {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+.agenda-row.checked .agenda-title {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+.agenda-chk {
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font-size: 15px;
+  line-height: 1.1;
+  cursor: pointer;
+  padding: 0;
+}
+.agenda-text {
+  flex: 1;
+  min-width: 0;
+}
+.agenda-title {
+  font-size: 13px;
+  line-height: 1.35;
+}
+.agenda-meta {
+  font-size: 11px;
+  color: var(--muted);
+}
+.agenda-sched {
+  font-size: 11px;
+  white-space: nowrap;
+  color: var(--muted);
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--panel);
+}
+.agenda-sched.sched-overdue,
+.agenda-sched.sched-due_now {
+  color: #dc2626;
+  font-weight: 600;
+}
+.agenda-empty {
+  padding: 24px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* CalDAV Sync dialog */
+.caldav-dialog {
+  width: min(440px, 92vw);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.caldav-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+}
+.caldav-field input {
+  height: 30px;
+  padding: 0 9px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--surface);
+  color: var(--text);
+}
+.caldav-status {
+  min-height: 18px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* CodeMirror 6 Git diff gutter & inline blame */
+.cm-git-gutter {
+  width: 6px;
+  min-width: 6px;
+}
+.cm-git-gutter .cm-gutterElement {
+  padding: 0;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+}
+.cm-git-bar {
+  width: 3px;
+  height: 100%;
+  border-radius: 1px;
+}
+.cm-git-added {
+  background: #22c55e;
+}
+.cm-git-modified {
+  background: #3b82f6;
+}
+.cm-git-deleted {
+  width: 0;
+  height: 0;
+  align-self: flex-end;
+  border-top: 4px solid transparent;
+  border-bottom: 4px solid transparent;
+  border-left: 5px solid #ef4444;
+  background: transparent;
+}
+.cm-git-blame {
+  margin-left: 16px;
+  color: var(--muted);
+  opacity: 0.65;
+  font-size: 0.85em;
+  font-style: italic;
+  user-select: none;
+  pointer-events: none;
+}

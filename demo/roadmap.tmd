@@ -5,31 +5,32 @@ Future plan and feature milestones for **tmdcheck** — the distraction-free Mar
 ## 0.1.x — Core Polish & Reliability
 
 - [x] Periodic background autosave and atomic file writes
-- [x] Crash-recovery draft cache in `~/.cache/tmdcheck/drafts`
+- [x] Crash-recovery draft cache in`~/.cache/tmdcheck/drafts`
 - [x] Split-view bidirectional line & column caret sync (`Ctrl+Tab`)
 - [x] Task schedule ranges (`{ YYYY-MM-DD HH:MM .. HH:MM }`) with visual 0–23h timeline picker
-- [x] Portable `<span style="...">` custom colors with 64-swatch RGB/HSV mixer & Source highlights
-- [x] Native Linux audio recording fallback for `F3`/`F4` speech-to-text
-- [ ] Full keyboard navigation for file tree and breadcrumb popups { 2026-12-20 .. 2026-12-28 }
-- [ ] Drag-and-drop task reparenting across nested indentation levels { 2026-12-22 .. 2027-01-05 }
+- [x] Portable `<span style="...">`custom colors with 64-swatch RGB/HSV mixer & Source highlights
+- [x] Native Linux audio recording fallback for `F3`/`F4`speech-to-text
+- [x] Full keyboard navigation for file tree and breadcrumb popups { 2026-12-20 .. 2026-12-28 }
+- [x] Drag-and-drop task reparenting across nested indentation levels { 2026-12-22 .. 2027-01-05 }
 
 ## 0.2.x — Productivity & Extensions
 
-- [ ] Recurring schedules (daily, weekly, monthly `{ every mon,wed 09:00 }`) { 2027-01-10 .. 2027-01-25 }
-- [ ] Desktop reminder notifications for `due_soon` and `due_now` tasks { 2027-01-15 .. 2027-02-01 }
-- [ ] Custom `{...}` extension plugins:
-  - [ ] Priority tags (`{ !1 }`, `{ !2 }`, `{ !3 }`)
-  - [ ] Estimated duration & time tracking (`{ est 30m }`)
-  - [ ] Assignee / context labels (`{ @work }`, `{ #release }`)
-- [ ] Quick command palette (`Ctrl+K`) for jumping to files, headings, and `#anchors` { 2027-02-01 .. 2027-02-15 }
-- [ ] Multi-file task agenda view aggregating open & scheduled tasks across the project tree { 2027-02-15 .. 2027-03-01 }
+- [x] Recurring schedules (daily, weekly, monthly `{ every mon,wed 09:00 }`) { 2027-01-10 .. 2027-01-25 }
+- [x] Desktop reminder notifications for `due_soon` and `due_now`tasks { 2027-01-15 .. 2027-02-01 }
+- [x] Custom `{...}`extension plugins:
+  - [x] Priority tags (`{ !1 }`, `{ !2 }`, `{ !3 }`)
+  - [x] Estimated duration & time tracking (`{ est 30m }`)
+  - [x] Assignee / context labels (`{ @work }`, `{ #release }`)
+
+- [x] Quick command palette (`Ctrl+K`) for jumping to files, headings, and`#anchors` { 2027-02-01 .. 2027-02-15 }
+- [x] Multi-file task agenda view aggregating open & scheduled tasks across the project tree { 2027-02-15 .. 2027-03-01 }
 
 ## 0.3.x — Sync, Export & Ecosystem
 
-- [ ] CalDAV / iCalendar (`.ics`) bidirectional export for scheduled tasks { 2027-03-10 .. 2027-04-01 }
-- [ ] PDF & standalone HTML export preserving theme, colors, and schedule columns
-- [ ] Git diff gutter indicators and inline blame in Source view
-- [ ] Encrypted private task blocks with passphrase unlock {.private}
+- [x] CalDAV / iCalendar (`.ics`) bidirectional export for scheduled tasks { 2027-03-10 .. 2027-04-01 }
+- [x] PDF & standalone HTML export preserving theme, colors, and schedule columns
+- [x] Git diff gutter indicators and inline blame in Source view
+- [x] Encrypted private task blocks with passphrase unlock {private}
 
 ## Architecture & Packaging
 

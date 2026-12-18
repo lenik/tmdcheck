@@ -7,7 +7,9 @@ mod config;
 mod desktop;
 mod doc_cmds;
 mod drafts;
+mod export_cmds;
 mod files;
+mod git_cmds;
 mod i18n;
 mod place;
 mod print;
@@ -16,6 +18,7 @@ mod session;
 mod todo;
 mod ui_cmds;
 mod watch;
+mod workspace_cmds;
 
 use crate::cli::{
     apply_window, hide_main, parse_cli, show_main, Cli,
@@ -23,7 +26,10 @@ use crate::cli::{
 use crate::config::{load_config, remember_recent, save_config};
 use crate::desktop::{allow_microphone, handoff_instance, listen_instance, quiet_tray_thaw_warning, setup_shortcut, setup_tray};
 use crate::doc_cmds::*;
+use crate::export_cmds::*;
+use crate::git_cmds::*;
 use crate::ui_cmds::*;
+use crate::workspace_cmds::*;
 use crate::files::{content_fingerprint, read_text};
 use crate::i18n::init_i18n;
 use crate::drafts::{
@@ -199,6 +205,18 @@ pub fn run() {
             list_dir,
             places,
             project_root,
+            list_project_files,
+            scan_project_tasks,
+            toggle_file_task,
+            git_file_diff,
+            git_file_blame,
+            export_html_file,
+            export_pdf_file,
+            export_text_file,
+            import_text_file,
+            caldav_pull,
+            caldav_push,
+            send_desktop_notification,
             save_temp_audio,
             remove_temp,
             audio_src,

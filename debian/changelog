@@ -1,3 +1,25 @@
+tmdcheck (0.2.0) unstable; urgency=medium
+
+  * Add full keyboard navigation for file tree and breadcrumb popups
+    (arrows, Enter/Space, Home/End, Escape, type-ahead, auto-focus on
+    Ctrl+L).
+  * Support 3-zone drag-and-drop task reparenting (before/child/after)
+    across nested indentation levels.
+  * Add recurring schedules ({ every day/mon,wed/15 HH:MM }), desktop
+    reminder notifications with clickable in-app toasts, and custom
+    {...} extension badges ({ !1..5 }, { est 30m }/{ spent ... } with
+    live timer, { @assignee }, { #tag }).
+  * Add Ctrl+K Quick Command Palette (files, tabs, #headings/#anchors,
+    @tasks, >commands) and Ctrl+Shift+T multi-file Project Task Agenda
+    view.
+  * Add bidirectional CalDAV & iCalendar (.ics) VTODO sync, standalone
+    HTML and PDF export preserving theme/colors/schedules, Source view
+    Git diff gutter & toggleable inline blame, and AES-256-GCM
+    passphrase-protected encrypted private task blocks ({enc:...}
+    {.private}).
+
+ -- Lenik (谢继雷) <lenik@bodz.net>  Fri, 18 Dec 2026 19:26:55 +0800
+
 tmdcheck (0.1.2) unstable; urgency=medium
 
   * Fix Schedule dialog timeline ticks (0/3/6/9/12/15/18/21 grid

@@ -161,6 +161,14 @@ export function printHtml(useTheme = rt.doc.settings.print_with_theme): string {
     ${schedCss}
     .task-done, .task-closed, .task-canceled { color: ${muted}; }
     .task-closed > p, .task-canceled > p { text-decoration: line-through; }
+    .task-exts { display: inline-flex; gap: 3pt; margin-left: 4pt; vertical-align: middle; }
+    .task-ext { display: inline-block; padding: 0.5pt 3.5pt; border-radius: 3pt; font-size: 0.78em; font-weight: 600; border: 0.6pt solid ${line}; background: ${codeBg}; color: ${fg}; }
+    .task-ext-prio.prio-1 { border-color: #dc2626; color: #dc2626; }
+    .task-ext-prio.prio-2 { border-color: #d97706; color: #d97706; }
+    .task-ext-prio.prio-3 { border-color: #2563eb; color: #2563eb; }
+    .task-ext-at { color: ${accent}; border-color: ${accent}; }
+    .task-ext-tag { color: ${muted}; }
+    .task-time-recur { margin-right: 2pt; font-weight: 700; color: ${accent}; }
     li.task-group-head { list-style: none; margin: 6pt 0 2pt; padding: 1pt 0; border-bottom: 0.75pt solid ${line}; font-size: 0.85em; font-weight: 700; text-transform: uppercase; color: ${muted}; }
     table { width: 100%; border-collapse: collapse; margin: 0.45em 0; font-size: 0.92em; }
     th, td { border: 0.75pt solid ${line}; padding: 2.5pt 4pt; text-align: left; }
@@ -189,6 +197,54 @@ export async function printDoc(preview = false): Promise<void> {
     }
   } catch (err) {
     showAlert(`${rt.t.printFailed}\n${String(err)}`);
+  }
+}
+
+export async function exportStandaloneHtml(): Promise<void> {
+  paintPreview();
+  const rawHtml = printHtml(true);
+  // Inline local images as data URLs so standalone HTML works offline anywhere
+  const doc = new DOMParser().parseFromString(rawHtml, "text/html");
+  const imgs = [...doc.querySelectorAll<HTMLImageElement>("img[src]")];
+  for (const img of imgs) {
+    const src = img.getAttribute("data-src") || img.getAttribute("src") || "";
+    if (!src || src.startsWith("data:") || src.startsWith("http://") || src.startsWith("https://")) continue;
+    try {
+      const dataUrl = await invoke<string>("media_data_url", { src });
+      img.setAttribute("src", dataUrl);
+    } catch {
+      // keep existing src
+    }
+  }
+  const titleEl = doc.createElement("title");
+  titleEl.textContent =
+    rt.doc.tabs.find((t) => t.id === rt.doc.tab_id)?.title ||
+    rt.doc.path?.split(/[/\\]/).pop() ||
+    "tmdcheck";
+  doc.head.prepend(titleEl);
+  const finalHtml = `<!doctype html>\n${doc.documentElement.outerHTML}`;
+  try {
+    const saved = await invoke<string | null>("export_html_file", {
+      html: finalHtml,
+      defaultName: null,
+    });
+    if (saved) showAlert(`Exported HTML to:\n${saved}`);
+  } catch (err) {
+    showAlert(`HTML export failed:\n${String(err)}`);
+  }
+}
+
+export async function exportPdfDoc(): Promise<void> {
+  paintPreview();
+  const themedHtml = printHtml(true);
+  try {
+    const saved = await invoke<string | null>("export_pdf_file", {
+      html: themedHtml,
+      defaultName: null,
+    });
+    if (saved) showAlert(`Exported PDF to:\n${saved}`);
+  } catch (err) {
+    showAlert(`PDF export failed:\n${String(err)}`);
   }
 }
 

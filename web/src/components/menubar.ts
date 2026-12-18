@@ -16,7 +16,12 @@ import {
 } from "../edit-actions";
 import { convertSelection, showMediaMenu, toggleRecord, toolAnchor } from "../media-ui";
 import { fileIcon, navChildren, toggleNav } from "../nav";
-import { printDoc } from "../print";
+import { exportPdfDoc, exportStandaloneHtml, printDoc } from "../print";
+import { openAgendaModal } from "../agenda";
+import { openCommandPalette } from "../command-palette";
+import { lockPrivateSession, openCryptoModal } from "../crypto-ui";
+import { isGitBlameEnabled, toggleGitBlame } from "../git-gutter";
+import { exportIcsDialog, importIcsDialog, openCaldavModal } from "../ical";
 import { openScheduleDialog } from "../schedule-dialog";
 import { openSettings } from "../settings";
 import { rt } from "../state";
@@ -68,6 +73,17 @@ export function menuItems(id: string): MenuItem[] {
       { label: "", act: "", sep: true },
       { label: rt.t.print, act: "print", accel: "Ctrl+P" },
       { label: rt.t.printPreview, act: "print-preview" },
+      {
+        label: "Export / Sync…",
+        act: "export-sync",
+        submenu: [
+          { label: "Export Standalone HTML (.html)…", act: "export-html" },
+          { label: "Export PDF (.pdf)…", act: "export-pdf" },
+          { label: "Export iCalendar (.ics)…", act: "export-ics" },
+          { label: "Import iCalendar (.ics)…", act: "import-ics" },
+          { label: "CalDAV Sync…", act: "caldav-sync" },
+        ],
+      },
       { label: "", act: "", sep: true },
       { label: rt.t.closeTab, act: "close-tab", accel: "Ctrl+W" },
       { label: rt.t.quit, act: "quit", accel: "Ctrl+Q" },
@@ -75,6 +91,8 @@ export function menuItems(id: string): MenuItem[] {
   }
   if (id === "search") {
     return [
+      { label: "Command Palette…", act: "command-palette", accel: "Ctrl+K" },
+      { label: "", act: "", sep: true },
       { label: rt.t.findTitle, act: "find", accel: "Ctrl+F" },
       { label: rt.t.replaceTitle, act: "replace", accel: "Ctrl+H" },
       { label: "", act: "", sep: true },
@@ -117,6 +135,18 @@ export function menuItems(id: string): MenuItem[] {
       { label: rt.t.markCanceled, act: "canceled" },
       { label: rt.t.markPrivate, act: "private", accel: "Ctrl+'" },
       { label: rt.t.editSchedule, act: "edit-schedule", accel: "Ctrl+Alt+S" },
+      { label: "Project Task Agenda…", act: "agenda", accel: "Ctrl+Shift+T" },
+      { label: "", act: "", sep: true },
+      {
+        label: "Encrypted Blocks…",
+        act: "crypto-menu",
+        submenu: [
+          { label: "Encrypt Selected Task…", act: "crypto-encrypt" },
+          { label: "Unlock Private Blocks…", act: "crypto-unlock" },
+          { label: "Lock Private Blocks", act: "crypto-lock" },
+          { label: "Decrypt Permanently…", act: "crypto-decrypt-perm" },
+        ],
+      },
       { label: "", act: "", sep: true },
       {
         label: rt.t.taskOrder,
@@ -165,6 +195,7 @@ export function menuItems(id: string): MenuItem[] {
       },
       { label: "", act: "", sep: true },
       { label: rt.t.navigator, act: "nav", accel: "Ctrl+L", checked: rt.navOpen },
+      { label: "Git Inline Blame (Source)", act: "toggle-git-blame", checked: isGitBlameEnabled() },
       { label: rt.t.showMenu, act: "toggle-menubar", accel: "F10", checked: Boolean(rt.doc.settings.show_menubar) },
       { label: rt.t.showToolbar, act: "toggle-toolbar", accel: "F9", checked: rt.doc.settings.show_toolbar !== false },
       { label: rt.t.showBreadcrumb, act: "toggle-crumbs", accel: "F8", checked: Boolean(rt.doc.settings.show_crumbs) },
@@ -194,27 +225,113 @@ export function paintMenubar(): void {
     .join("");
 }
 
-export async function showCrumbDir(path: string): Promise<void> {
+let crumbDirCurrent = "";
+let crumbIndex = 0;
+
+export async function showCrumbDir(path: string, focusPopup = true): Promise<void> {
+  crumbDirCurrent = path;
+  crumbIndex = 0;
   const entries = await navChildren(path);
   rt.menuEl.hidden = false;
   rt.menuEl.dataset.owner = "crumb";
+  rt.menuEl.dataset.crumbPath = path;
   rt.menuEl.innerHTML = entries
-    .map((entry) => {
+    .map((entry, idx) => {
       const dir = entry.dir ? ` data-crumb-dir="1"` : "";
       const icon = fileIcon(entry.name, entry.dir);
-      return `<button type="button" data-crumb-open="${escHtml(entry.path)}"${dir}><span class="menu-icon">${icon}</span><span>${escHtml(entry.name)}${entry.dir ? "/" : ""}</span></button>`;
+      const active = idx === 0 ? " class=\"active\"" : "";
+      return `<button type="button"${active} data-crumb-open="${escHtml(entry.path)}"${dir}><span class="menu-icon">${icon}</span><span>${escHtml(entry.name)}${entry.dir ? "/" : ""}</span></button>`;
     })
     .join("");
   const anchor = rt.crumbsEl.querySelector<HTMLElement>(`[data-crumb="${CSS.escape(path)}"]`) ?? rt.crumbsEl;
   const rect = anchor.getBoundingClientRect();
   rt.menuEl.style.left = `${Math.max(8, Math.min(rect.left, window.innerWidth - rt.menuEl.offsetWidth - 8))}px`;
   rt.menuEl.style.top = `${rect.bottom + 2}px`;
+  if (focusPopup) {
+    rt.menuEl.querySelector<HTMLButtonElement>("button")?.focus();
+  }
+}
+
+export function handleCrumbPopupKey(event: KeyboardEvent): boolean {
+  if (rt.menuEl.hidden || rt.menuEl.dataset.owner !== "crumb") return false;
+  const buttons = [...rt.menuEl.querySelectorAll<HTMLButtonElement>("button")];
+  if (!buttons.length) return false;
+  const setActive = (nextIdx: number) => {
+    crumbIndex = Math.max(0, Math.min(buttons.length - 1, nextIdx));
+    buttons.forEach((b, i) => b.classList.toggle("active", i === crumbIndex));
+    buttons[crumbIndex]?.focus();
+    buttons[crumbIndex]?.scrollIntoView({ block: "nearest" });
+  };
+  if (event.key === "ArrowDown") {
+    event.preventDefault();
+    setActive((crumbIndex + 1) % buttons.length);
+    return true;
+  }
+  if (event.key === "ArrowUp") {
+    event.preventDefault();
+    setActive((crumbIndex - 1 + buttons.length) % buttons.length);
+    return true;
+  }
+  if (event.key === "Home") {
+    event.preventDefault();
+    setActive(0);
+    return true;
+  }
+  if (event.key === "End") {
+    event.preventDefault();
+    setActive(buttons.length - 1);
+    return true;
+  }
+  if (event.key === "ArrowRight") {
+    const btn = buttons[crumbIndex];
+    if (btn?.dataset.crumbDir === "1" && btn.dataset.crumbOpen) {
+      event.preventDefault();
+      void showCrumbDir(btn.dataset.crumbOpen, true);
+      return true;
+    }
+    return false;
+  }
+  if (event.key === "ArrowLeft" || event.key === "Backspace") {
+    if (crumbDirCurrent && crumbDirCurrent !== "/") {
+      event.preventDefault();
+      const parent = crumbDirCurrent.slice(0, crumbDirCurrent.lastIndexOf("/")) || "/";
+      void showCrumbDir(parent, true);
+      return true;
+    }
+    return false;
+  }
+  if (event.key === "Enter" || event.key === " ") {
+    event.preventDefault();
+    buttons[crumbIndex]?.click();
+    return true;
+  }
+  if (event.key === "Escape") {
+    event.preventDefault();
+    hideMenu();
+    rt.crumbsEl.querySelector<HTMLButtonElement>(".crumb")?.focus();
+    return true;
+  }
+  if (!event.ctrlKey && !event.metaKey && !event.altKey && event.key.length === 1) {
+    const ch = event.key.toLowerCase();
+    for (let step = 1; step <= buttons.length; step += 1) {
+      const i = (crumbIndex + step) % buttons.length;
+      const name = (buttons[i].textContent || "").trim().toLowerCase();
+      if (name.startsWith(ch)) {
+        event.preventDefault();
+        setActive(i);
+        return true;
+      }
+    }
+  }
+  return false;
 }
 
 export function isSubmenuAct(act: string | undefined): boolean {
   return (
     act === "recents" ||
     act === "demo" ||
+    act === "export-sync" ||
+    act === "crypto-menu" ||
     act === "display-schedule" ||
     act === "task-order" ||
     act === "task-group"
@@ -223,7 +340,7 @@ export function isSubmenuAct(act: string | undefined): boolean {
 
 function submenuRoot(act: string): string {
   if (act === "display-schedule") return "view";
-  if (act === "task-order" || act === "task-group") return "task";
+  if (act === "task-order" || act === "task-group" || act === "crypto-menu") return "task";
   return "file";
 }
 
@@ -244,7 +361,10 @@ export function showSubmenu(act: string): void {
         const mark = item.checked ? "✓" : "";
         return `<button type="button" data-sub-act="${item.act}"><span class="menu-check">${mark}</span><span>${escHtml(item.label)}</span></button>`;
       }
-      const icon = fileIcon(item.label, false);
+      const icon =
+        act === "recents" || act === "demo"
+          ? fileIcon(item.label, false)
+          : menuIcon(item.act);
       return `<button type="button" data-sub-act="${item.act}"><span class="menu-icon">${icon}</span><span>${escHtml(item.label)}</span></button>`;
     })
     .join("");
@@ -381,6 +501,20 @@ export function runMenuAct(act: string): void {
   if (act === "saveas") void onSaveAs();
   if (act === "print") void printDoc();
   if (act === "print-preview") void printDoc(true);
+  if (act === "export-html") void exportStandaloneHtml();
+  if (act === "export-pdf") void exportPdfDoc();
+  if (act === "export-ics") void exportIcsDialog();
+  if (act === "import-ics") void importIcsDialog();
+  if (act === "caldav-sync") openCaldavModal();
+  if (act === "command-palette") void openCommandPalette();
+  if (act === "agenda") void openAgendaModal();
+  if (act === "crypto-encrypt") openCryptoModal("encrypt");
+  if (act === "crypto-unlock") openCryptoModal("unlock");
+  if (act === "crypto-lock") lockPrivateSession();
+  if (act === "crypto-decrypt-perm") openCryptoModal("decrypt-perm");
+  if (act === "toggle-git-blame") {
+    void toggleGitBlame(rt.editor, rt.doc.path);
+  }
   if (act === "print-settings") openSettings("print");
   if (act === "show-hidden" || act === "show-closed") {
     const patch =

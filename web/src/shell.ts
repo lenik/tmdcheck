@@ -2,6 +2,7 @@ import { EXTRA_MODALS_HTML } from "./shell-modals";
 import { invoke } from "@tauri-apps/api/core";
 import appIconUrl from "./assets/tmdcheck.svg";
 import { createEditor } from "./editor";
+import { refreshGitDiff } from "./git-gutter";
 import { icons } from "./icons";
 import { rt } from "./state";
 import type { DocumentDto } from "./types";
@@ -364,6 +365,25 @@ rt.app.innerHTML = `
             <button type="button" class="sched-icon-btn sched-clear-btn" data-clear-field="end_time" title="Clear">${icons.close}</button>
           </span>
         </div>
+        <div class="sched-recur-row">
+          <span class="setting-label">Repeat</span>
+          <select name="recur_freq" id="sched-recur-freq">
+            <option value="none">None</option>
+            <option value="daily">Daily</option>
+            <option value="weekly">Weekly</option>
+            <option value="monthly">Monthly</option>
+          </select>
+          <span class="sched-recur-days" id="sched-recur-days" hidden>
+            <button type="button" data-rday="1">Mo</button>
+            <button type="button" data-rday="2">Tu</button>
+            <button type="button" data-rday="3">We</button>
+            <button type="button" data-rday="4">Th</button>
+            <button type="button" data-rday="5">Fr</button>
+            <button type="button" data-rday="6">Sa</button>
+            <button type="button" data-rday="0">Su</button>
+          </span>
+          <input type="number" name="recur_mday" id="sched-recur-mday" min="1" max="31" value="1" hidden title="Day of month" />
+        </div>
         <div class="schedule-preview">
           <code id="schedule-preview-raw"></code>
           <span id="schedule-preview-status"></span>
@@ -541,6 +561,7 @@ rt.editor = createEditor(
     rt.doc.dirty = true;
     schedulePreview();
     paintStatus();
+    refreshGitDiff(rt.editor, rt.doc.path, value);
     void invoke<DocumentDto>("update_content", { content: value }).then((next) => {
       rt.doc = { ...next, mode: asMode(next.mode) };
       paintTabs();

@@ -16,6 +16,7 @@ import {
 import { showHelp } from "./dialogs";
 import { formatSelection, markLine } from "./edit-actions";
 import { setEditorDoc, setEditorIndent } from "./editor";
+import { refreshGitBlame, refreshGitDiff } from "./git-gutter";
 import { localeInfo } from "./i18n";
 import { icons } from "./icons";
 import { showMediaMenu, toggleRecord } from "./media-ui";
@@ -317,6 +318,8 @@ export function applyDoc(next: DocumentDto, replaceEditor: boolean): void {
   paintCrumbs();
   paintNav();
   paintPreview(true);
+  refreshGitDiff(rt.editor, rt.doc.path, rt.doc.content, switched);
+  void refreshGitBlame(rt.editor, rt.doc.path, switched);
   applyWindowChrome(rt.doc.window);
   if (next.fragment) {
     navigateToAnchor(next.fragment);

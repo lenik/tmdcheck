@@ -145,6 +145,17 @@ mod tests {
     }
 
     #[test]
+    fn reparents_tasks_across_indentation_levels() {
+        let src = "- [ ] parent\n- [ ] item\n  - [ ] sub\n";
+        // Nest `item` (with its child `sub`) under `parent`
+        let nested = reorder_task_item_at(src, 2, 1, None, Some("child")).unwrap();
+        assert_eq!(nested, "- [ ] parent\n  - [ ] item\n    - [ ] sub\n");
+        // Promote `item` (with `sub`) back to root level before `parent`
+        let promoted = reorder_task_item_at(&nested, 2, 1, Some(false), Some("before")).unwrap();
+        assert_eq!(promoted, "- [ ] item\n  - [ ] sub\n- [ ] parent\n");
+    }
+
+    #[test]
     fn swaps_a_task_with_its_neighbor() {
         let src = "- [ ] a\n- [ ] b\n- [ ] c\n";
         let (out, lines) = swap_task_selection(src, &[2], -1).unwrap();

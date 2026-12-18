@@ -72,7 +72,8 @@ export function navRow(entry: DirEntry, depth: number, current: string | null): 
   const open = entry.dir && rt.navExpanded.has(entry.path);
   const active = current === entry.path ? " active" : "";
   const twist = entry.dir ? (open ? "▾" : "▸") : "";
-  return `<button type="button" class="nav-row${active}" data-nav-path="${escHtml(entry.path)}" data-nav-dir="${entry.dir ? "1" : "0"}" style="padding-left:${8 + depth * 12}px"><span class="nav-twist">${twist}</span><span class="nav-icon">${navIcon(entry)}</span><span>${escHtml(entry.name)}</span></button>`;
+  const expandedAttr = entry.dir ? ` aria-expanded="${open ? "true" : "false"}"` : "";
+  return `<button type="button" class="nav-row${active}" role="treeitem"${expandedAttr} aria-selected="${current === entry.path ? "true" : "false"}" data-nav-path="${escHtml(entry.path)}" data-nav-dir="${entry.dir ? "1" : "0"}" data-nav-depth="${depth}" style="padding-left:${8 + depth * 12}px"><span class="nav-twist">${twist}</span><span class="nav-icon">${navIcon(entry)}</span><span>${escHtml(entry.name)}</span></button>`;
 }
 
 export async function navChildren(path: string): Promise<DirEntry[]> {
@@ -170,7 +171,117 @@ export async function paintNav(): Promise<void> {
   paintCrumbs();
 }
 
+export function focusNavRow(path?: string): void {
+  const rows = [...rt.navBody.querySelectorAll<HTMLButtonElement>(".nav-row")];
+  if (!rows.length) return;
+  const hit =
+    (path ? rows.find((r) => r.dataset.navPath === path) : undefined) ||
+    rows.find((r) => r.classList.contains("active")) ||
+    rows[0];
+  hit?.focus();
+  hit?.scrollIntoView({ block: "nearest" });
+}
+
+export function handleNavKeydown(event: KeyboardEvent, openFile: (path: string) => void): void {
+  const rows = [...rt.navBody.querySelectorAll<HTMLButtonElement>(".nav-row")];
+  if (!rows.length) return;
+  const active = document.activeElement instanceof HTMLButtonElement && rt.navBody.contains(document.activeElement)
+    ? document.activeElement
+    : rows.find((r) => r.classList.contains("active")) || rows[0];
+  const idx = Math.max(0, rows.indexOf(active));
+  const path = active.dataset.navPath || "";
+  const isDir = active.dataset.navDir === "1";
+  const depth = Number(active.dataset.navDepth || "0");
+
+  if (event.key === "ArrowDown") {
+    event.preventDefault();
+    const next = rows[Math.min(rows.length - 1, idx + 1)];
+    next?.focus();
+    next?.scrollIntoView({ block: "nearest" });
+    return;
+  }
+  if (event.key === "ArrowUp") {
+    event.preventDefault();
+    const prev = rows[Math.max(0, idx - 1)];
+    prev?.focus();
+    prev?.scrollIntoView({ block: "nearest" });
+    return;
+  }
+  if (event.key === "Home") {
+    event.preventDefault();
+    rows[0]?.focus();
+    rows[0]?.scrollIntoView({ block: "nearest" });
+    return;
+  }
+  if (event.key === "End") {
+    event.preventDefault();
+    rows[rows.length - 1]?.focus();
+    rows[rows.length - 1]?.scrollIntoView({ block: "nearest" });
+    return;
+  }
+  if (event.key === "ArrowRight") {
+    event.preventDefault();
+    if (isDir) {
+      if (!rt.navExpanded.has(path)) {
+        rt.navExpanded.add(path);
+        void paintNav().then(() => focusNavRow(path));
+      } else if (idx + 1 < rows.length && Number(rows[idx + 1].dataset.navDepth || "0") > depth) {
+        rows[idx + 1].focus();
+        rows[idx + 1].scrollIntoView({ block: "nearest" });
+      }
+    }
+    return;
+  }
+  if (event.key === "ArrowLeft" || event.key === "Backspace") {
+    event.preventDefault();
+    if (isDir && rt.navExpanded.has(path)) {
+      rt.navExpanded.delete(path);
+      void paintNav().then(() => focusNavRow(path));
+    } else {
+      for (let i = idx - 1; i >= 0; i -= 1) {
+        if (Number(rows[i].dataset.navDepth || "0") < depth) {
+          rows[i].focus();
+          rows[i].scrollIntoView({ block: "nearest" });
+          break;
+        }
+      }
+    }
+    return;
+  }
+  if (event.key === "Enter" || event.key === " ") {
+    event.preventDefault();
+    if (isDir) {
+      if (rt.navExpanded.has(path)) rt.navExpanded.delete(path);
+      else rt.navExpanded.add(path);
+      void paintNav().then(() => focusNavRow(path));
+    } else if (path) {
+      openFile(path);
+    }
+    return;
+  }
+  if (event.key === "Escape") {
+    event.preventDefault();
+    rt.previewEl.parentElement?.focus();
+    return;
+  }
+  if (!event.ctrlKey && !event.metaKey && !event.altKey && event.key.length === 1) {
+    const ch = event.key.toLowerCase();
+    for (let step = 1; step <= rows.length; step += 1) {
+      const cand = rows[(idx + step) % rows.length];
+      const name = (cand.textContent || "").replace(/^[▸▾]\s*/, "").trim().toLowerCase();
+      if (name.startsWith(ch)) {
+        event.preventDefault();
+        cand.focus();
+        cand.scrollIntoView({ block: "nearest" });
+        break;
+      }
+    }
+  }
+}
+
 export function toggleNav(): void {
   rt.navOpen = !rt.navOpen;
-  void paintNav();
+  void paintNav().then(() => {
+    if (rt.navOpen) focusNavRow();
+  });
 }

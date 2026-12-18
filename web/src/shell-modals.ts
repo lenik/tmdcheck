@@ -87,4 +87,60 @@ export const EXTRA_MODALS_HTML = `
         </div>
       </form>
     </div>
+    <div class="modal" id="palette-modal" hidden>
+      <div class="dialog palette-dialog">
+        <input type="text" id="palette-input" class="palette-input" placeholder="Jump to file, #heading, @task, or >command…" autocomplete="off" />
+        <div class="palette-list" id="palette-list"></div>
+      </div>
+    </div>
+    <div class="modal" id="agenda-modal" hidden>
+      <div class="dialog agenda-dialog">
+        <div class="agenda-head">
+          <h2>Project Task Agenda</h2>
+          <span class="agenda-summary" id="agenda-summary"></span>
+          <button type="button" data-act="agenda-close" aria-label="Close">×</button>
+        </div>
+        <div class="agenda-controls">
+          <input type="text" id="agenda-filter" placeholder="Filter tasks, files, @assignee, #tag, !1…" autocomplete="off" />
+          <select id="agenda-group-sel">
+            <option value="urgency">Group: Urgency</option>
+            <option value="file">Group: File</option>
+            <option value="priority">Group: Priority</option>
+            <option value="assignee">Group: Assignee</option>
+            <option value="tag">Group: Tag</option>
+          </select>
+          <select id="agenda-state-sel">
+            <option value="open">Open only</option>
+            <option value="all">All states</option>
+          </select>
+        </div>
+        <div class="agenda-chips" id="agenda-chips"></div>
+        <div class="agenda-body" id="agenda-body"></div>
+      </div>
+    </div>
+    <div class="modal" id="caldav-modal" hidden>
+      <form class="dialog caldav-dialog" id="caldav-form">
+        <h2>CalDAV / iCalendar Sync</h2>
+        <label class="caldav-field"><span>Collection or .ics URL</span><input type="url" name="url" placeholder="https://dav.example.com/calendars/user/tasks/" required /></label>
+        <label class="caldav-field"><span>Username</span><input type="text" name="username" autocomplete="username" /></label>
+        <label class="caldav-field"><span>Password / App token</span><input type="password" name="password" autocomplete="current-password" /></label>
+        <div class="caldav-status" id="caldav-status"></div>
+        <div class="dialog-actions">
+          <button type="button" data-act="caldav-pull">Pull & Merge</button>
+          <button type="button" class="primary" data-act="caldav-push">Push Tasks</button>
+          <button type="button" data-act="caldav-close">Close</button>
+        </div>
+      </form>
+    </div>
+    <div class="modal" id="crypto-modal" hidden>
+      <form class="dialog alert-dialog" id="crypto-form">
+        <h2 id="crypto-title">Passphrase</h2>
+        <p id="crypto-desc"></p>
+        <input type="password" id="crypto-pass" class="crypto-pass-input" placeholder="Enter passphrase…" autocomplete="off" />
+        <div class="dialog-actions">
+          <button type="button" data-act="crypto-cancel">Cancel</button>
+          <button type="submit" class="primary" id="crypto-ok">Unlock</button>
+        </div>
+      </form>
+    </div>
 `;

@@ -1,11 +1,15 @@
 import { confirmCloseTab, requestQuit } from "./alert";
+import { closeAgendaModal, openAgendaModal } from "./agenda";
+import { closeCommandPalette, openCommandPalette } from "./command-palette";
+import { closeCryptoModal } from "./crypto-ui";
+import { closeCaldavModal } from "./ical";
 import { closeSearchDialog, openSearchDialog, searchNext } from "./search-dialog";
 import { invoke } from "@tauri-apps/api/core";
 import { rt } from "./state";
 import type { DocumentDto } from "./types";
 import { hideMenu } from "./components/context-menu";
 import { hidePick, insertPick, paintPick } from "./components/grid-picker";
-import { hideAppMenu, menuRoots, moveMenu, runMenuAct, showAppMenu } from "./components/menubar";
+import { handleCrumbPopupKey, hideAppMenu, menuRoots, moveMenu, runMenuAct, showAppMenu } from "./components/menubar";
 import { showHelp } from "./dialogs";
 import { applyDoc, onMode, onNew, onOpen, onSave, onSaveAs } from "./doc";
 import {
@@ -49,6 +53,10 @@ window.addEventListener(
   (event) => {
     if (event.key === "Escape") {
       const openIds = [
+        "palette-modal",
+        "agenda-modal",
+        "caldav-modal",
+        "crypto-modal",
         "search-modal",
         "color-modal",
         "schedule-dialog",
@@ -67,7 +75,11 @@ window.addEventListener(
           event.preventDefault();
           event.stopPropagation();
           event.stopImmediatePropagation();
-          if (id === "search-modal") closeSearchDialog();
+          if (id === "palette-modal") closeCommandPalette();
+          else if (id === "agenda-modal") closeAgendaModal();
+          else if (id === "caldav-modal") closeCaldavModal();
+          else if (id === "crypto-modal") closeCryptoModal();
+          else if (id === "search-modal") closeSearchDialog();
           else if (id === "color-modal") closeColorDialog();
           else if (id === "schedule-dialog") closeScheduleDialog();
           else if (id === "alert-modal") closeAlert();
@@ -242,6 +254,9 @@ window.addEventListener(
 );
 
 window.addEventListener("keydown", (event) => {
+  if (handleCrumbPopupKey(event)) {
+    return;
+  }
   if (!rt.pickEl.hidden && rt.pickKind) {
     if (event.key === "ArrowRight") {
       event.preventDefault();
@@ -519,6 +534,12 @@ window.addEventListener("keydown", (event) => {
   } else if (key === "w") {
     event.preventDefault();
     void confirmCloseTab(rt.doc.tab_id, (next) => applyDoc(next, true));
+  } else if (key === "k" && !event.altKey && !event.shiftKey) {
+    event.preventDefault();
+    void openCommandPalette();
+  } else if (key === "t" && event.shiftKey && !event.altKey) {
+    event.preventDefault();
+    void openAgendaModal();
   } else if (key === "f" && !event.altKey && !event.shiftKey) {
     event.preventDefault();
     openSearchDialog(false);

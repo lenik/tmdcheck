@@ -27,6 +27,13 @@ import { showAlert, wireAlert } from "./alert";
 import { wireColorDialog } from "./color-dialog";
 import { wireScheduleDialog } from "./schedule-dialog";
 import { wireShortcutCapture } from "./shortcut-capture";
+import { openAgendaModal, wireAgendaModal } from "./agenda";
+import { registerPaletteCommands, wireCommandPalette } from "./command-palette";
+import { lockPrivateSession, openCryptoModal, wireCryptoModal } from "./crypto-ui";
+import { toggleGitBlame } from "./git-gutter";
+import { exportIcsDialog, importIcsDialog, openCaldavModal, wireCaldavModal } from "./ical";
+import { exportPdfDoc, exportStandaloneHtml } from "./print";
+import { startReminderLoop } from "./reminders";
 
 mountShell();
 wireToolbarFit();
@@ -37,6 +44,32 @@ wireScheduleDialog();
 wireColorDialog();
 wireAlert();
 wireSearchDialog();
+wireCommandPalette();
+wireAgendaModal();
+wireCaldavModal();
+wireCryptoModal();
+
+registerPaletteCommands([
+  { label: "Project Task Agenda", detail: "Ctrl+Shift+T · Aggregate tasks across project", act: () => void openAgendaModal() },
+  { label: "Export Standalone HTML (.html)", detail: "Preserve theme, colors, schedule columns & inline images", act: () => void exportStandaloneHtml() },
+  { label: "Export PDF (.pdf)", detail: "Preserve theme, colors & schedule columns", act: () => void exportPdfDoc() },
+  { label: "Export iCalendar (.ics)", detail: "Export scheduled & recurring tasks", act: () => void exportIcsDialog() },
+  { label: "Import iCalendar (.ics)", detail: "Bidirectional merge from .ics file", act: () => void importIcsDialog() },
+  { label: "CalDAV Sync…", detail: "Pull / push scheduled tasks with CalDAV server", act: () => openCaldavModal() },
+  { label: "Toggle Git Inline Blame (Source)", detail: "Show commit author/date inline in Source editor", act: () => void toggleGitBlame(rt.editor, rt.doc.path) },
+  { label: "Encrypt Private Task Block…", detail: "AES-256-GCM passphrase encryption", act: () => openCryptoModal("encrypt") },
+  { label: "Unlock Encrypted Private Blocks…", detail: "Decrypt {enc:...} blocks in session", act: () => openCryptoModal("unlock") },
+  { label: "Lock Encrypted Private Blocks", detail: "Clear session passphrase & re-seal", act: () => lockPrivateSession() },
+  { label: "Decrypt Private Task Permanently…", detail: "Replace {enc:...} with plaintext", act: () => openCryptoModal("decrypt-perm") },
+]);
+
+startReminderLoop((line) => {
+  rt.focusLine = line;
+  const safe = Math.max(1, Math.min(line, rt.editor.state.doc.lines));
+  rt.editor.dispatch({ selection: { anchor: rt.editor.state.doc.line(safe).from }, scrollIntoView: true });
+  const el = rt.previewEl.querySelector<HTMLElement>(`[data-line="${line}"]`);
+  el?.scrollIntoView({ behavior: "smooth", block: "center" });
+});
 
 void listen("confirm-quit", () => {
   void requestQuit();
@@ -52,6 +85,8 @@ window.addEventListener("click", (event) => {
     Boolean(target.closest("#crumbs")) ||
     Boolean(target.closest('[data-app-menu="recents"]')) ||
     Boolean(target.closest('[data-app-menu="demo"]')) ||
+    Boolean(target.closest('[data-app-menu="export-sync"]')) ||
+    Boolean(target.closest('[data-app-menu="crypto-menu"]')) ||
     Boolean(target.closest('[data-app-menu="display-schedule"]'));
   if (!target.closest("#menu") && !openingFlyout) {
     hideMenu();

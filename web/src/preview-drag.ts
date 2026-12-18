@@ -3,12 +3,14 @@ import { applyDoc } from "./doc";
 import { rt } from "./state";
 import type { DocumentDto } from "./types";
 
+type DropMode = "before" | "child" | "after";
+
 let dropTarget: HTMLElement | null = null;
-let dropAfter = false;
+let dropMode: DropMode = "after";
 
 function clearDropLine(): void {
   if (dropTarget) {
-    dropTarget.classList.remove("drop-before", "drop-after");
+    dropTarget.classList.remove("drop-before", "drop-after", "drop-child");
     dropTarget = null;
   }
 }
@@ -29,7 +31,7 @@ export function wirePreviewDrag(): void {
   rt.previewEl.addEventListener("dragover", (event) => {
     if (!rt.dragTask) return;
     const item = (event.target as HTMLElement).closest<HTMLElement>(".task-item");
-    if (!item?.dataset.line) {
+    if (!item?.dataset.line || Number(item.dataset.line) === rt.dragTask) {
       clearDropLine();
       return;
     }
@@ -37,12 +39,21 @@ export function wirePreviewDrag(): void {
     event.stopPropagation();
     const row = item.querySelector<HTMLElement>(":scope > p") || item;
     const rect = row.getBoundingClientRect();
-    const after = event.clientY > rect.top + rect.height / 2;
-    if (dropTarget !== item || dropAfter !== after) {
+    const relY = rect.height > 0 ? (event.clientY - rect.top) / rect.height : 0.5;
+    const indentOffset = event.clientX - rect.left;
+    let mode: DropMode;
+    if (relY < 0.28) {
+      mode = "before";
+    } else if (relY > 0.72 && indentOffset < 42) {
+      mode = "after";
+    } else {
+      mode = "child";
+    }
+    if (dropTarget !== item || dropMode !== mode) {
       clearDropLine();
       dropTarget = item;
-      dropAfter = after;
-      item.classList.add(after ? "drop-after" : "drop-before");
+      dropMode = mode;
+      item.classList.add(mode === "child" ? "drop-child" : mode === "after" ? "drop-after" : "drop-before");
     }
   });
 
@@ -53,7 +64,7 @@ export function wirePreviewDrag(): void {
 
   rt.previewEl.addEventListener("drop", (event) => {
     const item = (event.target as HTMLElement).closest<HTMLElement>(".task-item");
-    const after = dropAfter;
+    const mode = dropMode;
     clearDropLine();
     if (!rt.dragTask || !item?.dataset.line) return;
     event.preventDefault();
@@ -66,7 +77,8 @@ export function wirePreviewDrag(): void {
       fromLine: from,
       toLine: to,
       content: rt.doc.content,
-      after,
+      after: mode !== "before",
+      reparent: mode,
     }).then((next) => applyDoc(next, true));
   });
 }
