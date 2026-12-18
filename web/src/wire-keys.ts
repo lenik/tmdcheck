@@ -28,7 +28,9 @@ import {
   commitDesignEdit,
   handlePreviewKey,
   moveTableCell,
+  selectLines,
   switchSplitPaneWithCaret,
+  taskLines,
   toggleDesignMode,
 } from "./preview-ui";
 import { printDoc } from "./print";
@@ -49,7 +51,7 @@ window.addEventListener(
       const openIds = [
         "search-modal",
         "color-modal",
-        "schedule-modal",
+        "schedule-dialog",
         "printer-picker",
         "alert-modal",
         "recover-modal",
@@ -67,7 +69,7 @@ window.addEventListener(
           event.stopImmediatePropagation();
           if (id === "search-modal") closeSearchDialog();
           else if (id === "color-modal") closeColorDialog();
-          else if (id === "schedule-modal") closeScheduleDialog();
+          else if (id === "schedule-dialog") closeScheduleDialog();
           else if (id === "alert-modal") closeAlert();
           else if (id === "settings") closeSettings();
           else if (id === "help") rt.helpEl.hidden = true;
@@ -77,6 +79,41 @@ window.addEventListener(
           return;
         }
       }
+    }
+    if (
+      (event.ctrlKey || event.metaKey) &&
+      !event.altKey &&
+      !event.shiftKey &&
+      (event.code === "KeyA" || event.key.toLowerCase() === "a")
+    ) {
+      const target = event.target as HTMLElement | null;
+      if (target?.closest("input, textarea, .cm-editor")) {
+        return;
+      }
+      event.preventDefault();
+      event.stopPropagation();
+      event.stopImmediatePropagation();
+      const modalOpen =
+        !rt.settingsEl.hidden ||
+        !rt.helpEl.hidden ||
+        !rt.aboutEl.hidden ||
+        !rt.historyEl.hidden ||
+        !rt.scheduleEl.hidden ||
+        Boolean(rt.openMenu);
+      if (!modalOpen && asMode(rt.doc.mode) !== "source") {
+        if (rt.designMode) {
+          const sel = window.getSelection();
+          const range = document.createRange();
+          range.selectNodeContents(rt.previewEl);
+          sel?.removeAllRanges();
+          sel?.addRange(range);
+          rt.previewEl.focus({ preventScroll: true });
+        } else {
+          const all = taskLines();
+          if (all.length) selectLines(all, all[all.length - 1], all[0]);
+        }
+      }
+      return;
     }
     if (
       event.ctrlKey &&

@@ -509,6 +509,14 @@ export function onChromeClick(event: Event): void {
       rt.themeSwitcher?.close();
     } else {
       rt.themeSwitcher?.open();
+      if (panel) {
+        const pr = panel.getBoundingClientRect();
+        if (pr.right > window.innerWidth - 8) {
+          const shift = Math.ceil(pr.right - (window.innerWidth - 8));
+          const curLeft = parseFloat(rt.themeSwitcher!.host.style.left || "8") || 8;
+          rt.themeSwitcher!.host.style.left = `${Math.max(8, curLeft - shift)}px`;
+        }
+      }
     }
     return;
   }

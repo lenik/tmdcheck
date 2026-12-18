@@ -197,7 +197,7 @@ function taskPlugin(md: MarkdownIt): void {
         parts.push(`<span class="task-time-edate">${md.utils.escapeHtml(endDate)}</span>`);
         parts.push(`<span class="task-time-etime">${md.utils.escapeHtml(s.endTime)}</span>`);
       }
-      html += `<span class="task-time${cls}" data-line="${meta.line ?? ""}" role="button"><span class="task-time-icon" aria-hidden="true">${icons.clock}</span>${parts.join("")}</span>`;
+      html += `<span class="task-time${cls}" data-line="${meta.line ?? ""}" data-sdate="${md.utils.escapeHtml(s.startDate)}" data-stime="${md.utils.escapeHtml(s.startTime)}" data-edate="${md.utils.escapeHtml(s.endDate)}" data-etime="${md.utils.escapeHtml(s.endTime)}" role="button"><span class="task-time-icon" aria-hidden="true">${icons.clock}</span>${parts.join("")}</span>`;
     }
     html += defaultClose(tokens, idx, options, env, self);
     return html;

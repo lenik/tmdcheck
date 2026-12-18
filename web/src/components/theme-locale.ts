@@ -58,7 +58,9 @@ export function showLocaleMenu(anchor: HTMLElement): void {
     .join("");
   const rect = anchor.getBoundingClientRect();
   rt.localeMenu.hidden = false;
-  const left = Math.max(8, Math.min(rect.right - rt.localeMenu.offsetWidth, window.innerWidth - rt.localeMenu.offsetWidth - 8));
+  const openRight = rect.left < window.innerWidth / 2;
+  const rawLeft = openRight ? rect.left : rect.right - rt.localeMenu.offsetWidth;
+  const left = Math.max(8, Math.min(rawLeft, window.innerWidth - rt.localeMenu.offsetWidth - 8));
   const openUp = rect.top > window.innerHeight / 2;
   rt.localeMenu.style.left = `${left}px`;
   rt.localeMenu.style.top = openUp
@@ -73,17 +75,29 @@ export function placeThemePanel(anchor: HTMLElement): void {
   }
   const rect = anchor.getBoundingClientRect();
   const openUp = rect.top > window.innerHeight / 2;
-  host.dataset.corner = openUp ? "bottom-right" : "top-right";
+  const openRight = rect.left < window.innerWidth / 2;
+  host.dataset.corner = `${openUp ? "bottom" : "top"}-${openRight ? "left" : "right"}`;
   host.style.position = "fixed";
-  host.style.right = `${Math.round(window.innerWidth - rect.right)}px`;
-  host.style.left = "auto";
   host.style.zIndex = "40";
+  if (openRight) {
+    host.style.left = `${Math.max(8, Math.round(rect.left))}px`;
+    host.style.right = "auto";
+  } else {
+    host.style.right = `${Math.max(8, Math.round(window.innerWidth - rect.right))}px`;
+    host.style.left = "auto";
+  }
   if (openUp) {
     host.style.top = "auto";
     host.style.bottom = `${Math.round(window.innerHeight - rect.top)}px`;
   } else {
     host.style.bottom = "auto";
     host.style.top = `${Math.round(rect.bottom)}px`;
+  }
+  const panel = host.querySelector<HTMLElement>(".vibe-switcher__panel");
+  if (panel) {
+    const availH = openUp ? rect.top - 16 : window.innerHeight - rect.bottom - 16;
+    panel.style.maxHeight = `${Math.max(160, Math.floor(availH))}px`;
+    panel.style.maxWidth = `${Math.max(220, window.innerWidth - 16)}px`;
   }
 }
 

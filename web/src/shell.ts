@@ -330,12 +330,30 @@ rt.app.innerHTML = `
         </div>
         <div class="sched-timeline" id="sched-timeline"></div>
         <div class="schedule-grid">
-          <span class="setting-label" id="lab-sched-start"></span>
-          <input type="date" name="start_date" />
-          <input type="time" name="start_time" />
-          <span class="setting-label" id="lab-sched-end"></span>
-          <input type="date" name="end_date" />
-          <input type="time" name="end_time" />
+          <span class="setting-label sched-row-label" id="lab-sched-start"></span>
+          <span class="sched-field sched-date-field">
+            <input type="text" name="start_date" class="sched-date-input" placeholder="YYYY-MM-DD" maxlength="10" autocomplete="off" />
+            <input type="date" class="sched-date-picker" data-date-for="start_date" tabindex="-1" aria-hidden="true" />
+            <button type="button" class="sched-icon-btn" data-pick-date="start_date" title="Calendar">${icons.calendar}</button>
+            <button type="button" class="sched-icon-btn sched-clear-btn" data-clear-field="start_date" title="Clear">${icons.close}</button>
+          </span>
+          <span class="sched-field sched-time-field">
+            <input type="text" name="start_time" class="sched-time-input" placeholder="HH:MM" maxlength="8" autocomplete="off" />
+            <button type="button" class="sched-ampm" data-ampm="start_time" hidden>AM</button>
+            <button type="button" class="sched-icon-btn sched-clear-btn" data-clear-field="start_time" title="Clear">${icons.close}</button>
+          </span>
+          <span class="setting-label sched-row-label" id="lab-sched-end"></span>
+          <span class="sched-field sched-date-field">
+            <input type="text" name="end_date" class="sched-date-input" placeholder="YYYY-MM-DD" maxlength="10" autocomplete="off" />
+            <input type="date" class="sched-date-picker" data-date-for="end_date" tabindex="-1" aria-hidden="true" />
+            <button type="button" class="sched-icon-btn" data-pick-date="end_date" title="Calendar">${icons.calendar}</button>
+            <button type="button" class="sched-icon-btn sched-clear-btn" data-clear-field="end_date" title="Clear">${icons.close}</button>
+          </span>
+          <span class="sched-field sched-time-field">
+            <input type="text" name="end_time" class="sched-time-input" placeholder="HH:MM" maxlength="8" autocomplete="off" />
+            <button type="button" class="sched-ampm" data-ampm="end_time" hidden>AM</button>
+            <button type="button" class="sched-icon-btn sched-clear-btn" data-clear-field="end_time" title="Clear">${icons.close}</button>
+          </span>
         </div>
         <div class="schedule-preview">
           <code id="schedule-preview-raw"></code>

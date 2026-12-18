@@ -7,6 +7,7 @@ import { actionLines } from "./edit-actions";
 
 let dragAnchorSlot: number | null = null;
 let clickStartSlot: number | null = null;
+let use24h = localStorage.getItem("tmdcheck-clock-24h") !== "0";
 
 function statusLabel(kind: SchedKind): string {
   const map: Record<SchedKind, string> = {
@@ -36,12 +37,62 @@ function fmtTime24(d: Date): string {
   return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
 }
 
+function normalizeDate(raw: string): string {
+  const s = raw.trim().replace(/[./]/g, "-");
+  const m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  if (!m) return "";
+  const mo = Number(m[2]);
+  const d = Number(m[3]);
+  if (mo < 1 || mo > 12 || d < 1 || d > 31) return "";
+  return `${m[1]}-${pad2(mo)}-${pad2(d)}`;
+}
+
+function parseTimeTo24(raw: string, ampm: string): string {
+  const s = raw.trim().toLowerCase();
+  if (!s) return "";
+  const m = s.match(/^(\d{1,2}):(\d{2})(?:\s*(am|pm|a|p))?$/);
+  if (!m) return "";
+  let h = Number(m[1]);
+  const min = Number(m[2]);
+  if (min < 0 || min > 59) return "";
+  const suffix = m[3] ? (m[3].startsWith("p") ? "PM" : "AM") : (!use24h ? ampm : "");
+  if (suffix) {
+    if (h < 1 || h > 12) {
+      if (h >= 0 && h <= 23) return `${pad2(h)}:${pad2(min)}`;
+      return "";
+    }
+    if (suffix === "AM") h = h === 12 ? 0 : h;
+    else h = h === 12 ? 12 : h + 12;
+  } else if (h < 0 || h > 23) {
+    return "";
+  }
+  return `${pad2(h)}:${pad2(min)}`;
+}
+
+function formatTime24ForDisplay(hhmm24: string): { text: string; ampm: "AM" | "PM" } {
+  const m = hhmm24.trim().match(/^(\d{1,2}):(\d{2})$/);
+  if (!m) return { text: "", ampm: "AM" };
+  const h = Number(m[1]);
+  const min = Number(m[2]);
+  if (use24h) return { text: `${pad2(h)}:${pad2(min)}`, ampm: h >= 12 ? "PM" : "AM" };
+  const ampm: "AM" | "PM" = h >= 12 ? "PM" : "AM";
+  const h12 = h % 12 || 12;
+  return { text: `${pad2(h12)}:${pad2(min)}`, ampm };
+}
+
 function slotToTime(slot: number): string {
   const clamped = Math.max(0, Math.min(48, slot));
   if (clamped === 48) return "23:59";
   const h = Math.floor(clamped / 2);
   const m = (clamped % 2) * 30;
   return `${pad2(h)}:${pad2(m)}`;
+}
+
+function slotTitle(slot: number): string {
+  const t = slotToTime(slot);
+  if (use24h) return t;
+  const d = formatTime24ForDisplay(t);
+  return `${d.text} ${d.ampm}`;
 }
 
 function timeToSlot(raw: string): number | null {
@@ -51,14 +102,32 @@ function timeToSlot(raw: string): number | null {
   return Math.max(0, Math.min(47, Math.floor(mins / 30)));
 }
 
+function getField(form: HTMLFormElement, name: string): HTMLInputElement {
+  return form.elements.namedItem(name) as HTMLInputElement;
+}
+
+function getAmpmBtn(form: HTMLFormElement, name: string): HTMLButtonElement | null {
+  return form.querySelector<HTMLButtonElement>(`[data-ampm="${name}"]`);
+}
+
 function readDialogSchedule() {
   const form = document.querySelector<HTMLFormElement>("#schedule-form")!;
   return {
-    startDate: (form.elements.namedItem("start_date") as HTMLInputElement).value,
-    startTime: (form.elements.namedItem("start_time") as HTMLInputElement).value,
-    endDate: (form.elements.namedItem("end_date") as HTMLInputElement).value,
-    endTime: (form.elements.namedItem("end_time") as HTMLInputElement).value,
+    startDate: normalizeDate(getField(form, "start_date").value),
+    startTime: parseTimeTo24(getField(form, "start_time").value, getAmpmBtn(form, "start_time")?.textContent || "AM"),
+    endDate: normalizeDate(getField(form, "end_date").value),
+    endTime: parseTimeTo24(getField(form, "end_time").value, getAmpmBtn(form, "end_time")?.textContent || "AM"),
   };
+}
+
+function paintClearStates(): void {
+  const form = document.querySelector<HTMLFormElement>("#schedule-form");
+  if (!form) return;
+  form.querySelectorAll<HTMLButtonElement>("[data-clear-field]").forEach((btn) => {
+    const name = btn.dataset.clearField || "";
+    const input = form.elements.namedItem(name) as HTMLInputElement | null;
+    btn.classList.toggle("is-empty", !(input?.value || "").trim());
+  });
 }
 
 function paintTimeline(): void {
@@ -76,12 +145,23 @@ function paintTimeline(): void {
   });
 }
 
+function writeTimeField(form: HTMLFormElement, name: string, hhmm24: string): void {
+  const input = getField(form, name);
+  const ampmBtn = getAmpmBtn(form, name);
+  const disp = formatTime24ForDisplay(hhmm24);
+  input.value = disp.text;
+  if (ampmBtn) {
+    ampmBtn.textContent = disp.ampm;
+    ampmBtn.hidden = use24h;
+  }
+}
+
 function writeDialogSchedule(s: { startDate: string; startTime: string; endDate: string; endTime: string }): void {
   const form = document.querySelector<HTMLFormElement>("#schedule-form")!;
-  (form.elements.namedItem("start_date") as HTMLInputElement).value = s.startDate;
-  (form.elements.namedItem("start_time") as HTMLInputElement).value = s.startTime;
-  (form.elements.namedItem("end_date") as HTMLInputElement).value = s.endDate;
-  (form.elements.namedItem("end_time") as HTMLInputElement).value = s.endTime;
+  getField(form, "start_date").value = s.startDate;
+  writeTimeField(form, "start_time", s.startTime);
+  getField(form, "end_date").value = s.endDate;
+  writeTimeField(form, "end_time", s.endTime);
   paintSchedulePreview();
 }
 
@@ -96,6 +176,7 @@ export function paintSchedulePreview(): void {
     statusEl.textContent = statusLabel(kind);
     statusEl.className = `sched-badge sched-${kind}`;
   }
+  paintClearStates();
   paintTimeline();
 }
 
@@ -130,22 +211,48 @@ function applyPreset(preset: string): void {
   }
 }
 
+function paintClockModeUI(): void {
+  const form = document.querySelector<HTMLFormElement>("#schedule-form");
+  if (!form) return;
+  const modeBtn = form.querySelector<HTMLButtonElement>("#schedule-clock-mode");
+  if (modeBtn) {
+    modeBtn.textContent = use24h ? "24h" : "12h";
+    modeBtn.classList.toggle("active", !use24h);
+  }
+  form.querySelectorAll<HTMLButtonElement>("[data-ampm]").forEach((btn) => {
+    btn.hidden = use24h;
+  });
+  form.querySelectorAll<HTMLInputElement>(".sched-time-input").forEach((inp) => {
+    inp.placeholder = use24h ? "HH:MM" : "hh:mm";
+  });
+  const strip = form.querySelector<HTMLElement>("#sched-timeline");
+  if (!strip) return;
+  strip.querySelectorAll<HTMLElement>(".time-slot").forEach((el) => {
+    el.title = slotTitle(Number(el.dataset.slot));
+  });
+  const ticksEl = strip.querySelector<HTMLElement>(".time-ticks");
+  if (ticksEl) {
+    const labels = use24h
+      ? ["0", "3", "6", "9", "12", "15", "18", "21", "24"]
+      : ["12a", "3a", "6a", "9a", "12p", "3p", "6p", "9p", "12a"];
+    ticksEl.innerHTML = labels.map((l) => `<span>${l}</span>`).join("");
+  }
+}
+
 function buildTimeline(): void {
   const strip = document.querySelector<HTMLElement>("#sched-timeline");
   if (!strip || strip.childElementCount) return;
   const slots = Array.from({ length: 48 }, (_, i) => {
-    const label = slotToTime(i);
     const hourMark = i % 2 === 0 ? " hour" : "";
-    return `<button type="button" class="time-slot${hourMark}" data-slot="${i}" title="${label}"></button>`;
+    return `<div class="time-slot${hourMark}" data-slot="${i}" title="${slotTitle(i)}" role="button" tabindex="-1"></div>`;
   }).join("");
-  const ticks = [0, 3, 6, 9, 12, 15, 18, 21, 24]
-    .map((h) => `<span>${h}</span>`)
-    .join("");
-  strip.innerHTML = `<div class="time-slots">${slots}</div><div class="time-ticks">${ticks}</div>`;
+  strip.innerHTML = `<div class="time-slots">${slots}</div><div class="time-ticks"></div>`;
+  paintClockModeUI();
 }
 
 export function openScheduleDialog(line?: number): void {
   buildTimeline();
+  paintClockModeUI();
   clickStartSlot = null;
   dragAnchorSlot = null;
   const targets = line != null ? [line] : actionLines();
@@ -162,7 +269,7 @@ export function openScheduleDialog(line?: number): void {
   });
   rt.scheduleEl.hidden = false;
   const form = document.querySelector<HTMLFormElement>("#schedule-form")!;
-  (form.elements.namedItem("end_date") as HTMLInputElement).focus();
+  getField(form, "end_date").focus();
 }
 
 export function closeScheduleDialog(): void {
@@ -206,6 +313,58 @@ export function wireScheduleDialog(): void {
   });
   form.querySelector("#schedule-clear")?.addEventListener("click", () => commitSchedule(true));
   form.querySelector("#schedule-cancel")?.addEventListener("click", () => closeScheduleDialog());
+  form.querySelector<HTMLButtonElement>("#schedule-clock-mode")?.addEventListener("click", () => {
+    const cur = readDialogSchedule();
+    use24h = !use24h;
+    localStorage.setItem("tmdcheck-clock-24h", use24h ? "1" : "0");
+    paintClockModeUI();
+    writeDialogSchedule(cur);
+  });
+  form.querySelectorAll<HTMLButtonElement>("[data-ampm]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      btn.textContent = btn.textContent === "PM" ? "AM" : "PM";
+      paintSchedulePreview();
+    });
+  });
+  form.querySelectorAll<HTMLButtonElement>("[data-clear-field]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const name = btn.dataset.clearField || "";
+      const input = form.elements.namedItem(name) as HTMLInputElement | null;
+      if (input) input.value = "";
+      const ampm = getAmpmBtn(form, name);
+      if (ampm) ampm.textContent = "AM";
+      paintSchedulePreview();
+      input?.focus();
+    });
+  });
+  form.querySelectorAll<HTMLButtonElement>("[data-pick-date]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const name = btn.dataset.pickDate || "";
+      const textInput = form.elements.namedItem(name) as HTMLInputElement | null;
+      const picker = form.querySelector<HTMLInputElement>(`[data-date-for="${name}"]`);
+      if (!picker || !textInput) return;
+      picker.value = normalizeDate(textInput.value) || fmtDate(new Date());
+      if (typeof picker.showPicker === "function") {
+        try {
+          picker.showPicker();
+        } catch {
+          picker.click();
+        }
+      } else {
+        picker.click();
+      }
+    });
+  });
+  form.querySelectorAll<HTMLInputElement>(".sched-date-picker").forEach((picker) => {
+    picker.addEventListener("change", () => {
+      const name = picker.dataset.dateFor || "";
+      const textInput = form.elements.namedItem(name) as HTMLInputElement | null;
+      if (textInput && picker.value) {
+        textInput.value = picker.value;
+        paintSchedulePreview();
+      }
+    });
+  });
   form.querySelectorAll<HTMLButtonElement>("[data-sched-preset]").forEach((btn) => {
     btn.addEventListener("click", () => applyPreset(btn.dataset.schedPreset || ""));
   });

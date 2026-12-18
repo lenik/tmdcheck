@@ -64,7 +64,6 @@ export function menuItems(id: string): MenuItem[] {
       { label: rt.t.save, act: "save", accel: "Ctrl+S" },
       { label: rt.t.saveAs, act: "saveas", accel: "Ctrl+Shift+S" },
       { label: rt.t.revertFile, act: "revert" },
-      { label: rt.t.revertFile, act: "revert" },
       { label: rt.t.autosave, act: "autosave", accel: "Ctrl+Shift+A", checked: rt.doc.settings.autosave },
       { label: "", act: "", sep: true },
       { label: rt.t.print, act: "print", accel: "Ctrl+P" },

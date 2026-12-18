@@ -132,6 +132,22 @@ pub(crate) fn setup_tray(app: &AppHandle) -> Result<(), Box<dyn std::error::Erro
     Ok(())
 }
 
+pub(crate) fn register_shortcut(app: &AppHandle, accel: &str) {
+    let accel = accel.trim();
+    if accel.is_empty() {
+        return;
+    }
+    if app.global_shortcut().is_registered(accel) {
+        return;
+    }
+    if let Err(e) = app.global_shortcut().register(accel) {
+        let msg = e.to_string().to_ascii_lowercase();
+        if !msg.contains("already") {
+            eprintln!("tmdcheck: cannot register {accel}: {e}");
+        }
+    }
+}
+
 pub(crate) fn setup_shortcut(app: &AppHandle, shortcut: &str) {
     let accel = shortcut.to_string();
     let plugin = tauri_plugin_global_shortcut::Builder::new()
@@ -145,12 +161,7 @@ pub(crate) fn setup_shortcut(app: &AppHandle, shortcut: &str) {
         eprintln!("tmdcheck: global shortcut plugin: {e}");
         return;
     }
-    if let Err(e) = app.global_shortcut().register(accel.as_str()) {
-        let msg = e.to_string();
-        if !msg.contains("already register") {
-            eprintln!("tmdcheck: cannot register {accel}: {e}");
-        }
-    }
+    register_shortcut(app, &accel);
 }
 
 pub(crate) fn quiet_tray_thaw_warning() {

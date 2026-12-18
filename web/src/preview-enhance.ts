@@ -1,5 +1,7 @@
+import { compactEndDate } from "./schedule";
 import { holdScrollSync } from "./scroll-sync";
 import { rt } from "./state";
+import { escHtml } from "./util/dom";
 
 const FOLD_OPEN_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 6.5 8 10l3.5-3.5"/></svg>';
 const FOLD_CLOSED_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6.5 4.5 10 8l-3.5 3.5"/></svg>';
@@ -19,6 +21,25 @@ function headingLevel(el: Element): number {
   return m ? Number(m[1]) : 0;
 }
 
+function renderTimeSpans(
+  timeEl: HTMLElement,
+  sdate: string,
+  stime: string,
+  sep: string,
+  edate: string,
+  etime: string,
+): void {
+  const icon = timeEl.querySelector<HTMLElement>(".task-time-icon");
+  const iconHtml = icon ? icon.outerHTML : "";
+  timeEl.innerHTML =
+    iconHtml +
+    `<span class="task-time-sdate">${escHtml(sdate)}</span>` +
+    `<span class="task-time-stime">${escHtml(stime)}</span>` +
+    `<span class="task-time-sep">${escHtml(sep)}</span>` +
+    `<span class="task-time-edate">${escHtml(edate)}</span>` +
+    `<span class="task-time-etime">${escHtml(etime)}</span>`;
+}
+
 export function alignScheduleColumns(root: HTMLElement): void {
   const lists = root.querySelectorAll<HTMLElement>("ul, ol");
   lists.forEach((list) => {
@@ -33,9 +54,28 @@ export function alignScheduleColumns(root: HTMLElement): void {
       return;
     }
     list.dataset.hasSched = "1";
+
+    const startDates = new Set(times.map((t) => t.dataset.sdate || "").filter(Boolean));
+    const sharedStartDate = startDates.size === 1 ? [...startDates][0] : null;
+    for (const t of times) {
+      const sdate = t.dataset.sdate || "";
+      const stime = t.dataset.stime || "";
+      const edate = t.dataset.edate || "";
+      const etime = t.dataset.etime || "";
+      const hasStart = Boolean(sdate || stime);
+      const hasEnd = Boolean(edate || etime);
+      if (!hasStart && hasEnd && sharedStartDate && edate === sharedStartDate) {
+        renderTimeSpans(t, edate, "", etime ? ".." : "", "", etime);
+      } else {
+        const endDisp = hasEnd ? compactEndDate(sdate, edate) : "";
+        renderTimeSpans(t, sdate, stime, hasStart && hasEnd ? ".." : "", endDisp, etime);
+      }
+    }
+
     const cols: [string, string][] = [
       [".task-time-sdate", "--sched-sdate-w"],
       [".task-time-stime", "--sched-stime-w"],
+      [".task-time-sep", "--sched-sep-w"],
       [".task-time-edate", "--sched-edate-w"],
       [".task-time-etime", "--sched-etime-w"],
     ];
@@ -49,11 +89,19 @@ export function alignScheduleColumns(root: HTMLElement): void {
       for (const t of times) {
         const cell = t.querySelector<HTMLElement>(sel);
         if (cell) {
-          maxW = Math.max(maxW, Math.ceil(cell.getBoundingClientRect().width));
+          cell.hidden = false;
+          if (cell.textContent) {
+            maxW = Math.max(maxW, Math.ceil(cell.getBoundingClientRect().width));
+          }
         }
       }
       if (maxW > 0) {
         list.style.setProperty(cssVar, `${maxW}px`);
+      } else {
+        for (const t of times) {
+          const cell = t.querySelector<HTMLElement>(sel);
+          if (cell) cell.hidden = true;
+        }
       }
     }
     let maxCol = 0;

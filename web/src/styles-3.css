@@ -526,10 +526,6 @@
   background: var(--panel);
 }
 
-.schedule-dialog {
-  width: min(490px, 94vw);
-}
-
 .schedule-head {
   display: flex;
   align-items: center;
@@ -541,20 +537,12 @@
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin: 8px 0 10px;
+  margin: 4px 0;
 }
 
 .sched-presets button {
   padding: 3px 8px;
   font-size: 12px;
-}
-
-.schedule-grid {
-  display: grid;
-  grid-template-columns: 70px 1fr auto;
-  gap: 8px;
-  align-items: center;
-  margin: 10px 0;
 }
 
 .time-input {

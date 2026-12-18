@@ -1,45 +1,203 @@
-.sched-timeline {
-  margin-bottom: 10px;
+.schedule-dialog {
+  width: min(540px, 94vw);
+  min-width: 360px;
+  max-width: 96vw;
+  min-height: 290px;
+  max-height: 92vh;
+  resize: both;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-sizing: border-box;
+}
+.schedule-dialog .schedule-head,
+.schedule-dialog .sched-presets,
+.schedule-dialog .sched-timeline,
+.schedule-dialog .schedule-grid,
+.schedule-dialog .schedule-preview,
+.schedule-dialog .dialog-actions {
+  flex: none;
+}
+.schedule-dialog .schedule-head h2 {
+  margin: 0;
+}
+.schedule-dialog .schedule-preview {
+  margin-bottom: 0;
+}
+.schedule-dialog .dialog-actions {
+  margin-top: auto;
+}
+.schedule-dialog #schedule-clock-mode {
+  padding: 3px 9px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.schedule-dialog #schedule-clock-mode.active {
+  border-color: var(--accent);
+  background: var(--selected);
+  color: var(--accent);
+}
+.schedule-dialog .sched-timeline {
+  width: 100%;
+  margin: 0;
   user-select: none;
 }
-.time-slots {
+.schedule-dialog .time-slots {
   display: grid;
-  grid-template-columns: repeat(48, 1fr);
+  grid-template-columns: repeat(48, minmax(0, 1fr));
+  width: 100%;
   height: 24px;
   border: 1px solid var(--line);
-  border-radius: 5px;
+  border-radius: 0;
   overflow: hidden;
   background: var(--surface);
+  box-sizing: border-box;
 }
-.time-slot {
+.schedule-dialog .time-slot {
+  min-width: 0;
+  width: 100%;
+  height: 100%;
   padding: 0;
+  margin: 0;
   border: 0;
-  border-right: 1px solid color-mix(in srgb, var(--line) 35%, transparent);
+  border-right: 1px solid color-mix(in srgb, var(--line) 32%, transparent);
+  border-radius: 0;
   background: transparent;
   cursor: pointer;
 }
-.time-slot.hour {
+.schedule-dialog .time-slot.hour {
   border-left: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
 }
-.time-slot:first-child {
+.schedule-dialog .time-slot:first-child {
   border-left: 0;
 }
-.time-slot:last-child {
+.schedule-dialog .time-slot:last-child {
   border-right: 0;
 }
-.time-slot:hover {
+.schedule-dialog .time-slot:hover {
   background: color-mix(in srgb, var(--accent) 24%, transparent);
 }
-.time-slot.selected {
+.schedule-dialog .time-slot.selected {
   background: var(--accent);
 }
-.time-ticks {
+.schedule-dialog .time-ticks {
   display: flex;
   justify-content: space-between;
   margin-top: 2px;
   font-size: 10px;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
+}
+.schedule-dialog .schedule-grid {
+  display: grid;
+  grid-template-columns: auto auto auto;
+  justify-content: start;
+  gap: 8px 10px;
+  align-items: center;
+  margin: 2px 0;
+}
+.schedule-dialog .sched-row-label {
+  white-space: nowrap;
+}
+.schedule-dialog .sched-field {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  width: fit-content;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--bg);
+  padding: 1px 3px 1px 6px;
+}
+.schedule-dialog .sched-field:focus-within {
+  border-color: var(--accent);
+}
+.schedule-dialog input[type="text"].sched-date-input,
+.schedule-dialog input[type="text"].sched-time-input {
+  border: 0;
+  border-radius: 0;
+  padding: 4px 2px;
+  background: transparent;
+  color: var(--text);
+  font-family: "Tmd Mono", ui-monospace, monospace;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  outline: none;
+}
+.schedule-dialog input[type="text"].sched-date-input {
+  width: 11ch;
+}
+.schedule-dialog input[type="text"].sched-time-input {
+  width: 6.4ch;
+}
+.schedule-dialog .sched-date-picker {
+  position: absolute;
+  inset: 0;
+  width: 0;
+  height: 0;
+  opacity: 0;
+  pointer-events: none;
+  border: 0;
+  padding: 0;
+}
+.schedule-dialog .sched-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  flex: none;
+}
+.schedule-dialog .sched-icon-btn svg {
+  width: 13px;
+  height: 13px;
+}
+.schedule-dialog .sched-icon-btn:hover {
+  color: var(--text);
+  background: var(--selected);
+}
+.schedule-dialog .sched-clear-btn.is-empty {
+  opacity: 0.28;
+}
+.schedule-dialog .sched-ampm {
+  padding: 2px 5px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 11px;
+  line-height: 1.2;
+  cursor: pointer;
+  flex: none;
+}
+.schedule-dialog .sched-ampm[hidden] {
+  display: none;
+}
+html, body, #app {
+  user-select: none;
+  -webkit-user-select: none;
+}
+input, textarea, .cm-editor, .cm-content, .cm-line,
+.preview-body[contenteditable="true"],
+.history-dialog pre, #alert-body {
+  user-select: text;
+  -webkit-user-select: text;
+}
+.preview-body .task-check,
+.preview-body .task-lock,
+.preview-body .task-time,
+.preview-body .fold-btn,
+.preview-body .task-group-head {
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .alert-dialog {
