@@ -29,7 +29,7 @@ Future plan and feature milestones for **tmdcheck** — the distraction-free Mar
 - [ ] CalDAV / iCalendar (`.ics`) bidirectional export for scheduled tasks { 2027-03-10 .. 2027-04-01 }
 - [ ] PDF & standalone HTML export preserving theme, colors, and schedule columns
 - [ ] Git diff gutter indicators and inline blame in Source view
-- [ ] Encrypted private task blocks with passphrase unlock {private}
+- [ ] Encrypted private task blocks with passphrase unlock {.private}
 
 ## Architecture & Packaging
 

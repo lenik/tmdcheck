@@ -339,10 +339,10 @@ export async function togglePrivate(): Promise<void> {
     if (!markOnLine(rt.doc.content, line)) {
       continue;
     }
-    if (/\{(?:private|hide)\}/i.test(text)) {
-      parts[line - 1] = text.replace(/\s*\{(?:private|hide)\}/gi, "");
+    if (/\\?\{\.?(?:private|hide)\}/i.test(text)) {
+      parts[line - 1] = text.replace(/\s*\\?\{\.?(?:private|hide)\}/gi, "");
     } else {
-      parts[line - 1] = `${text.replace(/\s+$/, "")} {private}`;
+      parts[line - 1] = `${text.replace(/\s+$/, "")} {.private}`;
     }
     changed = true;
   }
@@ -351,7 +351,15 @@ export async function togglePrivate(): Promise<void> {
   }
   rememberEdit(rt.doc.content);
   const content = parts.join("\n");
-  applyDoc(await invoke<DocumentDto>("update_content", { content }), true);
+  const top = rt.editor.scrollDOM.scrollTop;
+  const left = rt.editor.scrollDOM.scrollLeft;
+  applyDoc(await invoke<DocumentDto>("update_content", { content }), false);
+  rt.editor.scrollDOM.scrollTop = top;
+  rt.editor.scrollDOM.scrollLeft = left;
+  requestAnimationFrame(() => {
+    rt.editor.scrollDOM.scrollTop = top;
+    rt.editor.scrollDOM.scrollLeft = left;
+  });
 }
 
 export async function toggleDone(): Promise<void> {

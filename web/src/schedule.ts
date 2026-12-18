@@ -271,12 +271,20 @@ export function resolveSchedStyle(
   return null;
 }
 
+export function compactEndDate(startDate: string, endDate: string): string {
+  if (!startDate || !endDate) return endDate;
+  if (startDate === endDate) return "";
+  if (startDate.slice(0, 7) === endDate.slice(0, 7)) return endDate.slice(8);
+  if (startDate.slice(0, 4) === endDate.slice(0, 4)) return endDate.slice(5);
+  return endDate;
+}
+
 export function formatSchedule(schedule: Schedule, now = new Date()): string {
   const today = localDate(now);
   const startDate = schedule.startDate && schedule.startDate !== today ? schedule.startDate : "";
   const endDate =
-    schedule.endDate && schedule.endDate !== today && schedule.endDate !== schedule.startDate
-      ? schedule.endDate
+    schedule.endDate && schedule.endDate !== today
+      ? compactEndDate(schedule.startDate, schedule.endDate)
       : "";
   const left = [startDate, schedule.startTime].filter(Boolean).join(" ");
   const right = [endDate, schedule.endTime].filter(Boolean).join(" ");
@@ -293,9 +301,9 @@ export function formatSchedule(schedule: Schedule, now = new Date()): string {
 }
 
 export function stripPrivate(text: string): { text: string; hidden: boolean } {
-  const hidden = /\\?\{(?:private|hide)\}/i.test(text);
+  const hidden = /\\?\{\.?(?:private|hide)\}/i.test(text);
   return {
-    text: text.replace(/\s*\\?\{(?:private|hide)\}\s*/gi, " ").replace(/\s+/g, " ").trim(),
+    text: text.replace(/\s*\\?\{\.?(?:private|hide)\}\s*/gi, " ").replace(/\s+/g, " ").trim(),
     hidden,
   };
 }
