@@ -398,7 +398,7 @@ rt.app.innerHTML = `
           <span class="color-chip-preview" id="color-sample"></span>
           <input type="text" id="color-code" placeholder="#dc2626" />
         </div>
-        <div class="recent-wrap" id="color-recent-wrap" hidden>
+        <div class="recent-wrap" id="color-recent-wrap">
           <div class="swatch-grid recent-grid" id="color-recent"></div>
         </div>
         <div class="dialog-actions">

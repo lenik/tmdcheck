@@ -1,5 +1,11 @@
 tmdcheck (0.1.1) unstable; urgency=medium
 
+  * Confirm before closing dirty/untitled tabs (Ctrl+W / middle-click),
+    close any open dialog with Esc, and auto-focus caret on Ctrl+1/2/3.
+  * In Preview, require checkbox click or Alt+click to toggle task state
+    (bare click selects only), and left-align left-schedule icons & tasks.
+  * Make Find/Replace and Color dialogs responsive & resizable with stable
+    tab panel height and an always-visible 12-slot recent color palette.
   * Fix task text word-wrapping in tight lists by unhiding paragraph
     wrappers on task items so inline text and code never wrap under the
     checkbox or schedule gutter.
