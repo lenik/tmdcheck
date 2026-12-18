@@ -6,7 +6,7 @@ import { rt } from "./state";
 import type { DocumentDto } from "./types";
 import { paintTabs } from "./components/tabs";
 import { rememberEdit } from "./doc";
-import { paintStatus, schedulePreview, syncPreviewFromSource } from "./preview-ui";
+import { paintCursorPos, paintStatus, schedulePreview, syncPreviewFromSource } from "./preview-ui";
 import { asMode } from "./scroll-sync";
 import { iconButton } from "./util/dom";
 
@@ -99,6 +99,7 @@ rt.app.innerHTML = `
     </div>
     <div class="status">
       <span class="path" id="path"></span>
+      <span id="cursor-pos"></span>
       <span id="tasks"></span>
       <span id="state"></span>
       ${iconButton('data-act="locale"', icons.locale, rt.t.locale)}
@@ -126,6 +127,7 @@ rt.app.innerHTML = `
               <div class="setting-row"><span class="setting-label" id="lab-single"></span><button type="button" class="switch" role="switch" data-switch="single_instance"></button><input type="checkbox" name="single_instance" hidden /></div>
               <div class="setting-row"><span class="setting-label" id="lab-tray"></span><button type="button" class="switch" role="switch" data-switch="show_tray"></button><input type="checkbox" name="show_tray" hidden /></div>
               <div class="setting-row"><span class="setting-label" id="lab-borderless"></span><button type="button" class="switch" role="switch" data-switch="borderless"></button><input type="checkbox" name="borderless" hidden /></div>
+              <div class="setting-row"><span class="setting-label" id="lab-md-ext"></span><button type="button" class="switch" role="switch" data-switch="md_extensions"></button><input type="checkbox" name="md_extensions" hidden /></div>
               <div class="setting-row"><span class="setting-label" id="lab-keep"></span><button type="button" class="switch" role="switch" data-switch="keep_running"></button><input type="checkbox" name="keep_running" hidden /></div>
               <div class="setting-row"><span class="setting-label" id="lab-tabs"></span><button type="button" class="switch" role="switch" data-switch="tabs"></button><input type="checkbox" name="tabs" hidden /></div>
               <div class="setting-row"><span class="setting-label" id="lab-autosave"></span><button type="button" class="switch" role="switch" data-switch="autosave"></button><input type="checkbox" name="autosave" hidden /></div>
@@ -397,6 +399,17 @@ rt.app.innerHTML = `
         </div>
       </div>
     </div>
+    <div class="modal" id="recover-modal" hidden>
+      <div class="dialog alert-dialog">
+        <h2 id="recover-title"></h2>
+        <p id="recover-desc"></p>
+        <ul class="recover-list" id="recover-list"></ul>
+        <div class="dialog-actions">
+          <button type="button" id="recover-discard"></button>
+          <button type="button" class="primary" id="recover-ok"></button>
+        </div>
+      </div>
+    </div>
     <div class="modal" id="help" hidden>
       <div class="dialog">
         <h2 id="help-title"></h2>
@@ -438,6 +451,8 @@ rt.sourcePane = document.querySelector<HTMLDivElement>("#source")!;
 rt.previewEl = document.querySelector<HTMLDivElement>("#preview")!;
 
 rt.pathEl = document.querySelector<HTMLSpanElement>("#path")!;
+
+rt.cursorPosEl = document.querySelector<HTMLSpanElement>("#cursor-pos")!;
 
 rt.tasksEl = document.querySelector<HTMLSpanElement>("#tasks")!;
 
@@ -509,6 +524,9 @@ rt.editor = createEditor(
   rt.doc.settings.tab_as_spaces !== false,
   rt.doc.settings.indent_size || 4,
   () => {
+    const head = rt.editor.state.selection.main.head;
+    const ln = rt.editor.state.doc.lineAt(head);
+    paintCursorPos(ln.number, head - ln.from + 1);
     syncPreviewFromSource();
   },
 );

@@ -363,7 +363,7 @@ html {
 }
 
 .source-pane .cm-content {
-  padding: var(--doc-margin, 16px 22px 32px) !important;
+  padding: 10px 14px 24px !important;
 }
 
 .workspace {
