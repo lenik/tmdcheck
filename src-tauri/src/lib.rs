@@ -11,6 +11,7 @@ mod files;
 mod i18n;
 mod place;
 mod print;
+mod print_http;
 mod session;
 mod todo;
 mod ui_cmds;

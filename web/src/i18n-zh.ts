@@ -244,6 +244,7 @@ export const zh_CN: Messages = {
   print: "打印",
   printPreview: "预览",
   printSettings: "打印设置",
+  printFontSize: "默认字号",
   printTheme: "按主题样式打印",
   enabledPrinters: "已启用的打印机",
   addPrinter: "添加",

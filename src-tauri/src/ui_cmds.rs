@@ -4,11 +4,11 @@
 
 use crate::cli::hide_main;
 use crate::config::{
-    normalize_look, normalize_schedule_display, normalize_shortcut, normalize_speech_key,
-    save_config, PrinterRef, StateStyles,
+    default_print_font_size, normalize_look, normalize_schedule_display, normalize_shortcut,
+    normalize_speech_key, save_config, PrinterRef, StateStyles,
 };
 use crate::files::write_bytes;
-use crate::print::{discover_all, list_printers, print_document, FoundPrinter};
+use crate::print::{discover_all, list_printers, print_document, FoundPrinter, PrintJob};
 use crate::session::{
     media_root, media_setting, mime_for,
     unique_media_name, AppState, DocumentDto,
@@ -42,6 +42,7 @@ pub(crate) struct SettingsPatch {
     pub(crate) theme: Option<String>,
     pub(crate) state_styles: Option<StateStyles>,
     pub(crate) print_styles: Option<StateStyles>,
+    pub(crate) print_font_size: Option<String>,
     pub(crate) print_with_theme: Option<bool>,
     pub(crate) printers: Option<Vec<PrinterRef>>,
     pub(crate) shortcut: Option<String>,
@@ -72,14 +73,41 @@ pub(crate) fn printers_for(kind: String) -> Result<Vec<FoundPrinter>, String> {
 
 #[tauri::command]
 pub(crate) async fn print_doc(
+    app: AppHandle,
     state: tauri::State<'_, AppState>,
     content: String,
     html: String,
+    html_mono: Option<String>,
     theme: bool,
     preview: Option<bool>,
 ) -> Result<String, String> {
-    let printers = state.config.lock().expect("config").printers.clone();
-    print_document(&printers, theme, &content, &html, preview.unwrap_or(false))
+    let (printers, font_size, media_dir) = {
+        let cfg = state.config.lock().expect("config");
+        (cfg.printers.clone(), cfg.print_font_size.clone(), cfg.media_dir.clone())
+    };
+    let doc = state.session.lock().expect("session").tab().path.clone();
+    let mut asset_roots = Vec::new();
+    if let Some(parent) = doc.as_deref().and_then(Path::parent) {
+        asset_roots.push(parent.to_path_buf());
+    }
+    asset_roots.push(media_root(doc.as_deref(), &media_dir));
+    if let Ok(res) = app.path().resource_dir() {
+        asset_roots.push(res);
+    }
+    if let Ok(cwd) = std::env::current_dir() {
+        asset_roots.push(cwd);
+    }
+    let mono = html_mono.unwrap_or_default();
+    print_document(PrintJob {
+        enabled: &printers,
+        theme,
+        font_size: &font_size,
+        content: &content,
+        html: &html,
+        html_mono: &mono,
+        preview: preview.unwrap_or(false),
+        asset_roots,
+    })
 }
 
 #[tauri::command]
@@ -166,67 +194,33 @@ pub(crate) async fn save_settings(
         if let Some(v) = patch.theme {
             cfg.theme = v;
         }
-        if let Some(v) = patch.state_styles {
-            cfg.state_styles = v;
+        if let Some(v) = patch.state_styles { cfg.state_styles = v; }
+        if let Some(v) = patch.print_styles { cfg.print_styles = v; }
+        if let Some(v) = patch.print_font_size {
+            let trimmed = v.trim();
+            cfg.print_font_size = if trimmed.is_empty() { default_print_font_size() } else { trimmed.to_string() };
         }
-        if let Some(v) = patch.print_styles {
-            cfg.print_styles = v;
-        }
-        if let Some(v) = patch.print_with_theme {
-            cfg.print_with_theme = v;
-        }
-        if let Some(v) = patch.printers {
-            cfg.printers = v;
-        }
-        if let Some(ref v) = patch.shortcut {
-            cfg.shortcut = normalize_shortcut(v);
-        }
-        if let Some(v) = patch.single_instance {
-            cfg.single_instance = v;
-        }
-        if let Some(v) = patch.show_tray {
-            cfg.show_tray = v;
-        }
-        if let Some(v) = patch.show_menubar {
-            cfg.show_menubar = v;
-        }
-        if let Some(v) = patch.show_toolbar {
-            cfg.show_toolbar = v;
-        }
-        if let Some(v) = patch.show_crumbs {
-            cfg.show_crumbs = v;
-        }
+        if let Some(v) = patch.print_with_theme { cfg.print_with_theme = v; }
+        if let Some(v) = patch.printers { cfg.printers = v; }
+        if let Some(ref v) = patch.shortcut { cfg.shortcut = normalize_shortcut(v); }
+        if let Some(v) = patch.single_instance { cfg.single_instance = v; }
+        if let Some(v) = patch.show_tray { cfg.show_tray = v; }
+        if let Some(v) = patch.show_menubar { cfg.show_menubar = v; }
+        if let Some(v) = patch.show_toolbar { cfg.show_toolbar = v; }
+        if let Some(v) = patch.show_crumbs { cfg.show_crumbs = v; }
         if let Some(v) = patch.borderless {
             cfg.borderless = v;
-            if let Some(win) = app.get_webview_window("main") {
-                let _ = win.set_decorations(!v);
-            }
+            if let Some(win) = app.get_webview_window("main") { let _ = win.set_decorations(!v); }
         }
-        if let Some(v) = patch.md_extensions {
-            cfg.md_extensions = v;
-        }
-        if let Some(v) = patch.keep_running {
-            cfg.keep_running = v;
-        }
-        if let Some(v) = patch.changelog {
-            cfg.changelog = v;
-        }
+        if let Some(v) = patch.md_extensions { cfg.md_extensions = v; }
+        if let Some(v) = patch.keep_running { cfg.keep_running = v; }
+        if let Some(v) = patch.changelog { cfg.changelog = v; }
         if let Some(v) = patch.changelog_file {
-            cfg.changelog_file = if v.trim().is_empty() {
-                "${file}.log".into()
-            } else {
-                v
-            };
+            cfg.changelog_file = if v.trim().is_empty() { "${file}.log".into() } else { v };
         }
-        if let Some(v) = patch.look {
-            cfg.look = normalize_look(&v);
-        }
-        if let Some(v) = patch.speech_toggle {
-            cfg.speech_toggle = normalize_speech_key(&v, "F3");
-        }
-        if let Some(v) = patch.speech_ptt {
-            cfg.speech_ptt = normalize_speech_key(&v, "F4");
-        }
+        if let Some(v) = patch.look { cfg.look = normalize_look(&v); }
+        if let Some(v) = patch.speech_toggle { cfg.speech_toggle = normalize_speech_key(&v, "F3"); }
+        if let Some(v) = patch.speech_ptt { cfg.speech_ptt = normalize_speech_key(&v, "F4"); }
         let _ = save_config(&cfg);
         (
             patch.shortcut.is_some() && cfg.shortcut != prev_shortcut,
