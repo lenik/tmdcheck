@@ -651,9 +651,38 @@ pub fn load_config() -> AppConfig {
             cfg.look = normalize_look(&cfg.look);
             cfg.recent_files.retain(|path| !path.trim().is_empty());
             cfg.recent_files.truncate(12);
+            apply_env_asr_defaults(&mut cfg);
             cfg
         }
-        Err(_) => AppConfig::default(),
+        Err(_) => {
+            let mut cfg = AppConfig::default();
+            apply_env_asr_defaults(&mut cfg);
+            cfg
+        }
+    }
+}
+
+fn apply_env_asr_defaults(cfg: &mut AppConfig) {
+    let env_map = crate::asr::read_app_env_file();
+    if cfg.asr_url.trim().is_empty() {
+        if let Some(v) = env_map.get("TMDCHECK_ASR_URL") {
+            cfg.asr_url = v.clone();
+        }
+    }
+    if cfg.asr_api_key.trim().is_empty() {
+        if let Some(v) = env_map.get("TMDCHECK_ASR_API_KEY") {
+            cfg.asr_api_key = v.clone();
+        }
+    }
+    if cfg.asr_model.trim().is_empty() || cfg.asr_model.trim() == "funasr" {
+        if let Some(v) = env_map.get("TMDCHECK_ASR_MODEL") {
+            cfg.asr_model = v.clone();
+        }
+    }
+    if cfg.asr_language.trim().is_empty() {
+        if let Some(v) = env_map.get("TMDCHECK_ASR_LANGUAGE") {
+            cfg.asr_language = v.clone();
+        }
     }
 }
 

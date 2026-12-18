@@ -1,5 +1,5 @@
 import { paintStateStyles } from "./preview-ui";
-import { loadFonts, paintStyleSample } from "./settings";
+import { applySettings, loadFonts, paintStyleSample } from "./settings";
 import { rt } from "./state";
 import type { FontPrefs } from "./types";
 import { applyFontPrefsCss } from "./util/style";
@@ -190,6 +190,7 @@ export function wireFontPrefs(): void {
     paintStyleSample("screen");
     paintStyleSample("print");
     paintStateStyles();
+    applySettings();
     closeFontPrefsDialog();
   });
 }

@@ -38,26 +38,42 @@ pub struct AsrSettings {
 
 impl AsrSettings {
     pub fn from_config(cfg: &AppConfig) -> Self {
-        let env_url = first_env(&["TMDCHECK_ASR_URL", "WAV2CHAT_ASR_URL"]);
-        let env_key = first_env(&["TMDCHECK_ASR_API_KEY", "WAV2CHAT_ASR_API_KEY"]);
-        let env_model = first_env(&["TMDCHECK_ASR_MODEL", "WAV2CHAT_ASR_MODEL"]);
-        let env_lang = first_env(&["TMDCHECK_ASR_LANGUAGE", "WAV2CHAT_ASR_LANGUAGE"]);
+        let dot_env = read_app_env_file();
+        let get_opt = |names: &[&str]| -> Option<String> {
+            first_env(names).or_else(|| {
+                names.iter().find_map(|k| dot_env.get(*k).cloned())
+            })
+        };
 
-        let raw_url = env_url
-            .unwrap_or_else(|| cfg.asr_url.trim().to_string());
+        let cfg_url = cfg.asr_url.trim();
+        let raw_url = if !cfg_url.is_empty() {
+            cfg_url.to_string()
+        } else {
+            get_opt(&["TMDCHECK_ASR_URL"]).unwrap_or_default()
+        };
         let url = if raw_url.is_empty() {
             String::new()
         } else {
             normalize_transcriptions_url(&raw_url)
         };
-        let api_key = env_key.unwrap_or_else(|| cfg.asr_api_key.trim().to_string());
-        let model = env_model
-            .or_else(|| {
-                let m = cfg.asr_model.trim();
-                if m.is_empty() { None } else { Some(m.to_string()) }
-            })
-            .unwrap_or_else(|| "funasr".into());
-        let language = env_lang.unwrap_or_else(|| cfg.asr_language.trim().to_string());
+        let cfg_key = cfg.asr_api_key.trim();
+        let api_key = if !cfg_key.is_empty() {
+            cfg_key.to_string()
+        } else {
+            get_opt(&["TMDCHECK_ASR_API_KEY"]).unwrap_or_default()
+        };
+        let cfg_model = cfg.asr_model.trim();
+        let model = if !cfg_model.is_empty() {
+            cfg_model.to_string()
+        } else {
+            get_opt(&["TMDCHECK_ASR_MODEL"]).unwrap_or_else(|| "funasr".into())
+        };
+        let cfg_lang = cfg.asr_language.trim();
+        let language = if !cfg_lang.is_empty() {
+            cfg_lang.to_string()
+        } else {
+            get_opt(&["TMDCHECK_ASR_LANGUAGE"]).unwrap_or_default()
+        };
 
         Self {
             url,
@@ -69,6 +85,37 @@ impl AsrSettings {
             timeout_s: 60,
         }
     }
+}
+
+pub(crate) fn read_app_env_file() -> std::collections::BTreeMap<String, String> {
+    let mut map = std::collections::BTreeMap::new();
+    let path = crate::config::config_dir().join(".env");
+    let Ok(text) = fs::read_to_string(&path) else {
+        return map;
+    };
+    for raw in text.lines() {
+        let line = raw.trim();
+        if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+        let Some((k, v)) = line.split_once('=') else {
+            continue;
+        };
+        let key = k.trim();
+        let mut val = v.trim().to_string();
+        if val.len() >= 2 {
+            let b = val.as_bytes();
+            if (b[0] == b'"' && b[val.len() - 1] == b'"')
+                || (b[0] == b'\'' && b[val.len() - 1] == b'\'')
+            {
+                val = val[1..val.len() - 1].to_string();
+            }
+        }
+        if !key.is_empty() && !val.is_empty() {
+            map.insert(key.to_string(), val);
+        }
+    }
+    map
 }
 
 fn normalize_transcriptions_url(raw: &str) -> String {

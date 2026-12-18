@@ -42,7 +42,9 @@ import { closeAlert } from "./alert";
 import { closeColorDialog, openColorDialog } from "./color-dialog";
 import { closeScheduleDialog, openScheduleDialog } from "./schedule-dialog";
 import { asMode } from "./scroll-sync";
+import { closeFontPrefsDialog } from "./font-prefs";
 import { closeSettings, openSettings } from "./settings";
+import { closeShortcutCapture } from "./shortcut-capture";
 import { startSpeech, stopSpeech } from "./speech";
 import { isTabKey, shortcutMatches } from "./util/dom";
 
@@ -61,6 +63,8 @@ window.addEventListener(
         "color-modal",
         "schedule-dialog",
         "printer-picker",
+        "shortcut-capture",
+        "font-prefs",
         "alert-modal",
         "recover-modal",
         "quit-modal",
@@ -82,6 +86,8 @@ window.addEventListener(
           else if (id === "search-modal") closeSearchDialog();
           else if (id === "color-modal") closeColorDialog();
           else if (id === "schedule-dialog") closeScheduleDialog();
+          else if (id === "shortcut-capture") closeShortcutCapture();
+          else if (id === "font-prefs") closeFontPrefsDialog();
           else if (id === "alert-modal") closeAlert();
           else if (id === "settings") closeSettings();
           else if (id === "help") rt.helpEl.hidden = true;
@@ -437,6 +443,14 @@ window.addEventListener("keydown", (event) => {
     hideAppMenu();
     if (!rt.printerPickerEl.hidden) {
       rt.printerPickerEl.hidden = true;
+      return;
+    }
+    if (!rt.shortcutCaptureEl.hidden) {
+      closeShortcutCapture();
+      return;
+    }
+    if (!rt.fontPrefsEl.hidden) {
+      closeFontPrefsDialog();
       return;
     }
     if (!rt.scheduleEl.hidden) {

@@ -1,3 +1,4 @@
+import { applySettings } from "./settings";
 import { rt } from "./state";
 
 let captureTarget: HTMLInputElement | null = null;
@@ -90,6 +91,7 @@ export function wireShortcutCapture(): void {
     if (captureTarget) {
       captureTarget.value = "";
       syncShortcutDisplay(captureTarget.name, "");
+      applySettings();
     }
     closeShortcutCapture();
   });
@@ -115,6 +117,7 @@ export function wireShortcutCapture(): void {
       }
       captureTarget.value = combo;
       syncShortcutDisplay(captureTarget.name, combo);
+      applySettings();
       const display = document.querySelector<HTMLElement>("#shortcut-capture-value");
       if (display) {
         display.textContent = combo;
