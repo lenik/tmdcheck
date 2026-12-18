@@ -182,13 +182,35 @@ endforeach
 
 test(
     'rust-unit',
-    cargo,
+    bash,
     args: [
-        'test',
-        '--offline',
-        '--locked',
-        '--manifest-path', meson.project_source_root() / 'src-tauri' / 'Cargo.toml',
-        '--target-dir', meson.project_build_root() / 'cargo-target',
+        '-euc', '''
+            REAL_HOME="${HOME:-}"
+            if [ -z "$REAL_HOME" ] || [ ! -d "$REAL_HOME/.cargo" ]; then
+                PASSWD_HOME="$(getent passwd "$(id -un)" 2>/dev/null | cut -d: -f6 || true)"
+                if [ -n "$PASSWD_HOME" ] && [ -d "$PASSWD_HOME/.cargo" ]; then
+                    REAL_HOME="$PASSWD_HOME"
+                fi
+            fi
+            if [ -z "${CARGO_HOME:-}" ] && [ -n "$REAL_HOME" ] && [ -d "$REAL_HOME/.cargo" ] && [ -w "$REAL_HOME/.cargo" ]; then
+                export CARGO_HOME="$REAL_HOME/.cargo"
+            fi
+            if [ -n "${CARGO_TARGET_DIR:-}" ] && { [ -w "$CARGO_TARGET_DIR" ] || { [ ! -e "$CARGO_TARGET_DIR" ] && [ -w "$(dirname "$CARGO_TARGET_DIR")" ]; }; }; then
+                TARGET="$CARGO_TARGET_DIR"
+            elif [ -n "$REAL_HOME" ] && [ -d "$REAL_HOME/.cargo/target" ] && [ -w "$REAL_HOME/.cargo/target" ]; then
+                TARGET="$REAL_HOME/.cargo/target"
+            else
+                TARGET="@1@"
+            fi
+            WRAPPER="${RUSTC_WRAPPER:-${CARGO_BUILD_RUSTC_WRAPPER:-}}"
+            if [[ "$WRAPPER" == *sccache* ]] && command -v python3 >/dev/null 2>&1; then
+                python3 -c 'import subprocess, sys; subprocess.run([sys.argv[1], "--start-server"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, close_fds=True)' "$WRAPPER" || true
+            fi
+            exec cargo test --offline --locked --manifest-path "@0@" --target-dir "$TARGET"
+        '''.format(
+            meson.project_source_root() / 'src-tauri' / 'Cargo.toml',
+            meson.project_build_root() / 'cargo-target',
+        ),
     ],
     env: [
         'TMDCHECK_LOCALEDIR=' + (meson.project_build_root() / 'po'),
