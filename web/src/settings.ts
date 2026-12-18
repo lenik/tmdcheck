@@ -73,8 +73,8 @@ export function openSettings(page = "general"): void {
   setSwitch("changelog", Boolean(rt.doc.settings.changelog));
   (form.elements.namedItem("changelog_file") as HTMLInputElement).value = rt.doc.settings.changelog_file || "${file}.log";
   (form.elements.namedItem("shortcut") as HTMLInputElement).value = rt.doc.settings.shortcut || "Win+Shift+T";
-  (form.elements.namedItem("speech_toggle") as HTMLInputElement).value = rt.doc.settings.speech_toggle || "F3";
-  (form.elements.namedItem("speech_ptt") as HTMLInputElement).value = rt.doc.settings.speech_ptt || "F4";
+  (form.elements.namedItem("speech_toggle") as HTMLInputElement).value = rt.doc.settings.speech_toggle || "F6";
+  (form.elements.namedItem("speech_ptt") as HTMLInputElement).value = rt.doc.settings.speech_ptt || "F12";
   setSwitch("print_with_theme", rt.doc.settings.print_with_theme);
   const localeSelect = form.elements.namedItem("locale") as HTMLSelectElement;
   localeSelect.value = rt.doc.settings.locale === "zh_CN" || rt.doc.settings.locale === "en" ? rt.doc.settings.locale : "auto";

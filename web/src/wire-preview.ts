@@ -464,7 +464,7 @@ window.addEventListener("keyup", (event) => {
   if (rt.speechHold !== "ptt") {
     return;
   }
-  const key = (rt.doc.settings.speech_ptt || "F4").split("+").pop()?.trim() || "F4";
+  const key = (rt.doc.settings.speech_ptt || "F12").split("+").pop()?.trim() || "F12";
   if (event.key.toLowerCase() === key.toLowerCase()) {
     event.preventDefault();
     void stopSpeech();

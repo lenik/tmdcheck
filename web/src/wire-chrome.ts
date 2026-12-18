@@ -1,3 +1,4 @@
+import { requestQuit } from "./alert";
 import { invoke } from "@tauri-apps/api/core";
 import { rt } from "./state";
 import type { StateStyles, FoundPrinter, DocumentDto } from "./types";
@@ -352,7 +353,10 @@ rt.titlebar.addEventListener("click", (event) => {
   const act = (event.target as HTMLElement).closest("button")?.getAttribute("data-win");
   if (act === "min") void invoke("window_minimize");
   if (act === "max") void invoke("window_toggle_maximize");
-  if (act === "close") void invoke("hide_window");
+  if (act === "close") {
+    if (rt.doc.settings.keep_running) void invoke("hide_window");
+    else void requestQuit();
+  }
 });
 
 window.addEventListener("keyup", (event) => {

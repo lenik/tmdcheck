@@ -239,11 +239,11 @@ fn default_look() -> String {
 }
 
 fn default_speech_toggle() -> String {
-    "F3".into()
+    "F6".into()
 }
 
 fn default_speech_ptt() -> String {
-    "F4".into()
+    "F12".into()
 }
 
 pub fn normalize_speech_key(raw: &str, fallback: &str) -> String {

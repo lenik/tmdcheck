@@ -1,5 +1,18 @@
 tmdcheck (0.1.1) unstable; urgency=medium
 
+  * Fix shell flexbox layout so the workspace always expands and the status
+    bar stays pinned at the bottom with locale/theme controls on the left.
+  * Add Search menu and Find/Replace dialog supporting text, regex, task
+    state/flag filtering, and task state/flag replacement; remap F3 to
+    Find Next, F6 to speech toggle, F12 to push-to-talk, Alt+1..9 to tab
+    switching, and fix Split View Ctrl+Tab and Source Ctrl+' scroll jumps.
+  * Prompt to confirm saving dirty or untitled documents on quit.
+  * Redesign Color dialog with gapless square swatches, top Swatches/RGB/HSV
+    tabs, interactive 2D gradient picker with sliders, recent color history,
+    OK button, and iconized Clear action.
+  * Switch private flag syntax to {.private}, fix left-schedule checkbox &
+    subtask alignment, compact same-month/year date ranges (e.g.
+    2026-12-20 .. 28), and place themed collapse/expand chevrons after text.
   * Cache unsaved new documents under ~/.cache/tmdcheck/drafts and prompt
     with a themed recovery dialog after an unexpected crash.
   * Prevent unnecessary scrolling when toggling Preview Design mode (Ctrl+'),
