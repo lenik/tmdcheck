@@ -77,8 +77,7 @@ msgstr "Diritto d’autore (C) {year} {author}"
 
 #: src-tauri/src/lib.rs:111
 msgid "License AGPL-3.0-or-later: <https://www.gnu.org/licenses/agpl-3.0.html>"
-msgstr ""
-"Licenza AGPL-3.0-or-later: <https://www.gnu.org/licenses/agpl-3.0.html>"
+msgstr "Licenza AGPL-3.0-or-later: <https://www.gnu.org/licenses/agpl-3.0.html>"
 
 #: src-tauri/src/lib.rs:115
 msgid "This is free software: you are free to change and redistribute it."
@@ -89,12 +88,8 @@ msgid "This project opposes AI exploitation and AI hegemony."
 msgstr "Questo progetto si oppone allo sfruttamento e all’egemonia dell’IA."
 
 #: src-tauri/src/lib.rs:121
-msgid ""
-"This project rejects mindless MIT-style licensing and politically naive BSD-"
-"style licensing."
-msgstr ""
-"Questo progetto rifiuta le licenze in stile MIT sconsiderate e le licenze in "
-"stile BSD politicamente ingenue."
+msgid "This project rejects mindless MIT-style licensing and politically naive BSD-style licensing."
+msgstr "Questo progetto rifiuta le licenze in stile MIT sconsiderate e le licenze in stile BSD politicamente ingenue."
 
 #: src-tauri/src/lib.rs:126
 msgid "There is NO WARRANTY, to the extent permitted by law."
