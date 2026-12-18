@@ -39,6 +39,14 @@ Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\bin\{#MyAppName}.exe"; Task
 
 [Tasks]
 Name: "desktopicon"; Description: "Create a desktop shortcut"; Flags: unchecked
+Name: "assocmd"; Description: "Associate .md and .tmd files with {#MyAppName}"
+
+[Registry]
+Root: HKA; Subkey: "Software\Classes\.tmd"; ValueType: string; ValueName: ""; ValueData: "tmdcheck.Document"; Flags: uninsdeletevalue; Tasks: assocmd
+Root: HKA; Subkey: "Software\Classes\.md\OpenWithProgids"; ValueType: string; ValueName: "tmdcheck.Document"; ValueData: ""; Flags: uninsdeletevalue; Tasks: assocmd
+Root: HKA; Subkey: "Software\Classes\tmdcheck.Document"; ValueType: string; ValueName: ""; ValueData: "Todo Markdown Document"; Flags: uninsdeletekey; Tasks: assocmd
+Root: HKA; Subkey: "Software\Classes\tmdcheck.Document\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\bin\{#MyAppName}.exe,0"; Tasks: assocmd
+Root: HKA; Subkey: "Software\Classes\tmdcheck.Document\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\bin\{#MyAppName}.exe"" ""%1"""; Tasks: assocmd
 
 [Run]
 Filename: "{app}\bin\{#MyAppName}.exe"; Description: "Launch {#MyAppName}"; Flags: nowait postinstall skipifsilent skipifdoesntexist

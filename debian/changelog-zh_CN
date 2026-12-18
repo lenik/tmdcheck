@@ -1,3 +1,14 @@
+tmdcheck (0.1.2) unstable; urgency=medium
+
+  * 修复日程对话框时间轴刻度（0/3/6/9/12/15/18/21 网格对齐，不显示 24）、单击单格选中（30 分钟）及时段背景色（夜间浅灰、早晚浅蓝、日间纯白）。
+  * 统一菜单勾选项与图标命令项的左侧对齐（16px 图标/勾选列宽）。
+  * 工具栏保持单行并在窗口缩放时按优先级自动显隐工具按钮，组内无可见按钮时自动隐藏对应分组。
+  * 状态栏主题按钮后新增任务控件形状样式（look）快速切换图标按钮及弹出菜单。
+  * 在 bindir 及 bash-completion 中安装 tmd 命令别名符号链接，并添加 .tmd/.md 的 MIME 与桌面编辑器关联。
+  * 为 zfr i18n 一级语言（fr、it、de、es、zh_CN、ja、ko、ar）补全完整界面与消息目录翻译。
+
+ -- Lenik (谢继雷) <lenik@bodz.net>  Fri, 18 Dec 2026 17:57:53 +0800
+
 tmdcheck (0.1.1) unstable; urgency=medium
 
   * 优化打印 HTML/CSS 渲染（适配 WeasyPrint 与热敏标签打印机，精准排版复选框、日程、表格、代码块，移除冲突的 @page 边距），并在源码构建运行 aclas/xprinter 时自动通过 PYTHONPATH 使用工作区 ../labelutils/src。

@@ -1,4 +1,4 @@
-# bash completion for tmdcheck
+# bash completion for tmdcheck (and tmd alias)
 
 _tmdcheck()
 {
@@ -6,7 +6,11 @@ _tmdcheck()
 	_init_completion || return
 
 	case $prev in
-		--geom|--opacity)
+		--geom|--opacity|-f|--fragment)
+			return
+			;;
+		-d|--project-dir)
+			_filedir -d
 			return
 			;;
 		--placement)
@@ -16,11 +20,11 @@ _tmdcheck()
 	esac
 
 	if [[ $cur == -* ]]; then
-		COMPREPLY=($(compgen -W '--preview --geom --placement --borderless --opacity -T --topmost --no-tabs --help --version' -- "$cur"))
+		COMPREPLY=($(compgen -W '--preview --geom --placement --borderless --opacity -T --topmost --no-tabs -d --project-dir -f --fragment -h --help --version' -- "$cur"))
 		return
 	fi
 
-	_filedir '@(md|markdown|mdown|mkd|txt)'
+	_filedir '@(tmd|md|markdown|mdown|mkd|txt)'
 }
 
-complete -F _tmdcheck tmdcheck
+complete -F _tmdcheck tmdcheck tmd

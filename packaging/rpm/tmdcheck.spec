@@ -58,7 +58,9 @@ meson install -C build --destdir=%{buildroot}
 
 %files
 %{_bindir}/tmdcheck
+%{_bindir}/tmd
 %{_datadir}/bash-completion/completions/tmdcheck
+%{_datadir}/bash-completion/completions/tmd
 %{_datadir}/applications/tmdcheck.desktop
 %{_datadir}/mime/*
 %{_datadir}/metainfo/net.bodz.tmdcheck.metainfo.xml

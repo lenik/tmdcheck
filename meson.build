@@ -60,11 +60,27 @@ tmdcheck_exe = custom_target(
     console: true,
 )
 
+if host_machine.system() != 'windows'
+    install_symlink(
+        'tmd',
+        pointing_to: 'tmdcheck',
+        install_dir: bindir,
+    )
+endif
+
 install_data(
     'tmdcheck.bash',
     install_dir: datadir / 'bash-completion' / 'completions',
     rename: 'tmdcheck',
 )
+
+if host_machine.system() != 'windows'
+    install_symlink(
+        'tmd',
+        pointing_to: 'tmdcheck',
+        install_dir: datadir / 'bash-completion' / 'completions',
+    )
+endif
 
 install_data(
     'data/applications/tmdcheck.desktop',
@@ -213,8 +229,10 @@ run_target(
             mandir="@3@"
             mkdir -p "$bindir" "$datadir/bash-completion/completions" "$mandir/man1"
             sudo ln -sfn "@BUILD_ROOT@/tmdcheck" "$bindir/tmdcheck"
+            sudo ln -sfn "tmdcheck" "$bindir/tmd"
             sudo ln -sfn "@BUILD_ROOT@/tmdcheck.1" "$mandir/man1/tmdcheck.1"
             sudo ln -sfn "@SOURCE_ROOT@/tmdcheck.bash" "$datadir/bash-completion/completions/tmdcheck"
+            sudo ln -sfn "tmdcheck" "$datadir/bash-completion/completions/tmd"
             printf "Symlinks installed under %s\n" "$prefix"
         '''.format(get_option('prefix'), bindir, datadir, mandir),
     ],
@@ -229,7 +247,7 @@ run_target(
             bindir="@1@"
             datadir="@2@"
             mandir="@3@"
-            for p in "$bindir/tmdcheck" "$mandir/man1/tmdcheck.1" "$datadir/bash-completion/completions/tmdcheck"
+            for p in "$bindir/tmdcheck" "$bindir/tmd" "$mandir/man1/tmdcheck.1" "$datadir/bash-completion/completions/tmdcheck" "$datadir/bash-completion/completions/tmd"
             do
                 if [ -L "$p" ]; then
                     sudo rm -f "$p"

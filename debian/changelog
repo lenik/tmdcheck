@@ -1,3 +1,21 @@
+tmdcheck (0.1.2) unstable; urgency=medium
+
+  * Fix Schedule dialog timeline ticks (0/3/6/9/12/15/18/21 grid
+    aligned, no 24), single-slot click selection, and time-of-day
+    shading (night light gray, dawn/dusk light blue, daytime white).
+  * Align menu check items and command icon items (16px indicator
+    column).
+  * Keep toolbar on a single row with priority-based show/hide on
+    resize, hiding empty tool groups.
+  * Add task control shape style (indicator look) switcher popup button
+    in the status bar after theme.
+  * Install tmd alias symlink in bindir and bash-completion, and add
+    .tmd/.md MIME and desktop editor associations.
+  * Add full UI and catalog translations for zfr i18n Tier 1 locales
+    (fr, it, de, es, zh_CN, ja, ko, ar).
+
+ -- Lenik (谢继雷) <lenik@bodz.net>  Fri, 18 Dec 2026 17:57:53 +0800
+
 tmdcheck (0.1.1) unstable; urgency=medium
 
   * Optimize printing for monochrome/thermal printers: predefined mono

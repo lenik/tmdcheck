@@ -2,10 +2,30 @@
 <mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
   <mime-type type="text/markdown">
     <comment>Markdown document</comment>
+    <comment xml:lang="ar">مستند Markdown</comment>
+    <comment xml:lang="de">Markdown-Dokument</comment>
+    <comment xml:lang="es">Documento Markdown</comment>
+    <comment xml:lang="fr">Document Markdown</comment>
+    <comment xml:lang="it">Documento Markdown</comment>
+    <comment xml:lang="ja">Markdown ドキュメント</comment>
+    <comment xml:lang="ko">Markdown 문서</comment>
     <comment xml:lang="zh_CN">Markdown 文档</comment>
     <glob pattern="*.md"/>
     <glob pattern="*.markdown"/>
     <glob pattern="*.mdown"/>
     <glob pattern="*.mkd"/>
+  </mime-type>
+  <mime-type type="text/x-tmd">
+    <sub-class-of type="text/markdown"/>
+    <comment>Todo Markdown document</comment>
+    <comment xml:lang="ar">مستند Todo Markdown</comment>
+    <comment xml:lang="de">Todo-Markdown-Dokument</comment>
+    <comment xml:lang="es">Documento Todo Markdown</comment>
+    <comment xml:lang="fr">Document Todo Markdown</comment>
+    <comment xml:lang="it">Documento Todo Markdown</comment>
+    <comment xml:lang="ja">Todo Markdown ドキュメント</comment>
+    <comment xml:lang="ko">Todo Markdown 문서</comment>
+    <comment xml:lang="zh_CN">待办 Markdown 文档</comment>
+    <glob pattern="*.tmd"/>
   </mime-type>
 </mime-info>
