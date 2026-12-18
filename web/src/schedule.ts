@@ -36,7 +36,7 @@ export type Schedule = {
 const DATE_PART = "\\d{4}-\\d{2}-\\d{2}";
 const TIME_PART = "\\d{1,2}:\\d{2}";
 const POINT_RE = new RegExp(`^(?:(${DATE_PART})(?:\\s+(${TIME_PART}))?|(${TIME_PART}))$`);
-const BRACE_SCHED_RE = /\{\s*([^}]+?)\s*\}/g;
+const BRACE_SCHED_RE = /\\?\{\s*([^}]+?)\s*\}/g;
 const BARE_SCHED_RE =
   /(?:^|\s)(?:(\d{4}-\d{2}-\d{2})\s+)?(?:(\d{1,2}:\d{2}))?\.\.(?:(\d{4}-\d{2}-\d{2})\s+)?(\d{1,2}:\d{2})\s*$/;
 
@@ -293,9 +293,9 @@ export function formatSchedule(schedule: Schedule, now = new Date()): string {
 }
 
 export function stripPrivate(text: string): { text: string; hidden: boolean } {
-  const hidden = /\{(?:private|hide)\}/i.test(text);
+  const hidden = /\\?\{(?:private|hide)\}/i.test(text);
   return {
-    text: text.replace(/\s*\{(?:private|hide)\}\s*/gi, " ").replace(/\s+/g, " ").trim(),
+    text: text.replace(/\s*\\?\{(?:private|hide)\}\s*/gi, " ").replace(/\s+/g, " ").trim(),
     hidden,
   };
 }

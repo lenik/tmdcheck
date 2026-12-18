@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import { checkCrashDrafts } from "./alert";
 import { createThemeSwitcher } from "vibe-themes/web/browser";
 import { rt } from "./state";
 import "vibe-themes/web/base.css";
@@ -156,6 +157,7 @@ void Promise.all([
     });
     rt.themeSwitcher.host.classList.add("toolbar-theme");
     rt.themeSwitcher.host.dataset.corner = "bottom-right";
+    void checkCrashDrafts((recovered) => applyDoc(recovered, true));
   })
   .catch(() => {
     applyChrome();

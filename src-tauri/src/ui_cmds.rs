@@ -51,6 +51,7 @@ pub(crate) struct SettingsPatch {
     pub(crate) show_toolbar: Option<bool>,
     pub(crate) show_crumbs: Option<bool>,
     pub(crate) borderless: Option<bool>,
+    pub(crate) md_extensions: Option<bool>,
     pub(crate) keep_running: Option<bool>,
     pub(crate) changelog: Option<bool>,
     pub(crate) changelog_file: Option<String>,
@@ -198,6 +199,9 @@ pub(crate) async fn save_settings(
             if let Some(win) = app.get_webview_window("main") {
                 let _ = win.set_decorations(!v);
             }
+        }
+        if let Some(v) = patch.md_extensions {
+            cfg.md_extensions = v;
         }
         if let Some(v) = patch.keep_running {
             cfg.keep_running = v;

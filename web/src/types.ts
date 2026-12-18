@@ -85,6 +85,7 @@ export type SettingsDto = {
   show_toolbar: boolean;
   show_crumbs: boolean;
   borderless: boolean;
+  md_extensions: boolean;
   keep_running: boolean;
   changelog: boolean;
   changelog_file: string;

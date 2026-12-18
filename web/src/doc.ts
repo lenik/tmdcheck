@@ -92,6 +92,7 @@ export function applyChrome(): void {
   labeled("#lab-single", icons.tabs, rt.t.singleInstance);
   labeled("#lab-tray", icons.hide, rt.t.showTray);
   labeled("#lab-borderless", icons.fullscreen, rt.t.borderless);
+  labeled("#lab-md-ext", icons.design, rt.t.mdExtensions);
   labeled("#lab-keep", icons.tabs, rt.t.keepRunning);
   labeled("#lab-changelog", icons.history, rt.t.changelog);
   labeled("#lab-changelog-file", icons.history, rt.t.changelogFile);

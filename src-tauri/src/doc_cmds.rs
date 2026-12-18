@@ -63,6 +63,7 @@ pub(crate) async fn update_content(
             tab.content = content;
             tab.dirty = true;
             changed = true;
+            crate::drafts::sync_tab_draft(tab.id, tab.path.is_some(), &tab.content);
         }
     }
     if changed {
@@ -215,7 +216,9 @@ pub(crate) async fn save_document_as(
     write_active(&state, &path, &content)?;
     {
         let mut session = state.session.lock().expect("session");
-        attach_watch(&app, session.tab_mut());
+        let tab = session.tab_mut();
+        crate::drafts::remove_tab_draft(tab.id);
+        attach_watch(&app, tab);
     }
     remember_path(&state, &path);
     Ok(state.snapshot())
@@ -513,12 +516,14 @@ pub(crate) fn list_demos() -> Vec<String> {
 #[tauri::command]
 pub(crate) fn quit_app(app: AppHandle) {
     let _ = flush_autosave(&app, &app.state::<AppState>());
+    crate::drafts::clear_session_drafts();
     app.exit(0);
 }
 
 #[tauri::command]
 pub(crate) async fn close_tab(app: AppHandle, state: tauri::State<'_, AppState>, id: u64) -> Result<DocumentDto, String> {
     let _ = flush_autosave(&app, &state);
+    crate::drafts::remove_tab_draft(id);
     let mut session = state.session.lock().expect("session");
     if session.tabs.len() == 1 {
         let tab = session.tab_mut();
