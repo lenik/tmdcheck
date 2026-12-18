@@ -2,24 +2,22 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 
-use crate::asr;
 use crate::cli::hide_main;
 use crate::config::{
-    display_shortcut, normalize_look, normalize_shortcut, normalize_speech_key, save_config,
-    PrinterRef, StateStyles,
+    normalize_look, normalize_schedule_display, normalize_shortcut, normalize_speech_key,
+    save_config, PrinterRef, StateStyles,
 };
-use crate::files::{atomic_write, write_bytes};
-use crate::i18n::tr;
+use crate::files::write_bytes;
 use crate::print::{discover_all, list_printers, print_document, FoundPrinter};
 use crate::session::{
-    changelog_path, expand_doc_template, log_changelog, media_root, media_setting, mime_for,
+    media_root, media_setting, mime_for,
     unique_media_name, AppState, DocumentDto,
 };
 use base64::Engine;
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::{Path, PathBuf};
-use tauri::{AppHandle, Emitter, Manager};
+use tauri::{AppHandle, Manager};
 use tauri_plugin_global_shortcut::GlobalShortcutExt;
 
 
@@ -28,8 +26,17 @@ pub(crate) struct SettingsPatch {
     pub(crate) autosave: Option<bool>,
     pub(crate) tabs: Option<bool>,
     pub(crate) hide_closed: Option<bool>,
+    pub(crate) show_closed: Option<bool>,
+    pub(crate) show_hidden: Option<bool>,
     pub(crate) indent: Option<String>,
+    pub(crate) tab_size: Option<String>,
+    pub(crate) tab_as_spaces: Option<bool>,
+    pub(crate) indent_size: Option<u8>,
+    pub(crate) tab_spaces: Option<u8>,
     pub(crate) body_margin: Option<String>,
+    pub(crate) line_height: Option<String>,
+    pub(crate) schedule_display: Option<String>,
+    pub(crate) task_spacing: Option<String>,
     pub(crate) media_dir: Option<String>,
     pub(crate) locale: Option<String>,
     pub(crate) theme: Option<String>,
@@ -40,6 +47,11 @@ pub(crate) struct SettingsPatch {
     pub(crate) shortcut: Option<String>,
     pub(crate) single_instance: Option<bool>,
     pub(crate) show_tray: Option<bool>,
+    pub(crate) show_menubar: Option<bool>,
+    pub(crate) show_toolbar: Option<bool>,
+    pub(crate) show_crumbs: Option<bool>,
+    pub(crate) borderless: Option<bool>,
+    pub(crate) keep_running: Option<bool>,
     pub(crate) changelog: Option<bool>,
     pub(crate) changelog_file: Option<String>,
     pub(crate) look: Option<String>,
@@ -63,9 +75,10 @@ pub(crate) async fn print_doc(
     content: String,
     html: String,
     theme: bool,
+    preview: Option<bool>,
 ) -> Result<String, String> {
     let printers = state.config.lock().expect("config").printers.clone();
-    print_document(&printers, theme, &content, &html)
+    print_document(&printers, theme, &content, &html, preview.unwrap_or(false))
 }
 
 #[tauri::command]
@@ -87,15 +100,62 @@ pub(crate) async fn save_settings(
         }
         if let Some(v) = patch.hide_closed {
             cfg.hide_closed = v;
+            cfg.show_closed = !v;
+        }
+        if let Some(v) = patch.show_closed {
+            cfg.show_closed = v;
+            cfg.hide_closed = !v;
+        }
+        if let Some(v) = patch.show_hidden {
+            cfg.show_hidden = v;
         }
         if let Some(v) = patch.indent {
             cfg.indent = v;
         }
+        if let Some(v) = patch.tab_size {
+            let trimmed = v.trim();
+            cfg.tab_size = if trimmed.is_empty() {
+                "4".into()
+            } else {
+                trimmed.to_string()
+            };
+        }
+        if let Some(v) = patch.tab_as_spaces {
+            cfg.tab_as_spaces = v;
+        }
+        if let Some(v) = patch.indent_size {
+            cfg.indent_size = v.clamp(1, 16);
+        }
+        if let Some(v) = patch.tab_spaces {
+            cfg.tab_spaces = v.min(16);
+            cfg.tab_as_spaces = cfg.tab_spaces > 0;
+            if cfg.tab_spaces > 0 {
+                cfg.indent_size = cfg.tab_spaces;
+            }
+        }
         if let Some(v) = patch.body_margin {
             cfg.body_margin = v;
         }
+        if let Some(v) = patch.line_height {
+            cfg.line_height = v.trim().to_string();
+        }
+        if let Some(v) = patch.schedule_display {
+            cfg.schedule_display = normalize_schedule_display(&v);
+        }
+        if let Some(v) = patch.task_spacing {
+            let trimmed = v.trim();
+            cfg.task_spacing = if trimmed.is_empty() {
+                "4px".into()
+            } else {
+                trimmed.to_string()
+            };
+        }
         if let Some(v) = patch.media_dir {
-            cfg.media_dir = v;
+            cfg.media_dir = if v.trim().is_empty() {
+                "${name}".into()
+            } else {
+                v.trim().to_string()
+            };
         }
         if let Some(v) = patch.locale {
             cfg.locale = v;
@@ -123,6 +183,24 @@ pub(crate) async fn save_settings(
         }
         if let Some(v) = patch.show_tray {
             cfg.show_tray = v;
+        }
+        if let Some(v) = patch.show_menubar {
+            cfg.show_menubar = v;
+        }
+        if let Some(v) = patch.show_toolbar {
+            cfg.show_toolbar = v;
+        }
+        if let Some(v) = patch.show_crumbs {
+            cfg.show_crumbs = v;
+        }
+        if let Some(v) = patch.borderless {
+            cfg.borderless = v;
+            if let Some(win) = app.get_webview_window("main") {
+                let _ = win.set_decorations(!v);
+            }
+        }
+        if let Some(v) = patch.keep_running {
+            cfg.keep_running = v;
         }
         if let Some(v) = patch.changelog {
             cfg.changelog = v;
@@ -224,6 +302,16 @@ pub(crate) fn list_fonts() -> Vec<String> {
 }
 
 #[tauri::command]
+pub(crate) fn start_native_rec() -> Result<String, String> {
+    crate::asr::start_native_rec()
+}
+
+#[tauri::command]
+pub(crate) fn stop_native_rec() -> Result<String, String> {
+    crate::asr::stop_native_rec()
+}
+
+#[tauri::command]
 pub(crate) async fn transcribe_audio(state: tauri::State<'_, AppState>, src: String) -> Result<String, String> {
     let path = if Path::new(&src).is_absolute() {
         PathBuf::from(&src)
@@ -245,8 +333,28 @@ pub(crate) async fn transcribe_audio(state: tauri::State<'_, AppState>, src: Str
     crate::asr::transcribe_file(&path)
 }
 
+fn urlencoding_decode(src: &str) -> String {
+    let bytes = src.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'%' && i + 2 < bytes.len() {
+            let hex = std::str::from_utf8(&bytes[i + 1..i + 3]).unwrap_or("");
+            if let Ok(value) = u8::from_str_radix(hex, 16) {
+                out.push(value);
+                i += 3;
+                continue;
+            }
+        }
+        out.push(bytes[i]);
+        i += 1;
+    }
+    String::from_utf8(out).unwrap_or_else(|_| src.to_string())
+}
+
 #[tauri::command]
 pub(crate) async fn media_data_url(state: tauri::State<'_, AppState>, src: String) -> Result<String, String> {
+    let src = urlencoding_decode(&src);
     if src.starts_with("data:") || src.starts_with("http://") || src.starts_with("https://") {
         return Ok(src);
     }
@@ -291,8 +399,21 @@ pub(crate) fn audio_src() -> Option<String> {
 }
 
 #[tauri::command]
-pub(crate) fn hide_window(app: AppHandle) {
-    hide_main(&app);
+pub(crate) fn set_window_title(app: AppHandle, title: String) {
+    if let Some(win) = app.get_webview_window("main") {
+        let _ = win.set_title(&title);
+    }
+}
+
+#[tauri::command]
+pub(crate) fn hide_window(app: AppHandle, state: tauri::State<'_, crate::session::AppState>) {
+    let _ = crate::session::flush_autosave(&app, &state);
+    let keep = state.config.lock().expect("config").keep_running;
+    if keep {
+        hide_main(&app);
+    } else {
+        app.exit(0);
+    }
 }
 
 #[derive(Serialize)]
@@ -300,6 +421,20 @@ pub(crate) struct DirEntryDto {
     pub(crate) name: String,
     pub(crate) path: String,
     pub(crate) dir: bool,
+}
+
+#[tauri::command]
+pub(crate) fn project_root(state: tauri::State<'_, AppState>) -> String {
+    let start = state
+        .session
+        .lock()
+        .expect("session")
+        .tab()
+        .path
+        .clone();
+    crate::place::resolve_project_dir(state.project_dir.as_deref(), start.as_deref())
+        .display()
+        .to_string()
 }
 
 #[tauri::command]

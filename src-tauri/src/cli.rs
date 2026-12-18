@@ -4,7 +4,7 @@
 
 use crate::i18n::tr;
 use std::path::PathBuf;
-use tauri::{AppHandle, LogicalPosition, LogicalSize, Manager};
+use tauri::{AppHandle, Manager};
 
 pub(crate) const VERSION: &str = env!("CARGO_PKG_VERSION");
 
@@ -21,7 +21,7 @@ With no FILE, reopen the last document or start empty.\n")
     print!("      --geom W[xH]   ");
     println!("{}", tr("start window size"));
     print!("      --placement WHERE ");
-    println!("{}", tr("start window placement, default top-left"));
+    println!("{}", tr("start window placement on the current monitor"));
     print!("      --borderless   ");
     println!("{}", tr("window without a system frame"));
     print!("      --opacity NUM  ");
@@ -30,6 +30,10 @@ With no FILE, reopen the last document or start empty.\n")
     println!("{}", tr("keep the window above others"));
     print!("      --no-tabs      ");
     println!("{}", tr("disable tabs at start"));
+    print!("  -d, --project-dir DIR ");
+    println!("{}", tr("file tree root"));
+    print!("  -f, --fragment ANCHOR ");
+    println!("{}", tr("jump to heading or section anchor (#header or #2.1)"));
     print!("  -h, --help         ");
     println!("{}", tr("display this help and exit"));
     print!("      --version      ");
@@ -70,15 +74,19 @@ pub(crate) fn version() {
     );
 }
 
+#[derive(Clone)]
 pub(crate) struct Cli {
     pub(crate) file: Option<PathBuf>,
     pub(crate) preview: bool,
     pub(crate) geom: Option<(f64, Option<f64>)>,
     pub(crate) placement: String,
+    pub(crate) placement_set: bool,
     pub(crate) borderless: bool,
     pub(crate) opacity: f64,
     pub(crate) topmost: bool,
     pub(crate) no_tabs: bool,
+    pub(crate) project_dir: Option<PathBuf>,
+    pub(crate) fragment: Option<String>,
 }
 
 pub(crate) fn parse_geom(raw: &str) -> Result<(f64, Option<f64>), String> {
@@ -131,11 +139,14 @@ pub(crate) fn parse_cli(argv: &[String]) -> Result<Option<Cli>, i32> {
     let mut file = None;
     let mut preview = false;
     let mut geom = None;
-    let mut placement = "tl".to_string();
+    let mut placement = "c".to_string();
+    let mut placement_set = false;
     let mut borderless = false;
     let mut opacity = 1.0;
     let mut topmost = false;
     let mut no_tabs = false;
+    let mut project_dir = None;
+    let mut fragment = None;
     let argv0 = argv.first().map(String::as_str).unwrap_or("tmdcheck");
     let mut i = 1;
     while i < argv.len() {
@@ -157,6 +168,20 @@ pub(crate) fn parse_cli(argv: &[String]) -> Result<Option<Cli>, i32> {
             "--borderless" => borderless = true,
             "-T" | "--topmost" => topmost = true,
             "--no-tabs" => no_tabs = true,
+            "-d" | "--project-dir" => match take_value(argv, &mut i, inline, "--project-dir") {
+                Ok(v) => project_dir = Some(PathBuf::from(v)),
+                Err(e) => {
+                    eprintln!("{argv0}: {e}");
+                    return Err(1);
+                }
+            },
+            "-f" | "--fragment" => match take_value(argv, &mut i, inline, "--fragment") {
+                Ok(v) => fragment = Some(v.to_string()),
+                Err(e) => {
+                    eprintln!("{argv0}: {e}");
+                    return Err(1);
+                }
+            },
             "--geom" => match take_value(argv, &mut i, inline, "--geom").and_then(parse_geom) {
                 Ok(v) => geom = Some(v),
                 Err(e) => {
@@ -165,7 +190,10 @@ pub(crate) fn parse_cli(argv: &[String]) -> Result<Option<Cli>, i32> {
                 }
             },
             "--placement" => match take_value(argv, &mut i, inline, "--placement") {
-                Ok(v) => placement = v.to_string(),
+                Ok(v) => {
+                    placement = v.to_string();
+                    placement_set = true;
+                }
                 Err(e) => {
                     eprintln!("{argv0}: {e}");
                     return Err(1);
@@ -208,10 +236,13 @@ pub(crate) fn parse_cli(argv: &[String]) -> Result<Option<Cli>, i32> {
         preview,
         geom,
         placement,
+        placement_set,
         borderless,
         opacity,
         topmost,
         no_tabs,
+        project_dir,
+        fragment,
     }))
 }
 
@@ -296,50 +327,7 @@ pub(crate) fn placement_key(raw: &str) -> &str {
     }
 }
 
-pub(crate) fn apply_window(win: &tauri::WebviewWindow, cli: &Cli, content: &str) {
-    if cli.borderless {
-        let _ = win.set_decorations(false);
-    }
-    if cli.topmost {
-        let _ = win.set_always_on_top(true);
-    }
-    let mut max_width = 960.0;
-    let mut max_height = 720.0;
-    let mut mon_x = 0.0;
-    let mut mon_y = 0.0;
-    if let Ok(Some(monitor)) = win.current_monitor() {
-        let scale = monitor.scale_factor();
-        max_width = (monitor.size().width as f64 / scale - 48.0).max(360.0);
-        max_height = (monitor.size().height as f64 / scale - 48.0).max(280.0);
-        mon_x = monitor.position().x as f64 / scale;
-        mon_y = monitor.position().y as f64 / scale;
-    }
-    let (width, height) = if let Some((w, h)) = cli.geom {
-        (w.min(max_width), h.unwrap_or(720.0).min(max_height))
-    } else {
-        let height = win
-            .inner_size()
-            .ok()
-            .map(|s| {
-                let scale = win.scale_factor().unwrap_or(1.0);
-                s.height as f64 / scale
-            })
-            .unwrap_or(720.0);
-        (preferred_start_width(content, max_width), height)
-    };
-    let _ = win.set_min_size(Some(LogicalSize::new(320.0, 280.0)));
-    let _ = win.set_size(LogicalSize::new(width, height));
-    let key = placement_key(&cli.placement);
-    let x = match key {
-        "tr" | "br" | "r" => mon_x + max_width + 48.0 - width,
-        "c" | "t" | "b" => mon_x + (max_width + 48.0 - width) / 2.0,
-        _ => mon_x,
-    };
-    let y = match key {
-        "bl" | "br" | "b" => mon_y + max_height + 48.0 - height,
-        "c" | "l" | "r" => mon_y + (max_height + 48.0 - height) / 2.0,
-        _ => mon_y,
-    };
-    let _ = win.set_position(LogicalPosition::new(x.max(mon_x), y.max(mon_y)));
+pub(crate) fn apply_window(win: &tauri::WebviewWindow, cli: &Cli, content: &str, cfg: &crate::config::AppConfig) {
+    crate::place::apply_window(win, cli, content, cfg);
 }
 

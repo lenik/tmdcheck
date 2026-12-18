@@ -1,0 +1,527 @@
+import { showAlert } from "./alert";
+import { invoke } from "@tauri-apps/api/core";
+import { applyDoc, rememberEdit } from "./doc";
+import { editorLine } from "./editor";
+import { parseIndent } from "./indent";
+import { previewToMarkdown, type TaskMark } from "./preview";
+import { commitDesignEdit, paintPreview, paintSelection, restoreDesignCaret, selectLines, taskLines } from "./preview-ui";
+import { asMode } from "./scroll-sync";
+import { rt } from "./state";
+import type { DocumentDto } from "./types";
+import {
+  designLinesMatch,
+  formatMarks,
+  insertedLineCount,
+  lineAfterItem,
+  markOnLine,
+  separatedSnippet,
+  unindentLine,
+} from "./util/markdown";
+
+export function sourceFocused(): boolean {
+  return Boolean(document.activeElement?.closest(".cm-editor"));
+}
+
+export function wrapSource(kind: "bold" | "italic" | "underline"): void {
+  const [open, close] = formatMarks(kind);
+  const sel = rt.editor.state.selection.main;
+  if (sel.empty) {
+    const pos = sel.from;
+    const before = rt.editor.state.sliceDoc(Math.max(0, pos - open.length), pos);
+    const after = rt.editor.state.sliceDoc(pos, Math.min(rt.editor.state.doc.length, pos + close.length));
+    if (before === open && after === close) {
+      rt.editor.dispatch({
+        changes: { from: pos - open.length, to: pos + close.length, insert: "" },
+        selection: { anchor: pos - open.length },
+      });
+    } else if (after === close) {
+      rt.editor.dispatch({
+        selection: { anchor: pos + close.length },
+      });
+    } else {
+      rt.editor.dispatch({
+        changes: { from: pos, to: pos, insert: `${open}${close}` },
+        selection: { anchor: pos + open.length },
+      });
+    }
+    rt.editor.focus();
+    return;
+  }
+  const text = rt.editor.state.sliceDoc(sel.from, sel.to);
+  const wrapped = text.startsWith(open) && text.endsWith(close) && text.length >= open.length + close.length;
+  const insert = wrapped ? text.slice(open.length, text.length - close.length) : `${open}${text}${close}`;
+  const head = sel.from + insert.length;
+  rt.editor.dispatch({
+    changes: { from: sel.from, to: sel.to, insert },
+    selection: { anchor: sel.from, head },
+  });
+  rt.editor.focus();
+}
+
+export function wrapSpan(kind: "bold" | "italic" | "underline", from: number, to: number): void {
+  const marks = formatMarks(kind);
+  const text = rt.editor.state.sliceDoc(from, to);
+  const before = rt.editor.state.sliceDoc(Math.max(0, from - marks[0].length), from);
+  const after = rt.editor.state.sliceDoc(to, Math.min(rt.editor.state.doc.length, to + marks[1].length));
+  if (text && before === marks[0] && after === marks[1]) {
+    rt.editor.dispatch({
+      changes: { from: from - marks[0].length, to: to + marks[1].length, insert: text },
+      selection: { anchor: from - marks[0].length, head: from - marks[0].length + text.length },
+    });
+    return;
+  }
+  const insert = `${marks[0]}${text}${marks[1]}`;
+  rt.editor.dispatch({
+    changes: { from, to, insert },
+    selection: { anchor: from, head: from + insert.length },
+  });
+}
+
+export function locatePreviewText(needle: string): { from: number; to: number } | null {
+  const text = needle.trim();
+  if (!text) {
+    return null;
+  }
+  const docText = rt.editor.state.doc.toString();
+  const lineNo = Math.max(1, Math.min(rt.focusLine || 1, rt.editor.state.doc.lines));
+  const focusPos = rt.editor.state.doc.line(lineNo).from;
+  const candidates = [text];
+  const collapsed = text.replace(/\s+/g, " ");
+  if (collapsed !== text) {
+    candidates.push(collapsed);
+  }
+  let best: { from: number; to: number } | null = null;
+  let bestDist = Number.POSITIVE_INFINITY;
+  for (const candidate of candidates) {
+    let at = 0;
+    while (at <= docText.length) {
+      const found = docText.indexOf(candidate, at);
+      if (found < 0) {
+        break;
+      }
+      const dist = Math.abs(found - focusPos);
+      if (dist < bestDist) {
+        bestDist = dist;
+        best = { from: found, to: found + candidate.length };
+      }
+      at = found + 1;
+    }
+  }
+  return best;
+}
+
+export function previewSelectionNeedle(): string {
+  const live = (window.getSelection()?.toString() ?? "").replace(/\u00a0/g, " ").trim();
+  const saved = rt.previewFormatText.replace(/\u00a0/g, " ").trim();
+  rt.previewFormatText = "";
+  if (saved && locatePreviewText(saved)) {
+    return saved;
+  }
+  if (live && locatePreviewText(live)) {
+    return live;
+  }
+  return saved || live;
+}
+
+export function wrapPreviewNeedle(kind: "bold" | "italic" | "underline", needle: string): boolean {
+  const span = locatePreviewText(needle);
+  if (span) {
+    wrapSpan(kind, span.from, span.to);
+    return true;
+  }
+  const parts = needle.split(/\n+/).map((part) => part.trim()).filter(Boolean);
+  if (parts.length < 2) {
+    return false;
+  }
+  const spans = parts.map((part) => locatePreviewText(part));
+  if (spans.some((part) => !part)) {
+    return false;
+  }
+  const ordered = spans
+    .filter((part): part is { from: number; to: number } => Boolean(part))
+    .sort((a, b) => b.from - a.from);
+  for (const part of ordered) {
+    wrapSpan(kind, part.from, part.to);
+  }
+  return true;
+}
+
+export function formatSelection(kind: "bold" | "italic" | "underline"): void {
+  if (asMode(rt.doc.mode) === "source" || sourceFocused()) {
+    wrapSource(kind);
+    return;
+  }
+  if (rt.designMode && asMode(rt.doc.mode) !== "source") {
+    rt.previewEl.focus();
+    const command = kind === "bold" ? "bold" : kind === "italic" ? "italic" : "underline";
+    document.execCommand(command);
+    commitDesignEdit();
+    return;
+  }
+  const needle = previewSelectionNeedle();
+  if (needle) {
+    wrapPreviewNeedle(kind, needle);
+    return;
+  }
+  const lineNo = rt.focusLine || editorLine(rt.editor);
+  const line = rt.editor.state.doc.line(Math.max(1, Math.min(lineNo, rt.editor.state.doc.lines)));
+  wrapSpan(kind, line.from, line.to);
+}
+
+export function indentUnit(): string {
+  const spec = parseIndent(rt.doc.settings.indent);
+  if (spec.unit === "tab") {
+    return "\t".repeat(Math.max(1, spec.size));
+  }
+  return " ".repeat(Math.max(1, spec.size));
+}
+
+export function designActionLines(): number[] {
+  if (rt.selectedLines.length > 0) {
+    return rt.selectedLines;
+  }
+  const node = window.getSelection()?.anchorNode;
+  const host = node instanceof HTMLElement ? node : node?.parentElement;
+  const lineNode = host?.closest<HTMLElement>("[data-line]");
+  const line = Number(lineNode?.dataset.line || rt.focusLine || 1);
+  return [line > 0 ? line : 1];
+}
+
+export async function indentDesign(delta: 1 | -1): Promise<void> {
+  window.clearTimeout(rt.designTimer);
+  rt.designTimer = 0;
+  const serialized = previewToMarkdown(rt.previewEl);
+  if (!designLinesMatch(rt.doc.content, serialized)) {
+    commitDesignEdit();
+  }
+  const unit = indentUnit();
+  const lines = new Set(designActionLines());
+  const bodies = rt.doc.content.split("\n");
+  for (const line of lines) {
+    const idx = line - 1;
+    if (idx < 0 || idx >= bodies.length) {
+      continue;
+    }
+    if (/^\s*\|/.test(bodies[idx] ?? "")) {
+      continue;
+    }
+    bodies[idx] = delta > 0 ? `${unit}${bodies[idx] ?? ""}` : unindentLine(bodies[idx] ?? "", unit);
+  }
+  const next = bodies.join("\n");
+  if (next === rt.doc.content) {
+    return;
+  }
+  try {
+    applyDoc(await invoke<DocumentDto>("update_content", { content: next }), true);
+    const keep = [...lines];
+    selectLines(keep, keep[keep.length - 1] ?? 1, keep[0] ?? 1);
+    rt.previewEl.focus();
+    window.requestAnimationFrame(() => {
+      paintPreview(true);
+      selectLines(keep, keep[keep.length - 1] ?? 1, keep[0] ?? 1);
+      rt.previewEl.focus();
+    });
+  } catch (err) {
+    showAlert(String(err));
+  }
+}
+
+export function sourceSelectionLines(): { from: number; to: number } {
+  const sel = rt.editor.state.selection.main;
+  const start = rt.editor.state.doc.lineAt(sel.from);
+  const endPos = sel.to > sel.from && sel.to === rt.editor.state.doc.lineAt(sel.to).from ? sel.to - 1 : sel.to;
+  const end = rt.editor.state.doc.lineAt(Math.max(sel.from, endPos));
+  return { from: start.number, to: end.number };
+}
+
+export function deleteSourceLines(): void {
+  const { from, to } = sourceSelectionLines();
+  const start = rt.editor.state.doc.line(from);
+  const end = rt.editor.state.doc.line(to);
+  let cutFrom = start.from;
+  let cutTo = end.to;
+  if (cutTo < rt.editor.state.doc.length) {
+    cutTo += 1;
+  } else if (cutFrom > 0) {
+    cutFrom -= 1;
+  }
+  rt.editor.dispatch({
+    changes: { from: cutFrom, to: cutTo },
+    selection: { anchor: Math.min(cutFrom, rt.editor.state.doc.length - (cutTo - cutFrom)) },
+  });
+  rt.editor.focus();
+}
+
+export function duplicateSource(before: boolean): void {
+  const { from, to } = sourceSelectionLines();
+  const start = rt.editor.state.doc.line(from);
+  const end = rt.editor.state.doc.line(to);
+  const text = rt.editor.state.doc.sliceString(start.from, end.to);
+  const block = text.endsWith("\n") ? text : `${text}\n`;
+  if (before) {
+    rt.editor.dispatch({
+      changes: { from: start.from, insert: block },
+      selection: { anchor: start.from + block.length },
+    });
+  } else if (end.to < rt.editor.state.doc.length) {
+    const at = end.to + 1;
+    rt.editor.dispatch({
+      changes: { from: at, insert: block },
+      selection: { anchor: at + block.length },
+    });
+  } else {
+    const insert = rt.editor.state.doc.sliceString(0, rt.editor.state.doc.length).endsWith("\n") ? block : `\n${text}`;
+    rt.editor.dispatch({
+      changes: { from: rt.editor.state.doc.length, insert },
+      selection: { anchor: rt.editor.state.doc.length + insert.length },
+    });
+  }
+  rt.editor.focus();
+}
+
+export function currentLine(): number {
+  if (asMode(rt.doc.mode) === "preview") {
+    return rt.focusLine;
+  }
+  return editorLine(rt.editor);
+}
+
+export function actionLines(): number[] {
+  if (asMode(rt.doc.mode) !== "source" && rt.selectedLines.length > 0) {
+    return rt.selectedLines;
+  }
+  return [currentLine()];
+}
+
+export async function markLine(mark: TaskMark, toggle = false): Promise<void> {
+  const lines = actionLines();
+  const edits = lines.map((line) => ({
+    line,
+    mark: toggle && markOnLine(rt.doc.content, line) === mark ? "open" : mark,
+  }));
+  try {
+    applyDoc(
+      await invoke<DocumentDto>("set_tasks", {
+        edits,
+        content: rt.doc.content,
+      }),
+      true,
+    );
+  } catch (err) {
+    showAlert(String(err));
+  }
+}
+
+export async function toggleMark(target: TaskMark): Promise<void> {
+  const lines = actionLines();
+  const edits = lines.map((line) => {
+    const current = markOnLine(rt.doc.content, line) ?? "open";
+    if (current === target) {
+      const previous = rt.lastMarks.get(line) ?? "open";
+      return { line, mark: previous === target ? "open" : previous };
+    }
+    rt.lastMarks.set(line, current);
+    return { line, mark: target };
+  });
+  try {
+    applyDoc(await invoke<DocumentDto>("set_tasks", { edits, content: rt.doc.content }), true);
+  } catch (err) {
+    showAlert(String(err));
+  }
+}
+
+export async function togglePrivate(): Promise<void> {
+  const lines = actionLines();
+  const parts = rt.doc.content.split("\n");
+  let changed = false;
+  for (const line of lines) {
+    const text = parts[line - 1] ?? "";
+    if (!markOnLine(rt.doc.content, line)) {
+      continue;
+    }
+    if (/\{(?:private|hide)\}/i.test(text)) {
+      parts[line - 1] = text.replace(/\s*\{(?:private|hide)\}/gi, "");
+    } else {
+      parts[line - 1] = `${text.replace(/\s+$/, "")} {private}`;
+    }
+    changed = true;
+  }
+  if (!changed) {
+    return;
+  }
+  rememberEdit(rt.doc.content);
+  const content = parts.join("\n");
+  applyDoc(await invoke<DocumentDto>("update_content", { content }), true);
+}
+
+export async function toggleDone(): Promise<void> {
+  const lines = actionLines();
+  const allDone = lines.every((line) => markOnLine(rt.doc.content, line) === "done");
+  const edits = lines.map((line) => ({ line, mark: allDone ? "open" : "done" }));
+  try {
+    applyDoc(await invoke<DocumentDto>("set_tasks", { edits, content: rt.doc.content }), true);
+  } catch (err) {
+    showAlert(String(err));
+  }
+}
+
+export function cycleLine(line: number): Promise<void> {
+  rt.cycleQueue = rt.cycleQueue
+    .catch(() => undefined)
+    .then(async () => {
+      try {
+        applyDoc(await invoke<DocumentDto>("cycle_task", { line, content: rt.doc.content }), true);
+      } catch (err) {
+        showAlert(`${rt.t.toggleFailed}\n${String(err)}`);
+        paintPreview();
+      }
+    });
+  return rt.cycleQueue;
+}
+
+export async function deleteLine(): Promise<void> {
+  const lines = actionLines();
+  try {
+    applyDoc(await invoke<DocumentDto>("delete_tasks", { lines, content: rt.doc.content }), true);
+    const remaining = taskLines();
+    const next = remaining.find((line) => line >= Math.min(...lines)) ?? remaining[remaining.length - 1];
+    if (next) {
+      selectLines([next], next, next);
+    } else {
+      selectLines([], 1, 0);
+    }
+  } catch (err) {
+    showAlert(String(err));
+  }
+}
+
+export async function restoreContent(content: string): Promise<void> {
+  rt.restoringHistory = true;
+  try {
+    applyDoc(await invoke<DocumentDto>("update_content", { content }), true);
+  } finally {
+    rt.restoringHistory = false;
+  }
+}
+
+export async function undoEdit(): Promise<void> {
+  const previous = rt.undoStack.pop();
+  if (previous == null) {
+    return;
+  }
+  rt.redoStack.push(rt.doc.content);
+  await restoreContent(previous);
+}
+
+export async function redoEdit(): Promise<void> {
+  const next = rt.redoStack.pop();
+  if (next == null) {
+    return;
+  }
+  rt.undoStack.push(rt.doc.content);
+  await restoreContent(next);
+}
+
+export async function swapSelection(delta: number): Promise<void> {
+  const lines = actionLines();
+  try {
+    const result = await invoke<{ doc: DocumentDto; lines: number[] }>("swap_tasks", {
+      lines,
+      delta,
+      content: rt.doc.content,
+    });
+    applyDoc(result.doc, true);
+    if (result.lines.length > 0) {
+      const cursor = result.lines[result.lines.length - 1];
+      selectLines(result.lines, cursor, result.lines[0]);
+      restoreDesignCaret(cursor);
+    }
+  } catch (err) {
+    showAlert(String(err));
+  }
+}
+
+export async function copySelection(cut: boolean): Promise<void> {
+  const lines = actionLines();
+  try {
+    const text = await invoke<string>("copy_tasks", { lines, content: rt.doc.content });
+    await navigator.clipboard.writeText(text);
+    if (cut) {
+      await deleteLine();
+    }
+  } catch (err) {
+    showAlert(String(err));
+  }
+}
+
+export async function pasteBefore(): Promise<void> {
+  try {
+    const text = await navigator.clipboard.readText();
+    if (!text) {
+      return;
+    }
+    const lines = actionLines();
+    const line = lines.length ? Math.min(...lines) : 0;
+    applyDoc(
+      await invoke<DocumentDto>("insert_before", { line, text, content: rt.doc.content }),
+      true,
+    );
+  } catch (err) {
+    showAlert(String(err));
+  }
+}
+
+export async function duplicateSelection(before = false): Promise<void> {
+  const lines = actionLines();
+  try {
+    const result = await invoke<{ doc: DocumentDto; lines: number[] }>("duplicate_tasks", {
+      lines,
+      content: rt.doc.content,
+      before,
+    });
+    applyDoc(result.doc, true);
+    if (result.lines.length > 0) {
+      const cursor = result.lines[result.lines.length - 1];
+      selectLines(result.lines, cursor, result.lines[0]);
+      restoreDesignCaret(cursor);
+    }
+  } catch (err) {
+    showAlert(String(err));
+  }
+}
+
+export async function insertSnippet(text: string): Promise<void> {
+  if (asMode(rt.doc.mode) === "source") {
+    const selection = rt.editor.state.selection.main;
+    const last = rt.editor.state.doc.lineAt(selection.to).number;
+    const after = markOnLine(rt.doc.content, last) ? lineAfterItem(rt.doc.content, last) : last + 1;
+    const pos = after > rt.editor.state.doc.lines ? rt.editor.state.doc.length : rt.editor.state.doc.line(after).from;
+    rt.editor.dispatch({
+      changes: { from: pos, insert: text.endsWith("\n") ? text : `${text}\n` },
+      selection: { anchor: pos + text.length },
+    });
+    rt.editor.focus();
+    return;
+  }
+  commitDesignEdit();
+  const lines = actionLines();
+  const anchor = lines.length ? Math.max(...lines) : currentLine();
+  const task = Boolean(markOnLine(rt.doc.content, anchor));
+  let line = task ? lineAfterItem(rt.doc.content, anchor) : anchor + 1;
+  if (rt.insertAfter && rt.selectedLines.length === 0 && task) {
+    line = Math.max(line, rt.focusLine + 1);
+  }
+  const chunk = separatedSnippet(rt.doc.content, line, text);
+  applyDoc(await invoke<DocumentDto>("insert_before", { line, text: chunk, content: rt.doc.content }), true);
+  const added = insertedLineCount(chunk);
+  const start = line <= 0 ? Math.max(1, rt.doc.content.split("\n").length - added) : line;
+  let end = start + Math.max(added, 1) - 1;
+  const parts = rt.doc.content.split("\n");
+  while (end > start && (parts[end - 1] ?? "").trim() === "") {
+    end -= 1;
+  }
+  rt.focusLine = Math.max(1, end);
+  rt.insertAfter = true;
+  rt.selectedLines = [];
+  paintSelection();
+}

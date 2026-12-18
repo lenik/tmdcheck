@@ -1,0 +1,600 @@
+import { invoke } from "@tauri-apps/api/core";
+import { beginRename, moveTab, paintTabs, switchTab } from "./components/tabs";
+import { rememberEdit } from "./doc";
+import {
+  copySelection,
+  deleteLine,
+  duplicateSelection,
+  indentDesign,
+  pasteBefore,
+  redoEdit,
+  swapSelection,
+  toggleDone,
+  toggleMark,
+  undoEdit,
+} from "./edit-actions";
+import { editorLine, setEditorDoc } from "./editor";
+import { fmt } from "./i18n";
+import { icons } from "./icons";
+import { indentCss, lineHeightCss, taskSpacingCss } from "./indent";
+import { alignScheduleColumns, decorateFoldsAndAnchors } from "./preview-enhance";
+import { countTasks, decoratePreviewMedia, previewToMarkdown, renderPreview } from "./preview";
+import { resolveSchedStyle, SCHED_KINDS } from "./schedule";
+import { asMode, holdScrollSync, previewPane, revealPreviewLine } from "./scroll-sync";
+import {
+  pickCurrentPreviewBlock,
+  placePreviewCaret,
+  previewCaretLocation,
+  resyncPreviewLines,
+  revealSplitTarget,
+} from "./split-sync";
+import { rt } from "./state";
+import type { DocumentDto, StateStyles } from "./types";
+import { isTabKey } from "./util/dom";
+import { applyItemStyle, normalizeLook, plainStyle, styleIsSet, stylesOf } from "./util/style";
+
+export function paintMode(): void {
+  const mode = asMode(rt.doc.mode);
+  rt.workspace.className = `workspace ${mode} ${rt.designMode ? "design" : "run"}`;
+  rt.workspace.classList.toggle("with-tabs", rt.doc.tabs_enabled);
+  document.querySelectorAll<HTMLButtonElement>("[data-mode]").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.mode === mode);
+  });
+  paintDesign();
+}
+
+export function paintDesign(): void {
+  const button = document.querySelector<HTMLButtonElement>('[data-act="design-mode"]');
+  if (button) {
+    button.classList.toggle("active", rt.designMode);
+    button.innerHTML = icons.design;
+    button.title = rt.t.designMode;
+    button.setAttribute("aria-label", rt.t.designMode);
+    button.setAttribute("aria-pressed", rt.designMode ? "true" : "false");
+  }
+  rt.previewEl.contentEditable = rt.designMode && asMode(rt.doc.mode) !== "source" ? "true" : "false";
+  rt.previewEl.classList.toggle("run-lock", !rt.designMode);
+  paintMediaHandles();
+  rt.previewEl.querySelectorAll<HTMLElement>(".task-item").forEach((item) => {
+    item.draggable = !rt.designMode;
+  });
+}
+
+export function toggleDesignMode(): void {
+  rt.designMode = !rt.designMode;
+  paintMode();
+  if (rt.designMode && asMode(rt.doc.mode) !== "source") {
+    rt.previewEl.focus();
+  }
+}
+
+export function paintStatus(): void {
+  rt.pathEl.textContent = rt.doc.path || rt.t.untitled;
+  const counts = countTasks(rt.previewEl);
+  rt.tasksEl.textContent =
+    counts.total > 0 ? fmt(rt.t.tasks, { done: counts.done, total: counts.total }) : "";
+  const saves = rt.doc.save_count ?? 0;
+  rt.stateEl.textContent = `${rt.doc.dirty ? rt.t.unsaved : rt.t.saved} (${saves})`;
+  rt.stateEl.className = rt.doc.dirty ? "dirty" : "";
+  const name = rt.doc.path ? rt.doc.path.split("/").pop() || rt.t.untitled : rt.t.untitled;
+  const title = `${rt.doc.dirty ? "● " : ""}${name} — ${rt.t.app}`;
+  if (document.title !== title) {
+    document.title = title;
+    const drag = document.querySelector<HTMLElement>("#title-drag");
+    if (drag) drag.textContent = title;
+    void invoke("set_window_title", { title });
+  }
+}
+
+export async function hydrateMedia(): Promise<void> {
+  const images = rt.previewEl.querySelectorAll<HTMLImageElement | HTMLMediaElement>("img,video,audio,source");
+  for (const el of images) {
+    const src = el.getAttribute("src");
+    if (!src || src.startsWith("data:") || src.startsWith("http")) {
+      continue;
+    }
+    try {
+      const decoded = decodeURIComponent(src);
+      el.setAttribute("data-src", decoded);
+      el.setAttribute("src", await invoke<string>("media_data_url", { src: decoded }));
+    } catch {
+      /* leave the original src */
+    }
+  }
+  decoratePreviewMedia(rt.previewEl);
+  paintMediaHandles();
+}
+
+export function paintMediaHandles(): void {
+  rt.previewEl.querySelectorAll(".media-resize").forEach((node) => node.remove());
+  if (!rt.designMode) {
+    return;
+  }
+  rt.previewEl.querySelectorAll<HTMLElement>("img,video").forEach((el) => {
+    const handle = document.createElement("span");
+    handle.className = "media-resize";
+    handle.dataset.resize = "1";
+    handle.contentEditable = "false";
+    el.draggable = false;
+    el.insertAdjacentElement("afterend", handle);
+  });
+}
+
+export function stylesNow(): StateStyles {
+  return rt.settingsEl.hidden ? stylesOf(rt.doc.settings) : rt.styleDraft;
+}
+
+export function paintStateStyles(): void {
+  const styles = stylesNow();
+  rt.previewEl.style.padding = "";
+  rt.sourcePane.style.padding = "";
+  let margin = rt.doc.settings.body_margin || "16px 22px 32px";
+  if (!rt.settingsEl.hidden) {
+    const next = (document.querySelector<HTMLInputElement>('#settings-form input[name="body_margin"]')?.value || "").trim();
+    if (next) {
+      margin = next;
+    }
+  }
+  rt.sourcePane.style.setProperty("--doc-margin", margin);
+  rt.previewEl.querySelectorAll<HTMLElement>(".task-item").forEach((item) => {
+    const mark = (item.dataset.mark ?? "open") as keyof StateStyles;
+    const base = styles[mark] ?? plainStyle();
+    applyItemStyle(item, base);
+    const kind = SCHED_KINDS.find((k) => item.classList.contains(`sched-${k}`)) ?? null;
+    const resolved = kind ? resolveSchedStyle(styles, kind, styleIsSet) : null;
+    if (resolved) {
+      applyItemStyle(item, { ...base, ...resolved });
+    }
+    const time = item.querySelector<HTMLElement>(".task-time");
+    if (time) {
+      applyItemStyle(time, styles.time ?? plainStyle());
+      if (resolved) {
+        applyItemStyle(time, resolved);
+      }
+    }
+  });
+}
+
+export function taskLines(): number[] {
+  return [...rt.previewEl.querySelectorAll<HTMLElement>(".task-item")]
+    .map((item) => Number(item.dataset.line))
+    .filter((line) => Number.isFinite(line) && line > 0);
+}
+
+export function paintSelection(): void {
+  const chosen = new Set(rt.selectedLines);
+  rt.previewEl.querySelectorAll<HTMLElement>(".task-item").forEach((item) => {
+    item.classList.toggle("task-selected", chosen.has(Number(item.dataset.line)));
+  });
+  const active = pickCurrentPreviewBlock(rt.focusLine);
+  rt.previewEl.querySelectorAll<HTMLElement>(".line-current").forEach((el) => {
+    if (el !== active) {
+      el.classList.remove("line-current");
+    }
+  });
+  if (active) {
+    active.classList.add("line-current");
+  }
+  const current = rt.previewEl.querySelector<HTMLElement>(`.task-item[data-line="${rt.focusLine}"]`);
+  if (current) {
+    holdScrollSync();
+    current.scrollIntoView({ block: "nearest" });
+  }
+}
+
+export function syncSourceFromPreview(line: number): void {
+  if (rt.syncingSelect || asMode(rt.doc.mode) !== "split") {
+    return;
+  }
+  const safe = Math.max(1, Math.min(line, rt.editor.state.doc.lines));
+  if (editorLine(rt.editor) === safe) {
+    return;
+  }
+  rt.syncingSelect = true;
+  rt.editor.dispatch({
+    selection: { anchor: rt.editor.state.doc.line(safe).from },
+    scrollIntoView: true,
+  });
+  rt.syncingSelect = false;
+}
+
+export function syncPreviewFromSource(): void {
+  if (rt.syncingSelect || rt.applyingRemote || asMode(rt.doc.mode) !== "split") {
+    return;
+  }
+  const line = editorLine(rt.editor);
+  rt.syncingSelect = true;
+  if (taskLines().includes(line)) {
+    selectLines([line], line, line);
+  } else {
+    rt.focusLine = line;
+    paintSelection();
+  }
+  holdScrollSync();
+  revealPreviewLine(line);
+  rt.syncingSelect = false;
+}
+
+export function selectLines(lines: number[], cursor: number, anchor: number): void {
+  rt.selectedLines = [...new Set(lines)].sort((a, b) => a - b);
+  rt.focusLine = cursor;
+  rt.selectAnchor = anchor;
+  rt.insertAfter = false;
+  paintSelection();
+  syncSourceFromPreview(cursor);
+}
+
+export function restoreDesignCaret(line: number): void {
+  if (!rt.designMode || asMode(rt.doc.mode) === "source") {
+    return;
+  }
+  const item =
+    rt.previewEl.querySelector<HTMLElement>(`.task-item[data-line="${line}"]`) ??
+    rt.previewEl.querySelector<HTMLElement>(`[data-line="${line}"]`);
+  if (!item) {
+    return;
+  }
+  const range = document.createRange();
+  const walker = document.createTreeWalker(item, NodeFilter.SHOW_TEXT);
+  let last: Text | null = null;
+  let node = walker.nextNode();
+  while (node) {
+    if (node.parentElement?.closest(".task-check")) {
+      node = walker.nextNode();
+      continue;
+    }
+    last = node as Text;
+    node = walker.nextNode();
+  }
+  if (last) {
+    range.setStart(last, last.data.length);
+  } else {
+    range.selectNodeContents(item);
+    range.collapse(false);
+  }
+  const selection = window.getSelection();
+  selection?.removeAllRanges();
+  selection?.addRange(range);
+  rt.previewEl.focus();
+}
+
+export function applyZoom(): void {
+  rt.workspace.style.zoom = String(rt.zoom);
+}
+
+export function previewHasFocus(): boolean {
+  return rt.designMode && rt.previewEl.contains(document.activeElement);
+}
+
+export function commitDesignEdit(): void {
+  window.clearTimeout(rt.designTimer);
+  rt.designTimer = 0;
+  if (!rt.designMode) {
+    return;
+  }
+  const next = previewToMarkdown(rt.previewEl);
+  if (next === rt.doc.content) {
+    return;
+  }
+  rememberEdit(rt.doc.content);
+  rt.doc.content = next;
+  rt.doc.dirty = true;
+  rt.applyingRemote = true;
+  setEditorDoc(rt.editor, next);
+  rt.applyingRemote = false;
+  resyncPreviewLines(next);
+  const caret = previewCaretLocation();
+  if (caret) {
+    rt.focusLine = caret.line;
+    paintSelection();
+    syncSourceFromPreview(caret.line);
+  }
+  paintStatus();
+  void invoke<DocumentDto>("update_content", { content: next }).then((saved) => {
+    rt.doc = { ...saved, mode: asMode(saved.mode) };
+    paintTabs();
+    paintStatus();
+  });
+}
+
+export function switchSplitPaneWithCaret(): void {
+  if (asMode(rt.doc.mode) !== "split") {
+    return;
+  }
+  const active = document.activeElement as HTMLElement | null;
+  const inSource = Boolean(active?.closest(".cm-editor"));
+  if (inSource) {
+    const head = rt.editor.state.selection.main.head;
+    const cmLine = rt.editor.state.doc.lineAt(head);
+    const line = cmLine.number;
+    const col = head - cmLine.from;
+    if (rt.previewTimer) {
+      window.clearTimeout(rt.previewTimer);
+      rt.previewTimer = 0;
+      paintPreview(true);
+    }
+    rt.syncingSelect = true;
+    rt.focusLine = line;
+    paintSelection();
+    revealSplitTarget(line);
+    if (rt.designMode) {
+      if (!placePreviewCaret(line, col)) {
+        rt.previewEl.focus();
+      }
+    } else {
+      rt.previewEl.tabIndex = -1;
+      rt.previewEl.focus();
+    }
+    rt.syncingSelect = false;
+    return;
+  }
+  if (rt.designMode) {
+    commitDesignEdit();
+  }
+  const loc = previewCaretLocation() ?? { line: rt.focusLine || 1, col: 0 };
+  const safeLine = Math.max(1, Math.min(loc.line, rt.editor.state.doc.lines));
+  const cmLine = rt.editor.state.doc.line(safeLine);
+  const anchor = Math.min(cmLine.to, cmLine.from + Math.max(0, loc.col));
+  rt.syncingSelect = true;
+  rt.focusLine = safeLine;
+  rt.editor.dispatch({ selection: { anchor }, scrollIntoView: true });
+  rt.editor.focus();
+  paintSelection();
+  rt.syncingSelect = false;
+}
+
+export function scheduleDesignEdit(): void {
+  window.clearTimeout(rt.designTimer);
+  rt.designTimer = window.setTimeout(commitDesignEdit, 180);
+}
+
+export function paintPreview(force = false): void {
+  if (!force && previewHasFocus()) {
+    return;
+  }
+  const pane = previewPane();
+  const previewTop = pane.scrollTop;
+  const html = renderPreview(rt.doc.content);
+  rt.previewEl.innerHTML = html || `<p class="empty">${rt.t.emptyPreview}</p>`;
+  rt.previewEl.classList.toggle("hide-closed", rt.doc.settings.show_closed === false);
+  rt.previewEl.classList.toggle("hide-private", rt.doc.settings.show_hidden === false);
+  rt.previewEl.dataset.look = normalizeLook(rt.doc.settings.look);
+  rt.previewEl.dataset.schedDisplay = rt.doc.settings.schedule_display || "right";
+  rt.previewEl.style.lineHeight = lineHeightCss(rt.doc.settings.line_height || "");
+  rt.previewEl.style.setProperty("--task-spacing", taskSpacingCss(rt.doc.settings.task_spacing || "4px"));
+  rt.previewEl.style.setProperty("--task-indent", indentCss(rt.doc.settings.indent || "4em"));
+  paintStateStyles();
+  const lines = taskLines();
+  rt.selectedLines = rt.selectedLines.filter((line) => lines.includes(line));
+  if (rt.selectedLines.length === 0 && lines.includes(rt.focusLine)) {
+    rt.selectedLines = [rt.focusLine];
+  }
+  paintSelection();
+  holdScrollSync();
+  pane.scrollTop = previewTop;
+  paintDesign();
+  decorateFoldsAndAnchors(rt.previewEl);
+  alignScheduleColumns(rt.previewEl);
+  paintStatus();
+  void hydrateMedia();
+}
+
+export function schedulePreview(): void {
+  window.clearTimeout(rt.previewTimer);
+  rt.previewTimer = window.setTimeout(paintPreview, 60);
+}
+
+export function moveTableCell(back: boolean): boolean {
+  const node = window.getSelection()?.anchorNode;
+  const host = node instanceof HTMLElement ? node : node?.parentElement;
+  const cell = host?.closest<HTMLTableCellElement>("td, th");
+  const table = cell?.closest("table");
+  if (!cell || !table) {
+    return false;
+  }
+  const cells = [...table.querySelectorAll<HTMLTableCellElement>("th, td")];
+  const next = cells[cells.indexOf(cell) + (back ? -1 : 1)];
+  if (next) {
+    const range = document.createRange();
+    range.selectNodeContents(next);
+    range.collapse(back);
+    const selection = window.getSelection();
+    selection?.removeAllRanges();
+    selection?.addRange(range);
+  }
+  return true;
+}
+
+export function pageStep(): number {
+  const pane = rt.previewEl.parentElement;
+  const items = [...rt.previewEl.querySelectorAll<HTMLElement>(".task-item")];
+  if (!pane || items.length === 0) {
+    return 1;
+  }
+  const box = pane.getBoundingClientRect();
+  const visible = items.filter((item) => {
+    const rect = item.getBoundingClientRect();
+    return rect.bottom > box.top && rect.top < box.bottom;
+  }).length;
+  return Math.max(1, visible);
+}
+
+export function moveSelection(delta: number, extend: boolean): void {
+  const lines = taskLines();
+  if (lines.length === 0) {
+    return;
+  }
+  let at = lines.indexOf(rt.focusLine);
+  if (at < 0) {
+    at = delta > 0 ? -1 : lines.length;
+  }
+  const next = Math.max(0, Math.min(lines.length - 1, at + delta));
+  const line = lines[next];
+  if (!extend) {
+    selectLines([line], line, line);
+    return;
+  }
+  const anchor = rt.selectAnchor || rt.focusLine || line;
+  const from = lines.indexOf(anchor);
+  const startAt = from < 0 ? next : from;
+  const [start, end] = startAt < next ? [startAt, next] : [next, startAt];
+  selectLines(lines.slice(start, end + 1), line, anchor);
+}
+
+export function previewNavActive(event: KeyboardEvent): boolean {
+  if (asMode(rt.doc.mode) === "source") {
+    return false;
+  }
+  if (!rt.settingsEl.hidden || !rt.helpEl.hidden || rt.openMenu) {
+    return false;
+  }
+  const target = event.target as HTMLElement | null;
+  if (target?.closest(".cm-editor, input, textarea, select")) {
+    return false;
+  }
+  if (rt.designMode && target?.closest("#preview, .preview-pane")) {
+    return false;
+  }
+  return true;
+}
+
+export function handlePreviewKey(event: KeyboardEvent): boolean {
+  const meta = event.ctrlKey || event.metaKey;
+  const target = event.target as HTMLElement | null;
+  if (event.key === "F2" && !meta && !target?.closest("input, textarea, select")) {
+    if (!rt.doc.tabs_enabled) {
+      return false;
+    }
+    event.preventDefault();
+    beginRename(rt.doc.tab_id);
+    return true;
+  }
+  if (meta && event.shiftKey && (event.key === "PageUp" || event.key === "PageDown") && !target?.closest("input, textarea")) {
+    event.preventDefault();
+    moveTab(event.key === "PageDown" ? 1 : -1);
+    return true;
+  }
+  if (meta && (event.key === "PageUp" || event.key === "PageDown") && !target?.closest("input, textarea")) {
+    event.preventDefault();
+    switchTab(event.key === "PageDown" ? 1 : -1);
+    return true;
+  }
+  if (meta && (event.key === "=" || event.key === "+" || event.code === "NumpadAdd" || event.code === "Equal")) {
+    event.preventDefault();
+    rt.zoom = Math.min(2.4, Math.round((rt.zoom + 0.1) * 10) / 10);
+    applyZoom();
+    return true;
+  }
+  if (meta && (event.key === "-" || event.code === "Minus" || event.code === "NumpadSubtract")) {
+    event.preventDefault();
+    rt.zoom = Math.max(0.6, Math.round((rt.zoom - 0.1) * 10) / 10);
+    applyZoom();
+    return true;
+  }
+  if (meta && !event.shiftKey && (event.key === "0" || event.code === "Digit0" || event.code === "Numpad0")) {
+    event.preventDefault();
+    rt.zoom = 1;
+    applyZoom();
+    return true;
+  }
+  if (rt.designMode && asMode(rt.doc.mode) !== "source" && rt.settingsEl.hidden && rt.helpEl.hidden && !rt.openMenu) {
+    const inPreview = rt.previewEl.contains(document.activeElement) || Boolean(target?.closest("#preview, .preview-pane"));
+    if (inPreview && !target?.closest(".cm-editor, input, textarea, select, #settings, .dialog")) {
+      if (isTabKey(event) && !meta && !event.altKey) {
+        event.preventDefault();
+        if (!moveTableCell(event.shiftKey)) {
+          void indentDesign(event.shiftKey ? -1 : 1);
+        }
+        return true;
+      }
+      if (event.altKey && !meta && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
+        event.preventDefault();
+        event.stopPropagation();
+        commitDesignEdit();
+        void swapSelection(event.key === "ArrowDown" ? 1 : -1);
+        return true;
+      }
+      if (meta && event.altKey && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
+        event.preventDefault();
+        event.stopPropagation();
+        commitDesignEdit();
+        void duplicateSelection(event.key === "ArrowUp");
+        return true;
+      }
+    }
+  }
+  if (!previewNavActive(event)) {
+    return false;
+  }
+  if (event.altKey && !meta && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
+    event.preventDefault();
+    void swapSelection(event.key === "ArrowDown" ? 1 : -1);
+    return true;
+  }
+  if (meta && event.altKey && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
+    event.preventDefault();
+    void duplicateSelection(event.key === "ArrowUp");
+    return true;
+  }
+  if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+    event.preventDefault();
+    moveSelection(event.key === "ArrowDown" ? 1 : -1, event.shiftKey);
+    return true;
+  }
+  if (!meta && (event.key === "PageDown" || event.key === "PageUp")) {
+    event.preventDefault();
+    moveSelection((event.key === "PageDown" ? 1 : -1) * pageStep(), event.shiftKey);
+    return true;
+  }
+  if (event.key === " " && !meta && !event.altKey) {
+    event.preventDefault();
+    void toggleDone();
+    return true;
+  }
+  if (meta && !event.shiftKey && event.key.toLowerCase() === "z") {
+    event.preventDefault();
+    void undoEdit();
+    return true;
+  }
+  if (meta && !event.shiftKey && event.key.toLowerCase() === "y") {
+    event.preventDefault();
+    void redoEdit();
+    return true;
+  }
+  if (meta && !event.shiftKey && event.key.toLowerCase() === "d") {
+    event.preventDefault();
+    void deleteLine();
+    return true;
+  }
+  if (meta && !event.shiftKey && event.key.toLowerCase() === "c") {
+    event.preventDefault();
+    void copySelection(false);
+    return true;
+  }
+  if (meta && !event.shiftKey && event.key.toLowerCase() === "x") {
+    event.preventDefault();
+    void copySelection(true);
+    return true;
+  }
+  if (meta && !event.shiftKey && event.key.toLowerCase() === "v") {
+    event.preventDefault();
+    void pasteBefore();
+    return true;
+  }
+  if (meta && !event.shiftKey && event.key.toLowerCase() === "k") {
+    event.preventDefault();
+    void toggleMark("canceled");
+    return true;
+  }
+  if (meta && (event.key === "[" || event.code === "BracketLeft")) {
+    event.preventDefault();
+    void toggleMark("open");
+    return true;
+  }
+  if (meta && (event.key === "]" || event.code === "BracketRight")) {
+    event.preventDefault();
+    void toggleMark("closed");
+    return true;
+  }
+  return false;
+}

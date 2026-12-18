@@ -1,31 +1,134 @@
 import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 import { createThemeSwitcher } from "vibe-themes/web/browser";
 import { rt } from "./state";
 import "vibe-themes/web/base.css";
 import "vibe-themes/web/switcher.css";
 import "./styles.css";
 import type { DocumentDto } from "./types";
-import { asMode } from "./ui1";
-import { applyChrome, applyDoc, applyWindowChrome } from "./ui3";
-import { paintMenubar } from "./ui6";
-import { applyLocaleSetting, applyTheme, persistTheme } from "./ui7";
+import { paintTabs } from "./components/tabs";
+import { hideMenu } from "./components/context-menu";
+import { hidePick, insertPick, paintPick } from "./components/grid-picker";
+import { paintStatus } from "./preview-ui";
+import { applyLocaleSetting, applyTheme, hideLocaleMenu, persistTheme } from "./components/theme-locale";
+import { hideAppMenu, paintMenubar } from "./components/menubar";
+import { applyChrome, applyDoc, applyWindowChrome } from "./doc";
+import { applySettings } from "./settings";
+import { asMode } from "./scroll-sync";
 import { mountShell } from "./shell";
 import { wireChrome } from "./wire-chrome";
 import { wireDialog } from "./wire-dialog";
 import { wireKeys } from "./wire-keys";
 import { wirePreview } from "./wire-preview";
+import { showAlert, wireAlert } from "./alert";
+import { wireColorDialog } from "./color-dialog";
+import { wireScheduleDialog } from "./schedule-dialog";
+import { wireShortcutCapture } from "./shortcut-capture";
 
 mountShell();
 wirePreview();
 wireChrome();
 wireDialog();
+wireScheduleDialog();
+wireColorDialog();
+wireAlert();
+wireShortcutCapture();
 wireKeys();
 
 paintMenubar();
 
-void Promise.all([invoke<string>("ui_locale"), invoke<DocumentDto>("bootstrap")])
-  .then(([localeName, next]) => {
+window.addEventListener("click", (event) => {
+  const target = event.target as HTMLElement;
+  const openingFlyout =
+    Boolean(target.closest("#crumbs")) ||
+    Boolean(target.closest('[data-app-menu="recents"]')) ||
+    Boolean(target.closest('[data-app-menu="demo"]')) ||
+    Boolean(target.closest('[data-app-menu="display-schedule"]'));
+  if (!target.closest("#menu") && !openingFlyout) {
+    hideMenu();
+  }
+  if (!target.closest("#pick") && !target.closest("#app-menu")) {
+    hidePick();
+  }
+  if (!target.closest("#locale-menu")) {
+    hideLocaleMenu();
+  }
+  if (!target.closest("#menubar") && !target.closest("#app-menu")) {
+    hideAppMenu();
+  }
+});
+
+rt.banner.addEventListener("click", (event) => {
+  const btn = (event.target as HTMLElement).closest("button");
+  if (!btn) {
+    return;
+  }
+  const act = btn.getAttribute("data-act");
+  if (act === "keep") {
+    rt.banner.classList.remove("show");
+    return;
+  }
+  if (act === "reload") {
+    void invoke<DocumentDto>("reload_from_disk")
+      .then((next) => {
+        rt.banner.classList.remove("show");
+        applyDoc(next, true);
+      })
+      .catch((err) => showAlert(String(err)));
+  }
+});
+
+document.querySelector("#settings-form")!.addEventListener("submit", (event) => {
+  event.preventDefault();
+  applySettings();
+});
+
+rt.pickEl.addEventListener("mousedown", (event) => {
+  if ((event.target as HTMLElement).closest("button")) {
+    event.preventDefault();
+  }
+});
+
+rt.pickEl.addEventListener("mouseover", (event) => {
+  const cell = (event.target as HTMLElement).closest<HTMLElement>(".pick-cell");
+  if (!cell) {
+    return;
+  }
+  paintPick(Number(cell.dataset.row), Number(cell.dataset.col));
+});
+
+rt.pickEl.addEventListener("click", (event) => {
+  const cell = (event.target as HTMLElement).closest<HTMLElement>(".pick-cell");
+  if (!cell || !rt.pickKind) {
+    return;
+  }
+  event.stopPropagation();
+  const rows = Number(cell.dataset.row);
+  const cols = Number(cell.dataset.col);
+  const kind = rt.pickKind;
+  hidePick();
+  insertPick(kind, rows, cols);
+});
+
+void listen<DocumentDto>("doc-autosaved", (event) => {
+  const next = event.payload;
+  if (next.tab_id === rt.doc.tab_id) {
+    rt.doc.dirty = next.dirty;
+    rt.doc.save_count = next.save_count;
+  }
+  rt.doc.tabs = next.tabs;
+  paintTabs();
+  paintStatus();
+});
+
+void Promise.all([
+  invoke<string>("ui_locale"),
+  invoke<DocumentDto>("bootstrap"),
+  invoke<string[]>("list_demos").catch(() => []),
+])
+  .then(([localeName, next, demos]) => {
     rt.systemLocale = localeName;
+    rt.demos = demos;
     applyLocaleSetting(next.settings.locale);
     applyTheme(next.settings.theme);
     applyWindowChrome(next.window);

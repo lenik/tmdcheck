@@ -1,11 +1,14 @@
 import { invoke } from "@tauri-apps/api/core";
+import appIconUrl from "./assets/tmdcheck.svg";
 import { createEditor } from "./editor";
 import { icons } from "./icons";
 import { rt } from "./state";
 import type { DocumentDto } from "./types";
-import { asMode, iconButton, paintStatus, schedulePreview, syncPreviewFromSource } from "./ui1";
-import { paintTabs } from "./ui2";
-import { rememberEdit } from "./ui3";
+import { paintTabs } from "./components/tabs";
+import { rememberEdit } from "./doc";
+import { paintStatus, schedulePreview, syncPreviewFromSource } from "./preview-ui";
+import { asMode } from "./scroll-sync";
+import { iconButton } from "./util/dom";
 
 export function mountShell(): void {
 rt.app = document.querySelector<HTMLDivElement>("#app");
@@ -16,14 +19,16 @@ if (!rt.app) {
 
 rt.app.innerHTML = `
   <div class="shell" id="shell">
-    <div class="titlebar" id="titlebar" hidden>
-      <div class="titlebar-drag" data-tauri-drag-region id="title-drag">tmdcheck</div>
-      <button type="button" data-win="min"></button>
-      <button type="button" data-win="max"></button>
-      <button type="button" data-win="close"></button>
+    <div class="topbar" id="topbar">
+      <nav class="menubar" id="menubar"></nav>
+      <div class="titlebar" id="titlebar" hidden>
+        <div class="titlebar-drag" data-tauri-drag-region id="title-drag">tmdcheck</div>
+        <button type="button" data-win="min"></button>
+        <button type="button" data-win="max"></button>
+        <button type="button" data-win="close"></button>
+      </div>
     </div>
-    <nav class="menubar" id="menubar"></nav>
-    <div>
+    <div id="toolbar-wrap">
       <div class="toolbar">
         <div class="tool-group">
           ${iconButton('data-act="new"', icons.newFile, rt.t.newFile)}
@@ -35,6 +40,8 @@ rt.app.innerHTML = `
           ${iconButton('data-act="format-bold"', "<b>B</b>", rt.t.formatBold)}
           ${iconButton('data-act="format-italic"', "<i>I</i>", rt.t.formatItalic)}
           ${iconButton('data-act="format-underline"', "<u>U</u>", rt.t.formatUnderline)}
+          ${iconButton('data-act="format-fg"', '<span class="fmt-fg">A</span>', rt.t.formatFg)}
+          ${iconButton('data-act="format-bg"', '<span class="fmt-bg">A</span>', rt.t.formatBg)}
         </div>
         <div class="tool-group">
           ${iconButton('data-act="insert-list"', icons.list, rt.t.insertList)}
@@ -60,15 +67,9 @@ rt.app.innerHTML = `
           ${iconButton('data-mode="source"', icons.source, rt.t.source)}
         </div>
       </div>
-      <div class="crumbs" id="crumbs"></div>
-      <div class="tabs" id="tabs"></div>
-      <div class="banner" id="banner">
-        <span>${rt.t.conflict}</span>
-        <button type="button" data-act="reload">${rt.t.reload}</button>
-        <button type="button" data-act="keep">${rt.t.keep}</button>
-      </div>
     </div>
-    <div class="stage" id="stage">
+    <div class="crumbs" id="crumbs"></div>
+    <div class="body" id="body">
       <aside class="nav-pane" id="nav" hidden>
         <div class="nav-tree" id="nav-tree-body"></div>
         <div class="nav-tools">
@@ -79,10 +80,20 @@ rt.app.innerHTML = `
           <button type="button" data-nav-hidden id="nav-hidden"></button>
         </div>
       </aside>
-      <div class="workspace preview" id="workspace">
-        <div class="pane source-pane" id="source"></div>
-        <div class="pane preview-pane" tabindex="0">
-          <div class="preview-body" id="preview"></div>
+      <div class="main-col">
+        <div class="tabs" id="tabs"></div>
+        <div class="banner" id="banner">
+          <span>${rt.t.conflict}</span>
+          <button type="button" data-act="reload">${rt.t.reload}</button>
+          <button type="button" data-act="keep">${rt.t.keep}</button>
+        </div>
+        <div class="stage" id="stage">
+          <div class="workspace preview" id="workspace">
+            <div class="pane source-pane" id="source"></div>
+            <div class="pane preview-pane" tabindex="0">
+              <div class="preview-body" id="preview"></div>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -112,16 +123,18 @@ rt.app.innerHTML = `
           </nav>
           <div class="settings-pages">
             <section class="settings-page" data-settings-page="general">
-              <label class="stack"><span id="lab-media"></span><input name="media_dir" placeholder="\${name}" /></label>
-              <div class="setting-row"><span class="setting-label" id="lab-tabs"></span><button type="button" class="switch" role="switch" data-switch="tabs"></button><input type="checkbox" name="tabs" hidden /></div>
-              <div class="setting-row"><span class="setting-label" id="lab-autosave"></span><button type="button" class="switch" role="switch" data-switch="autosave"></button><input type="checkbox" name="autosave" hidden /></div>
               <div class="setting-row"><span class="setting-label" id="lab-single"></span><button type="button" class="switch" role="switch" data-switch="single_instance"></button><input type="checkbox" name="single_instance" hidden /></div>
               <div class="setting-row"><span class="setting-label" id="lab-tray"></span><button type="button" class="switch" role="switch" data-switch="show_tray"></button><input type="checkbox" name="show_tray" hidden /></div>
+              <div class="setting-row"><span class="setting-label" id="lab-borderless"></span><button type="button" class="switch" role="switch" data-switch="borderless"></button><input type="checkbox" name="borderless" hidden /></div>
+              <div class="setting-row"><span class="setting-label" id="lab-keep"></span><button type="button" class="switch" role="switch" data-switch="keep_running"></button><input type="checkbox" name="keep_running" hidden /></div>
+              <div class="setting-row"><span class="setting-label" id="lab-tabs"></span><button type="button" class="switch" role="switch" data-switch="tabs"></button><input type="checkbox" name="tabs" hidden /></div>
+              <div class="setting-row"><span class="setting-label" id="lab-autosave"></span><button type="button" class="switch" role="switch" data-switch="autosave"></button><input type="checkbox" name="autosave" hidden /></div>
               <div class="setting-row"><span class="setting-label" id="lab-changelog"></span><button type="button" class="switch" role="switch" data-switch="changelog"></button><input type="checkbox" name="changelog" hidden /></div>
               <label class="stack"><span id="lab-changelog-file"></span><input name="changelog_file" placeholder="\${file}.log" /></label>
-              <label class="stack"><span id="lab-shortcut"></span><input name="shortcut" placeholder="Win+Shift+T" /></label>
-              <label class="stack"><span id="lab-speech-toggle"></span><input name="speech_toggle" placeholder="F3" /></label>
-              <label class="stack"><span id="lab-speech-ptt"></span><input name="speech_ptt" placeholder="F4" /></label>
+              <label class="stack"><span id="lab-media"></span><input name="media_dir" placeholder="\${name}" /></label>
+              <label class="stack"><span id="lab-shortcut"></span><span class="shortcut-row"><input name="shortcut" placeholder="Win+Shift+T" /><button type="button" class="capture-btn" data-capture-target="shortcut" id="btn-cap-shortcut"></button></span></label>
+              <label class="stack"><span id="lab-speech-toggle"></span><span class="shortcut-row"><input name="speech_toggle" placeholder="F3" /><button type="button" class="capture-btn" data-capture-target="speech_toggle" id="btn-cap-speech-toggle"></button></span></label>
+              <label class="stack"><span id="lab-speech-ptt"></span><span class="shortcut-row"><input name="speech_ptt" placeholder="F4" /><button type="button" class="capture-btn" data-capture-target="speech_ptt" id="btn-cap-speech-ptt"></button></span></label>
             </section>
             <section class="settings-page" data-settings-page="appearance" hidden>
               <label class="stack"><span id="lab-locale"></span>
@@ -132,8 +145,21 @@ rt.app.innerHTML = `
                 </select>
               </label>
               <label class="stack"><span id="lab-theme"></span><select name="theme"></select></label>
-              <label class="stack"><span id="lab-indent"></span><input name="indent" placeholder="2 / 2sp / 4ch / 1tab" /></label>
+              <div class="setting-row inline-field"><span class="setting-label" id="lab-indent"></span><input class="inline-num" name="indent" placeholder="4em / 4ch" /></div>
+              <div class="setting-row inline-field"><span class="setting-label" id="lab-tab-size"></span><input class="inline-num" name="tab_size" placeholder="4 / 2em / 16pt" /></div>
+              <div class="setting-row inline-field"><span class="setting-label" id="lab-tab-spaces"></span><span class="inline-unit"><input class="inline-num short" type="number" name="tab_spaces" min="0" max="16" placeholder="4" /><span id="lab-tab-spaces-suffix"></span></span></div>
               <label class="stack"><span id="lab-margin"></span><input name="body_margin" placeholder="16px 22px 32px" /></label>
+              <div class="setting-row inline-field"><span class="setting-label" id="lab-line-height"></span><input class="inline-num" name="line_height" placeholder="1em / 120%" /></div>
+              <div class="setting-row inline-field"><span class="setting-label" id="lab-task-spacing"></span><input class="inline-num" name="task_spacing" placeholder="4px / 25%" /></div>
+              <label class="stack"><span id="lab-sched-display"></span>
+                <select name="schedule_display">
+                  <option value="right"></option>
+                  <option value="above"></option>
+                  <option value="below"></option>
+                  <option value="left"></option>
+                  <option value="hide"></option>
+                </select>
+              </label>
               <label class="stack"><span id="lab-look"></span>
                 <select name="look">
                   <option value="box"></option>
@@ -141,18 +167,42 @@ rt.app.innerHTML = `
                   <option value="diamond"></option>
                   <option value="plain"></option>
                   <option value="badge"></option>
+                  <option value="square"></option>
+                  <option value="pill"></option>
+                  <option value="check"></option>
+                  <option value="ring"></option>
+                  <option value="flag"></option>
                 </select>
               </label>
               <div class="look-sample preview-body" id="look-sample" data-look="box"></div>
-              <div class="setting-row"><span class="setting-label" id="lab-hide"></span><button type="button" class="switch" role="switch" data-switch="hide_closed"></button><input type="checkbox" name="hide_closed" hidden /></div>
             </section>
             <section class="settings-page" data-settings-page="styles" data-style-scope="screen" hidden>
-              <div class="style-states" id="style-states">
-                <button type="button" data-style-state="open" id="style-open"></button>
-                <button type="button" data-style-state="hover" id="style-hover"></button>
-                <button type="button" data-style-state="done" id="style-done"></button>
-                <button type="button" data-style-state="closed" id="style-closed"></button>
-                <button type="button" data-style-state="canceled" id="style-canceled"></button>
+              <div class="style-pick">
+                <select name="style_state" id="style-state">
+                  <optgroup id="style-group-class" label="Class">
+                    <option value="open" id="style-open"></option>
+                    <option value="hover" id="style-hover"></option>
+                  </optgroup>
+                  <optgroup id="style-group-task" label="Task State">
+                    <option value="done" id="style-done"></option>
+                    <option value="closed" id="style-closed"></option>
+                    <option value="canceled" id="style-canceled"></option>
+                  </optgroup>
+                  <optgroup id="style-group-sched" label="Schedule">
+                    <option value="time" id="style-time"></option>
+                    <option value="overdue" id="style-overdue"></option>
+                    <option value="due_now" id="style-due_now"></option>
+                    <option value="urgent" id="style-urgent"></option>
+                    <option value="due_soon" id="style-due_soon"></option>
+                    <option value="current" id="style-current"></option>
+                    <option value="today" id="style-today"></option>
+                    <option value="tomorrow" id="style-tomorrow"></option>
+                    <option value="this_week" id="style-this_week"></option>
+                    <option value="future" id="style-future"></option>
+                    <option value="unscheduled" id="style-unscheduled"></option>
+                  </optgroup>
+                </select>
+                <button type="button" data-style-reset="all" id="style-reset-all"></button>
               </div>
               <div class="style-grid">
                 <label class="stack"><span id="lab-style-font"></span><select name="style_font"></select></label>
@@ -164,34 +214,52 @@ rt.app.innerHTML = `
                 <button type="button" data-style-flag="underline" id="style-underline" title=""><u>U</u></button>
                 <button type="button" data-style-flag="strikethrough" id="style-strike" title=""><s>S</s></button>
               </div>
-              <div class="stack">
+              <div class="setting-row color-line">
                 <span class="setting-label" id="lab-style-color"></span>
-                <div class="fmt-group">
-                  <input type="color" name="style_color" value="#1f2328" />
-                </div>
-                <div class="setting-row"><span class="setting-label" id="lab-style-theme"></span><button type="button" class="switch" role="switch" data-style-theme="color" id="style-theme"></button></div>
+                <span class="color-tools">
+                  <span class="color-swatch"><input type="color" name="style_color" value="#1f2328" /><button type="button" class="color-clear" data-style-clear="color" id="style-color-clear" hidden>×</button></span>
+                  <button type="button" class="theme-chip" data-style-theme="color" id="style-theme"></button>
+                </span>
               </div>
-              <div class="stack">
+              <div class="setting-row color-line">
                 <span class="setting-label" id="lab-style-back"></span>
-                <div class="fmt-group">
-                  <input type="color" name="style_back" value="#ffffff" />
-                  <button type="button" data-style-back="none" id="style-none"></button>
-                </div>
-                <div class="setting-row"><span class="setting-label" id="lab-style-back-theme"></span><button type="button" class="switch" role="switch" data-style-theme="back" id="style-back-theme"></button></div>
-              </div>
-              <div class="dialog-actions start">
-                <button type="button" data-style-reset="one" id="style-reset"></button>
-                <button type="button" data-style-reset="all" id="style-reset-all"></button>
+                <span class="color-tools">
+                  <span class="color-swatch"><input type="color" name="style_back" value="#ffffff" /><button type="button" class="color-clear" data-style-clear="back" id="style-back-clear" hidden>×</button></span>
+                  <button type="button" class="theme-chip" data-style-theme="back" id="style-back-theme"></button>
+                </span>
               </div>
               <div class="style-sample task-item" id="style-sample"></div>
+              <div class="dialog-actions start">
+                <button type="button" data-style-reset="one" id="style-reset"></button>
+              </div>
             </section>
             <section class="settings-page" data-settings-page="print-styles" data-style-scope="print" hidden>
-              <div class="style-states" id="print-style-states">
-                <button type="button" data-style-state="open" id="print-style-open"></button>
-                <button type="button" data-style-state="hover" id="print-style-hover"></button>
-                <button type="button" data-style-state="done" id="print-style-done"></button>
-                <button type="button" data-style-state="closed" id="print-style-closed"></button>
-                <button type="button" data-style-state="canceled" id="print-style-canceled"></button>
+              <div class="style-pick">
+                <select name="print_style_state" id="print-style-state">
+                  <optgroup id="print-style-group-class" label="Class">
+                    <option value="open" id="print-style-open"></option>
+                    <option value="hover" id="print-style-hover"></option>
+                  </optgroup>
+                  <optgroup id="print-style-group-task" label="Task State">
+                    <option value="done" id="print-style-done"></option>
+                    <option value="closed" id="print-style-closed"></option>
+                    <option value="canceled" id="print-style-canceled"></option>
+                  </optgroup>
+                  <optgroup id="print-style-group-sched" label="Schedule">
+                    <option value="time" id="print-style-time"></option>
+                    <option value="overdue" id="print-style-overdue"></option>
+                    <option value="due_now" id="print-style-due_now"></option>
+                    <option value="urgent" id="print-style-urgent"></option>
+                    <option value="due_soon" id="print-style-due_soon"></option>
+                    <option value="current" id="print-style-current"></option>
+                    <option value="today" id="print-style-today"></option>
+                    <option value="tomorrow" id="print-style-tomorrow"></option>
+                    <option value="this_week" id="print-style-this_week"></option>
+                    <option value="future" id="print-style-future"></option>
+                    <option value="unscheduled" id="print-style-unscheduled"></option>
+                  </optgroup>
+                </select>
+                <button type="button" data-style-reset="all" id="print-style-reset-all"></button>
               </div>
               <div class="style-grid">
                 <label class="stack"><span id="lab-print-style-font"></span><select name="print_style_font"></select></label>
@@ -203,26 +271,24 @@ rt.app.innerHTML = `
                 <button type="button" data-style-flag="underline" id="print-style-underline" title=""><u>U</u></button>
                 <button type="button" data-style-flag="strikethrough" id="print-style-strike" title=""><s>S</s></button>
               </div>
-              <div class="stack">
+              <div class="setting-row color-line">
                 <span class="setting-label" id="lab-print-style-color"></span>
-                <div class="fmt-group">
-                  <input type="color" name="print_style_color" value="#1f2328" />
-                </div>
-                <div class="setting-row"><span class="setting-label" id="lab-print-style-theme"></span><button type="button" class="switch" role="switch" data-style-theme="color" id="print-style-theme"></button></div>
+                <span class="color-tools">
+                  <span class="color-swatch"><input type="color" name="print_style_color" value="#1f2328" /><button type="button" class="color-clear" data-style-clear="color" id="print-style-color-clear" hidden>×</button></span>
+                  <button type="button" class="theme-chip" data-style-theme="color" id="print-style-theme"></button>
+                </span>
               </div>
-              <div class="stack">
+              <div class="setting-row color-line">
                 <span class="setting-label" id="lab-print-style-back"></span>
-                <div class="fmt-group">
-                  <input type="color" name="print_style_back" value="#ffffff" />
-                  <button type="button" data-style-back="none" id="print-style-none"></button>
-                </div>
-                <div class="setting-row"><span class="setting-label" id="lab-print-style-back-theme"></span><button type="button" class="switch" role="switch" data-style-theme="back" id="print-style-back-theme"></button></div>
-              </div>
-              <div class="dialog-actions start">
-                <button type="button" data-style-reset="one" id="print-style-reset"></button>
-                <button type="button" data-style-reset="all" id="print-style-reset-all"></button>
+                <span class="color-tools">
+                  <span class="color-swatch"><input type="color" name="print_style_back" value="#ffffff" /><button type="button" class="color-clear" data-style-clear="back" id="print-style-back-clear" hidden>×</button></span>
+                  <button type="button" class="theme-chip" data-style-theme="back" id="print-style-back-theme"></button>
+                </span>
               </div>
               <div class="style-sample task-item" id="print-style-sample"></div>
+              <div class="dialog-actions start">
+                <button type="button" data-style-reset="one" id="print-style-reset"></button>
+              </div>
             </section>
             <section class="settings-page" data-settings-page="print" hidden>
               <div class="setting-row"><span class="setting-label" id="lab-print-theme"></span><button type="button" class="switch" role="switch" data-switch="print_with_theme"></button><input type="checkbox" name="print_with_theme" hidden /></div>
@@ -240,10 +306,54 @@ rt.app.innerHTML = `
           </div>
         </div>
         <div class="dialog-actions settings-foot">
-          <button type="submit" id="settings-apply"></button>
-          <button type="button" data-act="settings-cancel" id="settings-cancel"></button>
+          <button type="button" data-act="settings-close" id="settings-close"></button>
         </div>
       </form>
+    </div>
+    <div class="modal" id="schedule-dialog" hidden>
+      <form class="dialog schedule-dialog" id="schedule-form">
+        <div class="schedule-head">
+          <h2 id="schedule-title"></h2>
+          <button type="button" id="schedule-clock-mode" title="12h / 24h">24h</button>
+        </div>
+        <div class="sched-presets">
+          <button type="button" data-sched-preset="next-15m" id="preset-15m"></button>
+          <button type="button" data-sched-preset="next-1h" id="preset-1h"></button>
+          <button type="button" data-sched-preset="next-3h" id="preset-3h"></button>
+          <button type="button" data-sched-preset="today" id="preset-today"></button>
+          <button type="button" data-sched-preset="tomorrow" id="preset-tomorrow"></button>
+          <button type="button" data-sched-preset="this-week" id="preset-week"></button>
+          <button type="button" data-sched-preset="next-week" id="preset-next-week"></button>
+        </div>
+        <div class="sched-timeline" id="sched-timeline"></div>
+        <div class="schedule-grid">
+          <span class="setting-label" id="lab-sched-start"></span>
+          <input type="date" name="start_date" />
+          <input type="time" name="start_time" />
+          <span class="setting-label" id="lab-sched-end"></span>
+          <input type="date" name="end_date" />
+          <input type="time" name="end_time" />
+        </div>
+        <div class="schedule-preview">
+          <code id="schedule-preview-raw"></code>
+          <span id="schedule-preview-status"></span>
+        </div>
+        <div class="dialog-actions">
+          <button type="button" data-act="schedule-clear" id="schedule-clear"></button>
+          <button type="submit" id="schedule-ok"></button>
+          <button type="button" data-act="schedule-cancel" id="schedule-cancel"></button>
+        </div>
+      </form>
+    </div>
+    <div class="modal" id="shortcut-capture" tabindex="-1" hidden>
+      <div class="dialog capture-dialog">
+        <h2 id="shortcut-capture-title"></h2>
+        <div class="capture-box" id="shortcut-capture-value"></div>
+        <div class="dialog-actions">
+          <button type="button" data-act="capture-clear" id="capture-clear"></button>
+          <button type="button" data-act="capture-cancel" id="capture-cancel"></button>
+        </div>
+      </div>
     </div>
     <div class="modal picker" id="printer-picker" hidden>
       <form class="dialog" id="printer-picker-form">
@@ -256,6 +366,37 @@ rt.app.innerHTML = `
         </div>
       </form>
     </div>
+    <div class="modal" id="color-modal" hidden>
+      <div class="dialog color-dialog">
+        <h2 id="color-title"></h2>
+        <div class="swatch-grid" id="color-swatches"></div>
+        <div class="mixer-tabs">
+          <button type="button" data-mixer-mode="rgb" class="active">RGB</button>
+          <button type="button" data-mixer-mode="hsv">HSV</button>
+          <input type="text" id="color-hex" placeholder="#dc2626" />
+          <span class="color-chip-preview" id="color-sample"></span>
+        </div>
+        <div class="mixer-sliders">
+          <label><span id="mix-l1">R</span><input type="range" id="mix-s1" min="0" max="255" /><span id="mix-v1">0</span></label>
+          <label><span id="mix-l2">G</span><input type="range" id="mix-s2" min="0" max="255" /><span id="mix-v2">0</span></label>
+          <label><span id="mix-l3">B</span><input type="range" id="mix-s3" min="0" max="255" /><span id="mix-v3">0</span></label>
+        </div>
+        <div class="dialog-actions">
+          <button type="button" data-act="color-clear" id="color-clear"></button>
+          <button type="button" data-act="color-apply" id="color-apply"></button>
+          <button type="button" data-act="color-cancel" id="color-cancel"></button>
+        </div>
+      </div>
+    </div>
+    <div class="modal" id="alert-modal" hidden>
+      <div class="dialog alert-dialog">
+        <h2 id="alert-title">tmdcheck</h2>
+        <p id="alert-body"></p>
+        <div class="dialog-actions">
+          <button type="button" id="alert-ok">OK</button>
+        </div>
+      </div>
+    </div>
     <div class="modal" id="help" hidden>
       <div class="dialog">
         <h2 id="help-title"></h2>
@@ -264,11 +405,12 @@ rt.app.innerHTML = `
       </div>
     </div>
     <div class="modal" id="about" hidden>
-      <div class="dialog">
-        <h2 id="about-title"></h2>
-        <p id="about-name">tmdcheck</p>
+      <div class="dialog about-dialog">
+        <img class="about-icon" src="${appIconUrl}" alt="tmdcheck" width="84" height="84" />
+        <h2 id="about-name">tmdcheck</h2>
         <p id="about-version"></p>
         <p id="about-blurb"></p>
+        <p id="about-copyright">Copyright © 2026 Lenik &lt;tmdcheck@bodz.net&gt;</p>
         <div class="dialog-actions">
           <button type="button" data-act="version-info" id="about-history"></button>
           <button type="button" data-act="about-close" id="about-close"></button>
@@ -317,6 +459,10 @@ rt.pickEl = document.querySelector<HTMLDivElement>("#pick")!;
 
 rt.settingsEl = document.querySelector<HTMLDivElement>("#settings")!;
 
+rt.scheduleEl = document.querySelector<HTMLDivElement>("#schedule-dialog")!;
+
+rt.shortcutCaptureEl = document.querySelector<HTMLDivElement>("#shortcut-capture")!;
+
 rt.printerPickerEl = document.querySelector<HTMLDivElement>("#printer-picker")!;
 
 rt.helpEl = document.querySelector<HTMLDivElement>("#help")!;
@@ -359,7 +505,9 @@ rt.editor = createEditor(
       paintStatus();
     });
   },
-  rt.doc.settings.indent,
+  Math.max(1, Math.min(16, Number.parseInt(String(rt.doc.settings.tab_size || "4"), 10) || 4)),
+  rt.doc.settings.tab_as_spaces !== false,
+  rt.doc.settings.indent_size || 4,
   () => {
     syncPreviewFromSource();
   },

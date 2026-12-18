@@ -250,3 +250,60 @@ pub fn list_font_families() -> Vec<String> {
     }
     fonts
 }
+
+static NATIVE_REC: std::sync::Mutex<Option<(std::process::Child, PathBuf)>> =
+    std::sync::Mutex::new(None);
+
+pub fn start_native_rec() -> Result<String, String> {
+    let mut guard = NATIVE_REC.lock().map_err(|_| "rec lock")?;
+    if let Some((mut old, _)) = guard.take() {
+        let _ = old.kill();
+        let _ = old.wait();
+    }
+    let path = env::temp_dir().join(format!("tmdcheck-rec-{}.wav", std::process::id()));
+    let _ = fs::remove_file(&path);
+    let path_str = path.to_string_lossy().into_owned();
+    let tries: [(&str, Vec<&str>); 3] = [
+        ("pw-record", vec!["--rate", "16000", "--channels", "1", &path_str]),
+        ("parecord", vec!["--file-format=wav", "--rate=16000", "--channels=1", &path_str]),
+        ("arecord", vec!["-q", "-f", "S16_LE", "-r", "16000", "-c", "1", "-t", "wav", &path_str]),
+    ];
+    for (bin, args) in tries {
+        if let Ok(child) = Command::new(bin)
+            .args(&args)
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .spawn()
+        {
+            *guard = Some((child, path));
+            return Ok(path_str.clone());
+        }
+    }
+    Err("No audio recorder found (tried pw-record, parecord, arecord)".into())
+}
+
+pub fn stop_native_rec() -> Result<String, String> {
+    let mut guard = NATIVE_REC.lock().map_err(|_| "rec lock")?;
+    let Some((mut child, path)) = guard.take() else {
+        return Err("Not recording".into());
+    };
+    #[cfg(unix)]
+    unsafe {
+        libc_sigint(child.id());
+    }
+    std::thread::sleep(std::time::Duration::from_millis(120));
+    if child.try_wait().ok().flatten().is_none() {
+        let _ = child.kill();
+    }
+    let _ = child.wait();
+    if !path.exists() || fs::metadata(&path).map(|m| m.len()).unwrap_or(0) < 44 {
+        return Err("Recorded audio is empty".into());
+    }
+    Ok(path.to_string_lossy().into_owned())
+}
+
+#[cfg(unix)]
+unsafe fn libc_sigint(pid: u32) {
+    let _ = Command::new("kill").args(["-INT", &pid.to_string()]).status();
+}

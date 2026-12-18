@@ -2,9 +2,7 @@ const svg = (body: string) =>
   `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
 
 export const icons = {
-  newFile: svg(
-    '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 12v6"/><path d="M9 15h6"/>',
-  ),
+  newFile: svg('<path d="M5 3h9l5 5v13H5z"/><path d="M14 3v5h5"/>'),
   open: svg(
     '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
   ),
@@ -29,12 +27,22 @@ export const icons = {
   closed: svg('<rect x="5" y="5" width="14" height="14" rx="2"/><path d="M7 12h10"/>'),
   canceled: svg('<path d="M7 7l10 10"/><path d="M17 7 7 17"/>'),
   help: svg('<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01"/><path d="M11 10h.01"/><path d="M15 10h.01"/><path d="M7 14h10"/>'),
-  about: svg('<rect x="5" y="4" width="14" height="16" rx="2"/><path d="M9 9h6"/><path d="M9 13h6"/><path d="M9 17h3"/>'),
+  fullscreen: svg('<path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/>'),
+  lock: svg('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'),
+  clock: svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
+  rowAbove: svg('<rect x="3" y="13" width="18" height="7" rx="1"/><path d="M12 4v6"/><path d="M9 7h6"/>'),
+  rowBelow: svg('<rect x="3" y="4" width="18" height="7" rx="1"/><path d="M12 14v6"/><path d="M9 17h6"/>'),
+  colLeft: svg('<rect x="13" y="3" width="7" height="18" rx="1"/><path d="M4 12h6"/><path d="M7 9v6"/>'),
+  colRight: svg('<rect x="4" y="3" width="7" height="18" rx="1"/><path d="M14 12h6"/><path d="M17 9v6"/>'),
+  about: svg('<circle cx="12" cy="12" r="9"/><path d="M12 16v-4"/><path d="M12 8h.01"/>'),
   design: svg('<path d="M4 20h4l10-10-4-4L4 16z"/><path d="m13 7 4 4"/>'),
   run: svg('<path d="M8 6.5v11l9-5.5z"/>'),
   history: svg('<path d="M4 12a8 8 0 1 0 2.2-5.5"/><path d="M4 5v4h4"/><path d="M12 8v5l3 2"/>'),
   quit: svg('<path d="M10 5H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h4"/><path d="M14 16l4-4-4-4"/><path d="M18 12H9"/>'),
   close: svg('<path d="M6 6l12 12"/><path d="M18 6 6 18"/>'),
+  trash: svg(
+    '<path d="M4.5 7h15"/><path d="M9 7V4.8h6V7"/><path d="M6.5 7l.8 12.2h9.4L17.5 7"/><path d="M10 10.2v6.2"/><path d="M14 10.2v6.2"/>',
+  ),
   printSettings: svg(
     '<path d="M7 8V4h10v4"/><rect x="5" y="8" width="14" height="8" rx="1.5"/><path d="M7 16h10v4H7z"/><path d="M16 6h2"/>',
   ),
@@ -50,7 +58,7 @@ export const icons = {
   font: svg('<path d="M5 19 12 5l7 14"/><path d="M8 14h8"/>'),
   size: svg('<path d="M3.5 18 8 6l4.5 12"/><path d="M5.2 14h5.6"/><path d="M14 18l2.4-7.2L18.8 18"/><path d="M15 15.4h2.8"/>'),
   list: svg(
-    '<path d="M4 5.2h2.2"/><path d="M5.1 5.2v4.2"/><path d="M3.6 9.4h3"/><path d="M3.8 12.2c.4-1 2.6-1 2.6.4 0 1.2-2.4 1.4-2.6 2.8h2.8"/><path d="M3.8 17.4c.5-.8 2.4-.8 2.4.3 0 .7-.6 1-1.3 1 .8 0 1.5.4 1.5 1.2 0 1.1-2 1.2-2.6.3"/><path d="M10 7h10"/><path d="M10 12.4h10"/><path d="M10 17.8h10"/>',
+    '<path d="M4.6 5.6 6.4 4.4v8.4"/><path d="M4.8 12.8h3.2"/><circle cx="9.4" cy="12.2" r="0.75" fill="currentColor" stroke="none"/><path d="M12.4 7.2h7"/><path d="M12.4 12h7"/><path d="M12.4 16.8h7"/>',
   ),
   bullets: svg(
     '<rect x="3.2" y="5.4" width="3.4" height="3.4" rx="0.6" fill="currentColor" stroke="none"/><rect x="3.2" y="10.3" width="3.4" height="3.4" rx="0.6" fill="currentColor" stroke="none"/><rect x="3.2" y="15.2" width="3.4" height="3.4" rx="0.6" fill="currentColor" stroke="none"/><path d="M10 7.1h10"/><path d="M10 12h10"/><path d="M10 16.9h10"/>',
@@ -66,6 +74,9 @@ export const icons = {
   navHidden: svg('<path d="M3 12s4-7 9-7 9 7 9 7-4 7-9 7-9-7-9-7z"/><circle cx="12" cy="12" r="2.4"/>'),
   undo: svg('<path d="M8 8H4v4"/><path d="M4 12a8 8 0 1 0 2.2-5.5"/>'),
   redo: svg('<path d="M16 8h4v4"/><path d="M20 12a8 8 0 1 1-2.2-5.5"/>'),
+  folder: svg('<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>'),
+  file: svg('<path d="M5 3h9l5 5v13H5z"/><path d="M14 3v5h5"/>'),
+  text: svg('<path d="M5 3h9l5 5v13H5z"/><path d="M14 3v5h5"/><path d="M8.5 12h7"/><path d="M8.5 15.5h7"/><path d="M8.5 18.5h4.5"/>'),
   theme: svg(
     '<path d="M12 4.4c-4.2 0-7.6 3.2-7.6 7.1 0 4 3.3 7.3 7.3 7.3.8 0 1.4-.6 1.4-1.4v-.6c0-.7.6-1.3 1.3-1.3h1.4c2.3 0 4.2-1.9 4.2-4.2 0-3.7-3.3-6.9-8-6.9z"/><circle cx="8.3" cy="10.4" r=".85" fill="currentColor" stroke="none"/><circle cx="10.7" cy="8.5" r=".85" fill="currentColor" stroke="none"/><circle cx="13.4" cy="8.7" r=".85" fill="currentColor" stroke="none"/><circle cx="15.1" cy="10.8" r=".85" fill="currentColor" stroke="none"/><circle cx="14.4" cy="13.5" r="1.05"/>',
   ),

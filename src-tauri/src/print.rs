@@ -244,7 +244,7 @@ fn write_job(theme: bool, content: &str, html: &str) -> Result<PathBuf, String> 
     Ok(path)
 }
 
-fn print_label(kind: &str, device: &str, file: &Path) -> Result<(), String> {
+fn print_label(kind: &str, device: &str, file: &Path, preview: bool) -> Result<(), String> {
     let bin = if kind == "aclas" { "aclas" } else { "xprinter" };
     let path = file.to_string_lossy();
     let mut args: Vec<&str> = Vec::new();
@@ -253,6 +253,9 @@ fn print_label(kind: &str, device: &str, file: &Path) -> Result<(), String> {
         args.push(device);
     }
     args.push("print");
+    if preview {
+        args.push("--preview");
+    }
     args.push(path.as_ref());
     let (ok, stdout, stderr) = run(bin, &args)?;
     if ok {
@@ -301,7 +304,13 @@ fn print_generic(device: &str, file: &Path, theme: bool) -> Result<(), String> {
     }
 }
 
-pub fn print_document(enabled: &[PrinterRef], theme: bool, content: &str, html: &str) -> Result<String, String> {
+pub fn print_document(
+    enabled: &[PrinterRef],
+    theme: bool,
+    content: &str,
+    html: &str,
+    preview: bool,
+) -> Result<String, String> {
     if enabled.is_empty() {
         return Err("no printer is enabled".into());
     }
@@ -326,8 +335,14 @@ pub fn print_document(enabled: &[PrinterRef], theme: bool, content: &str, html: 
     let rendered = theme || !html.trim().is_empty();
     let file = write_job(rendered, content, html)?;
     let result = match choice.kind.as_str() {
-        "generic" => print_generic(&choice.device, &file, rendered),
-        _ => print_label(&choice.kind, &choice.device, &file),
+        "generic" => {
+            if preview {
+                Err("print preview is only supported for Aclas and Xprinter".into())
+            } else {
+                print_generic(&choice.device, &file, rendered)
+            }
+        }
+        _ => print_label(&choice.kind, &choice.device, &file, preview),
     };
     let _ = fs::remove_file(&file);
     result?;

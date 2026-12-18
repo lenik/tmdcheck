@@ -27,7 +27,14 @@
 .settings-head h2 {
   margin: 0;
   font-size: 20px;
-  font-weight: 600;
+  font-weight: 400;
+}
+
+.settings-page label,
+.settings-page .setting-label,
+.settings-page .stack > span,
+.settings-nav button {
+  font-weight: 400;
 }
 
 .settings-layout {
@@ -332,17 +339,17 @@
 }
 
 .preview-body .task-check {
+  flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   width: 0.95em;
   height: 0.95em;
-  margin: 0 0.45em 0 0;
+  margin: 0.3em 0.1em 0 0;
   border: 1.5px solid var(--line);
   border-radius: 3px;
   background: var(--surface);
   color: var(--accent);
-  vertical-align: -0.12em;
   cursor: pointer;
 }
 
@@ -420,6 +427,37 @@
   color: var(--surface);
 }
 
+.preview-body[data-look="square"] .task-check,
+.look-sample[data-look="square"] .task-check {
+  border-radius: 0;
+}
+
+.preview-body[data-look="pill"] .task-check,
+.look-sample[data-look="pill"] .task-check {
+  width: 1.35em;
+  border-radius: 999px;
+}
+
+.preview-body[data-look="check"] .task-check,
+.look-sample[data-look="check"] .task-check {
+  border-width: 2px;
+  border-radius: 3px;
+  background: var(--panel);
+}
+
+.preview-body[data-look="ring"] .task-check,
+.look-sample[data-look="ring"] .task-check {
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+
+.preview-body[data-look="flag"] .task-check,
+.look-sample[data-look="flag"] .task-check {
+  width: 0.85em;
+  border-radius: 2px 8px 8px 2px;
+  border-left-width: 3px;
+}
+
 .preview-body[data-look="badge"] .task-check.task-closed,
 .preview-body[data-look="badge"] .task-check.task-canceled,
 .look-sample[data-look="badge"] .task-check.task-closed,
@@ -486,5 +524,61 @@
   color: var(--muted);
   font-size: 12px;
   background: var(--panel);
+}
+
+.schedule-dialog {
+  width: min(490px, 94vw);
+}
+
+.schedule-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sched-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0 10px;
+}
+
+.sched-presets button {
+  padding: 3px 8px;
+  font-size: 12px;
+}
+
+.schedule-grid {
+  display: grid;
+  grid-template-columns: 70px 1fr auto;
+  gap: 8px;
+  align-items: center;
+  margin: 10px 0;
+}
+
+.time-input {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.time-input input[type="number"] {
+  width: 48px;
+  text-align: center;
+}
+
+.shortcut-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.shortcut-row input {
+  flex: 1;
+}
+
+.capture-dialog {
+  width: min(340px, 90vw);
 }
 

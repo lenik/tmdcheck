@@ -1,19 +1,47 @@
+import { showAlert } from "./alert";
 import { invoke } from "@tauri-apps/api/core";
 import { editorLine } from "./editor";
+import { openScheduleDialog } from "./schedule-dialog";
+import { openColorDialog } from "./color-dialog";
+import { navigateToAnchor, toggleFoldButton } from "./preview-enhance";
 import { rt } from "./state";
 import type { StateStyles, DocumentDto } from "./types";
-import { applyItemStyle, asMode, commitDesignEdit, paintSelection, plainStyle, previewPane, scheduleDesignEdit, selectLines, styleIsSet, stylesNow, syncSourceFromPreview, syncSplitFromPreview, syncSplitFromSource, taskLines } from "./ui1";
-import { paintNav, stopSpeech } from "./ui2";
-import { applyDoc, onNew } from "./ui3";
-import { cycleLine, deleteLine, hideMenu, hidePick, insertPick, markLine, onPickPointerDown, paintPick, showMenu } from "./ui4";
-import { convertSelection, finishPickDrag, movePickDrag, toggleRecord } from "./ui5";
-import { clipSrcOnLine, closeTabFromEvent, hideAppMenu, mediaClipLine, onChromeClick, previewContextItems, runMenuAct, selectionHasClip, showAppMenu, showCrumbDir, showRecentMenu } from "./ui6";
-import { applySettings, commitLocale, hideLocaleMenu } from "./ui7";
+import { hideMenu, showMenu } from "./components/context-menu";
+import { finishPickDrag, hidePick, movePickDrag, onPickPointerDown } from "./components/grid-picker";
+import { hideAppMenu, isSubmenuAct, runMenuAct, showAppMenu, showCrumbDir, showSubmenu } from "./components/menubar";
+import { closeTabFromEvent } from "./components/tabs";
+import { commitLocale, hideLocaleMenu } from "./components/theme-locale";
+import { applyDoc, onChromeClick, onNew } from "./doc";
+import { cycleLine, deleteLine, markLine } from "./edit-actions";
+import { wireMediaEdit } from "./media-edit";
+import { clipSrcOnLine, convertSelection, mediaClipLine, previewContextItems, selectionHasClip, toggleRecord } from "./media-ui";
+import { paintNav } from "./nav";
+import {
+  commitDesignEdit,
+  paintPreview,
+  paintSelection,
+  scheduleDesignEdit,
+  selectLines,
+  stylesNow,
+  syncSourceFromPreview,
+  taskLines,
+} from "./preview-ui";
+import { asMode, previewPane, syncSplitFromPreview, syncSplitFromSource } from "./scroll-sync";
+import { previewCaretLocation } from "./split-sync";
+import { stopSpeech } from "./speech";
+import { markOnLine } from "./util/markdown";
+import { applyItemStyle, plainStyle, styleIsSet } from "./util/style";
 
 export function wirePreview(): void {
 window.addEventListener("resize", () => {
   rt.editor.requestMeasure();
 });
+
+window.setInterval(() => {
+  if (rt.settingsEl.hidden && asMode(rt.doc.mode) !== "source") {
+    paintPreview();
+  }
+}, 60000);
 
 rt.editor.scrollDOM.addEventListener("scroll", syncSplitFromSource);
 
@@ -22,19 +50,57 @@ rt.sourcePane.addEventListener("scroll", syncSplitFromSource);
 previewPane().addEventListener("scroll", syncSplitFromPreview);
 
 rt.previewEl.addEventListener("click", (event) => {
+  if (event.button !== 0) return;
   const target = event.target as HTMLElement | null;
+  const foldBtn = target?.closest<HTMLElement>(".fold-btn");
+  if (foldBtn) {
+    event.preventDefault();
+    event.stopPropagation();
+    toggleFoldButton(foldBtn);
+    return;
+  }
+  const anchor = target?.closest<HTMLAnchorElement>('a[href^="#"]');
+  if (anchor && navigateToAnchor(anchor.getAttribute("href") || "")) {
+    event.preventDefault();
+    return;
+  }
   if (target?.closest("a")) {
+    return;
+  }
+  const lockBtn = target?.closest<HTMLElement>(".task-lock");
+  if (lockBtn?.dataset.line) {
+    event.preventDefault();
+    event.stopPropagation();
+    const line = Number(lockBtn.dataset.line);
+    if (line > 0) {
+      selectLines([line], line, line);
+      runMenuAct("private");
+    }
+    return;
+  }
+  const timeBtn = target?.closest<HTMLElement>(".task-time");
+  if (timeBtn?.dataset.line) {
+    event.preventDefault();
+    event.stopPropagation();
+    const line = Number(timeBtn.dataset.line);
+    if (line > 0) {
+      selectLines([line], line, line);
+      openScheduleDialog();
+    }
     return;
   }
   const item = target?.closest<HTMLElement>(".task-item");
   const block = target?.closest<HTMLElement>("[data-line]");
-  if (!item?.dataset.line && block?.dataset.line && asMode(rt.doc.mode) === "split") {
+  if (!item?.dataset.line && block?.dataset.line) {
     const line = Number(block.dataset.line);
     if (line > 0) {
       rt.focusLine = line;
       rt.insertAfter = false;
+      rt.selectedLines = [];
       paintSelection();
-      syncSourceFromPreview(line);
+      if (asMode(rt.doc.mode) === "split") {
+        syncSourceFromPreview(line);
+      }
     }
   }
   if (item?.dataset.line) {
@@ -68,8 +134,12 @@ rt.previewEl.addEventListener("click", (event) => {
     rt.suppressTaskClick = false;
     return;
   }
+  const taskLine = Number(item.dataset.line);
+  if (!markOnLine(rt.doc.content, taskLine)) {
+    return;
+  }
   event.preventDefault();
-  void cycleLine(Number(item.dataset.line));
+  void cycleLine(taskLine);
 });
 
 rt.previewEl.addEventListener("mouseover", (event) => {
@@ -99,7 +169,17 @@ rt.previewEl.addEventListener("contextmenu", (event) => {
   const block = target?.closest<HTMLElement>("[data-line]");
   const mediaLine = mediaClipLine(target);
   const line = Number(item?.dataset.line || block?.dataset.line || mediaLine || rt.focusLine);
-  const items = previewContextItems(line, Boolean(item?.dataset.line));
+  const cell = target?.closest<HTMLTableCellElement>("td,th");
+  const table = cell?.closest("table");
+  if (cell && table) {
+    const rows = [...table.querySelectorAll("tr")];
+    const row = cell.parentElement ? rows.indexOf(cell.parentElement as HTMLTableRowElement) : 0;
+    rt.tableRow = Math.max(0, row);
+    rt.tableCol = Math.max(0, cell.cellIndex);
+    const tableLine = Number(table.getAttribute("data-line") || table.closest("[data-line]")?.getAttribute("data-line") || line);
+    rt.focusLine = tableLine || line;
+  }
+  const items = previewContextItems(line, Boolean(item?.dataset.line), Boolean(cell));
   if (!items.length && mediaLine) {
     items.push({ label: rt.t.convertText, act: "convert-text" });
   }
@@ -130,8 +210,14 @@ rt.previewEl.addEventListener("dragstart", (event) => {
   rt.dragTask = item?.dataset.line ? Number(item.dataset.line) : null;
 });
 
-rt.previewEl.addEventListener("input", () => {
-  if (rt.designMode) {
+rt.previewEl.addEventListener("input", (event) => {
+  if (!rt.designMode) {
+    return;
+  }
+  const kind = event instanceof InputEvent ? event.inputType : "";
+  if (kind === "insertParagraph" || kind === "insertLineBreak") {
+    commitDesignEdit();
+  } else {
     scheduleDesignEdit();
   }
 });
@@ -147,7 +233,7 @@ document.addEventListener("selectionchange", () => {
   if (text.trim()) {
     rt.previewFormatText = text;
   }
-  const line = Number(host.closest<HTMLElement>("[data-line]")?.dataset.line || 0);
+  const line = previewCaretLocation()?.line || Number(host.closest<HTMLElement>("[data-line]")?.dataset.line || 0);
   if (!line) {
     return;
   }
@@ -172,7 +258,11 @@ document.addEventListener("selectionchange", () => {
 
 rt.previewEl.addEventListener("blur", () => {
   if (rt.designMode) {
+    const before = rt.doc.content;
     commitDesignEdit();
+    if (rt.doc.content !== before) {
+      paintPreview(true);
+    }
   }
 });
 
@@ -240,8 +330,8 @@ rt.menubar.addEventListener("mouseover", (event) => {
 
 rt.appMenu.addEventListener("click", (event) => {
   const act = (event.target as HTMLElement).closest<HTMLElement>("[data-app-menu]")?.dataset.appMenu;
-  if (act === "recents") {
-    showRecentMenu();
+  if (isSubmenuAct(act)) {
+    showSubmenu(act!);
     return;
   }
   if (act) {
@@ -250,10 +340,26 @@ rt.appMenu.addEventListener("click", (event) => {
 });
 
 rt.appMenu.addEventListener("mouseover", (event) => {
-  const act = (event.target as HTMLElement).closest<HTMLElement>("[data-app-menu]")?.dataset.appMenu;
-  if (act === "recents") {
-    showRecentMenu();
+  const button = (event.target as HTMLElement).closest<HTMLButtonElement>("button");
+  if (button) {
+    const buttons = [...rt.appMenu.querySelectorAll<HTMLButtonElement>("button")];
+    rt.menuIndex = buttons.indexOf(button);
+    buttons.forEach((item) => item.classList.toggle("active", item === button));
   }
+  const act = button?.dataset.appMenu;
+  if (isSubmenuAct(act)) {
+    showSubmenu(act!);
+  } else if (rt.menuEl.dataset.owner && rt.menuEl.dataset.owner !== "crumb") {
+    hideMenu();
+  }
+});
+
+rt.menuEl.addEventListener("mouseover", (event) => {
+  const button = (event.target as HTMLElement).closest<HTMLButtonElement>("button");
+  if (!button) {
+    return;
+  }
+  rt.menuEl.querySelectorAll("button").forEach((item) => item.classList.toggle("active", item === button));
 });
 
 rt.toolbarEl.addEventListener("mousedown", (event) => {
@@ -299,6 +405,17 @@ rt.statusEl.addEventListener("mousedown", (event) => {
 
 rt.toolbarEl.addEventListener("click", onChromeClick);
 
+rt.toolbarEl.addEventListener("contextmenu", (event: Event) => {
+  const mouse = event as MouseEvent;
+  if (!(mouse.target as HTMLElement).closest('[data-act="print"]')) return;
+  mouse.preventDefault();
+  showMenu(mouse.clientX, mouse.clientY, [
+    { label: rt.t.print, act: "print" },
+    { label: rt.t.printSettings, act: "print-settings" },
+    { label: rt.t.printPreview, act: "print-preview" },
+  ]);
+});
+
 rt.statusEl.addEventListener("click", onChromeClick);
 
 rt.crumbsEl.addEventListener("click", (event) => {
@@ -339,7 +456,7 @@ rt.navEl.addEventListener("click", (event) => {
   }
   void invoke<DocumentDto>("open_path", { path })
     .then((next) => applyDoc(next, true))
-    .catch((err) => window.alert(`${rt.t.openFailed}\n${String(err)}`));
+    .catch((err) => showAlert(`${rt.t.openFailed}\n${String(err)}`));
 });
 
 window.addEventListener("keyup", (event) => {
@@ -422,10 +539,10 @@ rt.localeMenu.addEventListener("click", (event) => {
 });
 
 rt.menuEl.addEventListener("click", (event) => {
-  const recent = (event.target as HTMLElement).closest<HTMLElement>("[data-recent]")?.dataset.recent;
-  if (recent) {
+  const subAct = (event.target as HTMLElement).closest<HTMLElement>("[data-sub-act]")?.dataset.subAct;
+  if (subAct) {
     hideMenu();
-    runMenuAct(recent);
+    runMenuAct(subAct);
     return;
   }
   const crumb = (event.target as HTMLElement).closest<HTMLElement>("[data-crumb-open]")?.dataset.crumbOpen;
@@ -436,7 +553,7 @@ rt.menuEl.addEventListener("click", (event) => {
     } else {
       void invoke<DocumentDto>("open_path", { path: crumb })
         .then((next) => applyDoc(next, true))
-        .catch((err) => window.alert(`${rt.t.openFailed}\n${String(err)}`));
+        .catch((err) => showAlert(`${rt.t.openFailed}\n${String(err)}`));
     }
     return;
   }
@@ -451,6 +568,11 @@ rt.menuEl.addEventListener("click", (event) => {
   if (act === "insert-audio") rt.audioInput.click();
   if (act === "insert-record") void toggleRecord();
   if (act === "convert-text") void convertSelection();
+  if (act === "edit-fg") { openColorDialog("fg"); return; }
+  if (act === "edit-bg") { openColorDialog("bg"); return; }
+  if (["print", "print-preview", "print-settings", "private", "edit-schedule", "row-above", "row-below", "row-delete", "col-left", "col-right", "col-delete"].includes(act || "")) {
+    runMenuAct(act!);
+  }
   if (act === "new-tab") void onNew();
   if (act === "close-tab" && rt.menuTab != null) {
     void invoke<DocumentDto>("close_tab", { id: rt.menuTab }).then((next) => applyDoc(next, true));
@@ -468,74 +590,6 @@ rt.menuEl.addEventListener("click", (event) => {
   }
 });
 
-rt.pickEl.addEventListener("mousedown", (event) => {
-  if ((event.target as HTMLElement).closest("button")) {
-    event.preventDefault();
-  }
-});
-
-rt.pickEl.addEventListener("mouseover", (event) => {
-  const cell = (event.target as HTMLElement).closest<HTMLElement>(".pick-cell");
-  if (!cell) {
-    return;
-  }
-  paintPick(Number(cell.dataset.row), Number(cell.dataset.col));
-});
-
-rt.pickEl.addEventListener("click", (event) => {
-  const cell = (event.target as HTMLElement).closest<HTMLElement>(".pick-cell");
-  if (!cell || !rt.pickKind) {
-    return;
-  }
-  event.stopPropagation();
-  const rows = Number(cell.dataset.row);
-  const cols = Number(cell.dataset.col);
-  const kind = rt.pickKind;
-  hidePick();
-  insertPick(kind, rows, cols);
-});
-
-window.addEventListener("click", (event) => {
-  const target = event.target as HTMLElement;
-  const openingFlyout =
-    Boolean(target.closest("#crumbs")) || Boolean(target.closest('[data-app-menu="recents"]'));
-  if (!target.closest("#menu") && !openingFlyout) {
-    hideMenu();
-  }
-  if (!target.closest("#pick") && !target.closest("#app-menu")) {
-    hidePick();
-  }
-  if (!target.closest("#locale-menu")) {
-    hideLocaleMenu();
-  }
-  if (!target.closest("#menubar") && !target.closest("#app-menu")) {
-    hideAppMenu();
-  }
-});
-
-rt.banner.addEventListener("click", (event) => {
-  const btn = (event.target as HTMLElement).closest("button");
-  if (!btn) {
-    return;
-  }
-  const act = btn.getAttribute("data-act");
-  if (act === "keep") {
-    rt.banner.classList.remove("show");
-    return;
-  }
-  if (act === "reload") {
-    void invoke<DocumentDto>("reload_from_disk")
-      .then((next) => {
-        rt.banner.classList.remove("show");
-        applyDoc(next, true);
-      })
-      .catch((err) => window.alert(String(err)));
-  }
-});
-
-document.querySelector("#settings-form")!.addEventListener("submit", (event) => {
-  event.preventDefault();
-  applySettings();
-});
+wireMediaEdit();
 
 }

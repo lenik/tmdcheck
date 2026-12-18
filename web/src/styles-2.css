@@ -192,7 +192,9 @@
 
 .preview-body code {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.92em;
+  font-size: 0.9em;
+  line-height: inherit;
+  vertical-align: baseline;
   color: var(--vibe-token-string, var(--text));
 }
 
@@ -214,12 +216,16 @@
   padding: 4px 8px;
 }
 
-.preview-body li.task-item {
-  list-style: none;
-  margin-left: calc(var(--task-indent) * -0.8);
-  cursor: pointer;
+.preview-body > ul:has(> li.task-item),
+.preview-body > ol:has(> li.task-item) {
+  padding-left: 0;
 }
 
+.preview-body li.task-item {
+  list-style: none;
+  margin-left: 0;
+  cursor: pointer;
+}
 .preview-body li.task-item > p {
   display: inline;
   margin: 0;
@@ -240,10 +246,148 @@
   border-radius: 4px;
 }
 
-.preview-body.hide-closed li.task-done,
 .preview-body.hide-closed li.task-closed,
-.preview-body.hide-closed li.task-canceled {
+.preview-body.hide-closed li.task-canceled,
+.preview-body.hide-private li.task-private {
   display: none;
+}
+
+.preview-body.run-lock {
+  user-select: none;
+}
+
+.preview-body li.task-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.35em;
+  margin-top: var(--task-spacing, 4px);
+  margin-bottom: var(--task-spacing, 4px);
+}
+
+.preview-body li.task-item > .task-check {
+  order: 0;
+  align-self: flex-start;
+}
+
+.preview-body li.task-item > p {
+  order: 0;
+  flex: 1 1 0;
+  min-width: 0;
+  margin: 0;
+}
+
+.preview-body li.task-item > .task-lock {
+  order: 1;
+}
+
+.preview-body li.task-item > .task-time {
+  order: 2;
+}
+
+.preview-body li.task-item > ul,
+.preview-body li.task-item > ol {
+  order: 3;
+  flex: 0 0 100%;
+  width: 100%;
+  margin: var(--task-spacing, 4px) 0 0;
+  padding-left: var(--task-indent);
+}
+
+.preview-body .task-lock {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0.25em 0 0 4px;
+  padding: 2px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  flex: 0 0 auto;
+}
+.preview-body .task-lock:hover {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.preview-body .task-lock svg {
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.preview-body .task-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  padding: 0 4px 0 12px;
+  border-radius: 4px;
+  text-align: right;
+  white-space: nowrap;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.preview-body .task-time:hover {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+
+.preview-body .task-time-icon {
+  display: inline-flex;
+  align-items: center;
+  opacity: 0.78;
+}
+
+.preview-body .task-time-icon svg {
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.preview-body li.sched-overdue .task-time,
+.sched-badge.sched-overdue {
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.preview-body li.sched-urgent .task-time,
+.preview-body li.sched-due_now .task-time,
+.preview-body li.sched-due_soon .task-time,
+.sched-badge.sched-urgent,
+.sched-badge.sched-due_now,
+.sched-badge.sched-due_soon {
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.preview-body li.sched-current .task-time,
+.sched-badge.sched-current {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.preview-body .media-resize {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin: -14px 0 0 -14px;
+  border: 1px solid var(--accent);
+  background: var(--surface);
+  cursor: nwse-resize;
+  vertical-align: bottom;
+  pointer-events: auto;
+  position: relative;
+  z-index: 2;
 }
 
 .preview-body li.task-closed,
@@ -301,7 +445,9 @@
   box-shadow: 0 8px 24px color-mix(in srgb, var(--text) 16%, transparent);
 }
 
-.menu button.active {
+.menu button.active,
+.menu button:hover,
+.menu button:focus-visible {
   background: var(--selected);
   color: var(--accent);
 }
@@ -450,33 +596,5 @@
 .printer-actual {
   color: var(--muted);
   font-size: 12px;
-}
-
-.printer-kinds {
-  display: flex;
-  gap: 6px;
-}
-
-.printer-kinds button {
-  flex: 1;
-}
-
-.printer-kinds button.selected {
-  border-color: var(--accent);
-  background: var(--selected);
-  color: var(--accent);
-}
-
-.modal.picker {
-  z-index: 40;
-}
-
-.modal {
-  position: fixed;
-  inset: 0;
-  z-index: 30;
-  display: grid;
-  place-items: center;
-  background: color-mix(in srgb, var(--text) 28%, transparent);
 }
 

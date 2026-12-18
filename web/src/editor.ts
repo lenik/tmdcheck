@@ -1,7 +1,7 @@
-import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands";
+import { defaultKeymap, history, historyKeymap, indentLess, indentMore } from "@codemirror/commands";
 import { markdown } from "@codemirror/lang-markdown";
-import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";
-import { Compartment, EditorState } from "@codemirror/state";
+import { HighlightStyle, indentUnit, syntaxHighlighting } from "@codemirror/language";
+import { Compartment, EditorState, Transaction } from "@codemirror/state";
 import {
   Decoration,
   type DecorationSet,
@@ -13,9 +13,56 @@ import {
   type ViewUpdate,
 } from "@codemirror/view";
 import { tags } from "@lezer/highlight";
-import { parseIndent } from "./indent";
+
+const COLOR_SPAN_RE = /<span\s+style="([^"]+)">([\s\S]*?)<\/span>/gi;
+const SAFE_COLOR_VAL = /^(?:#[0-9a-f]{3,8}|(?:rgb|hsl)a?\([\d\s.,%/+-]+\)|[a-z]{3,24})$/i;
+
+function buildColorMarks(view: EditorView): DecorationSet {
+  const ranges: ReturnType<ReturnType<typeof Decoration.mark>["range"]>[] = [];
+  for (const { from, to } of view.visibleRanges) {
+    const text = view.state.sliceDoc(from, to);
+    COLOR_SPAN_RE.lastIndex = 0;
+    let m: RegExpExecArray | null;
+    while ((m = COLOR_SPAN_RE.exec(text))) {
+      const styleParts: string[] = [];
+      for (const part of m[1].split(";")) {
+        const idx = part.indexOf(":");
+        if (idx < 0) continue;
+        const prop = part.slice(0, idx).trim().toLowerCase();
+        const val = part.slice(idx + 1).replace(/!important/gi, "").trim();
+        if ((prop === "color" || prop === "background-color") && SAFE_COLOR_VAL.test(val)) {
+          styleParts.push(`${prop}:${val}`);
+        }
+      }
+      if (!styleParts.length) continue;
+      const openEnd = m[0].indexOf(">") + 1;
+      const innerFrom = from + m.index + openEnd;
+      const innerTo = innerFrom + m[2].length;
+      if (innerTo > innerFrom) {
+        ranges.push(Decoration.mark({ attributes: { style: styleParts.join(";") } }).range(innerFrom, innerTo));
+      }
+    }
+  }
+  return Decoration.set(ranges, true);
+}
+
+const colorHighlightPlugin = ViewPlugin.fromClass(
+  class {
+    decorations: DecorationSet;
+    constructor(view: EditorView) {
+      this.decorations = buildColorMarks(view);
+    }
+    update(update: ViewUpdate) {
+      if (update.docChanged || update.viewportChanged) {
+        this.decorations = buildColorMarks(update.view);
+      }
+    }
+  },
+  { decorations: (v) => v.decorations },
+);
 
 const indentConf = new Compartment();
+const historyConf = new Compartment();
 
 const markdownHighlight = HighlightStyle.define([
   { tag: tags.heading, class: "cm-strong-weight", color: "var(--vibe-token-heading, var(--accent))", fontWeight: "700" },
@@ -93,10 +140,32 @@ const editorTheme = EditorView.theme({
   },
 });
 
-function indentExtensions(raw: string) {
-  const spec = parseIndent(raw);
-  const tabSize = spec.unit === "tab" ? spec.size * 2 : spec.size;
-  return [EditorState.tabSize.of(tabSize), keymap.of([indentWithTab])];
+function indentExtensions(tabSize = 4, tabAsSpaces = false, indentSize = 2) {
+  const safeTab = Math.max(1, Math.min(16, Math.round(tabSize || 4)));
+  const safeIndent = Math.max(1, Math.min(16, Math.round(indentSize || 2)));
+  const tabStr = tabAsSpaces ? " ".repeat(safeTab) : "\t";
+  const unit = tabAsSpaces || safeIndent !== safeTab ? " ".repeat(safeIndent) : "\t";
+  const tabKey = {
+    key: "Tab",
+    run(view: EditorView): boolean {
+      if (view.state.selection.ranges.some((range) => !range.empty)) {
+        return indentMore(view);
+      }
+      view.dispatch(view.state.replaceSelection(tabStr));
+      return true;
+    },
+    shift(view: EditorView): boolean {
+      if (view.state.selection.ranges.some((range) => !range.empty)) {
+        return indentLess(view);
+      }
+      return true;
+    },
+  };
+  return [
+    EditorState.tabSize.of(safeTab),
+    indentUnit.of(unit),
+    keymap.of([tabKey]),
+  ];
 }
 
 const TASK_MARK = /^(\s*(?:>\s*)*(?:[-*+]|\d+[.)])\s+)(\[[ xXdD\-\/]\])/;
@@ -138,7 +207,9 @@ export function createEditor(
   parent: HTMLElement,
   doc: string,
   onChange: (value: string) => void,
-  indent = "2",
+  tabSize = 4,
+  tabAsSpaces = false,
+  indentSize = 2,
   onSelect?: (view: EditorView) => void,
 ): EditorView {
   let view: EditorView;
@@ -149,12 +220,13 @@ export function createEditor(
       extensions: [
         lineNumbers(),
         highlightActiveLine(),
-        history(),
+        historyConf.of(history()),
         markdown(),
         syntaxHighlighting(markdownHighlight),
         taskMarks,
+        colorHighlightPlugin,
         keymap.of([...defaultKeymap, ...historyKeymap]),
-        indentConf.of(indentExtensions(indent)),
+        indentConf.of(indentExtensions(tabSize, tabAsSpaces, indentSize)),
         EditorView.lineWrapping,
         EditorView.updateListener.of((update) => {
           if (update.docChanged) {
@@ -171,9 +243,9 @@ export function createEditor(
   return view;
 }
 
-export function setEditorDoc(view: EditorView, doc: string): void {
+export function setEditorDoc(view: EditorView, doc: string, resetHistory = false): void {
   const current = view.state.doc.toString();
-  if (current === doc) {
+  if (current === doc && !resetHistory) {
     return;
   }
   const selection = view.state.selection.main;
@@ -183,17 +255,19 @@ export function setEditorDoc(view: EditorView, doc: string): void {
   const top = view.scrollDOM.scrollTop;
   const left = view.scrollDOM.scrollLeft;
   view.dispatch({
-    changes: { from: 0, to: current.length, insert: doc },
+    changes: current === doc ? undefined : { from: 0, to: current.length, insert: doc },
     selection: { anchor, head },
     scrollIntoView: false,
+    annotations: Transaction.addToHistory.of(false),
+    effects: resetHistory ? historyConf.reconfigure(history()) : undefined,
   });
   view.scrollDOM.scrollTop = top;
   view.scrollDOM.scrollLeft = left;
 }
 
-export function setEditorIndent(view: EditorView, indent: string): void {
+export function setEditorIndent(view: EditorView, tabSize: number, tabAsSpaces: boolean, indentSize: number): void {
   view.dispatch({
-    effects: indentConf.reconfigure(indentExtensions(indent)),
+    effects: indentConf.reconfigure(indentExtensions(tabSize, tabAsSpaces, indentSize)),
   });
 }
 
