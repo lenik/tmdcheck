@@ -1,5 +1,14 @@
 tmdcheck (0.1.1) unstable; urgency=medium
 
+  * Enhance print HTML/CSS for WeasyPrint & thermal label printers (clean
+    block/positioned checkboxes, schedules, tables, code blocks, and no
+    conflicting @page margin), and automatically load workspace
+    ../labelutils/src via PYTHONPATH in source builds.
+  * Add File -> Revert to restore the loaded state (bypassing autosaved
+    revisions), switch private task icon to a key, fix Task -> Order /
+    Group by submenus, add Ctrl+1/2/3 view transition caret/scroll sync,
+    and enhance Preview drag-drop with a horizontal insertion line and
+    subtask-specific dragging.
   * Remove task-spacing gap between a parent task and its first sub-task,
     simplify Display schedule menu labels, and make checkbox / Alt+click
     toggle between Done and Open (switching other states to Done first).
