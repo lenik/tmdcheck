@@ -78,7 +78,8 @@ export function openSettings(page = "general"): void {
   (form.elements.namedItem("print_font_size") as HTMLInputElement).value = rt.doc.settings.print_font_size || "8pt";
   setSwitch("print_with_theme", rt.doc.settings.print_with_theme);
   const localeSelect = form.elements.namedItem("locale") as HTMLSelectElement;
-  localeSelect.value = rt.doc.settings.locale === "zh_CN" || rt.doc.settings.locale === "en" ? rt.doc.settings.locale : "auto";
+  const knownLocales = new Set(["en", "fr", "it", "de", "es", "zh_CN", "ja", "ko", "ar"]);
+  localeSelect.value = knownLocales.has(rt.doc.settings.locale) ? rt.doc.settings.locale : "auto";
   fillThemeSelect(form.elements.namedItem("theme") as HTMLSelectElement, rt.doc.settings.theme || "innocent");
   rt.styleDraft = structuredClone(stylesOf(rt.doc.settings));
   rt.printStyleDraft = structuredClone(rt.doc.settings.print_styles ?? defaultPrintStyles());

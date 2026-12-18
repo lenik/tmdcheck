@@ -61,7 +61,6 @@ rt.app.innerHTML = `
           ${iconButton('data-act="closed"', icons.closed, rt.t.markClosed)}
           ${iconButton('data-act="canceled"', icons.canceled, rt.t.markCanceled)}
         </div>
-        <span class="grow"></span>
         <div class="tool-group modes">
           ${iconButton('data-mode="preview"', icons.preview, rt.t.preview)}
           ${iconButton('data-mode="split"', icons.split, rt.t.split)}
@@ -101,6 +100,7 @@ rt.app.innerHTML = `
     <div class="status">
       ${iconButton('data-act="locale"', icons.locale, rt.t.locale)}
       ${iconButton('data-act="theme"', icons.theme, rt.t.theme)}
+      ${iconButton('data-act="look"', icons.look, rt.t.look)}
       <span class="path" id="path"></span>
       <span id="cursor-pos"></span>
       <span id="tasks"></span>
@@ -110,6 +110,7 @@ rt.app.innerHTML = `
     <div class="pick" id="pick" hidden></div>
     <div class="menu app-menu" id="app-menu" hidden></div>
     <div class="menu" id="locale-menu" hidden></div>
+    <div class="menu look-menu" id="look-menu" hidden></div>
     <div class="modal settings" id="settings" hidden>
       <form class="settings-sheet" id="settings-form">
         <div class="settings-head">
@@ -143,8 +144,15 @@ rt.app.innerHTML = `
               <label class="stack"><span id="lab-locale"></span>
                 <select name="locale">
                   <option value="auto"></option>
-                  <option value="en"></option>
-                  <option value="zh_CN"></option>
+                  <option value="en">English</option>
+                  <option value="fr">Français</option>
+                  <option value="it">Italiano</option>
+                  <option value="de">Deutsch</option>
+                  <option value="es">Español</option>
+                  <option value="zh_CN">简体中文</option>
+                  <option value="ja">日本語</option>
+                  <option value="ko">한국어</option>
+                  <option value="ar">العربية</option>
                 </select>
               </label>
               <label class="stack"><span id="lab-theme"></span><select name="theme"></select></label>
@@ -512,6 +520,8 @@ rt.videoInput = document.querySelector<HTMLInputElement>("#video-input")!;
 rt.audioInput = document.querySelector<HTMLInputElement>("#audio-input")!;
 
 rt.localeMenu = document.querySelector<HTMLDivElement>("#locale-menu")!;
+
+rt.lookMenu = document.querySelector<HTMLDivElement>("#look-menu")!;
 
 rt.appMenu = document.querySelector<HTMLDivElement>("#app-menu")!;
 

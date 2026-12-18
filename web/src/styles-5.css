@@ -75,19 +75,53 @@
 .schedule-dialog .time-slot:last-child {
   border-right: 0;
 }
+.schedule-dialog .time-slot.band-night {
+  background: #e5e7eb;
+}
+.schedule-dialog .time-slot.band-twilight {
+  background: #dbeafe;
+}
+.schedule-dialog .time-slot.band-day {
+  background: #ffffff;
+}
 .schedule-dialog .time-slot:hover {
-  background: color-mix(in srgb, var(--accent) 24%, transparent);
+  box-shadow: inset 0 0 0 99px color-mix(in srgb, var(--accent) 26%, transparent);
 }
 .schedule-dialog .time-slot.selected {
   background: var(--accent);
+  box-shadow: none;
 }
 .schedule-dialog .time-ticks {
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  padding: 0 1px;
   margin-top: 2px;
   font-size: 10px;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
+}
+.schedule-dialog .time-ticks span {
+  text-align: left;
+  line-height: 1.2;
+}
+.look-menu button {
+  grid-template-columns: 16px 20px 1fr;
+  gap: 6px;
+}
+.look-menu .look-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  pointer-events: none;
+}
+.look-menu .look-chip .task-check {
+  width: 15px;
+  height: 15px;
+  font-size: 11px;
+  margin: 0;
 }
 .schedule-dialog .schedule-grid {
   display: grid;

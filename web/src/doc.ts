@@ -6,10 +6,17 @@ import { hideMenu } from "./components/context-menu";
 import { showPick } from "./components/grid-picker";
 import { paintMenubar } from "./components/menubar";
 import { paintTabs } from "./components/tabs";
-import { hideLocaleMenu, placeThemePanel, showLocaleMenu } from "./components/theme-locale";
+import {
+  hideLocaleMenu,
+  hideLookMenu,
+  placeThemePanel,
+  showLocaleMenu,
+  showLookMenu,
+} from "./components/theme-locale";
 import { showHelp } from "./dialogs";
 import { formatSelection, markLine } from "./edit-actions";
 import { setEditorDoc, setEditorIndent } from "./editor";
+import { localeInfo } from "./i18n";
 import { icons } from "./icons";
 import { showMediaMenu, toggleRecord } from "./media-ui";
 import { paintCrumbs, paintNav } from "./nav";
@@ -19,6 +26,7 @@ import { asMode, revealPreviewLine, syncSplitFromPreview, syncSplitFromSource } 
 import { placePreviewCaret, previewCaretLocation } from "./split-sync";
 import { openSettings } from "./settings";
 import { rt } from "./state";
+import { fitToolbar } from "./toolbar-fit";
 import type { DocumentDto, Mode } from "./types";
 
 export function applyChrome(): void {
@@ -58,6 +66,7 @@ export function applyChrome(): void {
   tip('[data-mode="source"]', rt.t.source);
   tip('[data-act="locale"]', rt.t.locale);
   tip('[data-act="theme"]', rt.t.theme);
+  tip('[data-act="look"]', rt.t.look);
   set("#banner span", rt.t.conflict);
   set('[data-act="reload"]', rt.t.reload);
   set('[data-act="keep"]', rt.t.keep);
@@ -207,10 +216,8 @@ export function applyChrome(): void {
     }
   }
   const localeSelect = document.querySelector<HTMLSelectElement>('#settings-form select[name="locale"]');
-  if (localeSelect) {
+  if (localeSelect && localeSelect.options.length > 0) {
     localeSelect.options[0].textContent = rt.t.localeAuto;
-    localeSelect.options[1].textContent = rt.t.localeEn;
-    localeSelect.options[2].textContent = rt.t.localeZh;
   }
   const lookSelect = document.querySelector<HTMLSelectElement>('#settings-form select[name="look"]');
   if (lookSelect) {
@@ -254,7 +261,9 @@ export function applyChrome(): void {
   document.querySelector<HTMLButtonElement>('[data-win="min"]')!.title = rt.t.minimize;
   document.querySelector<HTMLButtonElement>('[data-win="max"]')!.title = rt.t.maximize;
   document.querySelector<HTMLButtonElement>('[data-win="close"]')!.title = rt.t.closeWindow;
-  document.documentElement.lang = rt.locale === "zh_CN" ? "zh-CN" : "en";
+  const linfo = localeInfo(rt.locale);
+  document.documentElement.lang = linfo.lang;
+  document.documentElement.dir = linfo.rtl ? "rtl" : "ltr";
   paintMenubar();
   paintDesign();
   if (!rt.helpEl.hidden) {
@@ -330,7 +339,10 @@ export function applyWindowChrome(win: DocumentDto["window"]): void {
     topbar.classList.toggle("borderless", borderless);
   }
   const tbWrap = document.querySelector<HTMLElement>("#toolbar-wrap");
-  if (tbWrap) tbWrap.hidden = !showBar;
+  if (tbWrap) {
+    tbWrap.hidden = !showBar;
+    if (showBar) requestAnimationFrame(() => fitToolbar());
+  }
   rt.crumbsEl.hidden = !showCrumbs;
   document.getElementById("shell")!.classList.toggle("borderless", borderless);
 }
@@ -493,6 +505,7 @@ export function onChromeClick(event: Event): void {
   if (act === "help") showHelp();
   if (act === "locale") {
     event.stopPropagation();
+    hideLookMenu();
     rt.themeSwitcher?.close();
     if (rt.localeMenu.hidden) {
       showLocaleMenu(btn);
@@ -501,9 +514,21 @@ export function onChromeClick(event: Event): void {
     }
     return;
   }
+  if (act === "look") {
+    event.stopPropagation();
+    hideLocaleMenu();
+    rt.themeSwitcher?.close();
+    if (rt.lookMenu.hidden) {
+      showLookMenu(btn);
+    } else {
+      hideLookMenu();
+    }
+    return;
+  }
   if (act === "theme") {
     event.stopPropagation();
     hideLocaleMenu();
+    hideLookMenu();
     placeThemePanel(btn);
     const panel = rt.themeSwitcher?.host.querySelector<HTMLElement>(".vibe-switcher__panel");
     if (panel && !panel.hidden) {

@@ -81,4 +81,7 @@ export const icons = {
   theme: svg(
     '<path d="M12 4.4c-4.2 0-7.6 3.2-7.6 7.1 0 4 3.3 7.3 7.3 7.3.8 0 1.4-.6 1.4-1.4v-.6c0-.7.6-1.3 1.3-1.3h1.4c2.3 0 4.2-1.9 4.2-4.2 0-3.7-3.3-6.9-8-6.9z"/><circle cx="8.3" cy="10.4" r=".85" fill="currentColor" stroke="none"/><circle cx="10.7" cy="8.5" r=".85" fill="currentColor" stroke="none"/><circle cx="13.4" cy="8.7" r=".85" fill="currentColor" stroke="none"/><circle cx="15.1" cy="10.8" r=".85" fill="currentColor" stroke="none"/><circle cx="14.4" cy="13.5" r="1.05"/>',
   ),
+  look: svg(
+    '<rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><path d="m4.8 6.8 1.4 1.4 2.6-2.7"/><circle cx="17.2" cy="6.8" r="3.8"/><path d="M6.8 13.5 10.5 17.2 6.8 21 3 17.2z"/><rect x="13.2" y="14.2" width="7.8" height="6" rx="3"/>',
+  ),
 };

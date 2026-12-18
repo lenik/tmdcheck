@@ -441,7 +441,8 @@ html {
 
 .toolbar {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  overflow: hidden;
   gap: 8px;
   align-items: center;
   padding: 8px 10px;
@@ -451,13 +452,23 @@ html {
 
 .toolbar .grow {
   flex: 1;
-  min-width: 8px;
+  min-width: 0;
 }
 
 .tool-group {
   display: flex;
+  flex: none;
   align-items: center;
   gap: 0;
+}
+
+.tool-group.modes {
+  margin-left: auto;
+}
+
+.tool-group[hidden],
+.toolbar button[hidden] {
+  display: none !important;
 }
 
 .menubar {
@@ -513,7 +524,7 @@ html {
 }
 
 .menu-check {
-  width: 11px;
+  width: 16px;
   font-family: "Segoe UI Symbol", "Noto Sans Symbols 2", "Noto Sans Symbols", sans-serif;
   font-size: 12px;
   font-weight: 700;

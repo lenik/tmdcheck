@@ -1,10 +1,11 @@
 import { invoke } from "@tauri-apps/api/core";
 import { applyWebTheme, groups } from "vibe-themes/web/browser";
 import { applyChrome, applyDoc } from "../doc";
-import { messages, normalizeLocale } from "../i18n";
-import { icons } from "../icons";
+import { LOCALE_CHOICES, messages, normalizeLocale } from "../i18n";
+import { markGlyph } from "../preview";
 import { rt } from "../state";
 import type { DocumentDto } from "../types";
+import { normalizeLook } from "../util/style";
 
 export function applyTheme(themeId: string): void {
   try {
@@ -43,29 +44,67 @@ export function hideLocaleMenu(): void {
   rt.localeMenu.innerHTML = "";
 }
 
+function positionPopupMenu(menu: HTMLElement, anchor: HTMLElement): void {
+  const rect = anchor.getBoundingClientRect();
+  menu.hidden = false;
+  const openRight = rect.left < window.innerWidth / 2;
+  const rawLeft = openRight ? rect.left : rect.right - menu.offsetWidth;
+  const left = Math.max(8, Math.min(rawLeft, window.innerWidth - menu.offsetWidth - 8));
+  const openUp = rect.top > window.innerHeight / 2;
+  menu.style.left = `${left}px`;
+  menu.style.top = openUp
+    ? `${Math.max(8, rect.top - menu.offsetHeight - 4)}px`
+    : `${rect.bottom + 4}px`;
+}
+
 export function showLocaleMenu(anchor: HTMLElement): void {
   const current = rt.doc.settings.locale === "auto" ? "auto" : rt.locale;
   const choices = [
     { id: "auto", label: rt.t.localeAuto },
-    { id: "en", label: rt.t.localeEn },
-    { id: "zh_CN", label: rt.t.localeZh },
+    ...LOCALE_CHOICES.map((c) => ({ id: c.id, label: c.label })),
   ];
   rt.localeMenu.innerHTML = choices
     .map((choice) => {
-      const active = choice.id === current ? " active" : "";
-      return `<button type="button" class="${active.trim()}" data-locale="${choice.id}"><span class="menu-icon">${icons.locale}</span><span>${choice.label}</span></button>`;
+      const active = choice.id === current;
+      return `<button type="button" class="${active ? "active" : ""}" data-locale="${choice.id}"><span class="menu-check">${active ? "✓" : ""}</span><span>${choice.label}</span></button>`;
     })
     .join("");
-  const rect = anchor.getBoundingClientRect();
-  rt.localeMenu.hidden = false;
-  const openRight = rect.left < window.innerWidth / 2;
-  const rawLeft = openRight ? rect.left : rect.right - rt.localeMenu.offsetWidth;
-  const left = Math.max(8, Math.min(rawLeft, window.innerWidth - rt.localeMenu.offsetWidth - 8));
-  const openUp = rect.top > window.innerHeight / 2;
-  rt.localeMenu.style.left = `${left}px`;
-  rt.localeMenu.style.top = openUp
-    ? `${Math.max(8, rect.top - rt.localeMenu.offsetHeight - 4)}px`
-    : `${rect.bottom + 4}px`;
+  positionPopupMenu(rt.localeMenu, anchor);
+}
+
+export function hideLookMenu(): void {
+  rt.lookMenu.hidden = true;
+  rt.lookMenu.innerHTML = "";
+}
+
+export function showLookMenu(anchor: HTMLElement): void {
+  const current = normalizeLook(rt.doc.settings.look);
+  const choices: { id: string; label: string }[] = [
+    { id: "box", label: rt.t.lookBox },
+    { id: "round", label: rt.t.lookRound },
+    { id: "diamond", label: rt.t.lookDiamond },
+    { id: "plain", label: rt.t.lookPlain },
+    { id: "badge", label: rt.t.lookBadge },
+    { id: "square", label: rt.t.lookSquare },
+    { id: "pill", label: rt.t.lookPill },
+    { id: "check", label: rt.t.lookCheck },
+    { id: "ring", label: rt.t.lookRing },
+    { id: "flag", label: rt.t.lookFlag },
+  ];
+  rt.lookMenu.innerHTML = choices
+    .map((choice) => {
+      const active = choice.id === current;
+      return `<button type="button" class="${active ? "active" : ""}" data-look-choice="${choice.id}"><span class="menu-check">${active ? "✓" : ""}</span><span class="look-chip preview-body" data-look="${choice.id}"><span class="task-check task-done">${markGlyph("done")}</span></span><span>${choice.label}</span></button>`;
+    })
+    .join("");
+  positionPopupMenu(rt.lookMenu, anchor);
+}
+
+export function commitLook(nextLook: string): void {
+  const look = normalizeLook(nextLook);
+  void invoke<DocumentDto>("save_settings", { patch: { look } }).then((next) => {
+    applyDoc(next, false);
+  });
 }
 
 export function placeThemePanel(anchor: HTMLElement): void {

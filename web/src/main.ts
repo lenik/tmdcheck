@@ -12,12 +12,13 @@ import { paintTabs } from "./components/tabs";
 import { hideMenu } from "./components/context-menu";
 import { hidePick, insertPick, paintPick } from "./components/grid-picker";
 import { paintStatus } from "./preview-ui";
-import { applyLocaleSetting, applyTheme, hideLocaleMenu, persistTheme } from "./components/theme-locale";
+import { applyLocaleSetting, applyTheme, hideLocaleMenu, hideLookMenu, persistTheme } from "./components/theme-locale";
 import { hideAppMenu, paintMenubar } from "./components/menubar";
 import { applyChrome, applyDoc, applyWindowChrome } from "./doc";
 import { applySettings } from "./settings";
 import { asMode } from "./scroll-sync";
 import { mountShell } from "./shell";
+import { wireToolbarFit } from "./toolbar-fit";
 import { wireChrome } from "./wire-chrome";
 import { wireDialog } from "./wire-dialog";
 import { wireKeys } from "./wire-keys";
@@ -28,6 +29,7 @@ import { wireScheduleDialog } from "./schedule-dialog";
 import { wireShortcutCapture } from "./shortcut-capture";
 
 mountShell();
+wireToolbarFit();
 wirePreview();
 wireChrome();
 wireDialog();
@@ -59,6 +61,9 @@ window.addEventListener("click", (event) => {
   }
   if (!target.closest("#locale-menu")) {
     hideLocaleMenu();
+  }
+  if (!target.closest("#look-menu")) {
+    hideLookMenu();
   }
   if (!target.closest("#menubar") && !target.closest("#app-menu")) {
     hideAppMenu();

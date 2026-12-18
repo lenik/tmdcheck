@@ -17,20 +17,25 @@
   display: block;
 }
 
-.tool-group button + button {
+.tool-group button {
   margin-left: -1px;
   border-radius: 0;
 }
 
-.tool-group button:first-child {
+.tool-group button:first-child,
+.tool-group button.tg-first {
+  margin-left: 0;
   border-radius: 6px 0 0 6px;
 }
 
-.tool-group button:last-child {
+.tool-group button:last-child,
+.tool-group button.tg-last {
   border-radius: 0 6px 6px 0;
 }
 
-.tool-group button:only-child {
+.tool-group button:only-child,
+.tool-group button.tg-first.tg-last {
+  margin-left: 0;
   border-radius: 6px;
 }
 
