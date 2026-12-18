@@ -14,6 +14,9 @@ tmdcheck (0.2.1) unstable; urgency=medium
     leave/dismiss.
   * Recapture all 13 compact screenshots with the Tomboy (light) theme,
     including Indicator Look live hover preview on demo/overview.md.
+  * Derive the binary and About dialog version (TMDCHECK_VERSION) from
+    VERSION / debian/changelog in src-tauri/build.rs instead of the
+    static Cargo.toml package version.
 
  -- Lenik (谢继雷) <lenik@bodz.net>  Fri, 18 Dec 2026 22:48:31 +0800
 

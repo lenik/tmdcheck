@@ -6,7 +6,7 @@ use crate::i18n::tr;
 use std::path::PathBuf;
 use tauri::{AppHandle, Manager};
 
-pub(crate) const VERSION: &str = env!("CARGO_PKG_VERSION");
+pub(crate) const VERSION: &str = env!("TMDCHECK_VERSION");
 
 pub(crate) fn usage() {
     print!("{}", tr("Usage: tmdcheck [OPTION]... [FILE]\n"));
