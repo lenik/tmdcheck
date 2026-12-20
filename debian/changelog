@@ -22,6 +22,9 @@ tmdcheck (0.2.5) unstable; urgency=medium
     menu to Git Blame, add inline/bubble toggles & opacity setting
     (default 78%), show Git Blame hover bubble in Preview as well, and
     localize known author [pub.]lenik@bodz.net
+  * Record programmatic element insertions in CodeMirror undo history so
+    inserted elements can be undone with Ctrl+Z; swap Source (Ctrl+1)
+    and Preview (Ctrl+3) toolbar order and shortcuts
 
  -- Lenik (谢继雷) <lenik@bodz.net>  Sun, 20 Dec 2026 22:20:15 +0800
 

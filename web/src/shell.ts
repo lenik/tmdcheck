@@ -65,9 +65,9 @@ rt.app.innerHTML = `
           ${iconButton('data-act="canceled"', icons.canceled, rt.t.markCanceled)}
         </div>
         <div class="tool-group modes">
-          ${iconButton('data-mode="preview"', icons.preview, rt.t.preview)}
-          ${iconButton('data-mode="split"', icons.split, rt.t.split)}
           ${iconButton('data-mode="source"', icons.source, rt.t.source)}
+          ${iconButton('data-mode="split"', icons.split, rt.t.split)}
+          ${iconButton('data-mode="preview"', icons.preview, rt.t.preview)}
           ${iconButton('data-mode="kanban"', icons.kanban, rt.t.kanbanBoard)}
           ${iconButton('data-mode="graph"', icons.graph, rt.t.knowledgeGraph)}
         </div>

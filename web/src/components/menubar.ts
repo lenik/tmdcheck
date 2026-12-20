@@ -198,9 +198,9 @@ export function menuItems(id: string): MenuItem[] {
   if (id === "view") {
     const sched = rt.doc.settings.schedule_display || "right";
     return [
-      { label: rt.t.preview, act: "mode-preview", accel: "Ctrl+1" },
+      { label: rt.t.source, act: "mode-source", accel: "Ctrl+1" },
       { label: rt.t.split, act: "mode-split", accel: "Ctrl+2" },
-      { label: rt.t.source, act: "mode-source", accel: "Ctrl+3" },
+      { label: rt.t.preview, act: "mode-preview", accel: "Ctrl+3" },
       { label: rt.t.kanbanBoard, act: "mode-kanban", accel: "Ctrl+4" },
       { label: rt.t.knowledgeGraph, act: "mode-graph", accel: "Ctrl+5" },
       { label: "", act: "", sep: true },

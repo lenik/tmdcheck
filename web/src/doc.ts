@@ -447,7 +447,7 @@ export function applyDoc(next: DocumentDto, replaceEditor: boolean): void {
   rt.doc = { ...next, mode: asMode(next.mode) };
   if (replaceEditor) {
     rt.applyingRemote = true;
-    setEditorDoc(rt.editor, rt.doc.content, switched);
+    setEditorDoc(rt.editor, rt.doc.content, switched, !switched && !rt.restoringHistory);
     rt.applyingRemote = false;
   }
   const s = rt.doc.settings;

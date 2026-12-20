@@ -695,13 +695,13 @@ window.addEventListener("keydown", (event) => {
     }
   } else if (key === "1") {
     event.preventDefault();
-    void onMode("preview");
+    void onMode("source");
   } else if (key === "2") {
     event.preventDefault();
     void onMode("split");
   } else if (key === "3") {
     event.preventDefault();
-    void onMode("source");
+    void onMode("preview");
   } else if (key === "4") {
     event.preventDefault();
     void onMode("kanban");

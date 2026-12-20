@@ -519,7 +519,7 @@ export function createEditor(
   return view;
 }
 
-export function setEditorDoc(view: EditorView, doc: string, resetHistory = false): void {
+export function setEditorDoc(view: EditorView, doc: string, resetHistory = false, recordHistory = false): void {
   const current = view.state.doc.toString();
   if (current === doc && !resetHistory) {
     return;
@@ -534,7 +534,7 @@ export function setEditorDoc(view: EditorView, doc: string, resetHistory = false
     changes: current === doc ? undefined : { from: 0, to: current.length, insert: doc },
     selection: { anchor, head },
     scrollIntoView: false,
-    annotations: Transaction.addToHistory.of(false),
+    annotations: recordHistory ? undefined : Transaction.addToHistory.of(false),
     effects: resetHistory ? historyConf.reconfigure(history()) : undefined,
   });
   view.scrollDOM.scrollTop = top;
