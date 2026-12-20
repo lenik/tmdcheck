@@ -2,6 +2,10 @@ tmdcheck (0.2.5) unstable; urgency=medium
 
   * Fix virtual tab containment inside #stage and make F11 fullscreen
     hide chrome / use native OS fullscreen in Gallery
+  * Fix virtual tab visibility over .workspace, hide tabs/breadcrumbs in
+    F11 fullscreen, filter empty Gantt labels/chips, fix Kanban
+    WebKitGTK drag-and-drop, and populate Knowledge Graph
+    backlink/outgoing lists
 
  -- Lenik (谢继雷) <lenik@bodz.net>  Sun, 20 Dec 2026 22:20:15 +0800
 

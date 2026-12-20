@@ -174,12 +174,17 @@ function mountKanbanTab(pane: HTMLElement): void {
       .join("");
 
     colsEl.querySelectorAll<HTMLElement>(".kanban-card").forEach((card) => {
-      card.addEventListener("dragstart", () => {
+      card.addEventListener("dragstart", (event) => {
         dragLine = Number(card.dataset.kbLine || 0);
+        if (event.dataTransfer) {
+          event.dataTransfer.effectAllowed = "move";
+          event.dataTransfer.setData("text/plain", String(dragLine));
+        }
         card.classList.add("dragging");
       });
       card.addEventListener("dragend", () => {
         card.classList.remove("dragging");
+        colsEl.querySelectorAll<HTMLElement>(".kanban-col.drag-over").forEach((el) => el.classList.remove("drag-over"));
       });
       card.addEventListener("click", () => {
         const ln = Number(card.dataset.kbLine || 0);
@@ -194,19 +199,33 @@ function mountKanbanTab(pane: HTMLElement): void {
     });
 
     colsEl.querySelectorAll<HTMLElement>(".kanban-col").forEach((col) => {
-      col.addEventListener("dragover", (event) => {
+      col.addEventListener("dragenter", (event) => {
         event.preventDefault();
+        if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
         col.classList.add("drag-over");
       });
-      col.addEventListener("dragleave", () => col.classList.remove("drag-over"));
+      col.addEventListener("dragover", (event) => {
+        event.preventDefault();
+        if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
+        col.classList.add("drag-over");
+      });
+      col.addEventListener("dragleave", (event) => {
+        const rel = event.relatedTarget as Node | null;
+        if (!rel || !col.contains(rel)) {
+          col.classList.remove("drag-over");
+        }
+      });
       col.addEventListener("drop", (event) => {
         event.preventDefault();
         col.classList.remove("drag-over");
         const targetCol = col.dataset.kbCol;
-        if (dragLine > 0 && targetCol !== undefined) {
-          const ln = dragLine;
-          dragLine = 0;
-          void moveCard(ln, boardGroup, targetCol).then(render);
+        const fromDt = Number(event.dataTransfer?.getData("text/plain") || 0);
+        const ln = fromDt > 0 ? fromDt : dragLine;
+        dragLine = 0;
+        if (ln > 0 && targetCol !== undefined) {
+          void moveCard(ln, boardGroup, targetCol)
+            .then(() => render())
+            .catch(() => render());
         }
       });
     });

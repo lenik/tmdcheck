@@ -172,11 +172,22 @@ html {
   overflow: hidden;
 }
 
+.workspace[hidden] {
+  display: none !important;
+}
+
 body.editor-fullscreen #topbar,
 body.editor-fullscreen #toolbar-wrap,
+body.editor-fullscreen #crumbs,
+body.editor-fullscreen #tabs,
+body.editor-fullscreen .banner,
 body.editor-fullscreen .nav-pane,
 body.editor-fullscreen .status {
   display: none !important;
+}
+
+body.editor-fullscreen .main-col {
+  grid-template-rows: 0 0 1fr;
 }
 
 .nav-pane {

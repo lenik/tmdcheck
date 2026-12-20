@@ -176,19 +176,22 @@ function renderTimelineGantt(visible: EnrichedTask[]): string {
   }
 
   const rows = scheduled
+    .filter((t) => Boolean(t.cleanText.trim()))
     .map((t) => {
       const s = t.startMs ?? t.dueMs;
       const e = t.dueMs < Number.MAX_SAFE_INTEGER ? Math.max(t.dueMs, s + dayMs * 0.4) : s + dayMs * 0.6;
       const left = pct(s);
       const width = Math.max(3, pct(e) - left);
+      const barText = t.schedLabel.trim();
+      const meta = t.rel_path ? `<small>${escHtml(t.rel_path)}:${t.line}</small>` : "";
       return `<div class="agenda-row gantt-row" data-agenda-path="${escHtml(t.path)}" data-agenda-line="${t.line}">
         <div class="gantt-label" title="${escHtml(t.cleanText)}">
           <span>${escHtml(t.cleanText)}</span>
-          <small>${escHtml(t.rel_path)}:${t.line}</small>
+          ${meta}
         </div>
         <div class="gantt-track">
           <div class="gantt-today" style="left:${todayPct.toFixed(2)}%"></div>
-          <div class="gantt-bar sched-${t.schedKind}" style="left:${left.toFixed(2)}%;width:${width.toFixed(2)}%" title="${escHtml(t.schedLabel)}">${escHtml(t.schedLabel)}</div>
+          <div class="gantt-bar sched-${t.schedKind}" style="left:${left.toFixed(2)}%;width:${width.toFixed(2)}%" title="${escHtml(barText)}">${escHtml(barText)}</div>
         </div>
       </div>`;
     })
@@ -231,8 +234,14 @@ function renderAgenda(): void {
       if (["due_now", "urgent", "due_soon", "current", "today"].includes(t.schedKind)) today += 1;
       if (t.ext.estMinutes) totalEst += t.ext.estMinutes;
     }
-    t.ext.assignees.forEach((a) => ats.add(`@${a}`));
-    t.ext.tags.forEach((g) => tags.add(`#${g}`));
+    t.ext.assignees.forEach((a) => {
+      const v = a.trim();
+      if (v) ats.add(`@${v}`);
+    });
+    t.ext.tags.forEach((g) => {
+      const v = g.trim();
+      if (v) tags.add(`#${v}`);
+    });
   }
   const estStr = totalEst > 0 ? ` · ${formatDurationMinutes(totalEst)}` : "";
   summary.textContent = `${visible.length} · ${rt.t.agendaFilterOverdue}: ${overdue} · ${rt.t.agendaFilterToday}: ${today}${estStr}`;
