@@ -3,8 +3,10 @@
 
 
 use crate::config::{
-    display_shortcut, normalize_look, normalize_speech_key, remember_recent, save_config,
-    AppConfig, FontPrefs, PrinterRef, StateStyles,
+    default_source_font_family, default_source_font_size, display_shortcut, normalize_line_ending,
+    normalize_look, normalize_md_heading_style, normalize_md_ol_style, normalize_md_ul_marker,
+    normalize_media_insert_action, normalize_speech_key, remember_recent, save_config, AppConfig,
+    FontPrefs, MediaPostProcessMap, PrinterRef, StateStyles,
 };
 use crate::files::{atomic_write, content_fingerprint, read_text};
 use crate::i18n::tr;
@@ -76,6 +78,42 @@ pub(crate) struct SettingsDto {
     pub(crate) asr_language: String,
     pub(crate) vad_threshold: f32,
     pub(crate) vad_silence_ms: u32,
+    pub(crate) source_tab_size: u8,
+    pub(crate) source_indent_size: u8,
+    pub(crate) source_tab_as_spaces: bool,
+    pub(crate) source_font_family: String,
+    pub(crate) source_font_size: String,
+    pub(crate) auto_pair_brackets: bool,
+    pub(crate) auto_pair_markdown: bool,
+    pub(crate) copy_markdown_plain: bool,
+    pub(crate) copy_whole_lines: bool,
+    pub(crate) line_ending: String,
+    pub(crate) spell_check: bool,
+    pub(crate) typewriter_mode: bool,
+    pub(crate) media_add_dot_slash: bool,
+    pub(crate) media_auto_escape_url: bool,
+    pub(crate) media_insert_action: String,
+    pub(crate) media_upload_url: String,
+    pub(crate) media_post_process: MediaPostProcessMap,
+    pub(crate) md_strict_mode: bool,
+    pub(crate) md_heading_style: String,
+    pub(crate) md_ul_marker: String,
+    pub(crate) md_ol_style: String,
+    pub(crate) md_inline_math: bool,
+    pub(crate) md_subscript: bool,
+    pub(crate) md_superscript: bool,
+    pub(crate) md_highlight: bool,
+    pub(crate) md_diagrams: bool,
+    pub(crate) md_smart_quotes: bool,
+    pub(crate) md_smart_dashes: bool,
+    pub(crate) md_code_line_numbers: bool,
+    pub(crate) md_code_auto_wrap: bool,
+    pub(crate) md_math_line_break: bool,
+    pub(crate) md_math_physics: bool,
+    pub(crate) md_math_auto_number: bool,
+    pub(crate) md_indent_first_line: bool,
+    pub(crate) md_visible_br: bool,
+    pub(crate) md_preserve_whitespace: bool,
 }
 
 #[derive(Clone, Serialize)]
@@ -221,6 +259,50 @@ impl Session {
                 asr_language: cfg.asr_language.clone(),
                 vad_threshold: cfg.vad_threshold.clamp(0.001, 0.5),
                 vad_silence_ms: cfg.vad_silence_ms.clamp(200, 5000),
+                source_tab_size: cfg.source_tab_size.clamp(1, 16),
+                source_indent_size: cfg.source_indent_size.clamp(1, 16),
+                source_tab_as_spaces: cfg.source_tab_as_spaces,
+                source_font_family: if cfg.source_font_family.trim().is_empty() {
+                    default_source_font_family()
+                } else {
+                    cfg.source_font_family.clone()
+                },
+                source_font_size: if cfg.source_font_size.trim().is_empty() {
+                    default_source_font_size()
+                } else {
+                    cfg.source_font_size.clone()
+                },
+                auto_pair_brackets: cfg.auto_pair_brackets,
+                auto_pair_markdown: cfg.auto_pair_markdown,
+                copy_markdown_plain: cfg.copy_markdown_plain,
+                copy_whole_lines: cfg.copy_whole_lines,
+                line_ending: normalize_line_ending(&cfg.line_ending),
+                spell_check: cfg.spell_check,
+                typewriter_mode: cfg.typewriter_mode,
+                media_add_dot_slash: cfg.media_add_dot_slash,
+                media_auto_escape_url: cfg.media_auto_escape_url,
+                media_insert_action: normalize_media_insert_action(&cfg.media_insert_action),
+                media_upload_url: cfg.media_upload_url.clone(),
+                media_post_process: cfg.media_post_process.clone(),
+                md_strict_mode: cfg.md_strict_mode,
+                md_heading_style: normalize_md_heading_style(&cfg.md_heading_style),
+                md_ul_marker: normalize_md_ul_marker(&cfg.md_ul_marker),
+                md_ol_style: normalize_md_ol_style(&cfg.md_ol_style),
+                md_inline_math: cfg.md_inline_math,
+                md_subscript: cfg.md_subscript,
+                md_superscript: cfg.md_superscript,
+                md_highlight: cfg.md_highlight,
+                md_diagrams: cfg.md_diagrams,
+                md_smart_quotes: cfg.md_smart_quotes,
+                md_smart_dashes: cfg.md_smart_dashes,
+                md_code_line_numbers: cfg.md_code_line_numbers,
+                md_code_auto_wrap: cfg.md_code_auto_wrap,
+                md_math_line_break: cfg.md_math_line_break,
+                md_math_physics: cfg.md_math_physics,
+                md_math_auto_number: cfg.md_math_auto_number,
+                md_indent_first_line: cfg.md_indent_first_line,
+                md_visible_br: cfg.md_visible_br,
+                md_preserve_whitespace: cfg.md_preserve_whitespace,
             },
             window: window.clone(),
             recents: cfg.recent_files.clone(),
@@ -398,15 +480,26 @@ pub(crate) fn open_into_session(app: &AppHandle, path: PathBuf) -> Result<Docume
     Ok(state.snapshot())
 }
 
+pub(crate) fn apply_line_ending(content: &str, ending: &str) -> String {
+    let lf = content.replace("\r\n", "\n");
+    if ending.eq_ignore_ascii_case("crlf") {
+        lf.replace('\n', "\r\n")
+    } else {
+        lf
+    }
+}
+
 pub(crate) fn write_active(state: &AppState, path: &Path, content: &str) -> Result<(), String> {
-    atomic_write(path, content)?;
+    let ending = state.config.lock().expect("config").line_ending.clone();
+    let out = apply_line_ending(content, &ending);
+    atomic_write(path, &out)?;
     let mut session = state.session.lock().expect("session");
     let tab = session.tab_mut();
     tab.path = Some(path.to_path_buf());
     tab.content = content.to_string();
     tab.dirty = false;
     tab.save_count = tab.save_count.saturating_add(1);
-    tab.disk_fp = content_fingerprint(content);
+    tab.disk_fp = content_fingerprint(&out);
     Ok(())
 }
 
@@ -417,7 +510,10 @@ pub(crate) fn flush_autosave(app: &AppHandle, state: &AppState) -> Result<bool, 
             crate::drafts::sync_tab_draft(tab.id, tab.path.is_some(), &tab.content);
         }
     }
-    let autosave = state.config.lock().expect("config").autosave;
+    let (autosave, ending) = {
+        let cfg = state.config.lock().expect("config");
+        (cfg.autosave, cfg.line_ending.clone())
+    };
     if !autosave {
         return Ok(false);
     }
@@ -442,14 +538,15 @@ pub(crate) fn flush_autosave(app: &AppHandle, state: &AppState) -> Result<bool, 
     }
     let mut saved_any = false;
     for (id, path, content) in pending {
-        atomic_write(&path, &content)?;
+        let out = apply_line_ending(&content, &ending);
+        atomic_write(&path, &out)?;
         let mut session = state.session.lock().expect("session");
         if let Some(tab) = session.tabs.iter_mut().find(|t| t.id == id) {
             if tab.content == content {
                 tab.dirty = false;
             }
             tab.save_count = tab.save_count.saturating_add(1);
-            tab.disk_fp = content_fingerprint(&content);
+            tab.disk_fp = content_fingerprint(&out);
             attach_watch(app, tab);
             saved_any = true;
         }

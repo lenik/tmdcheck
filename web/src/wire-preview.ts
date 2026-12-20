@@ -29,6 +29,7 @@ import { clipSrcOnLine, convertSelection, mediaClipLine, previewContextItems, se
 import { handleNavKeydown, paintNav } from "./nav";
 import {
   commitDesignEdit,
+  currentPreviewPrefs,
   paintCursorPos,
   paintPreview,
   paintSelection,
@@ -38,6 +39,7 @@ import {
   syncSourceFromPreview,
   taskLines,
 } from "./preview-ui";
+import { previewToMarkdown } from "./preview";
 import { asMode, previewPane, syncSplitFromPreview, syncSplitFromSource } from "./scroll-sync";
 import { previewCaretLocation } from "./split-sync";
 import { deleteVoiceClip, stopImmersiveAsr, stopSpeech, toggleVoiceClipPlayback } from "./speech";
@@ -76,6 +78,33 @@ rt.previewEl.addEventListener("click", (event) => {
     event.preventDefault();
     event.stopPropagation();
     void toggleVoiceClipPlayback(voiceClip);
+    return;
+  }
+  const wikiLink = target?.closest<HTMLAnchorElement>("a.wiki-link");
+  if (wikiLink) {
+    event.preventDefault();
+    event.stopPropagation();
+    const targetName = wikiLink.dataset.wiki || "";
+    const frag = wikiLink.dataset.wikiFrag || "";
+    if (!targetName && frag) {
+      navigateToAnchor(frag);
+      return;
+    }
+    if (targetName) {
+      void invoke<string | null>("resolve_wiki_link", { target: targetName })
+        .then(async (resolved) => {
+          if (!resolved) {
+            showAlert(`${rt.t.openFailed}\n[[${targetName}]]`);
+            return;
+          }
+          const next = await invoke<DocumentDto>("open_path", { path: resolved });
+          applyDoc(next, true);
+          if (frag) {
+            requestAnimationFrame(() => navigateToAnchor(frag));
+          }
+        })
+        .catch((err) => showAlert(`${rt.t.openFailed}\n${String(err)}`));
+    }
     return;
   }
   const anchor = target?.closest<HTMLAnchorElement>('a[href^="#"]');
@@ -315,7 +344,63 @@ rt.previewEl.addEventListener("input", (event) => {
   } else {
     scheduleDesignEdit();
   }
+  if (rt.doc.settings.typewriter_mode) {
+    centerPreviewCaret();
+  }
 });
+
+function centerPreviewCaret(): void {
+  const sel = window.getSelection();
+  if (!sel || sel.rangeCount === 0) return;
+  const range = sel.getRangeAt(0);
+  const rect = range.getBoundingClientRect();
+  if (!rect || (!rect.top && !rect.height)) return;
+  const pane = previewPane();
+  const paneRect = pane.getBoundingClientRect();
+  const target = pane.scrollTop + (rect.top - paneRect.top) - paneRect.height / 2 + rect.height / 2;
+  pane.scrollTop = Math.max(0, target);
+}
+
+function handlePreviewCopyCut(event: ClipboardEvent, cut: boolean): void {
+  const sel = window.getSelection();
+  if (!sel || sel.rangeCount === 0) return;
+  const range = sel.getRangeAt(0);
+  if (!rt.previewEl.contains(range.commonAncestorContainer)) return;
+
+  if (range.collapsed) {
+    if (!rt.doc.settings.copy_whole_lines) return;
+    const node = range.startContainer;
+    const host = node instanceof HTMLElement ? node : node.parentElement;
+    const block = host?.closest<HTMLElement>("[data-line]");
+    const lineNo = Number(block?.dataset.line || rt.focusLine || 0);
+    if (lineNo <= 0) return;
+    const lines = rt.doc.content.split("\n");
+    const lineText = (lines[lineNo - 1] ?? "") + "\n";
+    event.preventDefault();
+    event.clipboardData?.setData("text/plain", lineText);
+    if (cut && rt.designMode) {
+      lines.splice(lineNo - 1, 1);
+      void invoke<DocumentDto>("update_content", { content: lines.join("\n") }).then((next) => applyDoc(next, true));
+    }
+    return;
+  }
+
+  if (rt.doc.settings.copy_markdown_plain) {
+    const frag = range.cloneContents();
+    const mdText = previewToMarkdown(frag, currentPreviewPrefs()).trimEnd();
+    if (mdText) {
+      event.preventDefault();
+      event.clipboardData?.setData("text/plain", mdText);
+      if (cut && rt.designMode) {
+        range.deleteContents();
+        commitDesignEdit();
+      }
+    }
+  }
+}
+
+rt.previewEl.addEventListener("copy", (event) => handlePreviewCopyCut(event, false));
+rt.previewEl.addEventListener("cut", (event) => handlePreviewCopyCut(event, true));
 
 document.addEventListener("selectionchange", () => {
   const selection = window.getSelection();
@@ -707,6 +792,7 @@ document.addEventListener("selectionchange", () => {
   if (!rt.designMode || document.activeElement !== rt.previewEl) return;
   const caret = previewCaretLocation();
   if (caret) paintCursorPos(caret.line, caret.col + 1);
+  if (rt.doc.settings.typewriter_mode) centerPreviewCaret();
 });
 
 rt.menuEl.addEventListener("click", (event) => {

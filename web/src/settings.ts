@@ -7,7 +7,7 @@ import { markGlyph, type TaskMark } from "./preview";
 import { paintStateStyles } from "./preview-ui";
 import { paintEnabledPrinters } from "./print";
 import { syncShortcutDisplay } from "./shortcut-capture";
-import { rt } from "./state";
+import { defaultMediaPostProcess, rt } from "./state";
 import type { DocumentDto, StateStyle, StateStyles } from "./types";
 import { setSwitch } from "./util/dom";
 import {
@@ -44,6 +44,56 @@ export function showSettingsPage(page: string): void {
   });
 }
 
+export function syncMediaConditionalRows(form: HTMLFormElement): void {
+  const action = (form.elements.namedItem("media_insert_action") as HTMLSelectElement | null)?.value || "copy";
+  const copyRow = document.getElementById("row-media-copy-to");
+  const uploadRow = document.getElementById("row-media-upload-to");
+  if (copyRow) copyRow.hidden = action !== "copy";
+  if (uploadRow) uploadRow.hidden = action !== "upload";
+  const scaleOn = Boolean((form.elements.namedItem("media_post_scale") as HTMLInputElement | null)?.checked);
+  const wmOn = Boolean((form.elements.namedItem("media_post_watermark") as HTMLInputElement | null)?.checked);
+  const dimRow = document.getElementById("row-media-dim");
+  const wmRow = document.getElementById("row-media-wm-text");
+  if (dimRow) dimRow.hidden = !scaleOn;
+  if (wmRow) wmRow.hidden = !wmOn;
+}
+
+export function fillMediaPostFields(form: HTMLFormElement): void {
+  const kind = rt.mediaPostType;
+  const entry = rt.mediaPostDraft[kind] ?? defaultMediaPostProcess()[kind];
+  const sel = form.elements.namedItem("media_post_type") as HTMLSelectElement | null;
+  if (sel) sel.value = kind;
+  const q = form.elements.namedItem("media_post_quality") as HTMLInputElement | null;
+  if (q) q.value = String(entry.max_quality ?? 85);
+  const kb = form.elements.namedItem("media_post_max_kb") as HTMLInputElement | null;
+  if (kb) kb.value = String(entry.max_size_kb ?? 0);
+  setSwitch("media_post_scale", Boolean(entry.auto_scale_down));
+  const dim = form.elements.namedItem("media_post_dim") as HTMLInputElement | null;
+  if (dim) dim.value = String(entry.max_dimension ?? 1920);
+  setSwitch("media_post_watermark", Boolean(entry.add_watermark));
+  const wm = form.elements.namedItem("media_post_wm_text") as HTMLInputElement | null;
+  if (wm) wm.value = entry.watermark_text || "";
+  syncMediaConditionalRows(form);
+}
+
+export function readMediaPostFields(form: HTMLFormElement): void {
+  const kind = rt.mediaPostType;
+  const q = Math.max(1, Math.min(100, Math.round(Number((form.elements.namedItem("media_post_quality") as HTMLInputElement | null)?.value) || 85)));
+  const kb = Math.max(0, Math.round(Number((form.elements.namedItem("media_post_max_kb") as HTMLInputElement | null)?.value) || 0));
+  const scale = Boolean((form.elements.namedItem("media_post_scale") as HTMLInputElement | null)?.checked);
+  const dim = Math.max(64, Math.min(16384, Math.round(Number((form.elements.namedItem("media_post_dim") as HTMLInputElement | null)?.value) || 1920)));
+  const wm = Boolean((form.elements.namedItem("media_post_watermark") as HTMLInputElement | null)?.checked);
+  const wmText = ((form.elements.namedItem("media_post_wm_text") as HTMLInputElement | null)?.value || "").trim();
+  rt.mediaPostDraft[kind] = {
+    max_quality: q,
+    max_size_kb: kb,
+    auto_scale_down: scale,
+    max_dimension: dim,
+    add_watermark: wm,
+    watermark_text: wmText,
+  };
+}
+
 export function openSettings(page = "general"): void {
   void loadFonts().then(() => {
     const form = document.querySelector<HTMLFormElement>("#settings-form");
@@ -55,27 +105,68 @@ export function openSettings(page = "general"): void {
     fillStyleFields(form, "print");
   });
   const form = document.querySelector<HTMLFormElement>("#settings-form")!;
-  (form.elements.namedItem("indent") as HTMLInputElement).value = rt.doc.settings.indent || "4em";
-  (form.elements.namedItem("tab_size") as HTMLInputElement).value = String(rt.doc.settings.tab_size || "4");
-  const spaces = typeof rt.doc.settings.tab_spaces === "number" ? rt.doc.settings.tab_spaces : 4;
-  (form.elements.namedItem("tab_spaces") as HTMLInputElement).value = spaces > 0 ? String(spaces) : "";
-  (form.elements.namedItem("body_margin") as HTMLInputElement).value = rt.doc.settings.body_margin || "16px 22px 32px";
-  (form.elements.namedItem("line_height") as HTMLInputElement).value = rt.doc.settings.line_height || "";
-  (form.elements.namedItem("task_spacing") as HTMLInputElement).value = rt.doc.settings.task_spacing || "4px";
-  (form.elements.namedItem("schedule_display") as HTMLSelectElement).value = rt.doc.settings.schedule_display || "right";
+  const s = rt.doc.settings;
+  (form.elements.namedItem("indent") as HTMLInputElement).value = s.indent || "4em";
+  (form.elements.namedItem("tab_size") as HTMLInputElement).value = String(s.tab_size || "4");
+  (form.elements.namedItem("body_margin") as HTMLInputElement).value = s.body_margin || "16px 22px 32px";
+  (form.elements.namedItem("line_height") as HTMLInputElement).value = s.line_height || "";
+  (form.elements.namedItem("task_spacing") as HTMLInputElement).value = s.task_spacing || "4px";
+  (form.elements.namedItem("schedule_display") as HTMLSelectElement).value = s.schedule_display || "right";
   const lookSelect = form.elements.namedItem("look") as HTMLSelectElement;
-  lookSelect.value = normalizeLook(rt.doc.settings.look);
+  lookSelect.value = normalizeLook(s.look);
   paintLookSample(lookSelect.value);
-  (form.elements.namedItem("media_dir") as HTMLInputElement).value = rt.doc.settings.media_dir || "${name}";
-  setSwitch("tabs", rt.doc.settings.tabs);
-  setSwitch("autosave", rt.doc.settings.autosave);
-  setSwitch("single_instance", rt.doc.settings.single_instance !== false);
-  setSwitch("show_tray", rt.doc.settings.show_tray !== false);
-  setSwitch("borderless", rt.doc.settings.borderless !== false);
-  setSwitch("md_extensions", rt.doc.settings.md_extensions !== false);
-  setSwitch("keep_running", Boolean(rt.doc.settings.keep_running));
-  setSwitch("changelog", Boolean(rt.doc.settings.changelog));
-  (form.elements.namedItem("changelog_file") as HTMLInputElement).value = rt.doc.settings.changelog_file || "${file}.log";
+  (form.elements.namedItem("media_dir") as HTMLInputElement).value = s.media_dir || "${name}";
+  setSwitch("tabs", s.tabs);
+  setSwitch("autosave", s.autosave);
+  setSwitch("single_instance", s.single_instance !== false);
+  setSwitch("show_tray", s.show_tray !== false);
+  setSwitch("borderless", s.borderless !== false);
+  setSwitch("md_extensions", s.md_extensions !== false);
+  setSwitch("keep_running", Boolean(s.keep_running));
+  setSwitch("changelog", Boolean(s.changelog));
+  (form.elements.namedItem("changelog_file") as HTMLInputElement).value = s.changelog_file || "${file}.log";
+  // General extras
+  setSwitch("spell_check", Boolean(s.spell_check));
+  (form.elements.namedItem("line_ending") as HTMLSelectElement).value = s.line_ending === "crlf" ? "crlf" : "lf";
+  // Editor / Source View
+  (form.elements.namedItem("source_tab_size") as HTMLInputElement).value = String(s.source_tab_size || 4);
+  (form.elements.namedItem("source_indent_size") as HTMLInputElement).value = String(s.source_indent_size || 4);
+  setSwitch("source_tab_as_spaces", s.source_tab_as_spaces !== false);
+  (form.elements.namedItem("source_font_family") as HTMLInputElement).value = s.source_font_family || "PT Mono; Fira Code Light; monospace";
+  (form.elements.namedItem("source_font_size") as HTMLInputElement).value = s.source_font_size || "14px";
+  setSwitch("auto_pair_brackets", s.auto_pair_brackets !== false);
+  setSwitch("auto_pair_markdown", s.auto_pair_markdown !== false);
+  setSwitch("copy_markdown_plain", Boolean(s.copy_markdown_plain));
+  setSwitch("copy_whole_lines", s.copy_whole_lines !== false);
+  setSwitch("typewriter_mode", Boolean(s.typewriter_mode));
+  // Markdown
+  setSwitch("md_strict_mode", Boolean(s.md_strict_mode));
+  (form.elements.namedItem("md_heading_style") as HTMLSelectElement).value = s.md_heading_style || "atx";
+  (form.elements.namedItem("md_ul_marker") as HTMLSelectElement).value = s.md_ul_marker || "-";
+  (form.elements.namedItem("md_ol_style") as HTMLSelectElement).value = s.md_ol_style || "ordered";
+  setSwitch("md_inline_math", s.md_inline_math !== false);
+  setSwitch("md_subscript", s.md_subscript !== false);
+  setSwitch("md_superscript", s.md_superscript !== false);
+  setSwitch("md_highlight", s.md_highlight !== false);
+  setSwitch("md_diagrams", s.md_diagrams !== false);
+  setSwitch("md_smart_quotes", Boolean(s.md_smart_quotes));
+  setSwitch("md_smart_dashes", Boolean(s.md_smart_dashes));
+  setSwitch("md_code_line_numbers", Boolean(s.md_code_line_numbers));
+  setSwitch("md_code_auto_wrap", Boolean(s.md_code_auto_wrap));
+  setSwitch("md_math_line_break", s.md_math_line_break !== false);
+  setSwitch("md_math_physics", Boolean(s.md_math_physics));
+  setSwitch("md_math_auto_number", Boolean(s.md_math_auto_number));
+  setSwitch("md_indent_first_line", Boolean(s.md_indent_first_line));
+  setSwitch("md_visible_br", s.md_visible_br !== false);
+  setSwitch("md_preserve_whitespace", Boolean(s.md_preserve_whitespace));
+  // Media
+  setSwitch("media_add_dot_slash", Boolean(s.media_add_dot_slash));
+  setSwitch("media_auto_escape_url", s.media_auto_escape_url !== false);
+  (form.elements.namedItem("media_insert_action") as HTMLSelectElement).value = s.media_insert_action || "copy";
+  (form.elements.namedItem("media_upload_url") as HTMLInputElement).value = s.media_upload_url || "";
+  rt.mediaPostDraft = structuredClone(s.media_post_process ?? defaultMediaPostProcess());
+  rt.mediaPostType = "image";
+  fillMediaPostFields(form);
   const shortcutVal = rt.doc.settings.shortcut || "Win+Shift+T";
   const speechToggleVal = rt.doc.settings.speech_toggle || "F3";
   const speechPttVal = rt.doc.settings.speech_ptt || "F4";
@@ -130,11 +221,52 @@ export function applySettings(): void {
   const form = document.querySelector<HTMLFormElement>("#settings-form")!;
   readStyleFields(form, "screen");
   readStyleFields(form, "print");
+  readMediaPostFields(form);
+  syncMediaConditionalRows(form);
+  const srcTabSize = Math.max(1, Math.min(16, Math.round(Number((form.elements.namedItem("source_tab_size") as HTMLInputElement).value) || 4)));
+  const srcIndentSize = Math.max(1, Math.min(16, Math.round(Number((form.elements.namedItem("source_indent_size") as HTMLInputElement).value) || 4)));
+  const srcTabAsSpaces = (form.elements.namedItem("source_tab_as_spaces") as HTMLInputElement).checked;
   void invoke<DocumentDto>("save_settings", {
     patch: {
       indent: (form.elements.namedItem("indent") as HTMLInputElement).value.trim() || "4em",
       tab_size: (form.elements.namedItem("tab_size") as HTMLInputElement).value.trim() || "4",
-      tab_spaces: Math.max(0, Math.min(16, Number((form.elements.namedItem("tab_spaces") as HTMLInputElement).value) || 0)),
+      tab_spaces: srcTabAsSpaces ? srcIndentSize : 0,
+      source_tab_size: srcTabSize,
+      source_indent_size: srcIndentSize,
+      source_tab_as_spaces: srcTabAsSpaces,
+      source_font_family: (form.elements.namedItem("source_font_family") as HTMLInputElement).value.trim() || "PT Mono; Fira Code Light; monospace",
+      source_font_size: sizeCss((form.elements.namedItem("source_font_size") as HTMLInputElement).value.trim()) || "14px",
+      auto_pair_brackets: (form.elements.namedItem("auto_pair_brackets") as HTMLInputElement).checked,
+      auto_pair_markdown: (form.elements.namedItem("auto_pair_markdown") as HTMLInputElement).checked,
+      copy_markdown_plain: (form.elements.namedItem("copy_markdown_plain") as HTMLInputElement).checked,
+      copy_whole_lines: (form.elements.namedItem("copy_whole_lines") as HTMLInputElement).checked,
+      line_ending: (form.elements.namedItem("line_ending") as HTMLSelectElement).value,
+      spell_check: (form.elements.namedItem("spell_check") as HTMLInputElement).checked,
+      typewriter_mode: (form.elements.namedItem("typewriter_mode") as HTMLInputElement).checked,
+      media_add_dot_slash: (form.elements.namedItem("media_add_dot_slash") as HTMLInputElement).checked,
+      media_auto_escape_url: (form.elements.namedItem("media_auto_escape_url") as HTMLInputElement).checked,
+      media_insert_action: (form.elements.namedItem("media_insert_action") as HTMLSelectElement).value,
+      media_upload_url: (form.elements.namedItem("media_upload_url") as HTMLInputElement).value.trim(),
+      media_post_process: rt.mediaPostDraft,
+      md_strict_mode: (form.elements.namedItem("md_strict_mode") as HTMLInputElement).checked,
+      md_heading_style: (form.elements.namedItem("md_heading_style") as HTMLSelectElement).value,
+      md_ul_marker: (form.elements.namedItem("md_ul_marker") as HTMLSelectElement).value,
+      md_ol_style: (form.elements.namedItem("md_ol_style") as HTMLSelectElement).value,
+      md_inline_math: (form.elements.namedItem("md_inline_math") as HTMLInputElement).checked,
+      md_subscript: (form.elements.namedItem("md_subscript") as HTMLInputElement).checked,
+      md_superscript: (form.elements.namedItem("md_superscript") as HTMLInputElement).checked,
+      md_highlight: (form.elements.namedItem("md_highlight") as HTMLInputElement).checked,
+      md_diagrams: (form.elements.namedItem("md_diagrams") as HTMLInputElement).checked,
+      md_smart_quotes: (form.elements.namedItem("md_smart_quotes") as HTMLInputElement).checked,
+      md_smart_dashes: (form.elements.namedItem("md_smart_dashes") as HTMLInputElement).checked,
+      md_code_line_numbers: (form.elements.namedItem("md_code_line_numbers") as HTMLInputElement).checked,
+      md_code_auto_wrap: (form.elements.namedItem("md_code_auto_wrap") as HTMLInputElement).checked,
+      md_math_line_break: (form.elements.namedItem("md_math_line_break") as HTMLInputElement).checked,
+      md_math_physics: (form.elements.namedItem("md_math_physics") as HTMLInputElement).checked,
+      md_math_auto_number: (form.elements.namedItem("md_math_auto_number") as HTMLInputElement).checked,
+      md_indent_first_line: (form.elements.namedItem("md_indent_first_line") as HTMLInputElement).checked,
+      md_visible_br: (form.elements.namedItem("md_visible_br") as HTMLInputElement).checked,
+      md_preserve_whitespace: (form.elements.namedItem("md_preserve_whitespace") as HTMLInputElement).checked,
       body_margin: (form.elements.namedItem("body_margin") as HTMLInputElement).value,
       line_height: (form.elements.namedItem("line_height") as HTMLInputElement).value.trim(),
       task_spacing: (form.elements.namedItem("task_spacing") as HTMLInputElement).value,

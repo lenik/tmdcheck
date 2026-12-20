@@ -1,6 +1,6 @@
 import type { Messages } from "./i18n";
 
-export const es: Messages = {
+export const es: Partial<Messages> = {
   app: "tmdcheck",
   newFile: "Nuevo",
   open: "Abrir",

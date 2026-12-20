@@ -12,14 +12,17 @@ import {
   applySettings,
   closeSettings,
   draftFor,
+  fillMediaPostFields,
   fillStyleFields,
   paintLookSample,
+  readMediaPostFields,
   readStyleFields,
   setStateFor,
   showSettingsPage,
   stateFor,
   styleNames,
   styleScopeOf,
+  syncMediaConditionalRows,
 } from "./settings";
 import { isDocumentName, setSwitch } from "./util/dom";
 import { defaultPrintStyles, defaultStateStyles, themeBackColor, themeTextColor } from "./util/style";
@@ -198,6 +201,16 @@ rt.settingsForm.addEventListener("change", (event) => {
   if (name === "look") {
     paintLookSample((event.target as HTMLSelectElement).value);
   }
+  if (name === "media_insert_action") {
+    syncMediaConditionalRows(rt.settingsForm);
+  }
+  if (name === "media_post_type") {
+    readMediaPostFields(rt.settingsForm);
+    const val = (event.target as HTMLSelectElement).value;
+    rt.mediaPostType = val === "video" || val === "audio" ? val : "image";
+    fillMediaPostFields(rt.settingsForm);
+    return;
+  }
   if (name === "style_state" || name === "print_style_state") {
     const scope = name.startsWith("print_") ? "print" : "screen";
     readStyleFields(rt.settingsForm, scope);
@@ -240,7 +253,7 @@ rt.settingsForm.addEventListener("input", (event) => {
     }
     readStyleFields(rt.settingsForm, scope);
   }
-  if (name !== "style_state" && name !== "print_style_state") {
+  if (name !== "style_state" && name !== "print_style_state" && name !== "media_post_type") {
     scheduleAutoApply();
   }
 });

@@ -64,6 +64,193 @@ const colorHighlightPlugin = ViewPlugin.fromClass(
 
 const indentConf = new Compartment();
 const historyConf = new Compartment();
+const sourceFontConf = new Compartment();
+const autoPairConf = new Compartment();
+const spellCheckConf = new Compartment();
+const typewriterConf = new Compartment();
+const copyLineConf = new Compartment();
+
+export type EditorConfig = {
+  sourceTabSize: number;
+  sourceIndentSize: number;
+  sourceTabAsSpaces: boolean;
+  sourceFontFamily: string;
+  sourceFontSize: string;
+  autoPairBrackets: boolean;
+  autoPairMarkdown: boolean;
+  spellCheck: boolean;
+  typewriterMode: boolean;
+  copyWholeLines: boolean;
+};
+
+function normalizeFontStack(raw: string): string {
+  const parts = (raw || "PT Mono; Fira Code Light; monospace")
+    .split(/[;,]/)
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .map((name) => {
+      if (/^(?:monospace|sans-serif|serif|system-ui|ui-monospace|cursive|fantasy)$/i.test(name)) {
+        return name;
+      }
+      if ((name.startsWith('"') && name.endsWith('"')) || (name.startsWith("'") && name.endsWith("'"))) {
+        return name;
+      }
+      return /\s/.test(name) ? `"${name}"` : name;
+    });
+  return parts.length ? parts.join(", ") : '"PT Mono", "Fira Code Light", monospace';
+}
+
+function sourceFontExtensions(fontFamily: string, fontSize: string) {
+  const family = normalizeFontStack(fontFamily);
+  const size = (fontSize || "14px").trim() || "14px";
+  return EditorView.theme({
+    "&": { fontSize: size },
+    ".cm-scroller": { fontFamily: family },
+  });
+}
+
+const BRACKET_PAIRS: Record<string, string> = {
+  "(": ")",
+  "[": "]",
+  "{": "}",
+  '"': '"',
+  "'": "'",
+};
+const MARKDOWN_PAIRS: Record<string, string> = {
+  "*": "*",
+  "_": "_",
+  "~": "~",
+  "`": "`",
+  "$": "$",
+  "=": "=",
+};
+
+function autoPairExtensions(brackets: boolean, markdownSyntax: boolean) {
+  if (!brackets && !markdownSyntax) return [];
+  const pairs: Record<string, string> = {
+    ...(brackets ? BRACKET_PAIRS : {}),
+    ...(markdownSyntax ? MARKDOWN_PAIRS : {}),
+  };
+  const closers = new Set(Object.values(pairs));
+  const inputHandler = EditorView.inputHandler.of((view, from, to, text) => {
+    if (text.length !== 1) return false;
+    const ch = text;
+    // Skip over existing closing char when no selection
+    if (from === to && closers.has(ch) && view.state.sliceDoc(to, to + 1) === ch) {
+      // For quotes/markdown chars that are both opener & closer, only skip if next char matches
+      if (pairs[ch] === ch || !(ch in pairs)) {
+        view.dispatch({ selection: { anchor: to + 1 } });
+        return true;
+      }
+    }
+    if (!(ch in pairs)) return false;
+    // For `=` only auto-pair when forming `==` highlight
+    if (ch === "=" && from === to && view.state.sliceDoc(Math.max(0, from - 1), from) !== "=") {
+      return false;
+    }
+    const close = pairs[ch];
+    if (from !== to) {
+      const selected = view.state.sliceDoc(from, to);
+      view.dispatch({
+        changes: { from, to, insert: `${ch}${selected}${close}` },
+        selection: { anchor: from + 1, head: to + 1 },
+      });
+      return true;
+    }
+    // Don't auto-pair quote/markdown right after an alphanumeric char (e.g. don't, foo_bar)
+    if (pairs[ch] === ch && from > 0 && /[A-Za-z0-9]/.test(view.state.sliceDoc(from - 1, from))) {
+      return false;
+    }
+    view.dispatch({
+      changes: { from, to, insert: `${ch}${close}` },
+      selection: { anchor: from + 1 },
+    });
+    return true;
+  });
+
+  const backspacePair = keymap.of([
+    {
+      key: "Backspace",
+      run(view: EditorView): boolean {
+        const sel = view.state.selection.main;
+        if (!sel.empty || sel.from === 0 || sel.from >= view.state.doc.length) return false;
+        const prev = view.state.sliceDoc(sel.from - 1, sel.from);
+        const next = view.state.sliceDoc(sel.from, sel.from + 1);
+        if (prev in pairs && pairs[prev] === next) {
+          view.dispatch({
+            changes: { from: sel.from - 1, to: sel.from + 1, insert: "" },
+            selection: { anchor: sel.from - 1 },
+          });
+          return true;
+        }
+        return false;
+      },
+    },
+  ]);
+  return [inputHandler, backspacePair];
+}
+
+function spellCheckExtensions(enabled: boolean) {
+  return EditorView.contentAttributes.of({ spellcheck: enabled ? "true" : "false" });
+}
+
+function centerEditorCaret(view: EditorView): void {
+  const head = view.state.selection.main.head;
+  const coords = view.coordsAtPos(head);
+  if (!coords) return;
+  const scroller = view.scrollDOM;
+  const rect = scroller.getBoundingClientRect();
+  const target = scroller.scrollTop + (coords.top - rect.top) - rect.height / 2 + (coords.bottom - coords.top) / 2;
+  scroller.scrollTop = Math.max(0, target);
+}
+
+function typewriterExtensions(enabled: boolean) {
+  if (!enabled) return [];
+  return [
+    EditorView.editorAttributes.of({ class: "cm-typewriter" }),
+    EditorView.updateListener.of((update) => {
+      if (update.selectionSet || update.docChanged) {
+        requestAnimationFrame(() => centerEditorCaret(update.view));
+      }
+    }),
+  ];
+}
+
+function copyLineExtensions(enabled: boolean) {
+  if (!enabled) return [];
+  const copyOrCutLines = (view: EditorView, cut: boolean): boolean => {
+    const ranges = view.state.selection.ranges;
+    if (ranges.some((r) => !r.empty)) return false;
+    const seen = new Set<number>();
+    const lineNums: number[] = [];
+    for (const r of ranges) {
+      const n = view.state.doc.lineAt(r.head).number;
+      if (!seen.has(n)) {
+        seen.add(n);
+        lineNums.push(n);
+      }
+    }
+    lineNums.sort((a, b) => a - b);
+    const text = lineNums.map((n) => view.state.doc.line(n).text).join("\n") + "\n";
+    void navigator.clipboard.writeText(text).catch(() => undefined);
+    if (cut) {
+      const changes = [...lineNums].reverse().map((n) => {
+        const ln = view.state.doc.line(n);
+        let from = ln.from;
+        let to = ln.to;
+        if (to < view.state.doc.length) to += 1;
+        else if (from > 0) from -= 1;
+        return { from, to, insert: "" };
+      });
+      view.dispatch({ changes });
+    }
+    return true;
+  };
+  return keymap.of([
+    { key: "Mod-c", run: (v) => copyOrCutLines(v, false) },
+    { key: "Mod-x", run: (v) => copyOrCutLines(v, true) },
+  ]);
+}
 
 const markdownHighlight = HighlightStyle.define([
   { tag: tags.heading, class: "cm-strong-weight", color: "var(--vibe-token-heading, var(--accent))", fontWeight: "700" },
@@ -256,6 +443,11 @@ export function createEditor(
         searchHitsField,
         keymap.of([...defaultKeymap, ...historyKeymap]),
         indentConf.of(indentExtensions(tabSize, tabAsSpaces, indentSize)),
+        sourceFontConf.of(sourceFontExtensions("PT Mono; Fira Code Light; monospace", "14px")),
+        autoPairConf.of(autoPairExtensions(true, true)),
+        spellCheckConf.of(spellCheckExtensions(false)),
+        typewriterConf.of(typewriterExtensions(false)),
+        copyLineConf.of(copyLineExtensions(true)),
         EditorView.lineWrapping,
         EditorView.updateListener.of((update) => {
           if (update.docChanged) {
@@ -298,6 +490,23 @@ export function setEditorIndent(view: EditorView, tabSize: number, tabAsSpaces: 
   view.dispatch({
     effects: indentConf.reconfigure(indentExtensions(tabSize, tabAsSpaces, indentSize)),
   });
+}
+
+export function configureEditor(view: EditorView, cfg: EditorConfig): void {
+  view.dispatch({
+    effects: [
+      indentConf.reconfigure(indentExtensions(cfg.sourceTabSize, cfg.sourceTabAsSpaces, cfg.sourceIndentSize)),
+      sourceFontConf.reconfigure(sourceFontExtensions(cfg.sourceFontFamily, cfg.sourceFontSize)),
+      autoPairConf.reconfigure(autoPairExtensions(cfg.autoPairBrackets, cfg.autoPairMarkdown)),
+      spellCheckConf.reconfigure(spellCheckExtensions(cfg.spellCheck)),
+      typewriterConf.reconfigure(typewriterExtensions(cfg.typewriterMode)),
+      copyLineConf.reconfigure(copyLineExtensions(cfg.copyWholeLines)),
+    ],
+  });
+  const content = view.dom.querySelector<HTMLElement>(".cm-content");
+  if (content) {
+    content.style.tabSize = String(Math.max(1, Math.min(16, Math.round(cfg.sourceTabSize || 4))));
+  }
 }
 
 export function insertEditorText(view: EditorView, text: string): void {

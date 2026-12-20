@@ -1,6 +1,6 @@
 import type { Messages } from "./i18n";
 
-export const ja: Messages = {
+export const ja: Partial<Messages> = {
   app: "tmdcheck",
   newFile: "新規",
   open: "開く",

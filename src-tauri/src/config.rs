@@ -266,6 +266,53 @@ impl FontPrefs {
     }
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct MediaPostProcess {
+    #[serde(default = "default_media_quality")]
+    pub max_quality: u8,
+    #[serde(default)]
+    pub max_size_kb: u32,
+    #[serde(default)]
+    pub auto_scale_down: bool,
+    #[serde(default = "default_media_max_dim")]
+    pub max_dimension: u32,
+    #[serde(default)]
+    pub add_watermark: bool,
+    #[serde(default)]
+    pub watermark_text: String,
+}
+
+fn default_media_quality() -> u8 {
+    85
+}
+
+fn default_media_max_dim() -> u32 {
+    1920
+}
+
+impl Default for MediaPostProcess {
+    fn default() -> Self {
+        Self {
+            max_quality: default_media_quality(),
+            max_size_kb: 0,
+            auto_scale_down: false,
+            max_dimension: default_media_max_dim(),
+            add_watermark: false,
+            watermark_text: String::new(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Default)]
+pub struct MediaPostProcessMap {
+    #[serde(default)]
+    pub image: MediaPostProcess,
+    #[serde(default)]
+    pub video: MediaPostProcess,
+    #[serde(default)]
+    pub audio: MediaPostProcess,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AppConfig {
     #[serde(default)]
@@ -372,6 +419,82 @@ pub struct AppConfig {
     pub recent_files: Vec<String>,
     #[serde(default)]
     pub monitor_geom: BTreeMap<String, WindowGeom>,
+    // Source view settings
+    #[serde(default = "default_source_tab_size")]
+    pub source_tab_size: u8,
+    #[serde(default = "default_source_indent_size")]
+    pub source_indent_size: u8,
+    #[serde(default = "default_true")]
+    pub source_tab_as_spaces: bool,
+    #[serde(default = "default_source_font_family")]
+    pub source_font_family: String,
+    #[serde(default = "default_source_font_size")]
+    pub source_font_size: String,
+    // Editor & general behavior
+    #[serde(default = "default_true")]
+    pub auto_pair_brackets: bool,
+    #[serde(default = "default_true")]
+    pub auto_pair_markdown: bool,
+    #[serde(default)]
+    pub copy_markdown_plain: bool,
+    #[serde(default = "default_true")]
+    pub copy_whole_lines: bool,
+    #[serde(default = "default_line_ending")]
+    pub line_ending: String,
+    #[serde(default)]
+    pub spell_check: bool,
+    #[serde(default)]
+    pub typewriter_mode: bool,
+    // Media files & insert behavior
+    #[serde(default)]
+    pub media_add_dot_slash: bool,
+    #[serde(default = "default_true")]
+    pub media_auto_escape_url: bool,
+    #[serde(default = "default_media_insert_action")]
+    pub media_insert_action: String,
+    #[serde(default)]
+    pub media_upload_url: String,
+    #[serde(default)]
+    pub media_post_process: MediaPostProcessMap,
+    // Markdown preferences
+    #[serde(default)]
+    pub md_strict_mode: bool,
+    #[serde(default = "default_md_heading_style")]
+    pub md_heading_style: String,
+    #[serde(default = "default_md_ul_marker")]
+    pub md_ul_marker: String,
+    #[serde(default = "default_md_ol_style")]
+    pub md_ol_style: String,
+    #[serde(default = "default_true")]
+    pub md_inline_math: bool,
+    #[serde(default = "default_true")]
+    pub md_subscript: bool,
+    #[serde(default = "default_true")]
+    pub md_superscript: bool,
+    #[serde(default = "default_true")]
+    pub md_highlight: bool,
+    #[serde(default = "default_true")]
+    pub md_diagrams: bool,
+    #[serde(default)]
+    pub md_smart_quotes: bool,
+    #[serde(default)]
+    pub md_smart_dashes: bool,
+    #[serde(default)]
+    pub md_code_line_numbers: bool,
+    #[serde(default)]
+    pub md_code_auto_wrap: bool,
+    #[serde(default = "default_true")]
+    pub md_math_line_break: bool,
+    #[serde(default)]
+    pub md_math_physics: bool,
+    #[serde(default)]
+    pub md_math_auto_number: bool,
+    #[serde(default)]
+    pub md_indent_first_line: bool,
+    #[serde(default = "default_true")]
+    pub md_visible_br: bool,
+    #[serde(default)]
+    pub md_preserve_whitespace: bool,
 }
 
 fn default_mode() -> String {
@@ -536,6 +659,77 @@ fn default_task_group() -> String {
     "none".into()
 }
 
+fn default_source_tab_size() -> u8 {
+    4
+}
+
+fn default_source_indent_size() -> u8 {
+    4
+}
+
+pub fn default_source_font_family() -> String {
+    "PT Mono; Fira Code Light; monospace".into()
+}
+
+pub fn default_source_font_size() -> String {
+    "14px".into()
+}
+
+fn default_line_ending() -> String {
+    "lf".into()
+}
+
+fn default_media_insert_action() -> String {
+    "copy".into()
+}
+
+fn default_md_heading_style() -> String {
+    "atx".into()
+}
+
+fn default_md_ul_marker() -> String {
+    "-".into()
+}
+
+fn default_md_ol_style() -> String {
+    "ordered".into()
+}
+
+pub fn normalize_line_ending(raw: &str) -> String {
+    match raw.trim().to_ascii_lowercase().as_str() {
+        "crlf" => "crlf".into(),
+        _ => "lf".into(),
+    }
+}
+
+pub fn normalize_media_insert_action(raw: &str) -> String {
+    match raw.trim().to_ascii_lowercase().as_str() {
+        "none" | "upload" => raw.trim().to_ascii_lowercase(),
+        _ => "copy".into(),
+    }
+}
+
+pub fn normalize_md_heading_style(raw: &str) -> String {
+    match raw.trim().to_ascii_lowercase().as_str() {
+        "setext" | "atx_closed" | "var_setext" => raw.trim().to_ascii_lowercase(),
+        _ => "atx".into(),
+    }
+}
+
+pub fn normalize_md_ul_marker(raw: &str) -> String {
+    match raw.trim() {
+        "+" | "*" => raw.trim().to_string(),
+        _ => "-".into(),
+    }
+}
+
+pub fn normalize_md_ol_style(raw: &str) -> String {
+    match raw.trim().to_ascii_lowercase().as_str() {
+        "ones" => "ones".into(),
+        _ => "ordered".into(),
+    }
+}
+
 impl Default for AppConfig {
     fn default() -> Self {
         Self {
@@ -591,6 +785,42 @@ impl Default for AppConfig {
             vad_silence_ms: default_vad_silence_ms(),
             recent_files: Vec::new(),
             monitor_geom: BTreeMap::new(),
+            source_tab_size: default_source_tab_size(),
+            source_indent_size: default_source_indent_size(),
+            source_tab_as_spaces: true,
+            source_font_family: default_source_font_family(),
+            source_font_size: default_source_font_size(),
+            auto_pair_brackets: true,
+            auto_pair_markdown: true,
+            copy_markdown_plain: false,
+            copy_whole_lines: true,
+            line_ending: default_line_ending(),
+            spell_check: false,
+            typewriter_mode: false,
+            media_add_dot_slash: false,
+            media_auto_escape_url: true,
+            media_insert_action: default_media_insert_action(),
+            media_upload_url: String::new(),
+            media_post_process: MediaPostProcessMap::default(),
+            md_strict_mode: false,
+            md_heading_style: default_md_heading_style(),
+            md_ul_marker: default_md_ul_marker(),
+            md_ol_style: default_md_ol_style(),
+            md_inline_math: true,
+            md_subscript: true,
+            md_superscript: true,
+            md_highlight: true,
+            md_diagrams: true,
+            md_smart_quotes: false,
+            md_smart_dashes: false,
+            md_code_line_numbers: false,
+            md_code_auto_wrap: false,
+            md_math_line_break: true,
+            md_math_physics: false,
+            md_math_auto_number: false,
+            md_indent_first_line: false,
+            md_visible_br: true,
+            md_preserve_whitespace: false,
         }
     }
 }

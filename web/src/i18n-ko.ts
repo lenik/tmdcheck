@@ -1,6 +1,6 @@
 import type { Messages } from "./i18n";
 
-export const ko: Messages = {
+export const ko: Partial<Messages> = {
   app: "tmdcheck",
   newFile: "새 파일",
   open: "열기",

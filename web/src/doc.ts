@@ -15,7 +15,7 @@ import {
 } from "./components/theme-locale";
 import { showHelp } from "./dialogs";
 import { formatSelection, markLine } from "./edit-actions";
-import { setEditorDoc, setEditorIndent } from "./editor";
+import { configureEditor, setEditorDoc } from "./editor";
 import { refreshGitBlame, refreshGitDiff } from "./git-gutter";
 import { localeInfo } from "./i18n";
 import { icons } from "./icons";
@@ -75,6 +75,9 @@ export function applyChrome(): void {
   set('[data-act="keep"]', rt.t.keep);
   set("#settings-title", rt.t.settings);
   set("#tab-general", rt.t.settingsGeneral);
+  set("#tab-editor", rt.t.settingsEditor);
+  set("#tab-markdown", rt.t.settingsMarkdown);
+  set("#tab-media", rt.t.settingsMedia);
   set("#tab-appearance", rt.t.settingsAppearance);
   set("#tab-voice", rt.t.settingsVoice);
   set("#tab-styles", rt.t.settingsStyles);
@@ -88,8 +91,72 @@ export function applyChrome(): void {
   };
   labeled("#lab-indent", icons.indent, rt.t.indent);
   labeled("#lab-tab-size", icons.indent, rt.t.tabSize);
-  labeled("#lab-tab-spaces", icons.indent, rt.t.tabAsSpaces);
-  set("#lab-tab-spaces-suffix", rt.t.tabSpacesSuffix);
+  labeled("#lab-spell-check", icons.check, rt.t.spellCheck);
+  labeled("#lab-line-ending", icons.source, rt.t.lineEnding);
+  // Editor / Source view
+  set("#grp-source-view", rt.t.grpSourceView);
+  labeled("#lab-src-tab-size", icons.indent, rt.t.srcTabSize);
+  labeled("#lab-src-indent-size", icons.indent, rt.t.srcIndentSize);
+  set("#lab-src-tab-chars", rt.t.srcCharsSuffix);
+  set("#lab-src-indent-chars", rt.t.srcCharsSuffix);
+  labeled("#lab-src-tab-spaces", icons.indent, rt.t.srcTabAsSpaces);
+  labeled("#lab-src-font", icons.font, rt.t.srcFontFamily);
+  labeled("#lab-src-font-size", icons.size, rt.t.srcFontSize);
+  set("#grp-auto-pair", rt.t.grpAutoPair);
+  labeled("#lab-auto-pair-brackets", icons.source, rt.t.autoPairBrackets);
+  labeled("#lab-auto-pair-md", icons.design, rt.t.autoPairMarkdown);
+  set("#grp-copy-behavior", rt.t.grpCopyBehavior);
+  labeled("#lab-copy-md-plain", icons.source, rt.t.copyMarkdownPlain);
+  labeled("#lab-copy-whole-lines", icons.list, rt.t.copyWholeLines);
+  set("#grp-typewriter", rt.t.grpTypewriter);
+  labeled("#lab-typewriter", icons.design, rt.t.typewriterMode);
+  // Markdown
+  set("#grp-md-syntax", rt.t.grpMdSyntax);
+  labeled("#lab-md-strict", icons.check, rt.t.mdStrictMode);
+  labeled("#lab-md-heading", icons.font, rt.t.mdHeadingStyle);
+  labeled("#lab-md-ul", icons.bullets, rt.t.mdUlMarker);
+  labeled("#lab-md-ol", icons.list, rt.t.mdOlStyle);
+  set("#grp-md-ext", rt.t.grpMdExt);
+  labeled("#lab-md-inline-math", icons.design, rt.t.mdInlineMath);
+  labeled("#lab-md-sub", icons.font, rt.t.mdSubscript);
+  labeled("#lab-md-sup", icons.font, rt.t.mdSuperscript);
+  labeled("#lab-md-highlight", icons.theme, rt.t.mdHighlight);
+  labeled("#lab-md-diagrams", icons.image, rt.t.mdDiagrams);
+  set("#grp-md-smart", rt.t.grpMdSmart);
+  labeled("#lab-md-smart-quotes", icons.font, rt.t.mdSmartQuotes);
+  labeled("#lab-md-smart-dashes", icons.font, rt.t.mdSmartDashes);
+  set("#grp-md-fences", rt.t.grpMdFences);
+  labeled("#lab-md-code-ln", icons.list, rt.t.mdCodeLineNumbers);
+  labeled("#lab-md-code-wrap", icons.indent, rt.t.mdCodeAutoWrap);
+  set("#grp-md-math", rt.t.grpMdMath);
+  labeled("#lab-md-math-br", icons.source, rt.t.mdMathLineBreak);
+  labeled("#lab-md-math-phys", icons.design, rt.t.mdMathPhysics);
+  labeled("#lab-md-math-num", icons.list, rt.t.mdMathAutoNumber);
+  set("#grp-md-ws", rt.t.grpMdWhitespace);
+  labeled("#lab-md-indent-first", icons.indent, rt.t.mdIndentFirstLine);
+  labeled("#lab-md-visible-br", icons.source, rt.t.mdVisibleBr);
+  labeled("#lab-md-preserve-ws", icons.source, rt.t.mdPreserveWhitespace);
+  // Media
+  set("#grp-media-files", rt.t.grpMediaFiles);
+  labeled("#lab-media-dot-slash", icons.media, rt.t.mediaAddDotSlash);
+  labeled("#lab-media-escape-url", icons.media, rt.t.mediaAutoEscapeUrl);
+  set("#grp-media-insert", rt.t.grpMediaInsert);
+  labeled("#lab-media-action", icons.media, rt.t.mediaInsertAction);
+  set('select[name="media_insert_action"] option[value="none"]', rt.t.mediaActionNone);
+  set('select[name="media_insert_action"] option[value="copy"]', rt.t.mediaActionCopy);
+  set('select[name="media_insert_action"] option[value="upload"]', rt.t.mediaActionUpload);
+  labeled("#lab-media-upload-to", icons.media, rt.t.mediaUploadTo);
+  set("#grp-media-post", rt.t.grpMediaPost);
+  labeled("#lab-media-post-type", icons.media, rt.t.mediaPostType);
+  set('select[name="media_post_type"] option[value="image"]', rt.t.mediaTypeImage);
+  set('select[name="media_post_type"] option[value="video"]', rt.t.mediaTypeVideo);
+  set('select[name="media_post_type"] option[value="audio"]', rt.t.mediaTypeAudio);
+  labeled("#lab-media-quality", icons.image, rt.t.mediaPostQuality);
+  labeled("#lab-media-max-kb", icons.size, rt.t.mediaPostMaxKb);
+  labeled("#lab-media-scale", icons.image, rt.t.mediaPostScale);
+  labeled("#lab-media-dim", icons.size, rt.t.mediaPostDim);
+  labeled("#lab-media-watermark", icons.design, rt.t.mediaPostWatermark);
+  labeled("#lab-media-wm-text", icons.font, rt.t.mediaPostWmText);
   labeled("#lab-margin", icons.margin, rt.t.bodyMargin);
   labeled("#lab-line-height", icons.size, rt.t.lineHeight);
   labeled("#lab-task-spacing", icons.margin, rt.t.taskSpacing);
@@ -100,7 +167,7 @@ export function applyChrome(): void {
   set('select[name="schedule_display"] option[value="left"]', rt.t.schedDisplayLeft);
   set('select[name="schedule_display"] option[value="hide"]', rt.t.schedDisplayHide);
   labeled("#lab-look", icons.check, rt.t.look);
-  labeled("#lab-media", icons.media, rt.t.mediaDir);
+  labeled("#lab-media", icons.media, rt.t.mediaCopyTo);
   labeled("#lab-tabs", icons.tabs, rt.t.multiTab);
   labeled("#lab-autosave", icons.autosave, rt.t.autosave);
   labeled("#lab-single", icons.tabs, rt.t.singleInstance);
@@ -336,18 +403,19 @@ export function applyDoc(next: DocumentDto, replaceEditor: boolean): void {
     setEditorDoc(rt.editor, rt.doc.content, switched);
     rt.applyingRemote = false;
   }
-  const tabSpaces = typeof rt.doc.settings.tab_spaces === "number" ? rt.doc.settings.tab_spaces : 4;
-  setEditorIndent(
-    rt.editor,
-    Math.max(1, Math.min(16, Number.parseInt(String(rt.doc.settings.tab_size || "4"), 10) || 4)),
-    tabSpaces > 0,
-    tabSpaces > 0 ? tabSpaces : 4,
-  );
-  const cmContent = rt.sourcePane.querySelector<HTMLElement>(".cm-content");
-  if (cmContent) {
-    const rawTab = String(rt.doc.settings.tab_size || "4").trim();
-    cmContent.style.tabSize = rawTab || "4";
-  }
+  const s = rt.doc.settings;
+  configureEditor(rt.editor, {
+    sourceTabSize: Math.max(1, Math.min(16, Number(s.source_tab_size) || 4)),
+    sourceIndentSize: Math.max(1, Math.min(16, Number(s.source_indent_size) || 4)),
+    sourceTabAsSpaces: s.source_tab_as_spaces !== false,
+    sourceFontFamily: s.source_font_family || "PT Mono; Fira Code Light; monospace",
+    sourceFontSize: s.source_font_size || "14px",
+    autoPairBrackets: s.auto_pair_brackets !== false,
+    autoPairMarkdown: s.auto_pair_markdown !== false,
+    spellCheck: Boolean(s.spell_check),
+    typewriterMode: Boolean(s.typewriter_mode),
+    copyWholeLines: s.copy_whole_lines !== false,
+  });
   paintMode();
   paintTabs();
   paintCrumbs();

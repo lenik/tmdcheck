@@ -53,6 +53,21 @@ export type FontPrefs = {
   mono: string[];
 };
 
+export type MediaPostProcess = {
+  max_quality: number;
+  max_size_kb: number;
+  auto_scale_down: boolean;
+  max_dimension: number;
+  add_watermark: boolean;
+  watermark_text: string;
+};
+
+export type MediaPostProcessMap = {
+  image: MediaPostProcess;
+  video: MediaPostProcess;
+  audio: MediaPostProcess;
+};
+
 export type FoundPrinter = {
   kind: string;
   id: string;
@@ -111,6 +126,42 @@ export type SettingsDto = {
   asr_language: string;
   vad_threshold: number;
   vad_silence_ms: number;
+  source_tab_size: number;
+  source_indent_size: number;
+  source_tab_as_spaces: boolean;
+  source_font_family: string;
+  source_font_size: string;
+  auto_pair_brackets: boolean;
+  auto_pair_markdown: boolean;
+  copy_markdown_plain: boolean;
+  copy_whole_lines: boolean;
+  line_ending: string;
+  spell_check: boolean;
+  typewriter_mode: boolean;
+  media_add_dot_slash: boolean;
+  media_auto_escape_url: boolean;
+  media_insert_action: string;
+  media_upload_url: string;
+  media_post_process: MediaPostProcessMap;
+  md_strict_mode: boolean;
+  md_heading_style: string;
+  md_ul_marker: string;
+  md_ol_style: string;
+  md_inline_math: boolean;
+  md_subscript: boolean;
+  md_superscript: boolean;
+  md_highlight: boolean;
+  md_diagrams: boolean;
+  md_smart_quotes: boolean;
+  md_smart_dashes: boolean;
+  md_code_line_numbers: boolean;
+  md_code_auto_wrap: boolean;
+  md_math_line_break: boolean;
+  md_math_physics: boolean;
+  md_math_auto_number: boolean;
+  md_indent_first_line: boolean;
+  md_visible_br: boolean;
+  md_preserve_whitespace: boolean;
 };
 
 export type DocumentDto = {

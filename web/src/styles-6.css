@@ -525,3 +525,192 @@
   user-select: none;
   pointer-events: none;
 }
+
+/* Settings group titles & compact inline select */
+.settings-group-title {
+  margin-top: 8px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--line);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.settings-page > .settings-group-title:first-child {
+  margin-top: 0;
+}
+.setting-row.inline-field .inline-select {
+  width: auto;
+  min-width: 88px;
+  padding: 3px 8px;
+}
+
+/* Wiki-links [[file]] */
+.preview-body a.wiki-link {
+  color: var(--accent);
+  text-decoration: underline dotted;
+  text-underline-offset: 2px;
+  padding: 0 2px;
+  border-radius: 3px;
+}
+.preview-body a.wiki-link:hover {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  text-decoration-style: solid;
+}
+
+/* Highlight ==key== */
+.preview-body mark {
+  background: color-mix(in srgb, #facc15 45%, transparent);
+  color: inherit;
+  padding: 0 2px;
+  border-radius: 2px;
+}
+
+/* Math equations */
+.tmd-math {
+  font-family: "Cambria Math", "STIX Two Math", "Latin Modern Math", "Noto Serif", Georgia, serif;
+}
+.tmd-math-inline {
+  padding: 0 2px;
+}
+.tmd-math-block {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 12px 0;
+  padding: 8px 36px;
+  overflow-x: auto;
+  font-size: 1.08em;
+}
+.tmd-math-num {
+  position: absolute;
+  right: 6px;
+  font-size: 0.88em;
+  color: var(--muted);
+}
+.math-var {
+  font-style: italic;
+}
+.math-rm, .math-op {
+  font-style: normal;
+}
+.math-frac {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  vertical-align: middle;
+  margin: 0 2px;
+  font-size: 0.9em;
+  line-height: 1.15;
+}
+.math-num {
+  padding: 0 3px 1px;
+  border-bottom: 1px solid currentColor;
+}
+.math-den {
+  padding: 1px 3px 0;
+}
+.math-sqrt {
+  display: inline-flex;
+  align-items: baseline;
+}
+.math-rad-body {
+  border-top: 1px solid currentColor;
+  padding: 0 2px;
+}
+.math-over {
+  text-decoration: overline;
+}
+.math-matrix {
+  display: inline-table;
+  vertical-align: middle;
+  border-collapse: collapse;
+  margin: 0 4px;
+}
+.math-matrix td {
+  border: 0;
+  padding: 1px 6px;
+  text-align: center;
+}
+.math-matrix.math-paren {
+  border-left: 1.5px solid currentColor;
+  border-right: 1.5px solid currentColor;
+  border-radius: 6px;
+}
+.math-matrix.math-bracket {
+  border-left: 1.5px solid currentColor;
+  border-right: 1.5px solid currentColor;
+}
+.math-matrix.math-cases {
+  border-left: 2px solid currentColor;
+  border-radius: 4px 0 0 4px;
+}
+
+/* Diagrams (mermaid, seq, flowchart) */
+.tmd-diagram {
+  margin: 12px 0;
+  padding: 10px;
+  overflow-x: auto;
+  text-align: center;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--panel) 55%, transparent);
+}
+.tmd-diagram-svg {
+  max-width: 100%;
+  height: auto;
+  color: var(--text);
+}
+
+/* Code fences: line numbers & auto wrap */
+.preview-body pre.code-numbered {
+  counter-reset: code-line;
+}
+.preview-body pre.code-numbered .code-line {
+  display: block;
+  counter-increment: code-line;
+  padding-left: 2.8em;
+  position: relative;
+}
+.preview-body pre.code-numbered .code-line::before {
+  content: counter(code-line);
+  position: absolute;
+  left: 0;
+  width: 2.2em;
+  text-align: right;
+  color: var(--muted);
+  opacity: 0.65;
+  user-select: none;
+}
+.preview-body pre.code-wrap code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Whitespace preferences */
+.preview-body.indent-first-line > p {
+  text-indent: 2em;
+}
+.preview-body .br-vis {
+  display: none;
+  color: var(--muted);
+  opacity: 0.5;
+  font-size: 0.8em;
+  margin-left: 2px;
+  user-select: none;
+}
+.preview-body.visible-br .br-vis {
+  display: inline;
+}
+
+/* Typewriter mode */
+.preview-body.typewriter-mode {
+  padding-top: 42vh !important;
+  padding-bottom: 42vh !important;
+}
+.cm-typewriter .cm-content {
+  padding-top: 42vh !important;
+  padding-bottom: 42vh !important;
+}

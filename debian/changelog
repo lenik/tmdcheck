@@ -1,5 +1,20 @@
 tmdcheck (0.2.2) unstable; urgency=medium
 
+  * Add [[file]] wiki-links resolving .tmd, .md, .html, and .txt files
+    with optional #section anchors and |label aliases.
+  * Separate Source View settings (character-based tab/indent, source
+    font family defaulting to PT Mono; Fira Code Light; monospace, and
+    font size) from Preview CSS-unit tab/indent settings.
+  * Add Editor, Markdown, and Media settings pages: auto-pair brackets
+    and Markdown syntax, preview copy behavior (plain Markdown source
+    and whole-line copy/cut), default line ending (LF/CRLF), spell
+    check, typewriter mode, media path options (./, URL escaping),
+    insert actions (no action / copy to / upload to) with per-media-type
+    post-processing (max quality/size, auto scale down, watermark), and
+    Markdown preferences (syntax style, inline/block math with physics &
+    auto-numbering, ~sub~, ^sup^, ==highlight==, offline SVG diagrams
+    for mermaid/seq/flowchart, smart punctuation, code fence line
+    numbers & wrap, and whitespace controls).
   * Rework Task Group By to order grouped items together without
     collapsing lists, and add a "Show task group header" toggle (off by
     default) with a half-indent outdent and compact text-width underline.

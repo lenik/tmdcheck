@@ -98,10 +98,12 @@ export function insertedLineCount(text: string): number {
   return text.endsWith("\n") ? parts.length - 1 : parts.length;
 }
 
-export function listSnippet(kind: "list" | "bullets", count: number): string {
+export function listSnippet(kind: "list" | "bullets", count: number, ulMarker = "-", olStyle = "ordered"): string {
+  const ul = ulMarker === "+" || ulMarker === "*" ? ulMarker : "-";
+  const ones = olStyle === "ones";
   const lines: string[] = [];
   for (let i = 1; i <= count; i += 1) {
-    lines.push(kind === "list" ? `${i}. item` : "- item");
+    lines.push(kind === "list" ? `${ones ? 1 : i}. item` : `${ul} item`);
   }
   return `${lines.join("\n")}\n`;
 }

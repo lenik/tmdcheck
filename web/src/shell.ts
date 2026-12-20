@@ -122,6 +122,9 @@ rt.app.innerHTML = `
         <div class="settings-layout">
           <nav class="settings-nav" id="settings-nav">
             <button type="button" data-settings-page="general" id="tab-general"></button>
+            <button type="button" data-settings-page="editor" id="tab-editor"></button>
+            <button type="button" data-settings-page="markdown" id="tab-markdown"></button>
+            <button type="button" data-settings-page="media" id="tab-media"></button>
             <button type="button" data-settings-page="appearance" id="tab-appearance"></button>
             <button type="button" data-settings-page="voice" id="tab-voice"></button>
             <button type="button" data-settings-page="styles" id="tab-styles"></button>
@@ -137,10 +140,106 @@ rt.app.innerHTML = `
               <div class="setting-row"><span class="setting-label" id="lab-keep"></span><button type="button" class="switch" role="switch" data-switch="keep_running"></button><input type="checkbox" name="keep_running" hidden /></div>
               <div class="setting-row"><span class="setting-label" id="lab-tabs"></span><button type="button" class="switch" role="switch" data-switch="tabs"></button><input type="checkbox" name="tabs" hidden /></div>
               <div class="setting-row"><span class="setting-label" id="lab-autosave"></span><button type="button" class="switch" role="switch" data-switch="autosave"></button><input type="checkbox" name="autosave" hidden /></div>
+              <div class="setting-row"><span class="setting-label" id="lab-spell-check"></span><button type="button" class="switch" role="switch" data-switch="spell_check"></button><input type="checkbox" name="spell_check" hidden /></div>
+              <label class="stack"><span id="lab-line-ending"></span>
+                <select name="line_ending">
+                  <option value="lf">LF (Unix / macOS)</option>
+                  <option value="crlf">CRLF (Windows)</option>
+                </select>
+              </label>
               <div class="setting-row"><span class="setting-label" id="lab-changelog"></span><button type="button" class="switch" role="switch" data-switch="changelog"></button><input type="checkbox" name="changelog" hidden /></div>
               <label class="stack"><span id="lab-changelog-file"></span><input name="changelog_file" placeholder="\${file}.log" /></label>
-              <label class="stack"><span id="lab-media"></span><input name="media_dir" placeholder="\${name}" /></label>
               <div class="setting-row shortcut-row"><span class="setting-label" id="lab-shortcut"></span><span class="shortcut-control"><kbd class="shortcut-text" data-shortcut-display="shortcut"></kbd><input type="hidden" name="shortcut" /><button type="button" class="capture-btn icon-only" data-capture-target="shortcut" id="btn-cap-shortcut"></button></span></div>
+            </section>
+            <section class="settings-page" data-settings-page="editor" hidden>
+              <div class="settings-group-title" id="grp-source-view"></div>
+              <div class="setting-row inline-field"><span class="setting-label" id="lab-src-tab-size"></span><span class="inline-unit"><input class="inline-num short" type="number" name="source_tab_size" min="1" max="16" placeholder="4" /><span id="lab-src-tab-chars"></span></span></div>
+              <div class="setting-row inline-field"><span class="setting-label" id="lab-src-indent-size"></span><span class="inline-unit"><input class="inline-num short" type="number" name="source_indent_size" min="1" max="16" placeholder="4" /><span id="lab-src-indent-chars"></span></span></div>
+              <div class="setting-row"><span class="setting-label" id="lab-src-tab-spaces"></span><button type="button" class="switch" role="switch" data-switch="source_tab_as_spaces"></button><input type="checkbox" name="source_tab_as_spaces" hidden /></div>
+              <label class="stack"><span id="lab-src-font"></span><input name="source_font_family" placeholder="PT Mono; Fira Code Light; monospace" /></label>
+              <div class="setting-row inline-field"><span class="setting-label" id="lab-src-font-size"></span><input class="inline-num" name="source_font_size" placeholder="14px" /></div>
+              <div class="settings-group-title" id="grp-auto-pair"></div>
+              <div class="setting-row"><span class="setting-label" id="lab-auto-pair-brackets"></span><button type="button" class="switch" role="switch" data-switch="auto_pair_brackets"></button><input type="checkbox" name="auto_pair_brackets" hidden /></div>
+              <div class="setting-row"><span class="setting-label" id="lab-auto-pair-md"></span><button type="button" class="switch" role="switch" data-switch="auto_pair_markdown"></button><input type="checkbox" name="auto_pair_markdown" hidden /></div>
+              <div class="settings-group-title" id="grp-copy-behavior"></div>
+              <div class="setting-row"><span class="setting-label" id="lab-copy-md-plain"></span><button type="button" class="switch" role="switch" data-switch="copy_markdown_plain"></button><input type="checkbox" name="copy_markdown_plain" hidden /></div>
+              <div class="setting-row"><span class="setting-label" id="lab-copy-whole-lines"></span><button type="button" class="switch" role="switch" data-switch="copy_whole_lines"></button><input type="checkbox" name="copy_whole_lines" hidden /></div>
+              <div class="settings-group-title" id="grp-typewriter"></div>
+              <div class="setting-row"><span class="setting-label" id="lab-typewriter"></span><button type="button" class="switch" role="switch" data-switch="typewriter_mode"></button><input type="checkbox" name="typewriter_mode" hidden /></div>
+            </section>
+            <section class="settings-page" data-settings-page="markdown" hidden>
+              <div class="settings-group-title" id="grp-md-syntax"></div>
+              <div class="setting-row"><span class="setting-label" id="lab-md-strict"></span><button type="button" class="switch" role="switch" data-switch="md_strict_mode"></button><input type="checkbox" name="md_strict_mode" hidden /></div>
+              <label class="stack"><span id="lab-md-heading"></span>
+                <select name="md_heading_style">
+                  <option value="atx">ATX (# Heading)</option>
+                  <option value="atx_closed">ATX with suffix (# Heading #)</option>
+                  <option value="setext">Setext (=== / ---)</option>
+                  <option value="var_setext">Var-width Setext</option>
+                </select>
+              </label>
+              <div class="setting-row inline-field"><span class="setting-label" id="lab-md-ul"></span>
+                <select class="inline-select" name="md_ul_marker">
+                  <option value="-">-</option>
+                  <option value="+">+</option>
+                  <option value="*">*</option>
+                </select>
+              </div>
+              <div class="setting-row inline-field"><span class="setting-label" id="lab-md-ol"></span>
+                <select class="inline-select" name="md_ol_style">
+                  <option value="ordered">1. 2. 3.</option>
+                  <option value="ones">1. 1. 1.</option>
+                </select>
+              </div>
+              <div class="settings-group-title" id="grp-md-ext"></div>
+              <div class="setting-row"><span class="setting-label" id="lab-md-inline-math"></span><button type="button" class="switch" role="switch" data-switch="md_inline_math"></button><input type="checkbox" name="md_inline_math" hidden /></div>
+              <div class="setting-row"><span class="setting-label" id="lab-md-sub"></span><button type="button" class="switch" role="switch" data-switch="md_subscript"></button><input type="checkbox" name="md_subscript" hidden /></div>
+              <div class="setting-row"><span class="setting-label" id="lab-md-sup"></span><button type="button" class="switch" role="switch" data-switch="md_superscript"></button><input type="checkbox" name="md_superscript" hidden /></div>
+              <div class="setting-row"><span class="setting-label" id="lab-md-highlight"></span><button type="button" class="switch" role="switch" data-switch="md_highlight"></button><input type="checkbox" name="md_highlight" hidden /></div>
+              <div class="setting-row"><span class="setting-label" id="lab-md-diagrams"></span><button type="button" class="switch" role="switch" data-switch="md_diagrams"></button><input type="checkbox" name="md_diagrams" hidden /></div>
+              <div class="settings-group-title" id="grp-md-smart"></div>
+              <div class="setting-row"><span class="setting-label" id="lab-md-smart-quotes"></span><button type="button" class="switch" role="switch" data-switch="md_smart_quotes"></button><input type="checkbox" name="md_smart_quotes" hidden /></div>
+              <div class="setting-row"><span class="setting-label" id="lab-md-smart-dashes"></span><button type="button" class="switch" role="switch" data-switch="md_smart_dashes"></button><input type="checkbox" name="md_smart_dashes" hidden /></div>
+              <div class="settings-group-title" id="grp-md-fences"></div>
+              <div class="setting-row"><span class="setting-label" id="lab-md-code-ln"></span><button type="button" class="switch" role="switch" data-switch="md_code_line_numbers"></button><input type="checkbox" name="md_code_line_numbers" hidden /></div>
+              <div class="setting-row"><span class="setting-label" id="lab-md-code-wrap"></span><button type="button" class="switch" role="switch" data-switch="md_code_auto_wrap"></button><input type="checkbox" name="md_code_auto_wrap" hidden /></div>
+              <div class="settings-group-title" id="grp-md-math"></div>
+              <div class="setting-row"><span class="setting-label" id="lab-md-math-br"></span><button type="button" class="switch" role="switch" data-switch="md_math_line_break"></button><input type="checkbox" name="md_math_line_break" hidden /></div>
+              <div class="setting-row"><span class="setting-label" id="lab-md-math-phys"></span><button type="button" class="switch" role="switch" data-switch="md_math_physics"></button><input type="checkbox" name="md_math_physics" hidden /></div>
+              <div class="setting-row"><span class="setting-label" id="lab-md-math-num"></span><button type="button" class="switch" role="switch" data-switch="md_math_auto_number"></button><input type="checkbox" name="md_math_auto_number" hidden /></div>
+              <div class="settings-group-title" id="grp-md-ws"></div>
+              <div class="setting-row"><span class="setting-label" id="lab-md-indent-first"></span><button type="button" class="switch" role="switch" data-switch="md_indent_first_line"></button><input type="checkbox" name="md_indent_first_line" hidden /></div>
+              <div class="setting-row"><span class="setting-label" id="lab-md-visible-br"></span><button type="button" class="switch" role="switch" data-switch="md_visible_br"></button><input type="checkbox" name="md_visible_br" hidden /></div>
+              <div class="setting-row"><span class="setting-label" id="lab-md-preserve-ws"></span><button type="button" class="switch" role="switch" data-switch="md_preserve_whitespace"></button><input type="checkbox" name="md_preserve_whitespace" hidden /></div>
+            </section>
+            <section class="settings-page" data-settings-page="media" hidden>
+              <div class="settings-group-title" id="grp-media-files"></div>
+              <div class="setting-row"><span class="setting-label" id="lab-media-dot-slash"></span><button type="button" class="switch" role="switch" data-switch="media_add_dot_slash"></button><input type="checkbox" name="media_add_dot_slash" hidden /></div>
+              <div class="setting-row"><span class="setting-label" id="lab-media-escape-url"></span><button type="button" class="switch" role="switch" data-switch="media_auto_escape_url"></button><input type="checkbox" name="media_auto_escape_url" hidden /></div>
+              <div class="settings-group-title" id="grp-media-insert"></div>
+              <label class="stack"><span id="lab-media-action"></span>
+                <select name="media_insert_action">
+                  <option value="none"></option>
+                  <option value="copy"></option>
+                  <option value="upload"></option>
+                </select>
+              </label>
+              <label class="stack" id="row-media-copy-to"><span id="lab-media"></span><input name="media_dir" placeholder="\${name}" /></label>
+              <label class="stack" id="row-media-upload-to" hidden><span id="lab-media-upload-to"></span><input name="media_upload_url" placeholder="https://example.com/upload" /></label>
+              <div class="settings-group-title" id="grp-media-post"></div>
+              <label class="stack"><span id="lab-media-post-type"></span>
+                <select name="media_post_type">
+                  <option value="image"></option>
+                  <option value="video"></option>
+                  <option value="audio"></option>
+                </select>
+              </label>
+              <div class="setting-row inline-field"><span class="setting-label" id="lab-media-quality"></span><span class="inline-unit"><input class="inline-num short" type="number" name="media_post_quality" min="1" max="100" placeholder="85" /><span>%</span></span></div>
+              <div class="setting-row inline-field"><span class="setting-label" id="lab-media-max-kb"></span><span class="inline-unit"><input class="inline-num" type="number" name="media_post_max_kb" min="0" max="100000" placeholder="0" /><span>KB</span></span></div>
+              <div class="setting-row"><span class="setting-label" id="lab-media-scale"></span><button type="button" class="switch" role="switch" data-switch="media_post_scale"></button><input type="checkbox" name="media_post_scale" hidden /></div>
+              <div class="setting-row inline-field" id="row-media-dim"><span class="setting-label" id="lab-media-dim"></span><span class="inline-unit"><input class="inline-num" type="number" name="media_post_dim" min="64" max="16384" placeholder="1920" /><span>px</span></span></div>
+              <div class="setting-row"><span class="setting-label" id="lab-media-watermark"></span><button type="button" class="switch" role="switch" data-switch="media_post_watermark"></button><input type="checkbox" name="media_post_watermark" hidden /></div>
+              <label class="stack" id="row-media-wm-text"><span id="lab-media-wm-text"></span><input name="media_post_wm_text" placeholder="© watermark" /></label>
             </section>
             <section class="settings-page" data-settings-page="voice" hidden>
               <div class="setting-row shortcut-row"><span class="setting-label" id="lab-speech-toggle"></span><span class="shortcut-control"><kbd class="shortcut-text" data-shortcut-display="speech_toggle"></kbd><input type="hidden" name="speech_toggle" /><button type="button" class="capture-btn icon-only" data-capture-target="speech_toggle" id="btn-cap-speech-toggle"></button></span></div>
@@ -171,7 +270,6 @@ rt.app.innerHTML = `
               <label class="stack"><span id="lab-theme"></span><select name="theme"></select></label>
               <div class="setting-row inline-field"><span class="setting-label" id="lab-indent"></span><input class="inline-num" name="indent" placeholder="4em / 4ch" /></div>
               <div class="setting-row inline-field"><span class="setting-label" id="lab-tab-size"></span><input class="inline-num" name="tab_size" placeholder="4 / 2em / 16pt" /></div>
-              <div class="setting-row inline-field"><span class="setting-label" id="lab-tab-spaces"></span><span class="inline-unit"><input class="inline-num short" type="number" name="tab_spaces" min="0" max="16" placeholder="4" /><span id="lab-tab-spaces-suffix"></span></span></div>
               <label class="stack"><span id="lab-margin"></span><input name="body_margin" placeholder="16px 22px 32px" /></label>
               <div class="setting-row inline-field"><span class="setting-label" id="lab-line-height"></span><input class="inline-num" name="line_height" placeholder="1em / 120%" /></div>
               <div class="setting-row inline-field"><span class="setting-label" id="lab-task-spacing"></span><input class="inline-num" name="task_spacing" placeholder="4px / 25%" /></div>

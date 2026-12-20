@@ -200,6 +200,7 @@ pub fn run() {
             save_voice_wav,
             delete_media_file,
             import_media_path,
+            resolve_wiki_link,
             media_data_url,
             list_fonts,
             transcribe_audio,

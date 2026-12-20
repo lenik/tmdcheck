@@ -1,10 +1,31 @@
 import MarkdownIt from "markdown-it";
 import type Token from "markdown-it/lib/token.mjs";
 import { icons } from "./icons";
+import { isDiagramLang, renderDiagramHtml, renderMathHtml } from "./math-diagram";
 import { applyElementSize, imageMarkdown, mediaTag, parseSizeToken, readElementSize } from "./media";
 import { compactEndDate, parseSchedule, scheduleKind, stripPrivate, type Schedule } from "./schedule";
 import { extractEncToken, getCachedDecryption } from "./crypto-blocks";
 import { parseTaskExtensions, renderExtBadges, stripExtTokensFromInlineText, type TaskExtensions } from "./task-ext";
+
+export type PreviewRenderPrefs = {
+  strictMode?: boolean;
+  headingStyle?: string;
+  ulMarker?: string;
+  olStyle?: string;
+  inlineMath?: boolean;
+  subscript?: boolean;
+  superscript?: boolean;
+  highlight?: boolean;
+  diagrams?: boolean;
+  smartQuotes?: boolean;
+  smartDashes?: boolean;
+  codeLineNumbers?: boolean;
+  codeAutoWrap?: boolean;
+  mathLineBreak?: boolean;
+  mathPhysics?: boolean;
+  mathAutoNumber?: boolean;
+  preserveWhitespace?: boolean;
+};
 
 const TASK_RE = /^\[([ xXdD\-\/])\](?:[ \t]+([\s\S]*))?$/;
 
@@ -427,6 +448,306 @@ function colorSpanPlugin(md: MarkdownIt): void {
   });
 }
 
+function wikiLinkPlugin(md: MarkdownIt): void {
+  md.core.ruler.after("inline", "tmd_wiki_links", (state) => {
+    for (const token of state.tokens) {
+      if (token.type !== "inline" || !token.children) continue;
+      const next: Token[] = [];
+      for (const child of token.children) {
+        if (child.type !== "text" || !child.content.includes("[[")) {
+          next.push(child);
+          continue;
+        }
+        const re = /\[\[([^\[\]\n]+?)\]\]/g;
+        let cursor = 0;
+        let m: RegExpExecArray | null;
+        while ((m = re.exec(child.content))) {
+          if (m.index > cursor) {
+            const t = new state.Token("text", "", 0);
+            t.content = child.content.slice(cursor, m.index);
+            next.push(t);
+          }
+          const raw = m[1].trim();
+          const pipe = raw.indexOf("|");
+          const targetPart = (pipe >= 0 ? raw.slice(0, pipe) : raw).trim();
+          const labelPart = (pipe >= 0 ? raw.slice(pipe + 1) : targetPart).trim();
+          const hash = targetPart.indexOf("#");
+          const filePart = (hash >= 0 ? targetPart.slice(0, hash) : targetPart).trim();
+          const fragPart = (hash >= 0 ? targetPart.slice(hash + 1) : "").trim();
+          const html = new state.Token("html_inline", "", 0);
+          const fragAttr = fragPart ? ` data-wiki-frag="${md.utils.escapeHtml(fragPart)}"` : "";
+          const rawAttr = ` data-wiki-raw="${md.utils.escapeHtml(raw)}"`;
+          html.content = `<a class="wiki-link" href="#" data-wiki="${md.utils.escapeHtml(filePart)}"${fragAttr}${rawAttr}>${md.utils.escapeHtml(labelPart || targetPart)}</a>`;
+          next.push(html);
+          cursor = m.index + m[0].length;
+        }
+        if (cursor < child.content.length) {
+          const tail = new state.Token("text", "", 0);
+          tail.content = child.content.slice(cursor);
+          next.push(tail);
+        }
+      }
+      token.children = next;
+    }
+  });
+}
+
+function mathPlugin(md: MarkdownIt): void {
+  // Display math blocks $$...$$
+  md.block.ruler.before("fence", "tmd_math_block", (state, startLine, endLine, silent) => {
+    const startPos = state.bMarks[startLine] + state.tShift[startLine];
+    const maxPos = state.eMarks[startLine];
+    const first = state.src.slice(startPos, maxPos).trim();
+    if (!first.startsWith("$$")) return false;
+    if (silent) return true;
+
+    let body = "";
+    let nextLine = startLine + 1;
+    if (first.length > 2 && first.endsWith("$$")) {
+      body = first.slice(2, -2).trim();
+    } else {
+      const lines: string[] = [];
+      const rest = first.slice(2).trim();
+      if (rest) lines.push(rest);
+      let found = false;
+      for (; nextLine < endLine; nextLine += 1) {
+        const pos = state.bMarks[nextLine] + state.tShift[nextLine];
+        const max = state.eMarks[nextLine];
+        const ln = state.src.slice(pos, max);
+        const trimmed = ln.trim();
+        if (trimmed.endsWith("$$")) {
+          const before = trimmed.slice(0, -2).trim();
+          if (before) lines.push(before);
+          nextLine += 1;
+          found = true;
+          break;
+        }
+        lines.push(ln);
+      }
+      if (!found) return false;
+      body = lines.join("\n").trim();
+    }
+    const token = state.push("tmd_math_block", "div", 0);
+    token.block = true;
+    token.content = body;
+    token.map = [startLine, nextLine];
+    state.line = nextLine;
+    return true;
+  });
+
+  md.renderer.rules.tmd_math_block = (tokens, idx, _options, env) => {
+    const prefs: PreviewRenderPrefs = env?.prefs ?? {};
+    env._eqNum = (env._eqNum ?? 0) + 1;
+    return renderMathHtml(tokens[idx].content, true, {
+      lineBreak: prefs.mathLineBreak !== false,
+      physics: Boolean(prefs.mathPhysics),
+      autoNumber: Boolean(prefs.mathAutoNumber),
+      eqNum: env._eqNum,
+    });
+  };
+
+  // Inline math $...$
+  md.core.ruler.after("tmd_wiki_links", "tmd_math_inline", (state) => {
+    const prefs: PreviewRenderPrefs = state.env?.prefs ?? {};
+    if (prefs.inlineMath === false) return;
+    for (const token of state.tokens) {
+      if (token.type !== "inline" || !token.children) continue;
+      const next: Token[] = [];
+      for (const child of token.children) {
+        if (child.type !== "text" || !child.content.includes("$")) {
+          next.push(child);
+          continue;
+        }
+        const re = /(?<!\\)\$(?!\s)([^$\n]+?)(?<!\s)\$/g;
+        let cursor = 0;
+        let m: RegExpExecArray | null;
+        while ((m = re.exec(child.content))) {
+          if (m.index > cursor) {
+            const t = new state.Token("text", "", 0);
+            t.content = child.content.slice(cursor, m.index);
+            next.push(t);
+          }
+          const html = new state.Token("html_inline", "", 0);
+          html.content = renderMathHtml(m[1], false, {
+            lineBreak: prefs.mathLineBreak !== false,
+            physics: Boolean(prefs.mathPhysics),
+            autoNumber: false,
+          });
+          next.push(html);
+          cursor = m.index + m[0].length;
+        }
+        if (cursor < child.content.length) {
+          const tail = new state.Token("text", "", 0);
+          tail.content = child.content.slice(cursor);
+          next.push(tail);
+        }
+      }
+      token.children = next;
+    }
+  });
+}
+
+function inlineExtPlugin(md: MarkdownIt): void {
+  md.core.ruler.after("tmd_math_inline", "tmd_inline_ext", (state) => {
+    const prefs: PreviewRenderPrefs = state.env?.prefs ?? {};
+    const allowHighlight = prefs.highlight !== false;
+    const allowSup = prefs.superscript !== false;
+    const allowSub = prefs.subscript !== false;
+    if (!allowHighlight && !allowSup && !allowSub) return;
+
+    const applyPattern = (tokens: Token[], re: RegExp, tag: string): Token[] => {
+      const next: Token[] = [];
+      for (const child of tokens) {
+        if (child.type !== "text") {
+          next.push(child);
+          continue;
+        }
+        re.lastIndex = 0;
+        let cursor = 0;
+        let m: RegExpExecArray | null;
+        let hit = false;
+        while ((m = re.exec(child.content))) {
+          hit = true;
+          if (m.index > cursor) {
+            const t = new state.Token("text", "", 0);
+            t.content = child.content.slice(cursor, m.index);
+            next.push(t);
+          }
+          const open = new state.Token("html_inline", "", 0);
+          open.content = `<${tag}>`;
+          const inner = new state.Token("text", "", 0);
+          inner.content = m[1];
+          const close = new state.Token("html_inline", "", 0);
+          close.content = `</${tag}>`;
+          next.push(open, inner, close);
+          cursor = m.index + m[0].length;
+        }
+        if (!hit) {
+          next.push(child);
+        } else if (cursor < child.content.length) {
+          const tail = new state.Token("text", "", 0);
+          tail.content = child.content.slice(cursor);
+          next.push(tail);
+        }
+      }
+      return next;
+    };
+
+    for (const token of state.tokens) {
+      if (token.type !== "inline" || !token.children) continue;
+      let children = token.children;
+      if (allowHighlight) {
+        children = applyPattern(children, /==([^\s=][^=\n]*?[^\s=]|[^\s=])==/g, "mark");
+      }
+      if (allowSup) {
+        children = applyPattern(children, /\^([^\s^][^\^\n]*?)\^/g, "sup");
+      }
+      if (allowSub) {
+        children = applyPattern(children, /(?<!~)~(?!~)([^\s~][^~\n]*?)(?<!~)~(?!~)/g, "sub");
+      }
+      token.children = children;
+    }
+  });
+}
+
+function smartPunctPlugin(md: MarkdownIt): void {
+  md.core.ruler.after("tmd_inline_ext", "tmd_smart_punct", (state) => {
+    const prefs: PreviewRenderPrefs = state.env?.prefs ?? {};
+    const quotes = Boolean(prefs.smartQuotes);
+    const dashes = Boolean(prefs.smartDashes);
+    if (!quotes && !dashes) return;
+    for (const token of state.tokens) {
+      if (token.type !== "inline" || !token.children) continue;
+      for (const child of token.children) {
+        if (child.type !== "text") continue;
+        let text = child.content;
+        if (dashes) {
+          text = text.replace(/---/g, "—").replace(/--/g, "–").replace(/\.\.\./g, "…");
+        }
+        if (quotes) {
+          text = text
+            .replace(/(^|[\s(\[{])"/g, "$1“")
+            .replace(/"/g, "”")
+            .replace(/(^|[\s(\[{])'/g, "$1‘")
+            .replace(/'/g, "’");
+        }
+        child.content = text;
+      }
+    }
+  });
+}
+
+function whitespacePlugin(md: MarkdownIt): void {
+  md.core.ruler.after("tmd_smart_punct", "tmd_preserve_ws", (state) => {
+    const prefs: PreviewRenderPrefs = state.env?.prefs ?? {};
+    for (const token of state.tokens) {
+      if (token.type !== "inline" || !token.children) continue;
+      const next: Token[] = [];
+      for (const child of token.children) {
+        if (child.type !== "text") {
+          next.push(child);
+          continue;
+        }
+        let content = child.content;
+        if (prefs.preserveWhitespace && / {2,}/.test(content)) {
+          content = content.replace(/ {2,}/g, (m) => " " + "\u00a0".repeat(m.length - 1));
+        }
+        if (/<br\s*\/?>/i.test(content)) {
+          const parts = content.split(/<br\s*\/?>/i);
+          parts.forEach((part, idx) => {
+            if (part) {
+              const t = new state.Token("text", "", 0);
+              t.content = part;
+              next.push(t);
+            }
+            if (idx < parts.length - 1) {
+              const br = new state.Token("hardbreak", "br", 0);
+              next.push(br);
+            }
+          });
+        } else {
+          child.content = content;
+          next.push(child);
+        }
+      }
+      token.children = next;
+    }
+  });
+
+  md.renderer.rules.hardbreak = () => '<span class="br-vis" aria-hidden="true" contenteditable="false">↵</span><br>\n';
+}
+
+function fencePlugin(md: MarkdownIt): void {
+  const defaultFence =
+    md.renderer.rules.fence ||
+    ((tokens, idx, options, _env, self) => self.renderToken(tokens, idx, options));
+  md.renderer.rules.fence = (tokens, idx, options, env, self) => {
+    const token = tokens[idx];
+    const prefs: PreviewRenderPrefs = env?.prefs ?? {};
+    const lang = (token.info || "").trim().split(/\s+/)[0] || "";
+    if (prefs.diagrams !== false && lang && isDiagramLang(lang)) {
+      return renderDiagramHtml(lang, token.content);
+    }
+    const lineNumbers = Boolean(prefs.codeLineNumbers);
+    const autoWrap = Boolean(prefs.codeAutoWrap);
+    if (!lineNumbers && !autoWrap) {
+      return defaultFence(tokens, idx, options, env, self);
+    }
+    const classes: string[] = [];
+    if (lineNumbers) classes.push("code-numbered");
+    if (autoWrap) classes.push("code-wrap");
+    const lineAttr = token.attrGet("data-line") ? ` data-line="${token.attrGet("data-line")}"` : "";
+    const endAttr = token.attrGet("data-line-end") ? ` data-line-end="${token.attrGet("data-line-end")}"` : "";
+    const langClass = lang ? ` class="language-${md.utils.escapeHtml(lang)}"` : "";
+    if (lineNumbers) {
+      const lines = token.content.replace(/\n$/, "").split("\n");
+      const inner = lines.map((l) => `<span class="code-line">${md.utils.escapeHtml(l)}</span>`).join("\n");
+      return `<pre class="${classes.join(" ")}"${lineAttr}${endAttr}><code${langClass}>${inner}</code></pre>\n`;
+    }
+    return `<pre class="${classes.join(" ")}"${lineAttr}${endAttr}><code${langClass}>${md.utils.escapeHtml(token.content)}</code></pre>\n`;
+  };
+}
+
 const md = new MarkdownIt({
   html: false,
   linkify: true,
@@ -436,13 +757,20 @@ const md = new MarkdownIt({
   .use(mediaPlugin)
   .use(underlinePlugin)
   .use(colorSpanPlugin)
+  .use(wikiLinkPlugin)
+  .use(mathPlugin)
+  .use(inlineExtPlugin)
+  .use(smartPunctPlugin)
+  .use(whitespacePlugin)
+  .use(fencePlugin)
   .use(imagePlugin);
 
-export function renderPreview(source: string, ext = true): string {
+export function renderPreview(source: string, ext = true, prefs: PreviewRenderPrefs = {}): string {
   if (!source.trim()) {
     return "";
   }
-  return md.render(source, { ext });
+  md.set({ breaks: Boolean(prefs.preserveWhitespace) });
+  return md.render(source, { ext, prefs, _eqNum: 0 });
 }
 
 export function decoratePreviewMedia(root: ParentNode): void {
@@ -492,7 +820,8 @@ function inlineMarkdown(node: Node): string {
     node.classList.contains("task-exts") ||
     node.classList.contains("task-enc-unlocked") ||
     node.classList.contains("task-group-head") ||
-    node.classList.contains("fold-btn")
+    node.classList.contains("fold-btn") ||
+    node.classList.contains("br-vis")
   ) {
     return "";
   }
@@ -527,10 +856,26 @@ function inlineMarkdown(node: Node): string {
   if (node.tagName === "DEL" || node.tagName === "S") {
     return `~~${inner}~~`;
   }
+  if (node.tagName === "MARK") {
+    return `==${inner}==`;
+  }
+  if (node.tagName === "SUB") {
+    return `~${inner}~`;
+  }
+  if (node.tagName === "SUP") {
+    return `^${inner}^`;
+  }
+  if (node.classList.contains("tmd-math-inline")) {
+    return `$${node.dataset.tex ?? inner}$`;
+  }
   if (node.tagName === "CODE") {
     return `\`${inner}\``;
   }
   if (node.tagName === "A") {
+    if (node.classList.contains("wiki-link")) {
+      const raw = node.dataset.wikiRaw || node.dataset.wiki || inner;
+      return `[[${raw}]]`;
+    }
     if (node.classList.contains("voice-clip")) {
       return `[🔊](${node.getAttribute("href") ?? ""})`;
     }
@@ -539,7 +884,20 @@ function inlineMarkdown(node: Node): string {
   return inner;
 }
 
-function blockMarkdown(node: Node, indent = ""): string {
+function formatHeadingMd(level: number, text: string, style: string, indent: string): string {
+  if ((style === "setext" || style === "var_setext") && (level === 1 || level === 2)) {
+    const ch = level === 1 ? "=" : "-";
+    const width = style === "var_setext" ? Math.max(3, text.length) : 3;
+    return `${indent}${text}\n${indent}${ch.repeat(width)}\n\n`;
+  }
+  const hashes = "#".repeat(level);
+  if (style === "atx_closed") {
+    return `${indent}${hashes} ${text} ${hashes}\n\n`;
+  }
+  return `${indent}${hashes} ${text}\n\n`;
+}
+
+function blockMarkdown(node: Node, indent = "", prefs: PreviewRenderPrefs = {}): string {
   if (node.nodeType === Node.TEXT_NODE) {
     const text = (node.textContent ?? "").trim();
     return text ? `${indent}${text}\n` : "";
@@ -553,9 +911,13 @@ function blockMarkdown(node: Node, indent = ""): string {
   ) {
     return "";
   }
+  if (node.classList.contains("tmd-math-block")) {
+    const tex = node.dataset.tex ?? (node.textContent ?? "").trim();
+    return `${indent}$$\n${tex}\n${indent}$$\n\n`;
+  }
   const tag = node.tagName;
   if (/^H[1-6]$/.test(tag)) {
-    return `${indent}${"#".repeat(Number(tag[1]))} ${inlineMarkdown(node).trim()}\n\n`;
+    return formatHeadingMd(Number(tag[1]), inlineMarkdown(node).trim(), prefs.headingStyle || "atx", indent);
   }
   if (
     tag === "P" ||
@@ -572,7 +934,7 @@ function blockMarkdown(node: Node, indent = ""): string {
     return `${indent}\`\`\`\n${code.replace(/\n$/, "")}\n${indent}\`\`\`\n\n`;
   }
   if (tag === "BLOCKQUOTE") {
-    const inner = [...node.childNodes].map((child) => blockMarkdown(child)).join("").trimEnd();
+    const inner = [...node.childNodes].map((child) => blockMarkdown(child, "", prefs)).join("").trimEnd();
     return `${inner
       .split("\n")
       .map((line) => `${indent}> ${line}`.trimEnd())
@@ -580,13 +942,15 @@ function blockMarkdown(node: Node, indent = ""): string {
   }
   if (tag === "UL" || tag === "OL") {
     const ordered = tag === "OL";
+    const ulMarker = prefs.ulMarker === "+" || prefs.ulMarker === "*" ? prefs.ulMarker : "-";
+    const olOnes = prefs.olStyle === "ones";
     let index = Number(node.getAttribute("start") || "1");
     let out = "";
     for (const child of node.children) {
       if (!(child instanceof HTMLElement) || child.tagName !== "LI") {
         continue;
       }
-      const marker = ordered ? `${index}. ` : "- ";
+      const marker = ordered ? `${olOnes ? 1 : index}. ` : `${ulMarker} `;
       index += 1;
       const nested: HTMLElement[] = [];
       const textParts: string[] = [];
@@ -611,7 +975,7 @@ function blockMarkdown(node: Node, indent = ""): string {
         out += `${indent}${marker}${text}\n`;
       }
       for (const list of nested) {
-        out += blockMarkdown(list, `${indent}  `);
+        out += blockMarkdown(list, `${indent}  `, prefs);
       }
     }
     return `${out}\n`;
@@ -631,15 +995,15 @@ function blockMarkdown(node: Node, indent = ""): string {
   if (tag === "AUDIO" || tag === "VIDEO" || tag === "IMG") {
     return `${inlineMarkdown(node)}\n\n`;
   }
-  return [...node.childNodes].map((child) => blockMarkdown(child, indent)).join("");
+  return [...node.childNodes].map((child) => blockMarkdown(child, indent, prefs)).join("");
 }
 
-export function previewToMarkdown(root: HTMLElement): string {
-  if (root.querySelector(".empty") && root.children.length === 1) {
+export function previewToMarkdown(root: HTMLElement | DocumentFragment, prefs: PreviewRenderPrefs = {}): string {
+  if (root instanceof HTMLElement && root.querySelector(".empty") && root.children.length === 1) {
     return "";
   }
   return [...root.childNodes]
-    .map((child) => blockMarkdown(child))
+    .map((child) => blockMarkdown(child, "", prefs))
     .join("")
     .replace(/\n{3,}/g, "\n\n")
     .replace(/^\n+/, "")

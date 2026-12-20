@@ -25,13 +25,76 @@ export function toolAnchor(act: string): HTMLElement | null {
   return document.querySelector<HTMLElement>(`[data-act="${act}"]`);
 }
 
+async function postProcessImageFile(file: File): Promise<File> {
+  const cfg = rt.doc.settings.media_post_process?.image;
+  if (!cfg || !file.type.startsWith("image/") || file.type === "image/svg+xml" || file.type === "image/gif") {
+    return file;
+  }
+  const needScale = Boolean(cfg.auto_scale_down && cfg.max_dimension > 0);
+  const needWatermark = Boolean(cfg.add_watermark && cfg.watermark_text.trim());
+  const needQuality = cfg.max_quality > 0 && cfg.max_quality < 100;
+  const needSize = cfg.max_size_kb > 0 && file.size > cfg.max_size_kb * 1024;
+  if (!needScale && !needWatermark && !needQuality && !needSize) {
+    return file;
+  }
+  try {
+    const bmp = await createImageBitmap(file);
+    let w = bmp.width;
+    let h = bmp.height;
+    if (needScale && (w > cfg.max_dimension || h > cfg.max_dimension)) {
+      const ratio = Math.min(cfg.max_dimension / w, cfg.max_dimension / h);
+      w = Math.max(1, Math.round(w * ratio));
+      h = Math.max(1, Math.round(h * ratio));
+    }
+    const canvas = document.createElement("canvas");
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return file;
+    ctx.drawImage(bmp, 0, 0, w, h);
+    bmp.close();
+    if (needWatermark) {
+      const text = cfg.watermark_text.trim();
+      const fontSize = Math.max(12, Math.round(Math.min(w, h) * 0.035));
+      ctx.font = `600 ${fontSize}px sans-serif`;
+      ctx.textAlign = "right";
+      ctx.textBaseline = "bottom";
+      ctx.fillStyle = "rgba(0, 0, 0, 0.35)";
+      ctx.fillText(text, w - 11, h - 9);
+      ctx.fillStyle = "rgba(255, 255, 255, 0.72)";
+      ctx.fillText(text, w - 12, h - 10);
+    }
+    const outMime = needQuality || needSize ? "image/jpeg" : file.type || "image/png";
+    let quality = Math.max(0.1, Math.min(1, (cfg.max_quality || 85) / 100));
+    const toBlob = (q: number) =>
+      new Promise<Blob | null>((resolve) => canvas.toBlob((b) => resolve(b), outMime, q));
+    let blob = await toBlob(quality);
+    if (blob && cfg.max_size_kb > 0) {
+      const maxBytes = cfg.max_size_kb * 1024;
+      while (blob && blob.size > maxBytes && quality > 0.2) {
+        quality = Math.max(0.15, quality - 0.12);
+        blob = await toBlob(quality);
+      }
+    }
+    if (!blob) return file;
+    const nextName =
+      outMime === "image/jpeg" && !/\.jpe?g$/i.test(file.name)
+        ? file.name.replace(/\.[^.]+$/, "") + ".jpg"
+        : file.name;
+    return new File([blob], nextName, { type: outMime });
+  } catch {
+    return file;
+  }
+}
+
 export async function insertMediaFiles(files: FileList | File[]): Promise<void> {
   const list = Array.from(files);
   if (!list.length) {
     return;
   }
   const chunks: string[] = [];
-  for (const file of list) {
+  for (const rawFile of list) {
+    const file = await postProcessImageFile(rawFile);
     const saved = await invoke<{ markdown_path: string }>("save_media", {
       name: file.name,
       data: await fileToBase64(file),

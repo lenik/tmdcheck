@@ -19,7 +19,7 @@ import { icons } from "./icons";
 import { indentCss, lineHeightCss, taskSpacingCss } from "./indent";
 import { alignScheduleColumns, decorateFoldsAndAnchors } from "./preview-enhance";
 import { organizePreviewTasks } from "./task-organize";
-import { countTasks, decoratePreviewMedia, previewToMarkdown, renderPreview } from "./preview";
+import { countTasks, decoratePreviewMedia, previewToMarkdown, renderPreview, type PreviewRenderPrefs } from "./preview";
 import { resolveSchedStyle, SCHED_KINDS } from "./schedule";
 import { asMode, holdScrollSync, previewPane, revealPreviewLine } from "./scroll-sync";
 import {
@@ -351,13 +351,36 @@ export function previewHasFocus(): boolean {
   return rt.designMode && rt.previewEl.contains(document.activeElement);
 }
 
+export function currentPreviewPrefs(): PreviewRenderPrefs {
+  const s = rt.doc.settings;
+  return {
+    strictMode: Boolean(s.md_strict_mode),
+    headingStyle: s.md_heading_style || "atx",
+    ulMarker: s.md_ul_marker || "-",
+    olStyle: s.md_ol_style || "ordered",
+    inlineMath: s.md_inline_math !== false,
+    subscript: s.md_subscript !== false,
+    superscript: s.md_superscript !== false,
+    highlight: s.md_highlight !== false,
+    diagrams: s.md_diagrams !== false,
+    smartQuotes: Boolean(s.md_smart_quotes),
+    smartDashes: Boolean(s.md_smart_dashes),
+    codeLineNumbers: Boolean(s.md_code_line_numbers),
+    codeAutoWrap: Boolean(s.md_code_auto_wrap),
+    mathLineBreak: s.md_math_line_break !== false,
+    mathPhysics: Boolean(s.md_math_physics),
+    mathAutoNumber: Boolean(s.md_math_auto_number),
+    preserveWhitespace: Boolean(s.md_preserve_whitespace),
+  };
+}
+
 export function commitDesignEdit(): void {
   window.clearTimeout(rt.designTimer);
   rt.designTimer = 0;
   if (!rt.designMode) {
     return;
   }
-  const next = previewToMarkdown(rt.previewEl);
+  const next = previewToMarkdown(rt.previewEl, currentPreviewPrefs());
   if (next === rt.doc.content) {
     return;
   }
@@ -450,16 +473,22 @@ export function paintPreview(force = false): void {
   }
   const pane = previewPane();
   const previewTop = pane.scrollTop;
-  const html = renderPreview(rt.doc.content, extensionsEnabled());
+  const html = renderPreview(rt.doc.content, extensionsEnabled(), currentPreviewPrefs());
   rt.taskOrder = (rt.doc.settings.task_order || "default") as typeof rt.taskOrder;
   rt.taskGroup = (rt.doc.settings.task_group || "none") as typeof rt.taskGroup;
   rt.previewEl.innerHTML = html || `<p class="empty">${rt.t.emptyPreview}</p>`;
   rt.previewEl.classList.toggle("hide-done", rt.doc.settings.show_done === false);
   rt.previewEl.classList.toggle("hide-closed", rt.doc.settings.show_closed === false);
   rt.previewEl.classList.toggle("hide-private", rt.doc.settings.show_hidden === false);
+  rt.previewEl.classList.toggle("indent-first-line", Boolean(rt.doc.settings.md_indent_first_line));
+  rt.previewEl.classList.toggle("visible-br", rt.doc.settings.md_visible_br !== false);
+  rt.previewEl.classList.toggle("preserve-ws", Boolean(rt.doc.settings.md_preserve_whitespace));
+  rt.previewEl.classList.toggle("typewriter-mode", Boolean(rt.doc.settings.typewriter_mode));
+  rt.previewEl.spellcheck = Boolean(rt.doc.settings.spell_check);
   rt.previewEl.dataset.look = normalizeLook(rt.doc.settings.look);
   rt.previewEl.dataset.schedDisplay = rt.doc.settings.schedule_display || "right";
   rt.previewEl.style.lineHeight = lineHeightCss(rt.doc.settings.line_height || "");
+  rt.previewEl.style.tabSize = String(rt.doc.settings.tab_size || "4").trim() || "4";
   rt.previewEl.style.setProperty("--task-spacing", taskSpacingCss(rt.doc.settings.task_spacing || "4px"));
   rt.previewEl.style.setProperty("--task-indent", indentCss(rt.doc.settings.indent || "4em"));
   paintStateStyles();
