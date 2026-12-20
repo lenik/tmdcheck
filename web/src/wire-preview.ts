@@ -1,5 +1,6 @@
 import { showAlert } from "./alert";
 import { openAgendaModal } from "./agenda";
+import { openGalleryFromPreview } from "./gallery";
 import { openCryptoModal } from "./crypto-ui";
 import { invoke } from "@tauri-apps/api/core";
 import { editorLine } from "./editor";
@@ -294,6 +295,17 @@ rt.previewEl.addEventListener("mouseout", (event) => {
   }
   const mark = (item.dataset.mark ?? "open") as keyof StateStyles;
   applyItemStyle(item, stylesNow()[mark] ?? plainStyle());
+});
+
+rt.previewEl.addEventListener("dblclick", (event) => {
+  const target = event.target as HTMLElement | null;
+  const img = target?.closest<HTMLImageElement>("img");
+  if (!img || img.closest(".task-check, .task-lock, .task-time-icon")) {
+    return;
+  }
+  event.preventDefault();
+  event.stopPropagation();
+  openGalleryFromPreview(rt.previewEl, img);
 });
 
 rt.previewEl.addEventListener("contextmenu", (event) => {

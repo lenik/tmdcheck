@@ -4,6 +4,9 @@ tmdcheck (0.2.3) unstable; urgency=medium
     reversible diff edit log, and hierarchical nested task numbering
   * Add printing progress modal dialog with Ctrl+P double-trigger guard,
     real-time labelutils log parsing, and 5s take-label auto-close
+  * Add iOS-style image gallery modal on preview image double-click with
+    zoom/pan, rotate/flip, thumbnail dock, and F11 black-background
+    fullscreen
 
  -- Lenik (谢继雷) <lenik@bodz.net>  Sun, 20 Dec 2026 19:34:30 +0800
 

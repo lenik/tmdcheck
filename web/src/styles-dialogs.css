@@ -532,3 +532,217 @@ input, textarea, .cm-editor, .cm-content, .cm-line,
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
+
+/* ── iOS-style Image Gallery Modal ── */
+.ios-gallery-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1400;
+  display: flex;
+  flex-direction: column;
+  background: rgba(14, 15, 19, 0.78);
+  backdrop-filter: blur(26px) saturate(165%);
+  -webkit-backdrop-filter: blur(26px) saturate(165%);
+  color: #f5f5f7;
+  user-select: none;
+  animation: ios-gal-fade 160ms ease-out;
+}
+.ios-gallery-backdrop[hidden] {
+  display: none;
+}
+.ios-gallery-backdrop.is-fullscreen {
+  background: #000000;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+@keyframes ios-gal-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.ios-gallery-topbar {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px 8px;
+  pointer-events: none;
+}
+.ios-gallery-topbar > * {
+  pointer-events: auto;
+}
+.ios-gallery-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.ios-gallery-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgba(38, 40, 46, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(18px) saturate(180%);
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #f5f5f7;
+}
+.ios-gallery-title {
+  font-size: 13px;
+  color: rgba(245, 245, 247, 0.85);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 34vw;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+}
+.ios-gallery-tools {
+  padding: 4px 6px;
+  gap: 2px;
+}
+.ios-gallery-tools button {
+  border: 0;
+  background: transparent;
+  color: rgba(245, 245, 247, 0.92);
+  min-width: 28px;
+  height: 28px;
+  padding: 0 7px;
+  border-radius: 999px;
+  font-size: 13px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 140ms ease, transform 120ms ease;
+}
+.ios-gallery-tools button:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+.ios-gallery-tools button:active {
+  transform: scale(0.93);
+}
+.ios-gallery-tools button.active {
+  background: rgba(10, 132, 255, 0.72);
+  color: #fff;
+}
+.ios-gallery-tools button.ios-gal-close:hover {
+  background: rgba(255, 69, 58, 0.78);
+  color: #fff;
+}
+.ios-gal-sep {
+  width: 1px;
+  height: 16px;
+  margin: 0 3px;
+  background: rgba(255, 255, 255, 0.16);
+}
+.ios-gallery-stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  cursor: grab;
+}
+.ios-gallery-stage.is-grabbing {
+  cursor: grabbing;
+}
+.ios-gallery-img {
+  max-width: none;
+  max-height: none;
+  border-radius: 6px;
+  box-shadow: 0 20px 56px rgba(0, 0, 0, 0.45);
+  transform-origin: center center;
+  transition: opacity 140ms ease;
+  will-change: transform;
+}
+.ios-gallery-backdrop.is-fullscreen .ios-gallery-img {
+  border-radius: 0;
+  box-shadow: none;
+}
+.ios-gallery-nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(38, 40, 46, 0.56);
+  backdrop-filter: blur(18px) saturate(180%);
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+  color: #fff;
+  font-size: 26px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.32);
+  transition: background 150ms ease, transform 140ms ease;
+}
+.ios-gallery-nav:hover {
+  background: rgba(255, 255, 255, 0.22);
+  transform: translateY(-50%) scale(1.06);
+}
+.ios-gallery-nav.prev { left: 18px; }
+.ios-gallery-nav.next { right: 18px; }
+.ios-gallery-info {
+  position: fixed;
+  left: 50%;
+  bottom: 84px;
+  transform: translateX(-50%);
+  z-index: 4;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.ios-gallery-thumbs {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 18px 16px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.ios-gallery-thumbs::-webkit-scrollbar {
+  display: none;
+}
+.ios-gal-thumb {
+  flex: 0 0 auto;
+  width: 52px;
+  height: 40px;
+  padding: 0;
+  border-radius: 9px;
+  overflow: hidden;
+  border: 2px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.06);
+  opacity: 0.62;
+  cursor: pointer;
+  transition: opacity 160ms ease, transform 160ms ease, border-color 160ms ease;
+}
+.ios-gal-thumb:hover {
+  opacity: 0.92;
+  transform: translateY(-2px);
+}
+.ios-gal-thumb.active {
+  opacity: 1;
+  border-color: #0a84ff;
+  transform: scale(1.08);
+  box-shadow: 0 4px 14px rgba(10, 132, 255, 0.45);
+}
+.ios-gal-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
