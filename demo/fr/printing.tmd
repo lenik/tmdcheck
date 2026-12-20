@@ -1,6 +1,6 @@
 # Démonstration d'impression
 
-**tmdcheck** imprime les documents `.tmd` / `.md` via **WeasyPrint** et **CUPS** avec des profils adaptés à chaque imprimante, détection automatique du support thermique et **Styles d'impression** optimisés pour le monochrome.
+**tmdcheck** imprime les documents `.tmd` / `.md` via **WeasyPrint** et **CUPS** avec des profils adaptés à chaque imprimante, détection automatique du support thermique et **Styles d'impression** optimisés pour le monochrome. Ouvrez [[Print Sample]] pour essayer l'impression vous-même (`Ctrl+P` / **Fichier → Aperçu avant impression**).
 
 | Type d'imprimante | Format papier (Largeur × Hauteur) | Couleur | Remarques |
 | --- | --- | --- | --- |

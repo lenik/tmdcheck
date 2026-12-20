@@ -7,6 +7,8 @@ tmdcheck (0.2.3) unstable; urgency=medium
   * Add iOS-style image gallery modal on preview image double-click with
     zoom/pan, rotate/flip, thumbnail dock, and F11 black-background
     fullscreen
+  * Add localized Print Sample.tmd demos and [[Print Sample]] links
+    across all 8 locales (zh_CN, fr, it, ja, ko, ar, de, es)
 
  -- Lenik (谢继雷) <lenik@bodz.net>  Sun, 20 Dec 2026 19:34:30 +0800
 

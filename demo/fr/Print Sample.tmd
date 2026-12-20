@@ -1,0 +1,28 @@
+# Liste de contrôle de publication Sprint
+
+Appuyez sur `Ctrl+P` (ou **Fichier → Aperçu avant impression**) sur ce document pour tester vous-même l'impression ACLAS, XPrinter et PostScript générique !
+
+## 1. Tâches et horaires
+
+- [x] Finaliser les notes de version et le journal [ priority:: 2 ] [ tag:: release ]
+- [ ] Exécuter les vérifications CI Linux / Debian [ priority:: 1 ] [ due:: 2026-12-20 18:00 ]
+- [ ] Vérifier les mises en page thermique et PostScript [ priority:: 3 ] [ est:: 30m ]
+  - [ ] ACLAS 58mm × illimitée (203 DPI)
+  - [ ] XPrinter 100mm × 60mm (300 DPI)
+    - [ ] Confirmer la rotation automatique sur étiquette fixe
+- [-] Archiver les scripts de migration v0.1
+- [/] Ancien import XML (remplacé par iCalendar `.ics`)
+
+## 2. Équations (LaTeX → PS / PDF)
+
+L'identité d'Euler $e^{i\pi} + 1 = 0$ et la formule quadratique $x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}$.
+
+$$\int_{-\infty}^{\infty} e^{-x^2}\,dx = \sqrt{\pi}$$
+
+## 3. Pipeline de publication
+
+```mermaid
+flowchart LR
+  A[Écrire .tmd] --> B[Rendu HTML]
+  B --> C[Thermique / PS]
+```

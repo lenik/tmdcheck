@@ -1,0 +1,28 @@
+# Checklist di rilascio Sprint
+
+Premi `Ctrl+P` (oppure **File → Anteprima di stampa**) su questo documento per provare di persona la stampa su ACLAS, XPrinter e PostScript generica!
+
+## 1. Attività e scadenze
+
+- [x] Finalizzare le note di rilascio e il changelog [ priority:: 2 ] [ tag:: release ]
+- [ ] Eseguire i controlli CI Linux / Debian [ priority:: 1 ] [ due:: 2026-12-20 18:00 ]
+- [ ] Verificare i layout di stampa termica e PostScript [ priority:: 3 ] [ est:: 30m ]
+  - [ ] ACLAS 58mm × illimitata (203 DPI)
+  - [ ] XPrinter 100mm × 60mm (300 DPI)
+    - [ ] Confermare la rotazione automatica su etichetta fissa
+- [-] Archiviare gli script di migrazione v0.1
+- [/] Importazione XML legacy (sostituita da iCalendar `.ics`)
+
+## 2. Equazioni (LaTeX → PS / PDF)
+
+L'identità di Eulero $e^{i\pi} + 1 = 0$ e la formula quadratica $x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}$.
+
+$$\int_{-\infty}^{\infty} e^{-x^2}\,dx = \sqrt{\pi}$$
+
+## 3. Pipeline di rilascio
+
+```mermaid
+flowchart LR
+  A[Scrivi .tmd] --> B[Rendering HTML]
+  B --> C[Termica / PS]
+```

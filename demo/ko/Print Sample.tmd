@@ -1,0 +1,28 @@
+# 스프린트 릴리스 체크리스트
+
+이 문서에서 `Ctrl+P`(또는 **파일 → 인쇄 미리 보기**)를 눌러 ACLAS, XPrinter 및 일반 PostScript 인쇄를 직접 테스트해 보세요!
+
+## 1. 작업 및 일정
+
+- [x] 릴리스 노트 및 변경 로그 확정 [ priority:: 2 ] [ tag:: release ]
+- [ ] Linux / Debian CI 검사 실행 [ priority:: 1 ] [ due:: 2026-12-20 18:00 ]
+- [ ] 감열 및 PostScript 인쇄 레이아웃 검증 [ priority:: 3 ] [ est:: 30m ]
+  - [ ] ACLAS 58mm × 무제한 (203 DPI)
+  - [ ] XPrinter 100mm × 60mm (300 DPI)
+    - [ ] 고정 라벨 용지 자동 회전 확인
+- [-] v0.1 마이그레이션 스크립트 보관
+- [/] 레거시 XML 가져오기 (iCalendar `.ics`로 대체됨)
+
+## 2. 수식 (LaTeX → PS / PDF)
+
+오일러 항등식 $e^{i\pi} + 1 = 0$ 과 근의 공식 $x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}$.
+
+$$\int_{-\infty}^{\infty} e^{-x^2}\,dx = \sqrt{\pi}$$
+
+## 3. 릴리스 파이프라인
+
+```mermaid
+flowchart LR
+  A[.tmd 작성] --> B[HTML 렌더링]
+  B --> C[감열 / PS 출력]
+```

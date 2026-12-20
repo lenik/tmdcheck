@@ -1,0 +1,28 @@
+# Lista de verificación de lanzamiento de Sprint
+
+Pulsa `Ctrl+P` (o **Archivo → Vista previa de impresión**) en este documento para probar tú mismo la impresión en ACLAS, XPrinter y PostScript genérico.
+
+## 1. Tareas y horarios
+
+- [x] Finalizar las notas de versión y el changelog [ priority:: 2 ] [ tag:: release ]
+- [ ] Ejecutar comprobaciones CI de Linux / Debian [ priority:: 1 ] [ due:: 2026-12-20 18:00 ]
+- [ ] Verificar diseños de impresión térmica y PostScript [ priority:: 3 ] [ est:: 30m ]
+  - [ ] ACLAS 58mm × ilimitado (203 DPI)
+  - [ ] XPrinter 100mm × 60mm (300 DPI)
+    - [ ] Confirmar rotación automática en etiqueta fija
+- [-] Archivar scripts de migración v0.1
+- [/] Importación XML heredada (sustituida por iCalendar `.ics`)
+
+## 2. Ecuaciones (LaTeX → PS / PDF)
+
+La identidad de Euler $e^{i\pi} + 1 = 0$ y la fórmula cuadrática $x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}$.
+
+$$\int_{-\infty}^{\infty} e^{-x^2}\,dx = \sqrt{\pi}$$
+
+## 3. Flujo de lanzamiento
+
+```mermaid
+flowchart LR
+  A[Escribir .tmd] --> B[Renderizar HTML]
+  B --> C[Térmica / PS]
+```

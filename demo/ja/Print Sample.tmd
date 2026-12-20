@@ -1,0 +1,28 @@
+# スプリントリリース チェックリスト
+
+このドキュメントで `Ctrl+P`（または **ファイル → 印刷プレビュー**）を押すと、ACLAS・XPrinter・汎用 PostScript の印刷を直接お試しいただけます。
+
+## 1. タスクとスケジュール
+
+- [x] リリースノートと変更履歴を確定 [ priority:: 2 ] [ tag:: release ]
+- [ ] Linux / Debian CI チェックを実行 [ priority:: 1 ] [ due:: 2026-12-20 18:00 ]
+- [ ] 感熱および PostScript の印刷レイアウトを確認 [ priority:: 3 ] [ est:: 30m ]
+  - [ ] ACLAS 58mm × 無制限（203 DPI）
+  - [ ] XPrinter 100mm × 60mm（300 DPI）
+    - [ ] 固定ラベル用紙での自動回転を確認
+- [-] v0.1 移行スクリプトをアーカイブ
+- [/] 旧 XML インポート（iCalendar `.ics` に置換済み）
+
+## 2. 数式（LaTeX → PS / PDF）
+
+オイラーの等式 $e^{i\pi} + 1 = 0$ と二次方程式の解の公式 $x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}$。
+
+$$\int_{-\infty}^{\infty} e^{-x^2}\,dx = \sqrt{\pi}$$
+
+## 3. リリースパイプライン
+
+```mermaid
+flowchart LR
+  A[.tmd を作成] --> B[HTML を描画]
+  B --> C[感熱 / PS 出力]
+```

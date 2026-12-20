@@ -629,6 +629,7 @@ pub struct PrintJob<'a> {
     pub asset_roots: Vec<PathBuf>,
 }
 
+#[allow(dead_code)]
 pub fn print_document(job: PrintJob<'_>) -> Result<String, String> {
     print_document_with_progress(job, |_| {})
 }
