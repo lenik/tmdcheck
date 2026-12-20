@@ -1,0 +1,38 @@
+# Sprint Release Checklist
+
+Try pressing `Ctrl+P` (or **File → Print Preview**) on this document to test ACLAS, XPrinter, and Generic PostScript printing yourself!
+
+## 1. Tasks & Schedules
+
+- [x] Finalize release notes & changelog [ !2 ] [ #release ]
+- [ ] Run Linux / Debian CI checks [ !1 ] [ 2026-12-20 18:00 ]
+- [ ] Verify thermal & PostScript print layouts [ !3 ] [ est:: 30m ]
+  - [ ] ACLAS 58mm × unlimited (203 DPI)
+  - [ ] XPrinter 100mm × 60mm (300 DPI)
+    - [ ] Confirm auto-rotation on fixed label media
+- [-] Archive v0.1 migration scripts
+- [/] Legacy XML import (replaced by iCalendar `.ics`)
+
+## 2. Equations (LaTeX → PS / PDF)
+
+Euler's identity $e^{i\pi} + 1 = 0$ and the quadratic formula $x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}$.
+
+$$\int_{-\infty}^{\infty} e^{-x^2}\,dx = \sqrt{\pi}$$
+
+## 3. Release Pipeline
+
+```mermaid
+flowchart LR
+  A[Write .tmd] --> B[tmdcheck HTML]
+  B --> C[labelutils / WeasyPrint]
+  C --> D[Paper / Label]
+```
+
+## 4. Printer Profile Matrix
+
+| Profile | Paper Size & DPI | Color | Use Case |
+| --- | --- | --- | --- |
+| ACLAS Thermal | `58mm × unlimited` (203 DPI) | Monochrome (1-bit) | Continuous desk receipt |
+| XPrinter Label | `100mm × 60mm` (300 DPI, auto-rotated) | Monochrome (1-bit) | Shipping / task sticker |
+| Generic PS (Classic) | `210mm × 297mm` A4 | Monochrome | LaTeX-style archival print |
+| Generic PS (Themed) | `210mm × 297mm` A4 | Full Theme Color | Color laser / PDF share |

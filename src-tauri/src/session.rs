@@ -611,7 +611,73 @@ pub(crate) fn changelog_path(doc: Option<&Path>, template: &str) -> PathBuf {
     base.join(path)
 }
 
-pub(crate) fn log_changelog(state: &AppState, action: &str) {
+/// Compute a minimal, 100% reversible line-level edit hunk between `before` and `after`.
+/// Returns `(start_1based, removed_lines, added_lines)` or `None` if identical.
+pub(crate) fn compute_edit_hunk(before: &str, after: &str) -> Option<(usize, Vec<String>, Vec<String>)> {
+    if before == after {
+        return None;
+    }
+    let old_lines: Vec<&str> = before.split('\n').collect();
+    let new_lines: Vec<&str> = after.split('\n').collect();
+    let mut prefix = 0usize;
+    while prefix < old_lines.len() && prefix < new_lines.len() && old_lines[prefix] == new_lines[prefix] {
+        prefix += 1;
+    }
+    let mut suffix = 0usize;
+    while suffix < old_lines.len() - prefix
+        && suffix < new_lines.len() - prefix
+        && old_lines[old_lines.len() - 1 - suffix] == new_lines[new_lines.len() - 1 - suffix]
+    {
+        suffix += 1;
+    }
+    let removed = old_lines[prefix..old_lines.len() - suffix]
+        .iter()
+        .map(|s| (*s).to_string())
+        .collect();
+    let added = new_lines[prefix..new_lines.len() - suffix]
+        .iter()
+        .map(|s| (*s).to_string())
+        .collect();
+    Some((prefix + 1, removed, added))
+}
+
+#[allow(dead_code)]
+pub(crate) fn apply_edit_hunk(text: &str, start_1based: usize, expected: &[String], replacement: &[String]) -> Option<String> {
+    let mut lines: Vec<String> = text.split('\n').map(|s| s.to_string()).collect();
+    let idx = start_1based.checked_sub(1)?;
+    if idx + expected.len() > lines.len() {
+        return None;
+    }
+    if lines[idx..idx + expected.len()] != *expected {
+        return None;
+    }
+    lines.splice(idx..idx + expected.len(), replacement.iter().cloned());
+    Some(lines.join("\n"))
+}
+
+pub(crate) fn format_edit_record(stamp: u64, action: &str, before: &str, after: &str) -> Option<String> {
+    let (start, removed, added) = compute_edit_hunk(before, after)?;
+    let mut out = format!(
+        "=== {stamp} {action} @@ -{},{} +{},{} @@\n",
+        start,
+        removed.len(),
+        start,
+        added.len()
+    );
+    for line in &removed {
+        out.push('-');
+        out.push_str(line);
+        out.push('\n');
+    }
+    for line in &added {
+        out.push('+');
+        out.push_str(line);
+        out.push('\n');
+    }
+    Some(out)
+}
+
+pub(crate) fn log_edit(state: &AppState, action: &str, before: &str, after: &str) {
     let (enabled, template, path) = {
         let cfg = state.config.lock().expect("config");
         let session = state.session.lock().expect("session");
@@ -628,13 +694,15 @@ pub(crate) fn log_changelog(state: &AppState, action: &str) {
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_secs())
         .unwrap_or(0);
+    let Some(record) = format_edit_record(stamp, action, before, after) else {
+        return;
+    };
     let file = changelog_path(path.as_deref(), &template);
     if let Some(parent) = file.parent() {
         let _ = fs::create_dir_all(parent);
     }
-    let line = format!("{stamp} {action}\n");
     if let Ok(mut out) = fs::OpenOptions::new().create(true).append(true).open(&file) {
-        let _ = out.write_all(line.as_bytes());
+        let _ = out.write_all(record.as_bytes());
     }
 }
 

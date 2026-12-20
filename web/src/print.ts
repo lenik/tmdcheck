@@ -236,8 +236,8 @@ export function printHtml(useTheme = rt.doc.settings.print_with_theme): string {
     a { color: ${accent}; text-decoration: none; }
     ul, ol { margin: 0.2em 0; padding-left: 1.35em; }
     ul.task-list, ol.task-list { list-style: none; padding-left: 0; margin: 0.18em 0; }
-    li.task-item { list-style: none; position: relative; padding-left: 1.4em; margin: 0.2em 0; page-break-inside: avoid; }
-    body[data-look="pill"] li.task-item { padding-left: 1.85em; }
+    li.task-item { list-style: none; position: relative; padding-left: 1.22em; margin: 0.2em 0; page-break-inside: avoid; }
+    body[data-look="pill"] li.task-item { padding-left: 1.62em; }
     li.task-item::after { content: ""; display: block; clear: both; }
     li.task-item > p { margin: 0; }
     li.task-item > ul.task-list, li.task-item > ol.task-list { margin: 0.1em 0 0; padding-left: 0.2em; }
@@ -266,7 +266,7 @@ export function printHtml(useTheme = rt.doc.settings.print_with_theme): string {
     .task-done, .task-closed, .task-canceled { color: ${muted}; }
     .task-closed > p, .task-canceled > p { text-decoration: line-through; }
     .task-exts { display: inline-flex; gap: 3pt; margin-left: 4pt; vertical-align: middle; }
-    .task-num { display: inline-block; text-align: right; margin-right: 4pt; color: ${muted}; font-family: ${monoStack}; font-variant-numeric: tabular-nums; }
+    .task-num { display: inline-block; text-align: right; margin-right: 3pt; color: ${muted}; font-family: ${monoStack}; font-variant-numeric: tabular-nums; }
     .task-ext { display: inline-block; padding: 0.5pt 3.5pt; border-radius: 3pt; font-size: 0.78em; font-weight: 600; border: 0.6pt solid ${line}; background: ${codeBg}; color: ${fg}; }
     .task-ext-prio.prio-1 { border-color: ${useTheme ? "#dc2626" : fg}; color: ${useTheme ? "#dc2626" : fg}; }
     .task-ext-prio.prio-2 { border-color: ${useTheme ? "#d97706" : fg}; color: ${useTheme ? "#d97706" : fg}; }

@@ -6,7 +6,7 @@ use crate::cli::VERSION;
 use crate::files::{content_fingerprint, read_text};
 use crate::i18n::tr;
 use crate::session::{
-    attach_watch, flush_autosave, log_changelog, open_into_session, remember_path,
+    attach_watch, flush_autosave, log_edit, open_into_session, remember_path,
     write_active, AppState, DocumentDto, Tab,
 };
 use crate::todo::{
@@ -69,6 +69,8 @@ pub(crate) async fn update_content(
     state: tauri::State<'_, AppState>,
     content: String,
 ) -> Result<DocumentDto, String> {
+    let mut prev_content = String::new();
+    let mut next_content = String::new();
     let mut changed = false;
     let mut removed_wavs: Vec<String> = Vec::new();
     let mut doc_path: Option<PathBuf> = None;
@@ -76,6 +78,8 @@ pub(crate) async fn update_content(
         let mut session = state.session.lock().expect("session");
         let tab = session.tab_mut();
         if tab.content != content {
+            prev_content = tab.content.clone();
+            next_content = content.clone();
             let prev_links = extract_voice_wav_links(&tab.content);
             let next_links = extract_voice_wav_links(&content);
             for old in prev_links {
@@ -97,7 +101,7 @@ pub(crate) async fn update_content(
         }
     }
     if changed {
-        log_changelog(&state, "edit");
+        log_edit(&state, "edit", &prev_content, &next_content);
     }
     Ok(state.snapshot())
 }
@@ -261,14 +265,28 @@ pub(crate) fn apply_content_edit(
     next: String,
     _persist: bool,
 ) -> Result<DocumentDto, String> {
-    log_changelog(state, "edit");
+    apply_content_edit_with_action(_app, state, next, _persist, "edit")
+}
+
+pub(crate) fn apply_content_edit_with_action(
+    _app: &AppHandle,
+    state: &AppState,
+    next: String,
+    _persist: bool,
+    action: &str,
+) -> Result<DocumentDto, String> {
+    let mut prev_opt: Option<String> = None;
     {
         let mut session = state.session.lock().expect("session");
         let tab = session.tab_mut();
         if tab.content != next {
-            tab.content = next;
+            prev_opt = Some(tab.content.clone());
+            tab.content = next.clone();
             tab.dirty = true;
         }
+    }
+    if let Some(prev) = prev_opt {
+        log_edit(state, action, &prev, &next);
     }
     Ok(state.snapshot())
 }
@@ -281,8 +299,7 @@ pub(crate) async fn toggle_task(
     content: String,
 ) -> Result<DocumentDto, String> {
     let next = toggle_task_line(&content, line)?;
-    log_changelog(&state, &format!("state line {line}"));
-    apply_content_edit(&app, &state, next, true)
+    apply_content_edit_with_action(&app, &state, next, true, &format!("state line {line}"))
 }
 
 #[tauri::command]
@@ -293,8 +310,7 @@ pub(crate) async fn cycle_task(
     content: String,
 ) -> Result<DocumentDto, String> {
     let next = cycle_task_line(&content, line)?;
-    log_changelog(&state, &format!("state line {line}"));
-    apply_content_edit(&app, &state, next, true)
+    apply_content_edit_with_action(&app, &state, next, true, &format!("state line {line}"))
 }
 
 #[tauri::command]
@@ -306,8 +322,7 @@ pub(crate) async fn set_task(
     content: String,
 ) -> Result<DocumentDto, String> {
     let next = set_task_mark(&content, line, parse_mark_name(&mark)?)?;
-    log_changelog(&state, &format!("state line {line} {mark}"));
-    apply_content_edit(&app, &state, next, true)
+    apply_content_edit_with_action(&app, &state, next, true, &format!("state line {line} {mark}"))
 }
 
 #[tauri::command]
@@ -339,8 +354,7 @@ pub(crate) async fn set_tasks(
         marks.push((edit.line, parse_mark_name(&edit.mark)?));
     }
     let next = set_task_marks(&content, &marks)?;
-    log_changelog(&state, "state");
-    apply_content_edit(&app, &state, next, true)
+    apply_content_edit_with_action(&app, &state, next, true, "state")
 }
 
 #[tauri::command]

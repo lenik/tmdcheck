@@ -1,3 +1,10 @@
+tmdcheck (0.2.3) unstable; urgency=medium
+
+  * Tighten task indicator spacing, add [[Print Sample]] demo link,
+    reversible diff edit log, and hierarchical nested task numbering
+
+ -- Lenik (谢继雷) <lenik@bodz.net>  Sun, 20 Dec 2026 19:34:30 +0800
+
 tmdcheck (0.2.2) unstable; urgency=medium
 
   * Disable Save and Revert when the document is clean, show both

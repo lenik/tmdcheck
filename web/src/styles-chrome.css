@@ -265,13 +265,13 @@
 .preview-body li.task-item {
   display: flow-root;
   position: relative;
-  padding-left: var(--task-check-indent, calc(1.4em + 3px));
+  padding-left: var(--task-check-indent, 1.22em);
   margin-top: var(--task-spacing, 4px);
   margin-bottom: var(--task-spacing, 4px);
 }
 
 .preview-body[data-look="pill"] {
-  --task-check-indent: calc(1.85em + 3px);
+  --task-check-indent: 1.62em;
 }
 
 .preview-body li.task-item > .task-check {
@@ -358,7 +358,7 @@
 .preview-body .task-num {
   display: inline-block;
   text-align: right;
-  margin-right: 5px;
+  margin-right: 4px;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
   user-select: none;
