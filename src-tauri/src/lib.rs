@@ -244,6 +244,7 @@ pub fn run() {
             toggle_file_task,
             git_file_diff,
             git_file_blame,
+            gravatar_avatar,
             export_html_file,
             export_pdf_file,
             export_text_file,

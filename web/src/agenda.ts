@@ -145,52 +145,59 @@ function urgencyBucket(kind: SchedKind): { rank: number; label: string } {
 
 function renderTimelineGantt(visible: EnrichedTask[]): string {
   const scheduled = visible
-    .filter((t) => t.startMs !== null || t.dueMs < Number.MAX_SAFE_INTEGER)
+    .filter((t) => Boolean(t.cleanText.trim()) && (t.startMs !== null || t.dueMs < Number.MAX_SAFE_INTEGER))
     .sort((a, b) => (a.startMs ?? a.dueMs) - (b.startMs ?? b.dueMs));
   if (!scheduled.length) {
-    return `<div class="agenda-empty">No scheduled tasks match this filter for Timeline / Gantt view.</div>`;
+    return `<div class="agenda-empty">${escHtml(rt.t.agendaNoMatch)}</div>`;
   }
   const dayMs = 86400000;
   const nowDay = new Date();
   nowDay.setHours(0, 0, 0, 0);
   const todayMs = nowDay.getTime();
-  let minMs = todayMs - dayMs;
-  let maxMs = todayMs + 13 * dayMs;
+  let rawMin = Number.MAX_SAFE_INTEGER;
+  let rawMax = Number.MIN_SAFE_INTEGER;
   for (const t of scheduled) {
     const s = t.startMs ?? t.dueMs;
-    const e = t.dueMs < Number.MAX_SAFE_INTEGER ? t.dueMs : s + dayMs;
-    if (s < minMs) minMs = s;
-    if (e > maxMs) maxMs = e;
+    const e = t.dueMs < Number.MAX_SAFE_INTEGER ? Math.max(t.dueMs, s + dayMs * 0.4) : s + dayMs * 0.6;
+    if (s < rawMin) rawMin = s;
+    if (e > rawMax) rawMax = e;
   }
-  const spanDays = Math.max(7, Math.min(45, Math.ceil((maxMs - minMs) / dayMs) + 1));
+  const rawSpan = Math.max(dayMs, rawMax - rawMin);
+  const margin = Math.max(dayMs, Math.round(rawSpan * 0.14));
+  const minMs = Math.floor((rawMin - margin) / dayMs) * dayMs;
+  const maxMs = Math.ceil((rawMax + margin) / dayMs) * dayMs;
+  const spanDays = Math.max(3, Math.ceil((maxMs - minMs) / dayMs));
   const totalMs = spanDays * dayMs;
   const pct = (ms: number) => Math.max(0, Math.min(100, ((ms - minMs) / totalMs) * 100));
+  const todayInRange = todayMs >= minMs && todayMs <= maxMs;
   const todayPct = pct(todayMs);
 
   const ticks: string[] = [];
-  const step = spanDays > 21 ? 3 : spanDays > 12 ? 2 : 1;
+  const step = Math.max(1, Math.ceil(spanDays / 10));
   for (let d = 0; d < spanDays; d += step) {
     const dt = new Date(minMs + d * dayMs);
-    const label = `${dt.getMonth() + 1}/${dt.getDate()}`;
+    const label = spanDays > 90
+      ? `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}`
+      : `${dt.getMonth() + 1}/${dt.getDate()}`;
     ticks.push(`<span class="gantt-tick" style="left:${((d / spanDays) * 100).toFixed(2)}%">${label}</span>`);
   }
 
   const rows = scheduled
-    .filter((t) => Boolean(t.cleanText.trim()))
     .map((t) => {
       const s = t.startMs ?? t.dueMs;
       const e = t.dueMs < Number.MAX_SAFE_INTEGER ? Math.max(t.dueMs, s + dayMs * 0.4) : s + dayMs * 0.6;
       const left = pct(s);
-      const width = Math.max(3, pct(e) - left);
+      const width = Math.max(2.5, pct(e) - left);
       const barText = t.schedLabel.trim();
       const meta = t.rel_path ? `<small>${escHtml(t.rel_path)}:${t.line}</small>` : "";
+      const todayLine = todayInRange ? `<div class="gantt-today" style="left:${todayPct.toFixed(2)}%"></div>` : "";
       return `<div class="agenda-row gantt-row" data-agenda-path="${escHtml(t.path)}" data-agenda-line="${t.line}">
         <div class="gantt-label" title="${escHtml(t.cleanText)}">
           <span>${escHtml(t.cleanText)}</span>
           ${meta}
         </div>
         <div class="gantt-track">
-          <div class="gantt-today" style="left:${todayPct.toFixed(2)}%"></div>
+          ${todayLine}
           <div class="gantt-bar sched-${t.schedKind}" style="left:${left.toFixed(2)}%;width:${width.toFixed(2)}%" title="${escHtml(barText)}">${escHtml(barText)}</div>
         </div>
       </div>`;
@@ -246,6 +253,27 @@ function renderAgenda(): void {
   const estStr = totalEst > 0 ? ` · ${formatDurationMinutes(totalEst)}` : "";
   summary.textContent = `${visible.length} · ${rt.t.agendaFilterOverdue}: ${overdue} · ${rt.t.agendaFilterToday}: ${today}${estStr}`;
 
+  const activeTokens = textFilter
+    .trim()
+    .split(/[\s+]+/)
+    .filter(Boolean);
+  const hasChipToken = (q: string): boolean => {
+    const qToks = q.trim().toLowerCase().split(/[\s+]+/).filter(Boolean);
+    const curLower = activeTokens.map((x) => x.toLowerCase());
+    return qToks.length > 0 && qToks.every((tok) => curLower.includes(tok));
+  };
+  const basePool = allTasks.filter((t) => {
+    if (stateFilter === "open" && t.mark !== "open") return false;
+    if (viewMode === "timeline") {
+      return Boolean(t.cleanText.trim()) && (t.startMs !== null || t.dueMs < Number.MAX_SAFE_INTEGER);
+    }
+    return true;
+  });
+  const countWithChip = (q: string): number => {
+    const combined = hasChipToken(q) ? textFilter : `${textFilter} ${q}`.trim();
+    return basePool.filter((t) => matchesSmartQuery(t, combined)).length;
+  };
+
   const savedFilters = loadSavedFilters();
   const builtins: SavedFilter[] = [
     { name: rt.t.agendaFilterOverdue, query: "overdue" },
@@ -259,22 +287,31 @@ function renderAgenda(): void {
       <button type="button" class="agenda-chip${viewMode === "timeline" ? " active" : ""}" data-agenda-view="timeline">${escHtml(rt.t.agendaTimeline)}</button>
     </span>`;
   const smartChips = [
-    ...builtins.map(
-      (f) =>
-        `<button type="button" class="agenda-chip smart${textFilter.trim() === f.query ? " active" : ""}" data-agenda-chip="${escHtml(f.query)}">${escHtml(f.name)}</button>`,
-    ),
-    ...savedFilters.map(
-      (f, idx) =>
-        `<span class="agenda-saved-chip"><button type="button" class="agenda-chip smart${textFilter.trim() === f.query ? " active" : ""}" data-agenda-chip="${escHtml(f.query)}">${escHtml(f.name)}</button><button type="button" class="agenda-chip-del" data-del-filter="${idx}" title="${escHtml(rt.t.closeTab)}">&times;</button></span>`,
-    ),
+    ...builtins
+      .map((f) => ({ f, active: hasChipToken(f.query), cnt: countWithChip(f.query) }))
+      .filter((x) => x.active || x.cnt > 0)
+      .map(
+        ({ f, active, cnt }) =>
+          `<button type="button" class="agenda-chip smart${active ? " active" : ""}" data-agenda-chip="${escHtml(f.query)}">${escHtml(f.name)}<sup class="agenda-chip-cnt">${cnt}</sup></button>`,
+      ),
+    ...savedFilters
+      .map((f, idx) => ({ f, idx, active: hasChipToken(f.query), cnt: countWithChip(f.query) }))
+      .filter((x) => x.active || x.cnt > 0)
+      .map(
+        ({ f, idx, active, cnt }) =>
+          `<span class="agenda-saved-chip"><button type="button" class="agenda-chip smart${active ? " active" : ""}" data-agenda-chip="${escHtml(f.query)}">${escHtml(f.name)}<sup class="agenda-chip-cnt">${cnt}</sup></button><button type="button" class="agenda-chip-del" data-del-filter="${idx}" title="${escHtml(rt.t.closeTab)}">&times;</button></span>`,
+      ),
     textFilter.trim()
       ? `<button type="button" class="agenda-chip save-view" data-save-filter="1">${escHtml(rt.t.agendaSaveView)}</button>`
       : "",
   ].join("");
-  const tagChips = [...[...ats].slice(0, 6), ...[...tags].slice(0, 6)]
+  const tagChips = [...[...ats], ...[...tags]]
+    .map((c) => ({ c, active: hasChipToken(c), cnt: countWithChip(c) }))
+    .filter((x) => x.active || x.cnt > 0)
+    .slice(0, 14)
     .map(
-      (c) =>
-        `<button type="button" class="agenda-chip${textFilter.trim() === c ? " active" : ""}" data-agenda-chip="${escHtml(c)}">${escHtml(c)}</button>`,
+      ({ c, active, cnt }) =>
+        `<button type="button" class="agenda-chip${active ? " active" : ""}" data-agenda-chip="${escHtml(c)}">${escHtml(c)}<sup class="agenda-chip-cnt">${cnt}</sup></button>`,
     )
     .join("");
   chips.innerHTML = `${viewSwitch}${smartChips}${tagChips}`;
@@ -456,8 +493,16 @@ function mountAgendaTab(pane: HTMLElement): void {
     }
     const btn = target.closest<HTMLElement>("[data-agenda-chip]");
     if (!btn) return;
-    const val = btn.dataset.agendaChip || "";
-    textFilter = textFilter.trim() === val ? "" : val;
+    const val = (btn.dataset.agendaChip || "").trim();
+    if (!val) return;
+    const qToks = val.split(/[\s+]+/).filter(Boolean);
+    const qLower = new Set(qToks.map((x) => x.toLowerCase()));
+    const curToks = textFilter.trim().split(/[\s+]+/).filter(Boolean);
+    const allPresent = qToks.every((t) => curToks.some((c) => c.toLowerCase() === t.toLowerCase()));
+    const nextToks = allPresent
+      ? curToks.filter((c) => !qLower.has(c.toLowerCase()))
+      : [...curToks, ...qToks.filter((t) => !curToks.some((c) => c.toLowerCase() === t.toLowerCase()))];
+    textFilter = nextToks.join(" ");
     filterInput.value = textFilter;
     renderAgenda();
   });

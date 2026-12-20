@@ -11,6 +11,7 @@ export type GitBlameLine = {
   line: number;
   sha: string;
   author: string;
+  email: string;
   date: string;
   summary: string;
 };
@@ -113,11 +114,127 @@ const gitBlameDecoField = StateField.define<DecorationSet>({
   provide: (f) => EditorView.decorations.from(f),
 });
 
+const avatarCache = new Map<string, string>();
+const avatarPending = new Set<string>();
+let bubbleEl: HTMLDivElement | null = null;
+let bubbleLine = -1;
+let bubbleHideTimer = 0;
+
+function ensureBlameBubble(): HTMLDivElement {
+  if (bubbleEl) return bubbleEl;
+  const el = document.createElement("div");
+  el.className = "git-blame-bubble";
+  el.hidden = true;
+  document.body.appendChild(el);
+  bubbleEl = el;
+  return el;
+}
+
+function hideBlameBubble(): void {
+  window.clearTimeout(bubbleHideTimer);
+  bubbleLine = -1;
+  if (bubbleEl) bubbleEl.hidden = true;
+}
+
+function authorInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return "?";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+}
+
+function renderBlameBubble(info: GitBlameLine, x: number, y: number): void {
+  const el = ensureBlameBubble();
+  const email = (info.email || "").trim().toLowerCase();
+  const cachedUrl = email ? avatarCache.get(email) : undefined;
+  const esc = (s: string) =>
+    s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  const avatarHtml = cachedUrl
+    ? `<img class="git-blame-avatar" src="${cachedUrl}" alt="" />`
+    : `<span class="git-blame-avatar git-blame-initials">${esc(authorInitials(info.author))}</span>`;
+  el.innerHTML = `
+    <div class="git-blame-bubble-row">
+      ${avatarHtml}
+      <div class="git-blame-bubble-meta">
+        <div class="git-blame-bubble-author">${esc(info.author)}${email ? ` <span class="git-blame-bubble-email">&lt;${esc(email)}&gt;</span>` : ""}</div>
+        <div class="git-blame-bubble-sub"><code>${esc(info.sha)}</code> · ${esc(info.date)}</div>
+      </div>
+    </div>
+    ${info.summary ? `<div class="git-blame-bubble-summary">${esc(info.summary)}</div>` : ""}
+  `;
+  el.hidden = false;
+  const maxX = Math.max(12, window.innerWidth - el.offsetWidth - 14);
+  const posX = Math.max(10, Math.min(maxX, x + 14));
+  const aboveY = y - el.offsetHeight - 12;
+  const posY = aboveY >= 10 ? aboveY : Math.min(window.innerHeight - el.offsetHeight - 10, y + 18);
+  el.style.left = `${posX}px`;
+  el.style.top = `${posY}px`;
+
+  if (email && !cachedUrl && !avatarPending.has(email)) {
+    avatarPending.add(email);
+    void invoke<string>("gravatar_avatar", { email })
+      .then((dataUrl) => {
+        avatarCache.set(email, dataUrl);
+        if (bubbleEl && !bubbleEl.hidden && bubbleLine === info.line) {
+          const slot = bubbleEl.querySelector(".git-blame-avatar");
+          if (slot) {
+            const img = document.createElement("img");
+            img.className = "git-blame-avatar";
+            img.src = dataUrl;
+            img.alt = "";
+            slot.replaceWith(img);
+          }
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        avatarPending.delete(email);
+      });
+  }
+}
+
+const gitBlameHoverHandlers = EditorView.domEventHandlers({
+  mousemove(event, view) {
+    const data = view.state.field(gitBlameDataField);
+    if (!data.enabled || !data.byLine.size) {
+      hideBlameBubble();
+      return false;
+    }
+    const target = event.target as HTMLElement | null;
+    const isOverBlame = Boolean(target?.closest(".cm-git-blame, .cm-line"));
+    if (!isOverBlame) {
+      hideBlameBubble();
+      return false;
+    }
+    const pos = view.posAtCoords({ x: event.clientX, y: event.clientY });
+    if (pos == null) {
+      hideBlameBubble();
+      return false;
+    }
+    const lineNo = view.state.doc.lineAt(pos).number;
+    const info = data.byLine.get(lineNo);
+    if (!info) {
+      hideBlameBubble();
+      return false;
+    }
+    window.clearTimeout(bubbleHideTimer);
+    bubbleLine = lineNo;
+    renderBlameBubble(info, event.clientX, event.clientY);
+    return false;
+  },
+  mouseleave() {
+    window.clearTimeout(bubbleHideTimer);
+    bubbleHideTimer = window.setTimeout(hideBlameBubble, 120);
+    return false;
+  },
+});
+
 export function gitGutterExtensions() {
   return [
     gitDiffField,
     gitBlameDataField,
     gitBlameDecoField,
+    gitBlameHoverHandlers,
     gutter({
       class: "cm-git-gutter",
       markers: (v) => v.state.field(gitDiffField),

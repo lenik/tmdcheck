@@ -1238,14 +1238,15 @@
   flex: 1 1 auto;
   min-height: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 12px;
-  padding: 14px 16px;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+  padding: 10px 12px;
   overflow: auto;
   align-items: stretch;
 }
 .vtab-kanban .kanban-col {
-  min-height: 180px;
+  min-width: 140px;
+  min-height: 160px;
   max-height: 100%;
   display: flex;
   flex-direction: column;
@@ -1253,6 +1254,139 @@
 .vtab-kanban .kanban-col-body {
   flex: 1 1 auto;
   overflow-y: auto;
+}
+.vtab-kanban .kanban-card {
+  padding: 7px 8px;
+}
+.vtab-kanban .kanban-card-text {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+.vtab-kanban .kanban-card-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  word-break: break-word;
+}
+.vtab-kanban .kanban-card .task-check {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 15px;
+  margin-top: 2px;
+  border: 1.5px solid var(--line);
+  border-radius: 3px;
+  background: var(--surface);
+  color: var(--accent);
+}
+.vtab-kanban .kanban-card .task-check svg {
+  width: 11px;
+  height: 11px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.vtab-kanban .kanban-card .task-check.task-done {
+  border-color: var(--accent);
+}
+.vtab-kanban .kanban-card .task-check.task-closed,
+.vtab-kanban .kanban-card .task-check.task-canceled {
+  color: var(--muted);
+}
+.vtab-kanban-cols[data-look="round"] .task-check,
+.vtab-kanban-cols[data-look="ring"] .task-check {
+  border-radius: 50%;
+}
+.vtab-kanban-cols[data-look="square"] .task-check {
+  border-radius: 0;
+}
+.vtab-kanban-cols[data-look="pill"] .task-check {
+  width: 20px;
+  border-radius: 999px;
+}
+.vtab-kanban-cols[data-look="badge"] .task-check.task-done {
+  background: var(--accent);
+  color: #fff;
+}
+.agenda-chip {
+  position: relative;
+}
+.agenda-chip-cnt {
+  font-size: 9.5px;
+  line-height: 1;
+  margin-left: 3px;
+  vertical-align: super;
+  opacity: 0.78;
+  font-variant-numeric: tabular-nums;
+}
+.git-blame-bubble {
+  position: fixed;
+  z-index: 1500;
+  max-width: 340px;
+  padding: 9px 11px;
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--line);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.24);
+  pointer-events: none;
+  font-size: 12px;
+  line-height: 1.35;
+}
+.git-blame-bubble[hidden] {
+  display: none;
+}
+.git-blame-bubble-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.git-blame-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex: 0 0 auto;
+  border: 1px solid var(--line);
+}
+.git-blame-initials {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, var(--accent) 20%, var(--panel));
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 700;
+}
+.git-blame-bubble-meta {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.git-blame-bubble-author {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.git-blame-bubble-email {
+  font-weight: 400;
+  color: var(--muted);
+  font-size: 11px;
+}
+.git-blame-bubble-sub {
+  color: var(--muted);
+  font-size: 11px;
+}
+.git-blame-bubble-summary {
+  margin-top: 6px;
+  padding-top: 5px;
+  border-top: 1px solid color-mix(in srgb, var(--line) 65%, transparent);
+  color: var(--text);
+  word-break: break-word;
 }
 .vtab-kg-layout {
   flex: 1 1 auto;

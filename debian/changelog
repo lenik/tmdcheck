@@ -6,6 +6,9 @@ tmdcheck (0.2.5) unstable; urgency=medium
     F11 fullscreen, filter empty Gantt labels/chips, fix Kanban
     WebKitGTK drag-and-drop, and populate Knowledge Graph
     backlink/outgoing lists
+  * Add Git blame hover bubble with cached Gravatar avatars, narrower
+    Kanban columns with real task indicators, faceted Agenda/Timeline
+    filter chips with result counts, and auto-fit Gantt timeline range
 
  -- Lenik (谢继雷) <lenik@bodz.net>  Sun, 20 Dec 2026 22:20:15 +0800
 

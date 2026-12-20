@@ -17,6 +17,7 @@ pub(crate) struct GitBlameLine {
     pub(crate) line: usize,
     pub(crate) sha: String,
     pub(crate) author: String,
+    pub(crate) email: String,
     pub(crate) date: String,
     pub(crate) summary: String,
 }
@@ -174,11 +175,12 @@ pub(crate) async fn git_file_diff(path: String, content: String) -> Vec<GitDiffL
 
 pub(crate) fn parse_porcelain_blame(stdout: &str) -> Vec<GitBlameLine> {
     use std::collections::HashMap;
-    let mut meta: HashMap<String, (String, String, String)> = HashMap::new();
+    let mut meta: HashMap<String, (String, String, String, String)> = HashMap::new();
     let mut out = Vec::new();
     let mut cur_sha = String::new();
     let mut cur_line: usize = 0;
     let mut cur_author = String::new();
+    let mut cur_email = String::new();
     let mut cur_time: i64 = 0;
     let mut cur_summary = String::new();
 
@@ -192,13 +194,13 @@ pub(crate) fn parse_porcelain_blame(stdout: &str) -> Vec<GitBlameLine> {
             if !cur_author.is_empty() {
                 meta.insert(
                     cur_sha.clone(),
-                    (cur_author.clone(), date.clone(), cur_summary.clone()),
+                    (cur_author.clone(), cur_email.clone(), date.clone(), cur_summary.clone()),
                 );
             }
-            let (author, d, summary) = meta
+            let (author, email, d, summary) = meta
                 .get(&cur_sha)
                 .cloned()
-                .unwrap_or_else(|| (cur_author.clone(), date, cur_summary.clone()));
+                .unwrap_or_else(|| (cur_author.clone(), cur_email.clone(), date, cur_summary.clone()));
             let short_sha = if cur_sha.starts_with("00000000") {
                 "uncommitted".to_string()
             } else {
@@ -208,16 +210,20 @@ pub(crate) fn parse_porcelain_blame(stdout: &str) -> Vec<GitBlameLine> {
                 line: cur_line,
                 sha: short_sha,
                 author,
+                email,
                 date: d,
                 summary,
             });
             cur_author.clear();
+            cur_email.clear();
             cur_summary.clear();
             cur_time = 0;
             continue;
         }
         if let Some(rest) = raw.strip_prefix("author ") {
             cur_author = rest.to_string();
+        } else if let Some(rest) = raw.strip_prefix("author-mail ") {
+            cur_email = rest.trim().trim_start_matches('<').trim_end_matches('>').to_string();
         } else if let Some(rest) = raw.strip_prefix("author-time ") {
             cur_time = rest.trim().parse().unwrap_or(0);
         } else if let Some(rest) = raw.strip_prefix("summary ") {
@@ -273,6 +279,147 @@ pub(crate) async fn git_file_blame(path: String) -> Vec<GitBlameLine> {
     .unwrap_or_default()
 }
 
+pub(crate) fn md5_hex(input: &[u8]) -> String {
+    const S: [u32; 64] = [
+        7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22,
+        5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20,
+        4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23,
+        6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21,
+    ];
+    const K: [u32; 64] = [
+        0xd76aa478, 0xe8c7b756, 0x242070db, 0xc1bdceee, 0xf57c0faf, 0x4787c62a, 0xa8304613, 0xfd469501,
+        0x698098d8, 0x8b44f7af, 0xffff5bb1, 0x895cd7be, 0x6b901122, 0xfd987193, 0xa679438e, 0x49b40821,
+        0xf61e2562, 0xc040b340, 0x265e5a51, 0xe9b6c7aa, 0xd62f105d, 0x02441453, 0xd8a1e681, 0xe7d3fbc8,
+        0x21e1cde6, 0xc33707d6, 0xf4d50d87, 0x455a14ed, 0xa9e3e905, 0xfcefa3f8, 0x676f02d9, 0x8d2a4c8a,
+        0xfffa3942, 0x8771f681, 0x6d9d6122, 0xfde5380c, 0xa4beea44, 0x4bdecfa9, 0xf6bb4b60, 0xbebfbc70,
+        0x289b7ec6, 0xeaa127fa, 0xd4ef3085, 0x04881d05, 0xd9d4d039, 0xe6db99e5, 0x1fa27cf8, 0xc4ac5665,
+        0xf4292244, 0x432aff97, 0xab9423a7, 0xfc93a039, 0x655b59c3, 0x8f0ccc92, 0xffeff47d, 0x85845dd1,
+        0x6fa87e4f, 0xfe2ce6e0, 0xa3014314, 0x4e0811a1, 0xf7537e82, 0xbd3af235, 0x2ad7d2bb, 0xeb86d391,
+    ];
+    let mut msg = input.to_vec();
+    let bit_len = (input.len() as u64).wrapping_mul(8);
+    msg.push(0x80);
+    while msg.len() % 64 != 56 {
+        msg.push(0);
+    }
+    msg.extend_from_slice(&bit_len.to_le_bytes());
+
+    let (mut a0, mut b0, mut c0, mut d0) = (0x67452301u32, 0xefcdab89u32, 0x98badcfeu32, 0x10325476u32);
+    for chunk in msg.chunks_exact(64) {
+        let mut m = [0u32; 16];
+        for i in 0..16 {
+            m[i] = u32::from_le_bytes([
+                chunk[4 * i],
+                chunk[4 * i + 1],
+                chunk[4 * i + 2],
+                chunk[4 * i + 3],
+            ]);
+        }
+        let (mut a, mut b, mut c, mut d) = (a0, b0, c0, d0);
+        for i in 0..64 {
+            let (f, g) = match i {
+                0..=15 => ((b & c) | (!b & d), i),
+                16..=31 => ((d & b) | (!d & c), (5 * i + 1) % 16),
+                32..=47 => (b ^ c ^ d, (3 * i + 5) % 16),
+                _ => (c ^ (b | !d), (7 * i) % 16),
+            };
+            let f = f.wrapping_add(a).wrapping_add(K[i]).wrapping_add(m[g]);
+            a = d;
+            d = c;
+            c = b;
+            b = b.wrapping_add(f.rotate_left(S[i]));
+        }
+        a0 = a0.wrapping_add(a);
+        b0 = b0.wrapping_add(b);
+        c0 = c0.wrapping_add(c);
+        d0 = d0.wrapping_add(d);
+    }
+    let mut out = String::with_capacity(32);
+    for w in [a0, b0, c0, d0] {
+        for byte in w.to_le_bytes() {
+            out.push_str(&format!("{byte:02x}"));
+        }
+    }
+    out
+}
+
+fn base64_encode(data: &[u8]) -> String {
+    const TABLE: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut out = String::with_capacity(data.len().div_ceil(3) * 4);
+    for chunk in data.chunks(3) {
+        let b0 = chunk[0] as u32;
+        let b1 = if chunk.len() > 1 { chunk[1] as u32 } else { 0 };
+        let b2 = if chunk.len() > 2 { chunk[2] as u32 } else { 0 };
+        let n = (b0 << 16) | (b1 << 8) | b2;
+        out.push(TABLE[((n >> 18) & 63) as usize] as char);
+        out.push(TABLE[((n >> 12) & 63) as usize] as char);
+        out.push(if chunk.len() > 1 { TABLE[((n >> 6) & 63) as usize] as char } else { '=' });
+        out.push(if chunk.len() > 2 { TABLE[(n & 63) as usize] as char } else { '=' });
+    }
+    out
+}
+
+fn avatar_cache_dir() -> std::path::PathBuf {
+    if let Ok(xdg) = std::env::var("XDG_CACHE_HOME") {
+        if !xdg.trim().is_empty() {
+            return std::path::PathBuf::from(xdg).join("tmdcheck").join("avatars");
+        }
+    }
+    let home = std::env::var("HOME")
+        .or_else(|_| std::env::var("USERPROFILE"))
+        .unwrap_or_else(|_| ".".into());
+    std::path::PathBuf::from(home)
+        .join(".cache")
+        .join("tmdcheck")
+        .join("avatars")
+}
+
+fn bytes_to_data_url(bytes: &[u8]) -> String {
+    let mime = if bytes.starts_with(b"\x89PNG") {
+        "image/png"
+    } else if bytes.starts_with(b"\xFF\xD8\xFF") {
+        "image/jpeg"
+    } else if bytes.starts_with(b"GIF8") {
+        "image/gif"
+    } else if bytes.starts_with(b"RIFF") && bytes.len() > 12 && &bytes[8..12] == b"WEBP" {
+        "image/webp"
+    } else {
+        "image/png"
+    };
+    format!("data:{mime};base64,{}", base64_encode(bytes))
+}
+
+#[tauri::command]
+pub(crate) async fn gravatar_avatar(email: String) -> Result<String, String> {
+    let norm = email.trim().to_ascii_lowercase();
+    if norm.is_empty() {
+        return Err("empty email".into());
+    }
+    tauri::async_runtime::spawn_blocking(move || {
+        let hash = md5_hex(norm.as_bytes());
+        let dir = avatar_cache_dir();
+        let _ = std::fs::create_dir_all(&dir);
+        let cache_file = dir.join(format!("{hash}.img"));
+        if let Ok(existing) = std::fs::read(&cache_file) {
+            if !existing.is_empty() {
+                return Ok(bytes_to_data_url(&existing));
+            }
+        }
+        let url = format!("https://www.gravatar.com/avatar/{hash}?s=64&d=identicon");
+        let out = Command::new("curl")
+            .args(["-fsSL", "--max-time", "6", &url])
+            .output()
+            .map_err(|e| format!("curl: {e}"))?;
+        if !out.status.success() || out.stdout.is_empty() {
+            return Err("gravatar fetch failed".into());
+        }
+        let _ = std::fs::write(&cache_file, &out.stdout);
+        Ok(bytes_to_data_url(&out.stdout))
+    })
+    .await
+    .map_err(|e| format!("avatar task failed: {e}"))?
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -291,6 +438,12 @@ mod tests {
     fn formats_unix_dates() {
         assert_eq!(format_unix_date(0), "1970-01-01");
         assert_eq!(format_unix_date(1_766_016_000), "2025-12-18");
+    }
+
+    #[test]
+    fn computes_rfc1321_md5_hex() {
+        assert_eq!(md5_hex(b""), "d41d8cd98f00b204e9800998ecf8427e");
+        assert_eq!(md5_hex(b"abc"), "900150983cd24fb0d6963f7d28e17f72");
     }
 
     #[test]

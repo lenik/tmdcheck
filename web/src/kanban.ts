@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { applyDoc } from "./doc";
+import { markGlyph } from "./preview";
 import { scrollPreviewToLine, scrollSourceToLine } from "./scroll-sync";
 import { rt } from "./state";
 import { parseTaskExtensionsFromFields } from "./task-ext";
@@ -7,6 +8,7 @@ import { formatTaskField, parseTaskSuffix, updateTaskFieldsOnLine } from "./task
 import type { DocumentDto } from "./types";
 import { escHtml } from "./util/dom";
 import { markOnLine } from "./util/markdown";
+import { normalizeLook } from "./util/style";
 import { closeVirtualTab, deactivateVirtualTab, openVirtualTab } from "./vtabs";
 
 type BoardGroupBy = "status" | "priority" | "tag";
@@ -18,13 +20,6 @@ type BoardCard = {
   priority: number | null;
   tags: string[];
   assignees: string[];
-};
-
-const MARK_CHAR: Record<BoardCard["mark"], string> = {
-  open: " ",
-  done: "x",
-  closed: "-",
-  canceled: "/",
 };
 
 function extractBoardCards(content: string): BoardCard[] {
@@ -110,6 +105,7 @@ function mountKanbanTab(pane: HTMLElement): void {
   pane.append(wrap);
 
   const colsEl = wrap.querySelector<HTMLElement>(".kanban-cols")!;
+  colsEl.dataset.look = normalizeLook(rt.doc.settings.look);
   let dragLine = 0;
 
   const render = () => {
@@ -163,7 +159,7 @@ function mountKanbanTab(pane: HTMLElement): void {
                   .filter(Boolean)
                   .join("");
                 return `<div class="kanban-card mark-${c.mark}" draggable="true" data-kb-line="${c.line}">
-                  <div class="kanban-card-text"><code>[${MARK_CHAR[c.mark]}]</code> ${escHtml(c.text)}</div>
+                  <div class="kanban-card-text"><span class="task-check task-${c.mark}" aria-hidden="true">${markGlyph(c.mark)}</span><span class="kanban-card-label">${escHtml(c.text)}</span></div>
                   ${badges ? `<div class="kanban-card-meta">${badges}</div>` : ""}
                 </div>`;
               })
