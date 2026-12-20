@@ -18,7 +18,7 @@ Hitos de desarrollo y planes futuros para **tmdcheck** — el estudio de Markdow
 - [x] Notificaciones de recordatorio en escritorio con avisos interactivos
 - [x] Insignias `{...}`: prioridad (`{ !1 }`–`{ !5 }`), duración y cronómetro (`{ est 30m }`), responsables y etiquetas (`{ @work }`, `{ #release }`)
 - [x] Paleta de comandos rápida (`Ctrl+K`) y agenda multiarchivo (`Ctrl+Shift+T`)
-- [x] Sincronización CalDAV / iCalendar (`.ics`), exportación HTML/PDF, margen Git diff & blame y bloques `{private}` cifrados con AES-256-GCM
+- [x] Sincronización CalDAV / iCalendar (`.ics`), exportación HTML/PDF, margen Git diff & blame y bloques `{.private}` cifrados con AES-256-GCM
 - [x] Página dedicada de Voz/ASR, interruptor ASR inmersivo (VAD) y grabaciones WAV con icono de altavoz reproducible y borrado acoplado
 - [x] Preferencias de fuentes de pantalla e impresión con listas ordenadas Sans / Serif / Monospace
 - [x] Interfaz y documentos de ejemplo localizados en 9 idiomas

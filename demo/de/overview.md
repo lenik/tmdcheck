@@ -13,8 +13,8 @@ Willkommen bei **tmdcheck** — einem Todo-Markdown-Applet und Editor mit *Vorsc
 
 ## 2. Private Aufgaben
 
-- [ ] Persönliche Notiz / vertrauliche Aufgabe {private}
-- [ ] Auf das kleine Schlüsselsymbol einer privaten Aufgabe klicken oder `Ctrl+'` drücken, um `{private}` zu entfernen {private}
+- [ ] Persönliche Notiz / vertrauliche Aufgabe {.private}
+- [ ] Auf das kleine Schlüsselsymbol einer privaten Aufgabe klicken oder `Ctrl+'` drücken, um `{.private}` zu entfernen {.private}
 
 ## 3. Geplante Aufgaben (auf einen Zeitraum klicken zum Bearbeiten)
 
@@ -42,7 +42,7 @@ Tabelle (`Ctrl+Alt+T`, Rechtsklick auf Zellen zum Hinzufügen/Löschen von Zeile
 | Funktion | Tastenkürzel | Hinweise |
 | --- | --- | --- |
 | Fett / Kursiv / Unterstrichen | `Ctrl+B` / `I` / `U` | Erneutes Drücken bricht leere Marker ab oder überspringt schließende Zeichen |
-| Privat umschalten | `Ctrl+'` | Fügt `{private}` hinzu oder entfernt es |
+| Privat umschalten | `Ctrl+'` | Fügt `{.private}` hinzu oder entfernt es |
 | Fokus im Split-Modus wechseln | `Ctrl+Tab` | Wechselt zwischen Quelltext und Vorschau |
 | Zeitplan bearbeiten | Aufgabe → Zeitplan bearbeiten | Unterstützt 12h/24h & Schnellvorlagen |
 

@@ -18,7 +18,7 @@
 - [x] 데스크톱 알림 리마인더 및 클릭 가능한 앱 내 토스트
 - [x] 사용자 지정 `{...}` 확장 배지: 우선순위 (`{ !1 }`–`{ !5 }`), 예상 시간 및 실시간 타이머 (`{ est 30m }`), 담당자 및 태그 (`{ @work }`, `{ #release }`)
 - [x] 빠른 명령 팔레트 (`Ctrl+K`) 및 다중 파일 프로젝트 작업 일정표 (`Ctrl+Shift+T`)
-- [x] CalDAV / iCalendar (`.ics`) 양방향 동기화, 독립 HTML/PDF 내보내기, Git diff 거터 및 인라인 Blame, AES-256-GCM 암호화 `{private}` 블록
+- [x] CalDAV / iCalendar (`.ics`) 양방향 동기화, 독립 HTML/PDF 내보내기, Git diff 거터 및 인라인 Blame, AES-256-GCM 암호화 `{.private}` 블록
 - [x] 전용 음성 / ASR 설정 페이지, 툴바 몰입형 VAD ASR 토글, 수동 WAV 녹음 + 인라인 스피커 재생 및 연동 삭제
 - [x] 화면 및 인쇄 글꼴 기본 설정 (Sans / Serif / Monospace 우선순위 대체 스택)
 - [x] 9개 언어 UI 및 데모 문서 현지화

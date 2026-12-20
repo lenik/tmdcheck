@@ -18,7 +18,7 @@ Entwicklungsmeilensteine und Zukunftsplanung für **tmdcheck** — das ablenkung
 - [x] Desktop-Erinnerungen mit anklickbaren In-App-Benachrichtigungen
 - [x] Benutzerdefinierte `{...}`-Badges: Priorität (`{ !1 }`–`{ !5 }`), Dauer & Live-Timer (`{ est 30m }`), Personen & Tags (`{ @work }`, `{ #release }`)
 - [x] Schnellbefehlspalette (`Ctrl+K`) und dateiübergreifende Aufgaben-Agenda (`Ctrl+Shift+T`)
-- [x] CalDAV / iCalendar (`.ics`) bidirektionale Synchronisation, HTML/PDF-Export, Git-Diff-Markierungen & Inline-Blame, AES-256-GCM-verschlüsselte `{private}`-Blöcke
+- [x] CalDAV / iCalendar (`.ics`) bidirektionale Synchronisation, HTML/PDF-Export, Git-Diff-Markierungen & Inline-Blame, AES-256-GCM-verschlüsselte `{.private}`-Blöcke
 - [x] Eigene Sprach-/ASR-Einstellungen, immersiver VAD-ASR-Schalter in der Werkzeugleiste sowie manuelle WAV-Aufnahmen mit Lautsprecher-Wiedergabe & gekoppeltem Löschen
 - [x] Bildschirm- & Druck-Schrifteinstellungen mit geordneten Sans-/Serif-/Monospace-Fallback-Listen
 - [x] Lokalisierte Oberfläche und Beispiel-Dokumente in 9 Sprachen

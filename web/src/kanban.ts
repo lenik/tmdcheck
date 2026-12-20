@@ -15,6 +15,7 @@ type BoardGroupBy = "status" | "priority" | "tag";
 
 type BoardCard = {
   line: number;
+  num: string;
   mark: "open" | "done" | "closed" | "canceled";
   text: string;
   priority: number | null;
@@ -22,24 +23,66 @@ type BoardCard = {
   assignees: string[];
 };
 
+function currentDocTitle(): string {
+  const activeTab = rt.doc.tabs.find((t) => t.id === rt.doc.tab_id);
+  if (activeTab?.title) return activeTab.title;
+  if (rt.doc.path) return rt.doc.path.split(/[\\/]/).pop() || rt.t.untitled;
+  return rt.t.untitled;
+}
+
 function extractBoardCards(content: string): BoardCard[] {
   const cards: BoardCard[] = [];
   const lines = content.split("\n");
   let inFence = false;
+  const numberingMode = rt.doc.settings.task_numbering || "none";
+  const restartRoot = rt.doc.settings.task_numbering_restart !== false;
+  let rootSeq = 0;
+  const stack: { indent: number; count: number }[] = [];
+  let prevWasTask = false;
+
   lines.forEach((raw, idx) => {
     const trimmed = raw.trimStart();
     if (trimmed.startsWith("```") || trimmed.startsWith("~~~")) {
       inFence = !inFence;
+      prevWasTask = false;
       return;
     }
     if (inFence) return;
     const mark = markOnLine(content, idx + 1);
-    if (!mark) return;
+    if (!mark) {
+      if (trimmed.length > 0) prevWasTask = false;
+      return;
+    }
+    const indent = raw.length - trimmed.length;
+    if (!prevWasTask && indent === 0 && restartRoot) {
+      rootSeq = 0;
+      stack.length = 0;
+    }
+    while (stack.length > 0 && stack[stack.length - 1].indent > indent) {
+      stack.pop();
+    }
+    let num = "";
+    if (numberingMode !== "none") {
+      if (stack.length === 0 || stack[stack.length - 1].indent < indent) {
+        if (stack.length === 0) {
+          rootSeq += 1;
+          stack.push({ indent, count: rootSeq });
+        } else {
+          stack.push({ indent, count: 1 });
+        }
+      } else {
+        stack[stack.length - 1].count += 1;
+        if (stack.length === 1) rootSeq = stack[0].count;
+      }
+      num = `${stack.map((s) => s.count).join(".")}.`;
+    }
+    prevWasTask = true;
     const body = raw.replace(/^\s*(?:>\s*)*(?:[-+*]|\d+[.)])\s+\[[ xX\-/]\]\s*/, "");
     const suffix = parseTaskSuffix(body);
     const ext = parseTaskExtensionsFromFields(suffix.fields);
     cards.push({
       line: idx + 1,
+      num,
       mark,
       text: suffix.text || body,
       priority: ext.priority,
@@ -90,9 +133,11 @@ async function moveCard(line: number, groupBy: BoardGroupBy, targetCol: string):
 function mountKanbanTab(pane: HTMLElement): void {
   const wrap = document.createElement("div");
   wrap.className = "vtab-view vtab-kanban";
+  const docName = currentDocTitle();
   wrap.innerHTML = `
     <div class="vtab-head">
       <strong>${escHtml(rt.t.kanbanBoard)}</strong>
+      <span class="muted">${escHtml(docName)}</span>
       <div class="kanban-tabs">
         <button type="button" data-kb-group="status">${escHtml(rt.t.kbByStatus)}</button>
         <button type="button" data-kb-group="priority">${escHtml(rt.t.kbByPriority)}</button>
@@ -109,6 +154,7 @@ function mountKanbanTab(pane: HTMLElement): void {
   let dragLine = 0;
 
   const render = () => {
+    colsEl.dataset.look = normalizeLook(rt.doc.settings.look);
     wrap.querySelectorAll<HTMLButtonElement>("[data-kb-group]").forEach((btn) => {
       btn.classList.toggle("active", btn.dataset.kbGroup === boardGroup);
     });
@@ -158,8 +204,9 @@ function mountKanbanTab(pane: HTMLElement): void {
                 ]
                   .filter(Boolean)
                   .join("");
+                const numSpan = c.num ? `<span class="task-num">${escHtml(c.num)}</span>` : "";
                 return `<div class="kanban-card mark-${c.mark}" draggable="true" data-kb-line="${c.line}">
-                  <div class="kanban-card-text"><span class="task-check task-${c.mark}" aria-hidden="true">${markGlyph(c.mark)}</span><span class="kanban-card-label">${escHtml(c.text)}</span></div>
+                  <div class="kanban-card-text"><span class="task-check task-${c.mark}" aria-hidden="true">${markGlyph(c.mark)}</span>${numSpan}<span class="kanban-card-label">${escHtml(c.text)}</span></div>
                   ${badges ? `<div class="kanban-card-meta">${badges}</div>` : ""}
                 </div>`;
               })
@@ -246,7 +293,7 @@ export function openKanbanModal(): void {
   openVirtualTab({
     id: "vtab:kanban",
     kind: "kanban",
-    title: () => rt.t.kanbanBoard,
+    title: () => `${rt.t.kanbanBoard} — ${currentDocTitle()}`,
     mount: mountKanbanTab,
   });
 }

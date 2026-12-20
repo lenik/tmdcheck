@@ -11,6 +11,10 @@ tmdcheck (0.2.5) unstable; urgency=medium
     filter chips with result counts, and auto-fit Gantt timeline range
   * Add view shortcuts: Alt+G (Timeline/Gantt), Alt+K (Kanban), Alt+A
     (Agenda), Ctrl+Alt+G (Backlinks & Knowledge Graph)
+  * Sync Kanban indicator shapes & numbering, show document name in
+    Kanban title, remove 66vh/68vh height cap on Kanban & Xref Graph,
+    disable graph animation & keep all nodes/labels inside viewport, and
+    update demo docs from {private} to {.private}
 
  -- Lenik (谢继雷) <lenik@bodz.net>  Sun, 20 Dec 2026 22:20:15 +0800
 

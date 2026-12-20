@@ -50,10 +50,12 @@ function renderGraphSvg(graph: WorkspaceGraph, focusPath: string, width: number,
   }
   const w = Math.max(320, Math.round(width));
   const h = Math.max(240, Math.round(height));
+  const padX = Math.max(84, Math.min(w * 0.22, 128));
+  const padY = Math.max(46, Math.min(h * 0.2, 68));
   const cx = w / 2;
-  const cy = h / 2;
-  const rx = Math.max(80, w * 0.37);
-  const ry = Math.max(70, h * 0.37);
+  const cy = h / 2 - 4;
+  const rx = Math.max(36, w / 2 - padX);
+  const ry = Math.max(36, h / 2 - padY);
   const pos = new Map<string, { x: number; y: number }>();
   nodes.forEach((n, i) => {
     const angle = (i / Math.max(1, nodes.length)) * Math.PI * 2 - Math.PI / 2;
@@ -90,7 +92,7 @@ function renderGraphSvg(graph: WorkspaceGraph, focusPath: string, width: number,
       </g>`;
     })
     .join("");
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" class="kg-svg kg-svg-fill">
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid meet" class="kg-svg kg-svg-fill">
     <defs>
       <marker id="kg-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
         <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="var(--accent)" fill-opacity="0.78"/>

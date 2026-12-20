@@ -13,8 +13,8 @@ Bienvenue dans **tmdcheck** — une applet et un éditeur Todo-Markdown avec vue
 
 ## 2. Tâches privées
 
-- [ ] Note personnelle / tâche confidentielle {private}
-- [ ] Cliquez sur la petite icône de clé d’une tâche privée pour retirer `{private}`, ou appuyez sur `Ctrl+'` {private}
+- [ ] Note personnelle / tâche confidentielle {.private}
+- [ ] Cliquez sur la petite icône de clé d’une tâche privée pour retirer `{.private}`, ou appuyez sur `Ctrl+'` {.private}
 
 ## 3. Tâches planifiées (cliquez sur une plage horaire pour la modifier)
 
@@ -42,7 +42,7 @@ Tableau (`Ctrl+Alt+T`, clic droit sur une cellule pour ajouter/supprimer des lig
 | Fonction | Raccourci | Remarques |
 | --- | --- | --- |
 | Gras / Italique / Souligné | `Ctrl+B` / `I` / `U` | Appuyez de nouveau pour annuler un marqueur vide ou sortir des balises |
-| Basculer Privé | `Ctrl+'` | Ajoute ou retire `{private}` |
+| Basculer Privé | `Ctrl+'` | Ajoute ou retire `{.private}` |
 | Changer le focus en vue divisée | `Ctrl+Tab` | Alterne entre Source et Aperçu |
 | Modifier l’horaire | Tâche → Modifier l’horaire | Prend en charge 12h/24h et les préréglages rapides |
 

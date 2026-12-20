@@ -13,8 +13,8 @@ Welcome to **tmdcheck** — a Todo-Markdown applet & editor with *Preview*, **Sp
 
 ## 2. Private Tasks
 
-- [ ] Personal note / secret task {private}
-- [ ] Click the small lock icon on a private task to remove `{private}`, or press `Ctrl+'` {private}
+- [ ] Personal note / secret task {.private}
+- [ ] Click the small lock icon on a private task to remove `{.private}`, or press `Ctrl+'` {.private}
 
 ## 3. Scheduled Tasks (Click Any Date Range to Edit)
 
@@ -42,7 +42,7 @@ Table (`Ctrl+Alt+T`, right-click cells to add/remove rows and columns):
 | Feature | Shortcut | Notes |
 | --- | --- | --- |
 | Bold / Italic / Underline | `Ctrl+B` / `I` / `U` | Press again to cancel empty or skip closing marks |
-| Toggle Private | `Ctrl+'` | Adds or removes `{private}` |
+| Toggle Private | `Ctrl+'` | Adds or removes `{.private}` |
 | Switch Split Focus | `Ctrl+Tab` | Switches between Source and Preview |
 | Edit Schedule | Task -> Edit schedule | Supports 12h/24h & quick presets |
 

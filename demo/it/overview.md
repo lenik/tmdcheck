@@ -13,8 +13,8 @@ Benvenuto in **tmdcheck** — un’applet ed editor Todo-Markdown con viste *Ant
 
 ## 2. Attività private
 
-- [ ] Nota personale / attività riservata {private}
-- [ ] Fai clic sull’icona della chiave su un’attività privata per rimuovere `{private}`, oppure premi `Ctrl+'` {private}
+- [ ] Nota personale / attività riservata {.private}
+- [ ] Fai clic sull’icona della chiave su un’attività privata per rimuovere `{.private}`, oppure premi `Ctrl+'` {.private}
 
 ## 3. Attività pianificate (fai clic su un intervallo per modificarlo)
 
@@ -42,7 +42,7 @@ Tabella (`Ctrl+Alt+T`, clic destro sulle celle per aggiungere/rimuovere righe e 
 | Funzione | Scorciatoia | Note |
 | --- | --- | --- |
 | Grassetto / Corsivo / Sottolineato | `Ctrl+B` / `I` / `U` | Premi di nuovo per annullare marcatori vuoti o superare la chiusura |
-| Attiva/disattiva Privata | `Ctrl+'` | Aggiunge o rimuove `{private}` |
+| Attiva/disattiva Privata | `Ctrl+'` | Aggiunge o rimuove `{.private}` |
 | Cambia focus vista divisa | `Ctrl+Tab` | Alterna tra Sorgente e Anteprima |
 | Modifica pianificazione | Attività → Modifica pianificazione | Supporta 12h/24h e preset rapidi |
 

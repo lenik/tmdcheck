@@ -13,8 +13,8 @@ Bienvenido a **tmdcheck** — una aplicación y editor Todo-Markdown con vistas 
 
 ## 2. Tareas privadas
 
-- [ ] Nota personal / tarea confidencial {private}
-- [ ] Haz clic en el icono de llave de una tarea privada para quitar `{private}`, o pulsa `Ctrl+'` {private}
+- [ ] Nota personal / tarea confidencial {.private}
+- [ ] Haz clic en el icono de llave de una tarea privada para quitar `{.private}`, o pulsa `Ctrl+'` {.private}
 
 ## 3. Tareas programadas (haz clic en cualquier rango para editar)
 
@@ -42,7 +42,7 @@ Tabla (`Ctrl+Alt+T`, clic derecho en las celdas para añadir o eliminar filas y 
 | Función | Atajo | Notas |
 | --- | --- | --- |
 | Negrita / Cursiva / Subrayado | `Ctrl+B` / `I` / `U` | Pulsa de nuevo para cancelar marcas vacías o salir del cierre |
-| Alternar Privada | `Ctrl+'` | Añade o quita `{private}` |
+| Alternar Privada | `Ctrl+'` | Añade o quita `{.private}` |
 | Cambiar foco en vista dividida | `Ctrl+Tab` | Alterna entre Código y Vista previa |
 | Editar horario | Tarea → Editar horario | Admite 12h/24h y ajustes rápidos |
 

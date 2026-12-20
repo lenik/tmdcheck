@@ -18,7 +18,7 @@
 - [x] デスクトップ通知リマインダーとクリック可能なアプリ内トースト
 - [x] カスタム `{...}` 拡張バッジ：優先度（`{ !1 }`–`{ !5 }`）、見積時間＆ライブタイマー（`{ est 30m }`）、担当者・タグ（`{ @work }`、`{ #release }`）
 - [x] クイックコマンドパレット（`Ctrl+K`）と複数ファイル横断タスクアジェンダ（`Ctrl+Shift+T`）
-- [x] CalDAV / iCalendar (`.ics`) 双方向同期、HTML/PDF 出力、Git 差分ガター＆インライン Blame、AES-256-GCM 暗号化 `{private}` ブロック
+- [x] CalDAV / iCalendar (`.ics`) 双方向同期、HTML/PDF 出力、Git 差分ガター＆インライン Blame、AES-256-GCM 暗号化 `{.private}` ブロック
 - [x] 専用の音声 / ASR 設定ページ、ツールバー没入型 VAD ASR トグル、手動 WAV 録音＋スピーカー再生＆連動削除
 - [x] 画面・印刷向けフォント設定（Sans / Serif / Monospace の優先フォールバック順）
 - [x] 9 言語の UI とデモドキュメントのローカライズ

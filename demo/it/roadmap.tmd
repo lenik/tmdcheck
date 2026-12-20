@@ -18,7 +18,7 @@ Traguardi di sviluppo e piani futuri per **tmdcheck** — lo studio Markdown e l
 - [x] Notifiche promemoria desktop con avvisi cliccabili nell’app
 - [x] Badge `{...}`: priorità (`{ !1 }`–`{ !5 }`), durata e timer live (`{ est 30m }`), assegnatari e tag (`{ @work }`, `{ #release }`)
 - [x] Tavolozza comandi rapida (`Ctrl+K`) e agenda multi-file (`Ctrl+Shift+T`)
-- [x] Sincronizzazione CalDAV / iCalendar (`.ics`), export HTML/PDF autonomo, margine Git diff & blame, blocchi `{private}` cifrati AES-256-GCM
+- [x] Sincronizzazione CalDAV / iCalendar (`.ics`), export HTML/PDF autonomo, margine Git diff & blame, blocchi `{.private}` cifrati AES-256-GCM
 - [x] Pagina dedicata Voce/ASR, interruttore ASR immersivo (VAD) e registrazioni WAV manuali con altoparlante riproducibile ed eliminazione accoppiata
 - [x] Preferenze caratteri schermo e stampa con elenchi ordinati Sans / Serif / Monospace
 - [x] Interfaccia e documenti demo localizzati in 9 lingue
