@@ -88,6 +88,9 @@ pub(crate) struct SettingsPatch {
     pub(crate) line_ending: Option<String>,
     pub(crate) spell_check: Option<bool>,
     pub(crate) typewriter_mode: Option<bool>,
+    pub(crate) git_blame_inline: Option<bool>,
+    pub(crate) git_blame_bubble: Option<bool>,
+    pub(crate) git_blame_bubble_opacity: Option<u8>,
     pub(crate) media_add_dot_slash: Option<bool>,
     pub(crate) media_auto_escape_url: Option<bool>,
     pub(crate) media_insert_action: Option<String>,
@@ -369,6 +372,9 @@ pub(crate) async fn save_settings(
         if let Some(v) = patch.line_ending { cfg.line_ending = normalize_line_ending(&v); }
         if let Some(v) = patch.spell_check { cfg.spell_check = v; }
         if let Some(v) = patch.typewriter_mode { cfg.typewriter_mode = v; }
+        if let Some(v) = patch.git_blame_inline { cfg.git_blame_inline = v; }
+        if let Some(v) = patch.git_blame_bubble { cfg.git_blame_bubble = v; }
+        if let Some(v) = patch.git_blame_bubble_opacity { cfg.git_blame_bubble_opacity = v.clamp(20, 100); }
         if let Some(v) = patch.media_add_dot_slash { cfg.media_add_dot_slash = v; }
         if let Some(v) = patch.media_auto_escape_url { cfg.media_auto_escape_url = v; }
         if let Some(v) = patch.media_insert_action { cfg.media_insert_action = normalize_media_insert_action(&v); }

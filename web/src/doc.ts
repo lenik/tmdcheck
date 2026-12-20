@@ -20,7 +20,7 @@ import {
 import { showHelp } from "./dialogs";
 import { formatSelection, markLine } from "./edit-actions";
 import { configureEditor, setEditorDoc } from "./editor";
-import { refreshGitBlame, refreshGitDiff } from "./git-gutter";
+import { refreshGitBlame, refreshGitDiff, wirePreviewGitBlame } from "./git-gutter";
 import { localeInfo } from "./i18n";
 import { icons } from "./icons";
 import { showMediaMenu, toggleRecord } from "./media-ui";
@@ -127,6 +127,9 @@ export function applyChrome(): void {
   labeled("#lab-copy-whole-lines", icons.list, rt.t.copyWholeLines);
   set("#grp-typewriter", rt.t.grpTypewriter);
   labeled("#lab-typewriter", icons.design, rt.t.typewriterMode);
+  labeled("#lab-git-blame-inline", icons.history, rt.t.gitBlameInline);
+  labeled("#lab-git-blame-bubble", icons.history, rt.t.gitBlameBubble);
+  labeled("#lab-git-blame-opacity", icons.history, rt.t.gitBlameOpacity);
   // Markdown
   set("#grp-md-syntax", rt.t.grpMdSyntax);
   labeled("#lab-md-strict", icons.check, rt.t.mdStrictMode);
@@ -471,10 +474,11 @@ export function applyDoc(next: DocumentDto, replaceEditor: boolean): void {
     void renderGraphView();
   }
   refreshAgendaView();
+  wirePreviewGitBlame(rt.previewEl);
   if (rt.doc.mode === "source" || rt.doc.mode === "split") {
     refreshGitDiff(rt.editor, rt.doc.path, rt.doc.content, switched);
-    void refreshGitBlame(rt.editor, rt.doc.path, switched);
   }
+  void refreshGitBlame(rt.editor, rt.doc.path, switched);
   applyWindowChrome(rt.doc.window);
   if (next.fragment) {
     navigateToAnchor(next.fragment);

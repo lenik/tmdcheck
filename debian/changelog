@@ -18,6 +18,10 @@ tmdcheck (0.2.5) unstable; urgency=medium
   * Sync task indicator look & hierarchical numbering in Agenda and
     Timeline views; turn Kanban (Ctrl+4) and Knowledge Graph (Ctrl+5)
     into switchable document views with toolbar buttons after Source
+  * Translate encryption/decryption dialog across all 9 locales, rename
+    menu to Git Blame, add inline/bubble toggles & opacity setting
+    (default 78%), show Git Blame hover bubble in Preview as well, and
+    localize known author [pub.]lenik@bodz.net
 
  -- Lenik (谢继雷) <lenik@bodz.net>  Sun, 20 Dec 2026 22:20:15 +0800
 

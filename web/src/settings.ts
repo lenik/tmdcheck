@@ -215,6 +215,11 @@ export function openSettings(page = "general"): void {
   setSwitch("copy_markdown_plain", Boolean(s.copy_markdown_plain));
   setSwitch("copy_whole_lines", s.copy_whole_lines !== false);
   setSwitch("typewriter_mode", Boolean(s.typewriter_mode));
+  setSwitch("git_blame_inline", s.git_blame_inline !== false);
+  setSwitch("git_blame_bubble", s.git_blame_bubble !== false);
+  (form.elements.namedItem("git_blame_bubble_opacity") as HTMLInputElement).value = String(
+    Math.max(20, Math.min(100, Number(s.git_blame_bubble_opacity ?? 78) || 78)),
+  );
   // Markdown
   setSwitch("md_strict_mode", Boolean(s.md_strict_mode));
   (form.elements.namedItem("md_heading_style") as HTMLSelectElement).value = s.md_heading_style || "atx";
@@ -319,6 +324,12 @@ export function applySettings(): void {
       line_ending: (form.elements.namedItem("line_ending") as HTMLSelectElement).value,
       spell_check: (form.elements.namedItem("spell_check") as HTMLInputElement).checked,
       typewriter_mode: (form.elements.namedItem("typewriter_mode") as HTMLInputElement).checked,
+      git_blame_inline: (form.elements.namedItem("git_blame_inline") as HTMLInputElement).checked,
+      git_blame_bubble: (form.elements.namedItem("git_blame_bubble") as HTMLInputElement).checked,
+      git_blame_bubble_opacity: Math.max(
+        20,
+        Math.min(100, Number((form.elements.namedItem("git_blame_bubble_opacity") as HTMLInputElement).value) || 78),
+      ),
       media_add_dot_slash: (form.elements.namedItem("media_add_dot_slash") as HTMLInputElement).checked,
       media_auto_escape_url: (form.elements.namedItem("media_auto_escape_url") as HTMLInputElement).checked,
       media_insert_action: (form.elements.namedItem("media_insert_action") as HTMLSelectElement).value,

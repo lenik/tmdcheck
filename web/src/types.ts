@@ -148,6 +148,9 @@ export type SettingsDto = {
   line_ending: string;
   spell_check: boolean;
   typewriter_mode: boolean;
+  git_blame_inline: boolean;
+  git_blame_bubble: boolean;
+  git_blame_bubble_opacity: number;
   media_add_dot_slash: boolean;
   media_auto_escape_url: boolean;
   media_insert_action: string;

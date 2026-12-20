@@ -485,6 +485,12 @@ pub struct AppConfig {
     pub spell_check: bool,
     #[serde(default)]
     pub typewriter_mode: bool,
+    #[serde(default = "default_true")]
+    pub git_blame_inline: bool,
+    #[serde(default = "default_true")]
+    pub git_blame_bubble: bool,
+    #[serde(default = "default_blame_opacity")]
+    pub git_blame_bubble_opacity: u8,
     // Media files & insert behavior
     #[serde(default)]
     pub media_add_dot_slash: bool,
@@ -603,6 +609,10 @@ pub fn remember_recent(files: &mut Vec<String>, path: &str) {
 
 fn default_true() -> bool {
     true
+}
+
+fn default_blame_opacity() -> u8 {
+    78
 }
 
 fn default_indent() -> String {
@@ -843,6 +853,9 @@ impl Default for AppConfig {
             line_ending: default_line_ending(),
             spell_check: false,
             typewriter_mode: false,
+            git_blame_inline: true,
+            git_blame_bubble: true,
+            git_blame_bubble_opacity: default_blame_opacity(),
             media_add_dot_slash: false,
             media_auto_escape_url: true,
             media_insert_action: default_media_insert_action(),

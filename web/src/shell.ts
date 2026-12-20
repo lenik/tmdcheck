@@ -178,6 +178,9 @@ rt.app.innerHTML = `
               <div class="setting-row"><span class="setting-label" id="lab-copy-whole-lines"></span><button type="button" class="switch" role="switch" data-switch="copy_whole_lines"></button><input type="checkbox" name="copy_whole_lines" hidden /></div>
               <div class="settings-group-title" id="grp-typewriter"></div>
               <div class="setting-row"><span class="setting-label" id="lab-typewriter"></span><button type="button" class="switch" role="switch" data-switch="typewriter_mode"></button><input type="checkbox" name="typewriter_mode" hidden /></div>
+              <div class="setting-row"><span class="setting-label" id="lab-git-blame-inline"></span><button type="button" class="switch" role="switch" data-switch="git_blame_inline"></button><input type="checkbox" name="git_blame_inline" hidden /></div>
+              <div class="setting-row"><span class="setting-label" id="lab-git-blame-bubble"></span><button type="button" class="switch" role="switch" data-switch="git_blame_bubble"></button><input type="checkbox" name="git_blame_bubble" hidden /></div>
+              <div class="setting-row inline-field"><span class="setting-label" id="lab-git-blame-opacity"></span><span class="inline-unit"><input class="inline-num short" type="number" name="git_blame_bubble_opacity" min="20" max="100" placeholder="78" /><span>%</span></span></div>
             </section>
             <section class="settings-page" data-settings-page="markdown" hidden>
               <div class="settings-group-title" id="grp-md-syntax"></div>

@@ -35,18 +35,21 @@ export function openCryptoModal(mode: CryptoMode, lines?: number[]): void {
   targetLines = lines && lines.length ? lines : rt.selectedLines.length ? [...rt.selectedLines] : [rt.focusLine || 1];
 
   if (mode === "encrypt") {
-    title.textContent = "Encrypt Private Task Block";
-    desc.textContent = "Encrypt selected task line(s) with AES-256-GCM (PBKDF2). You will need this passphrase to unlock them.";
-    ok.textContent = "Encrypt";
+    title.textContent = rt.t.cryptoEncryptTitle;
+    desc.textContent = rt.t.cryptoEncryptDesc;
+    ok.textContent = rt.t.cryptoEncryptBtn;
   } else if (mode === "decrypt-perm") {
-    title.textContent = "Permanently Decrypt Task";
-    desc.textContent = "Enter passphrase to replace [ enc:: ... ] with plaintext in the document.";
-    ok.textContent = "Decrypt";
+    title.textContent = rt.t.cryptoDecryptTitle;
+    desc.textContent = rt.t.cryptoDecryptDesc;
+    ok.textContent = rt.t.cryptoDecryptBtn;
   } else {
-    title.textContent = "Unlock Encrypted Private Blocks";
-    desc.textContent = "Enter passphrase to view encrypted private blocks for this session.";
-    ok.textContent = "Unlock";
+    title.textContent = rt.t.cryptoUnlockTitle;
+    desc.textContent = rt.t.cryptoUnlockDesc;
+    ok.textContent = rt.t.cryptoUnlockBtn;
   }
+  const cancelBtn = modal.querySelector<HTMLButtonElement>('[data-act="crypto-cancel"]');
+  if (cancelBtn) cancelBtn.textContent = rt.t.cancel;
+  input.placeholder = rt.t.cryptoPassPlaceholder;
   input.value = "";
   modal.hidden = false;
   input.focus();
@@ -84,7 +87,7 @@ export function wireCryptoModal(): void {
           closeCryptoModal();
           paintPreview(true);
           if (count === 0) {
-            showAlert("No encrypted [ enc:: ... ] blocks found in this document.");
+            showAlert(rt.t.cryptoNoneFound);
           }
           return;
         }
@@ -110,7 +113,7 @@ export function wireCryptoModal(): void {
           applyDoc(doc, true);
         }
       } catch (err) {
-        showAlert(`Passphrase error:\n${String(err)}`);
+        showAlert(`${rt.t.cryptoPassError}\n${String(err)}`);
       }
     })();
   });

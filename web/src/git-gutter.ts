@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { RangeSet, RangeSetBuilder, StateEffect, StateField } from "@codemirror/state";
 import { Decoration, type DecorationSet, EditorView, GutterMarker, WidgetType, gutter } from "@codemirror/view";
+import { rt } from "./state";
 
 export type GitDiffLine = {
   line: number;
@@ -96,17 +97,30 @@ const gitBlameDataField = StateField.define<BlameState>({
   },
 });
 
+function localizeAuthor(author: string, email: string): string {
+  const lower = (email || "").trim().toLowerCase();
+  if (/^(pub\.)?lenik@bodz\.net$/.test(lower)) {
+    const loc = (rt.doc.settings.locale || "en").toLowerCase();
+    if (loc.startsWith("zh")) return "谢继雷";
+    if (loc.startsWith("ja")) return "謝継雷 (Lenik)";
+    if (loc.startsWith("ko")) return "셰지레이 (Lenik)";
+    return "Lenik (Xie Jilei)";
+  }
+  return author;
+}
+
 const gitBlameDecoField = StateField.define<DecorationSet>({
   create: () => Decoration.none,
   update(_decos, tr) {
     const data = tr.state.field(gitBlameDataField);
-    if (!data.enabled || !data.byLine.size) return Decoration.none;
+    if (!data.enabled || rt.doc.settings.git_blame_inline === false || !data.byLine.size) return Decoration.none;
     const head = tr.state.selection.main.head;
     const lineObj = tr.state.doc.lineAt(head);
     const info = data.byLine.get(lineObj.number);
     if (!info) return Decoration.none;
     const summary = info.summary.length > 48 ? `${info.summary.slice(0, 47)}…` : info.summary;
-    const label = `  ${info.author}, ${info.date} · ${info.sha}${summary ? ` · ${summary}` : ""}`;
+    const displayAuthor = localizeAuthor(info.author, info.email);
+    const label = `  ${displayAuthor}, ${info.date} · ${info.sha}${summary ? ` · ${summary}` : ""}`;
     return Decoration.set([
       Decoration.widget({ widget: new BlameWidget(label), side: 1 }).range(lineObj.to),
     ]);
@@ -144,19 +158,26 @@ function authorInitials(name: string): string {
 }
 
 function renderBlameBubble(info: GitBlameLine, x: number, y: number): void {
+  if (rt.doc.settings.git_blame_bubble === false) {
+    hideBlameBubble();
+    return;
+  }
   const el = ensureBlameBubble();
+  const opacityPct = Math.max(20, Math.min(100, Number(rt.doc.settings.git_blame_bubble_opacity ?? 78) || 78));
+  el.style.opacity = String(opacityPct / 100);
   const email = (info.email || "").trim().toLowerCase();
+  const displayAuthor = localizeAuthor(info.author, info.email);
   const cachedUrl = email ? avatarCache.get(email) : undefined;
   const esc = (s: string) =>
     s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   const avatarHtml = cachedUrl
     ? `<img class="git-blame-avatar" src="${cachedUrl}" alt="" />`
-    : `<span class="git-blame-avatar git-blame-initials">${esc(authorInitials(info.author))}</span>`;
+    : `<span class="git-blame-avatar git-blame-initials">${esc(authorInitials(displayAuthor))}</span>`;
   el.innerHTML = `
     <div class="git-blame-bubble-row">
       ${avatarHtml}
       <div class="git-blame-bubble-meta">
-        <div class="git-blame-bubble-author">${esc(info.author)}${email ? ` <span class="git-blame-bubble-email">&lt;${esc(email)}&gt;</span>` : ""}</div>
+        <div class="git-blame-bubble-author">${esc(displayAuthor)}${email ? ` <span class="git-blame-bubble-email">&lt;${esc(email)}&gt;</span>` : ""}</div>
         <div class="git-blame-bubble-sub"><code>${esc(info.sha)}</code> · ${esc(info.date)}</div>
       </div>
     </div>
@@ -245,7 +266,35 @@ export function gitGutterExtensions() {
 let blameEnabled = false;
 let lastBlamePath = "";
 let cachedBlame: GitBlameLine[] = [];
+const cachedBlameByLine = new Map<number, GitBlameLine>();
 let diffTimer = 0;
+let previewBlameWired = false;
+
+export function wirePreviewGitBlame(previewEl: HTMLElement): void {
+  if (previewBlameWired) return;
+  previewBlameWired = true;
+  previewEl.addEventListener("mousemove", (event) => {
+    if (!blameEnabled || rt.doc.settings.git_blame_bubble === false || !cachedBlameByLine.size) {
+      hideBlameBubble();
+      return;
+    }
+    const target = event.target as HTMLElement | null;
+    const lineEl = target?.closest<HTMLElement>("[data-line]");
+    const lineNo = Number(lineEl?.dataset.line || 0);
+    const info = lineNo > 0 ? cachedBlameByLine.get(lineNo) : undefined;
+    if (!info) {
+      hideBlameBubble();
+      return;
+    }
+    window.clearTimeout(bubbleHideTimer);
+    bubbleLine = lineNo;
+    renderBlameBubble(info, event.clientX, event.clientY);
+  });
+  previewEl.addEventListener("mouseleave", () => {
+    window.clearTimeout(bubbleHideTimer);
+    bubbleHideTimer = window.setTimeout(hideBlameBubble, 120);
+  });
+}
 
 export function isGitBlameEnabled(): boolean {
   return blameEnabled;
@@ -272,6 +321,8 @@ export function refreshGitDiff(view: EditorView, path: string | null, content: s
 
 export async function refreshGitBlame(view: EditorView, path: string | null, forceReload = false): Promise<void> {
   if (!blameEnabled || !path) {
+    cachedBlameByLine.clear();
+    hideBlameBubble();
     view.dispatch({ effects: setGitBlameEffect.of({ lines: [], enabled: blameEnabled }) });
     return;
   }
@@ -283,6 +334,8 @@ export async function refreshGitBlame(view: EditorView, path: string | null, for
       cachedBlame = [];
     }
   }
+  cachedBlameByLine.clear();
+  for (const row of cachedBlame) cachedBlameByLine.set(row.line, row);
   view.dispatch({ effects: setGitBlameEffect.of({ lines: cachedBlame, enabled: true }) });
 }
 
