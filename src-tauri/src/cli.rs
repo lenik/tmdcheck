@@ -39,6 +39,11 @@ With no FILE, reopen the last document or start empty.\n")
     print!("      --version      ");
     println!("{}", tr("output version information and exit"));
     println!();
+    println!("Headless subcommands:");
+    println!("  agenda [--json] [--open] [DIR]      list project tasks");
+    println!("  check-due [--json] [DIR]            list open scheduled tasks (exit 2 if any)");
+    println!("  export <FILE> [-o <OUT.html>]       export standalone HTML");
+    println!();
     println!(
         "{}",
         tr("Report bugs to: <{email}>").replace("{email}", "tmdcheck@bodz.net")

@@ -10,6 +10,7 @@ mod drafts;
 mod export_cmds;
 mod files;
 mod git_cmds;
+mod headless;
 mod i18n;
 mod place;
 mod print;
@@ -42,8 +43,11 @@ use std::sync::Mutex;
 use tauri::{Emitter, Manager, WindowEvent};
 
 pub fn run() {
-    quiet_tray_thaw_warning();
     let argv: Vec<String> = std::env::args().collect();
+    if let Some(code) = crate::headless::try_run_subcommand(&argv) {
+        std::process::exit(code);
+    }
+    quiet_tray_thaw_warning();
     init_i18n(argv.first().map(String::as_str).unwrap_or("tmdcheck"));
 
     let cli = match parse_cli(&argv) {
@@ -234,6 +238,8 @@ pub fn run() {
             project_root,
             list_project_files,
             scan_project_tasks,
+            list_workspace_links,
+            list_custom_templates,
             toggle_file_task,
             git_file_diff,
             git_file_blame,

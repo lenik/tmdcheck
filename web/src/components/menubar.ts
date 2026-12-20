@@ -21,11 +21,14 @@ import { openAgendaModal } from "../agenda";
 import { openCommandPalette } from "../command-palette";
 import { lockPrivateSession, openCryptoModal } from "../crypto-ui";
 import { isGitBlameEnabled, toggleGitBlame } from "../git-gutter";
+import { openGraphModal } from "../graph";
 import { exportIcsDialog, importIcsDialog, openCaldavModal } from "../ical";
+import { openKanbanModal } from "../kanban";
 import { openScheduleDialog } from "../schedule-dialog";
 import { openSettings } from "../settings";
 import { rt } from "../state";
 import { editTable, type TableAct } from "../table";
+import { openTemplatesModal } from "../templates";
 import type { DocumentDto, MenuItem } from "../types";
 import { escHtml } from "../util/dom";
 import { hideMenu, menuIcon } from "./context-menu";
@@ -47,6 +50,7 @@ export function menuItems(id: string): MenuItem[] {
   if (id === "file") {
     return [
       { label: rt.t.newFile, act: "new", accel: "Ctrl+N" },
+      { label: "New from Template…", act: "new-template" },
       { label: rt.t.open, act: "open", accel: "Ctrl+O" },
       { label: "", act: "", sep: true },
       {
@@ -117,6 +121,7 @@ export function menuItems(id: string): MenuItem[] {
   if (id === "insert") {
     return [
       { label: rt.t.insertTask, act: "insert-task", accel: "Ctrl+Enter" },
+      { label: "Insert Template…", act: "insert-template" },
       { label: rt.t.insertList, act: "insert-list", accel: "Ctrl+Alt+O" },
       { label: rt.t.insertBullets, act: "insert-bullets", accel: "Ctrl+Alt+U" },
       { label: rt.t.insertTable, act: "insert-table", accel: "Ctrl+Alt+T" },
@@ -136,6 +141,8 @@ export function menuItems(id: string): MenuItem[] {
       { label: rt.t.markPrivate, act: "private", accel: "Ctrl+'" },
       { label: rt.t.editSchedule, act: "edit-schedule", accel: "Ctrl+Alt+S" },
       { label: "Project Task Agenda…", act: "agenda", accel: "Ctrl+Shift+T" },
+      { label: "Project Timeline / Gantt…", act: "timeline-gantt" },
+      { label: "Kanban Board…", act: "kanban-board" },
       { label: "", act: "", sep: true },
       {
         label: "Encrypted Blocks…",
@@ -208,6 +215,7 @@ export function menuItems(id: string): MenuItem[] {
       },
       { label: "", act: "", sep: true },
       { label: rt.t.navigator, act: "nav", accel: "Ctrl+L", checked: rt.navOpen },
+      { label: "Backlinks & Knowledge Graph…", act: "knowledge-graph" },
       { label: "Git Inline Blame (Source)", act: "toggle-git-blame", checked: isGitBlameEnabled() },
       { label: rt.t.showMenu, act: "toggle-menubar", accel: "F10", checked: Boolean(rt.doc.settings.show_menubar) },
       { label: rt.t.showToolbar, act: "toggle-toolbar", accel: "F9", checked: rt.doc.settings.show_toolbar !== false },
@@ -557,7 +565,12 @@ export function runMenuAct(act: string): void {
   if (act === "import-ics") void importIcsDialog();
   if (act === "caldav-sync") openCaldavModal();
   if (act === "command-palette") void openCommandPalette();
-  if (act === "agenda") void openAgendaModal();
+  if (act === "agenda") void openAgendaModal("", "list");
+  if (act === "timeline-gantt") void openAgendaModal("", "timeline");
+  if (act === "kanban-board") openKanbanModal();
+  if (act === "new-template") void openTemplatesModal("new");
+  if (act === "insert-template") void openTemplatesModal("insert");
+  if (act === "knowledge-graph") void openGraphModal();
   if (act === "crypto-encrypt") openCryptoModal("encrypt");
   if (act === "crypto-unlock") openCryptoModal("unlock");
   if (act === "crypto-lock") lockPrivateSession();

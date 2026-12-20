@@ -25,20 +25,20 @@ Development milestones and future plans for **tmdcheck** — the distraction-fre
 
 ## 0.3.x — Templates, Rich Views & Automation
 
-- [ ] Document & task templates (daily journal, meeting minutes, sprint checklist) with variable expansion { !2 } { #templates }
-- [ ] Kanban / board projection view grouped by status, priority, or `#tag` alongside Preview / Split / Source { !1 } { #views }
-- [ ] Timeline / Gantt overview for multi-day scheduled tasks across a project directory { !2 } { #schedule }
-- [ ] Saved search filters & smart virtual views (e.g. `@me + overdue + !1..2`) { !2 } { #search }
-- [ ] Inline LaTeX math (KaTeX) and Mermaid diagram rendering in Preview & Print/PDF export { !3 } { #markdown }
-- [ ] CLI headless automation mode (`tmdcheck export`, `tmdcheck agenda --json`, `tmdcheck check-due`) { !2 } { #cli }
+- [x] Document & task templates (daily journal, meeting minutes, sprint checklist) with variable expansion [ priority:: 2 ] [ tags:: #templates ]
+- [x] Kanban / board projection view grouped by status, priority, or `#tag` alongside Preview / Split / Source [ priority:: 1 ] [ tags:: #views ]
+- [x] Timeline / Gantt overview for multi-day scheduled tasks across a project directory [ priority:: 2 ] [ tags:: #schedule ]
+- [x] Saved search filters & smart virtual views (e.g. `@me + overdue + !1..2`) [ priority:: 2 ] [ tags:: #search ]
+- [x] Inline LaTeX math and offline SVG Mermaid / Flowchart / Sequence diagram rendering in Preview & Print/PDF export [ priority:: 3 ] [ tags:: #markdown ]
+- [x] CLI headless automation mode (`tmdcheck export`, `tmdcheck agenda --json`, `tmdcheck check-due`) [ priority:: 2 ] [ tags:: #cli ]
 
 ## 0.4.x — Sync, Voice Intelligence & Plugins
 
-- [ ] Git auto-sync (background pull/commit/push with conflict merge assistant) { !1 } { #sync }
-- [ ] Two-way sync adapters for Nextcloud Tasks, Todoist, and GitHub Issues { !2 } { #sync }
-- [ ] Voice command & post-processing mode (auto-punctuation, task extraction, and meeting summary via configurable LLM endpoint) { !2 } { #voice }
-- [ ] Backlinks, wiki-links (`[[note]]`), and local knowledge graph explorer for `.tmd`/`.md` workspaces { !3 } { #notes }
-- [ ] Lightweight JavaScript/WASM plugin API for custom `{...}` attributes, exporters, and themes { !3 } { #plugins }
+- [ ] Git auto-sync (background pull/commit/push with conflict merge assistant) [ priority:: 1 ] [ tags:: #sync ]
+- [ ] Two-way sync adapters for Nextcloud Tasks, Todoist, and GitHub Issues [ priority:: 2 ] [ tags:: #sync ]
+- [ ] Voice command & post-processing mode (auto-punctuation, task extraction, and meeting summary via configurable LLM endpoint) [ priority:: 2 ] [ tags:: #voice ]
+- [x] Backlinks, wiki-links (`[[note]]`), and local knowledge graph explorer for `.tmd`/`.md` workspaces [ priority:: 3 ] [ tags:: #notes ]
+- [ ] Lightweight JavaScript/WASM plugin API for custom `{...}` attributes, exporters, and themes [ priority:: 3 ] [ tags:: #plugins ]
 
 ## 1.0 — Cross-Platform Ecosystem
 

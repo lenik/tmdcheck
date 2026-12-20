@@ -185,6 +185,195 @@ pub(crate) fn extract_tasks_from_text(
     }
 }
 
+pub(crate) fn scan_tasks_in_dir(base: &Path) -> Vec<AgendaTaskDto> {
+    let mut files = Vec::new();
+    walk_project(base, base, 0, &mut files, 1500);
+    let mut tasks = Vec::new();
+    for f in files {
+        if !f.is_doc {
+            continue;
+        }
+        if let Ok(content) = read_text(Path::new(&f.path)) {
+            extract_tasks_from_text(&f.path, &f.rel_path, &content, &mut tasks);
+        }
+    }
+    tasks
+}
+
+#[derive(Serialize)]
+pub(crate) struct WikiLinkEdgeDto {
+    pub(crate) from_path: String,
+    pub(crate) from_rel: String,
+    pub(crate) to_path: String,
+    pub(crate) to_rel: String,
+    pub(crate) raw_target: String,
+    pub(crate) line: usize,
+}
+
+#[derive(Serialize)]
+pub(crate) struct WorkspaceGraphDto {
+    pub(crate) nodes: Vec<ProjectFileDto>,
+    pub(crate) edges: Vec<WikiLinkEdgeDto>,
+}
+
+fn extract_wiki_targets(content: &str) -> Vec<(usize, String)> {
+    let mut out = Vec::new();
+    let mut in_fence = false;
+    for (idx, line) in content.lines().enumerate() {
+        let trimmed = line.trim_start();
+        if trimmed.starts_with("```") || trimmed.starts_with("~~~") {
+            in_fence = !in_fence;
+            continue;
+        }
+        if in_fence {
+            continue;
+        }
+        let bytes = line.as_bytes();
+        let mut i = 0;
+        while i + 3 < bytes.len() {
+            if bytes[i] == b'[' && bytes[i + 1] == b'[' {
+                if let Some(rel_end) = line[i + 2..].find("]]") {
+                    let inner = line[i + 2..i + 2 + rel_end].trim();
+                    let target = inner
+                        .split('|')
+                        .next()
+                        .unwrap_or("")
+                        .trim_end_matches('\\')
+                        .split('#')
+                        .next()
+                        .unwrap_or("")
+                        .trim();
+                    if !target.is_empty() {
+                        out.push((idx + 1, target.to_string()));
+                    }
+                    i += 2 + rel_end + 2;
+                    continue;
+                }
+            }
+            i += 1;
+        }
+    }
+    out
+}
+
+#[tauri::command]
+pub(crate) fn list_workspace_links(
+    state: tauri::State<AppState>,
+    root: Option<String>,
+) -> WorkspaceGraphDto {
+    let base = resolve_root(&state, root);
+    let mut files = Vec::new();
+    walk_project(&base, &base, 0, &mut files, 1500);
+    let docs: Vec<ProjectFileDto> = files.into_iter().filter(|f| f.is_doc).collect();
+
+    let mut stem_map: HashMap<String, (String, String)> = HashMap::new();
+    let mut name_map: HashMap<String, (String, String)> = HashMap::new();
+    for d in &docs {
+        let p = Path::new(&d.rel_path);
+        let rel_no_ext = p
+            .with_extension("")
+            .to_string_lossy()
+            .replace('\\', "/")
+            .to_ascii_lowercase();
+        stem_map
+            .entry(rel_no_ext)
+            .or_insert_with(|| (d.path.clone(), d.rel_path.clone()));
+        if let Some(stem) = p.file_stem().and_then(|s| s.to_str()) {
+            stem_map
+                .entry(stem.to_ascii_lowercase())
+                .or_insert_with(|| (d.path.clone(), d.rel_path.clone()));
+        }
+        name_map
+            .entry(d.name.to_ascii_lowercase())
+            .or_insert_with(|| (d.path.clone(), d.rel_path.clone()));
+        name_map
+            .entry(d.rel_path.replace('\\', "/").to_ascii_lowercase())
+            .or_insert_with(|| (d.path.clone(), d.rel_path.clone()));
+    }
+
+    let mut open_map: HashMap<String, String> = HashMap::new();
+    {
+        let session = state.session.lock().expect("session");
+        for tab in &session.tabs {
+            if let Some(p) = &tab.path {
+                open_map.insert(p.display().to_string(), tab.content.clone());
+            }
+        }
+    }
+
+    let mut edges = Vec::new();
+    for d in &docs {
+        let content = if let Some(live) = open_map.get(&d.path) {
+            live.clone()
+        } else {
+            match read_text(Path::new(&d.path)) {
+                Ok(t) => t,
+                Err(_) => continue,
+            }
+        };
+        for (line, target) in extract_wiki_targets(&content) {
+            let key = target.trim_start_matches("./").replace('\\', "/").to_ascii_lowercase();
+            let resolved = name_map
+                .get(&key)
+                .or_else(|| stem_map.get(&key))
+                .cloned();
+            let (to_path, to_rel) = resolved.unwrap_or_else(|| (String::new(), target.clone()));
+            edges.push(WikiLinkEdgeDto {
+                from_path: d.path.clone(),
+                from_rel: d.rel_path.clone(),
+                to_path,
+                to_rel,
+                raw_target: target,
+                line,
+            });
+        }
+    }
+    WorkspaceGraphDto { nodes: docs, edges }
+}
+
+#[derive(Serialize)]
+pub(crate) struct CustomTemplateDto {
+    pub(crate) id: String,
+    pub(crate) name: String,
+    pub(crate) body: String,
+}
+
+#[tauri::command]
+pub(crate) fn list_custom_templates(
+    state: tauri::State<AppState>,
+) -> Vec<CustomTemplateDto> {
+    let mut dirs = Vec::new();
+    let root = resolve_root(&state, None);
+    dirs.push(root.join(".tmdcheck").join("templates"));
+    if let Ok(home) = std::env::var("HOME") {
+        dirs.push(PathBuf::from(home).join(".config").join("tmdcheck").join("templates"));
+    }
+    let mut out = Vec::new();
+    for dir in dirs {
+        let Ok(rd) = fs::read_dir(&dir) else { continue };
+        let mut paths: Vec<PathBuf> = rd.flatten().map(|e| e.path()).collect();
+        paths.sort();
+        for p in paths {
+            if !p.is_file() || !is_markdown_ext(&p) {
+                continue;
+            }
+            if let Ok(body) = read_text(&p) {
+                let name = p
+                    .file_stem()
+                    .and_then(|s| s.to_str())
+                    .unwrap_or("Template")
+                    .to_string();
+                out.push(CustomTemplateDto {
+                    id: format!("custom:{}", p.display()),
+                    name,
+                    body,
+                });
+            }
+        }
+    }
+    out
+}
+
 #[tauri::command]
 pub(crate) fn scan_project_tasks(
     state: tauri::State<AppState>,

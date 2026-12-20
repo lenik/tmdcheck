@@ -30,6 +30,9 @@ import { wireColorDialog } from "./color-dialog";
 import { wireScheduleDialog } from "./schedule-dialog";
 import { wireShortcutCapture } from "./shortcut-capture";
 import { openAgendaModal, wireAgendaModal } from "./agenda";
+import { openGraphModal } from "./graph";
+import { openKanbanModal } from "./kanban";
+import { openTemplatesModal } from "./templates";
 import { registerPaletteCommands, wireCommandPalette } from "./command-palette";
 import { lockPrivateSession, openCryptoModal, wireCryptoModal } from "./crypto-ui";
 import { toggleGitBlame } from "./git-gutter";
@@ -52,7 +55,12 @@ wireCaldavModal();
 wireCryptoModal();
 
 registerPaletteCommands([
-  { label: "Project Task Agenda", detail: "Ctrl+Shift+T · Aggregate tasks across project", act: () => void openAgendaModal() },
+  { label: "Project Task Agenda", detail: "Ctrl+Shift+T · Aggregate tasks & smart filters across project", act: () => void openAgendaModal("", "list") },
+  { label: "Project Timeline / Gantt", detail: "Horizontal timeline for scheduled project tasks", act: () => void openAgendaModal("", "timeline") },
+  { label: "Kanban Board", detail: "Interactive drag-and-drop task board by Status, Priority, or #Tag", act: () => openKanbanModal() },
+  { label: "Insert Document / Task Template…", detail: "Daily Journal, Meeting Minutes, Sprint Checklist with {{vars}}", act: () => void openTemplatesModal("insert") },
+  { label: "New Document from Template…", detail: "Create a new tab from a built-in or custom template", act: () => void openTemplatesModal("new") },
+  { label: "Backlinks & Knowledge Graph", detail: "Inspect [[wiki-link]] backlinks and workspace note graph", act: () => void openGraphModal() },
   { label: "Export Standalone HTML (.html)", detail: "Preserve theme, colors, schedule columns & inline images", act: () => void exportStandaloneHtml() },
   { label: "Export PDF (.pdf)", detail: "Preserve theme, colors & schedule columns", act: () => void exportPdfDoc() },
   { label: "Export iCalendar (.ics)", detail: "Export scheduled & recurring tasks", act: () => void exportIcsDialog() },

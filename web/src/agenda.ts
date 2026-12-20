@@ -20,14 +20,45 @@ type EnrichedTask = AgendaTaskDto & {
   cleanText: string;
   schedLabel: string;
   schedKind: SchedKind;
+  startMs: number | null;
   dueMs: number;
   ext: TaskExtensions;
 };
 
 type AgendaGroupMode = "urgency" | "file" | "priority" | "assignee" | "tag";
+type AgendaViewMode = "list" | "timeline";
+type SavedFilter = { name: string; query: string };
+
+const SAVED_FILTERS_KEY = "tmdcheck.savedFilters.v1";
+const BUILTIN_FILTERS: SavedFilter[] = [
+  { name: "Overdue", query: "overdue" },
+  { name: "Today", query: "today" },
+  { name: "High (!1..2)", query: "!1..2" },
+  { name: "This Week", query: "week" },
+];
+
+function loadSavedFilters(): SavedFilter[] {
+  try {
+    const raw = localStorage.getItem(SAVED_FILTERS_KEY);
+    if (!raw) return [];
+    const arr = JSON.parse(raw);
+    return Array.isArray(arr) ? arr.filter((x) => x && typeof x.name === "string" && typeof x.query === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveUserFilters(list: SavedFilter[]): void {
+  try {
+    localStorage.setItem(SAVED_FILTERS_KEY, JSON.stringify(list));
+  } catch {
+    // ignore storage quota errors
+  }
+}
 
 let allTasks: EnrichedTask[] = [];
 let groupMode: AgendaGroupMode = "urgency";
+let viewMode: AgendaViewMode = "list";
 let stateFilter: "open" | "all" = "open";
 let textFilter = "";
 
@@ -43,9 +74,68 @@ function enrich(raw: AgendaTaskDto): EnrichedTask {
     cleanText: cleanText || raw.text,
     schedLabel: schedule ? formatSchedule(schedule) : "",
     schedKind: kind,
+    startMs: bounds.start ? bounds.start.getTime() : null,
     dueMs: bounds.due ? bounds.due.getTime() : Number.MAX_SAFE_INTEGER,
     ext,
   };
+}
+
+/**
+ * Smart filter query matcher supporting combined tokens separated by spaces or '+':
+ * e.g. `@me + overdue + !1..2`, `#release today`, `!1`, `open`, `done`, or plain text.
+ */
+export function matchesSmartQuery(t: EnrichedTask, query: string): boolean {
+  const tokens = query
+    .trim()
+    .toLowerCase()
+    .split(/[\s+]+/)
+    .filter(Boolean);
+  if (!tokens.length) return true;
+  for (const tok of tokens) {
+    if (tok === "overdue") {
+      if (t.schedKind !== "overdue") return false;
+      continue;
+    }
+    if (tok === "today") {
+      if (!["due_now", "urgent", "due_soon", "current", "today"].includes(t.schedKind)) return false;
+      continue;
+    }
+    if (tok === "week") {
+      if (!["overdue", "due_now", "urgent", "due_soon", "current", "today", "tomorrow", "this_week"].includes(t.schedKind)) {
+        return false;
+      }
+      continue;
+    }
+    if (tok === "open" || tok === "done" || tok === "closed" || tok === "canceled") {
+      if (t.mark !== tok) return false;
+      continue;
+    }
+    const prRange = tok.match(/^!([1-5])\.\.([1-5])$/);
+    if (prRange) {
+      const lo = Math.min(Number(prRange[1]), Number(prRange[2]));
+      const hi = Math.max(Number(prRange[1]), Number(prRange[2]));
+      if (!t.ext.priority || t.ext.priority < lo || t.ext.priority > hi) return false;
+      continue;
+    }
+    const prSingle = tok.match(/^!([1-5])$/);
+    if (prSingle) {
+      if (t.ext.priority !== Number(prSingle[1])) return false;
+      continue;
+    }
+    if (tok.startsWith("@") && tok.length > 1) {
+      const needle = tok.slice(1);
+      if (!t.ext.assignees.some((a) => a.toLowerCase().includes(needle))) return false;
+      continue;
+    }
+    if (tok.startsWith("#") && tok.length > 1) {
+      const needle = tok.slice(1);
+      if (!t.ext.tags.some((g) => g.toLowerCase().includes(needle))) return false;
+      continue;
+    }
+    const hay = `${t.cleanText} ${t.rel_path} ${t.schedLabel}`.toLowerCase();
+    if (!hay.includes(tok)) return false;
+  }
+  return true;
 }
 
 function urgencyBucket(kind: SchedKind): { rank: number; label: string } {
@@ -58,21 +148,77 @@ function urgencyBucket(kind: SchedKind): { rank: number; label: string } {
   return { rank: 7, label: "Unscheduled" };
 }
 
+function renderTimelineGantt(visible: EnrichedTask[]): string {
+  const scheduled = visible
+    .filter((t) => t.startMs !== null || t.dueMs < Number.MAX_SAFE_INTEGER)
+    .sort((a, b) => (a.startMs ?? a.dueMs) - (b.startMs ?? b.dueMs));
+  if (!scheduled.length) {
+    return `<div class="agenda-empty">No scheduled tasks match this filter for Timeline / Gantt view.</div>`;
+  }
+  const dayMs = 86400000;
+  const nowDay = new Date();
+  nowDay.setHours(0, 0, 0, 0);
+  const todayMs = nowDay.getTime();
+  let minMs = todayMs - dayMs;
+  let maxMs = todayMs + 13 * dayMs;
+  for (const t of scheduled) {
+    const s = t.startMs ?? t.dueMs;
+    const e = t.dueMs < Number.MAX_SAFE_INTEGER ? t.dueMs : s + dayMs;
+    if (s < minMs) minMs = s;
+    if (e > maxMs) maxMs = e;
+  }
+  const spanDays = Math.max(7, Math.min(45, Math.ceil((maxMs - minMs) / dayMs) + 1));
+  const totalMs = spanDays * dayMs;
+  const pct = (ms: number) => Math.max(0, Math.min(100, ((ms - minMs) / totalMs) * 100));
+  const todayPct = pct(todayMs);
+
+  const ticks: string[] = [];
+  const step = spanDays > 21 ? 3 : spanDays > 12 ? 2 : 1;
+  for (let d = 0; d < spanDays; d += step) {
+    const dt = new Date(minMs + d * dayMs);
+    const label = `${dt.getMonth() + 1}/${dt.getDate()}`;
+    ticks.push(`<span class="gantt-tick" style="left:${((d / spanDays) * 100).toFixed(2)}%">${label}</span>`);
+  }
+
+  const rows = scheduled
+    .map((t) => {
+      const s = t.startMs ?? t.dueMs;
+      const e = t.dueMs < Number.MAX_SAFE_INTEGER ? Math.max(t.dueMs, s + dayMs * 0.4) : s + dayMs * 0.6;
+      const left = pct(s);
+      const width = Math.max(3, pct(e) - left);
+      return `<div class="agenda-row gantt-row" data-agenda-path="${escHtml(t.path)}" data-agenda-line="${t.line}">
+        <div class="gantt-label" title="${escHtml(t.cleanText)}">
+          <span>${escHtml(t.cleanText)}</span>
+          <small>${escHtml(t.rel_path)}:${t.line}</small>
+        </div>
+        <div class="gantt-track">
+          <div class="gantt-today" style="left:${todayPct.toFixed(2)}%"></div>
+          <div class="gantt-bar sched-${t.schedKind}" style="left:${left.toFixed(2)}%;width:${width.toFixed(2)}%" title="${escHtml(t.schedLabel)}">${escHtml(t.schedLabel)}</div>
+        </div>
+      </div>`;
+    })
+    .join("");
+
+  return `<div class="gantt-wrap">
+    <div class="gantt-head">
+      <div class="gantt-label"><strong>Task</strong></div>
+      <div class="gantt-axis">${ticks.join("")}</div>
+    </div>
+    ${rows}
+  </div>`;
+}
+
 function renderAgenda(): void {
   const body = document.getElementById("agenda-body");
   const summary = document.getElementById("agenda-summary");
   const chips = document.getElementById("agenda-chips");
   if (!body || !summary || !chips) return;
 
-  const q = textFilter.trim().toLowerCase();
   const visible = allTasks.filter((t) => {
     if (stateFilter === "open" && t.mark !== "open") return false;
-    if (!q) return true;
-    const hay = `${t.cleanText} ${t.rel_path} ${t.ext.assignees.map((a) => `@${a}`).join(" ")} ${t.ext.tags.map((g) => `#${g}`).join(" ")} ${t.ext.priority ? `!${t.ext.priority}` : ""}`.toLowerCase();
-    return hay.includes(q);
+    return matchesSmartQuery(t, textFilter);
   });
 
-  // Collect quick chips for @assignees & #tags
   const ats = new Set<string>();
   const tags = new Set<string>();
   let overdue = 0;
@@ -90,13 +236,37 @@ function renderAgenda(): void {
   const estStr = totalEst > 0 ? ` · Est ${formatDurationMinutes(totalEst)}` : "";
   summary.textContent = `${visible.length} tasks · ${overdue} overdue · ${today} today${estStr}`;
 
-  const chipList = [...[...ats].slice(0, 8), ...[...tags].slice(0, 8)];
-  chips.innerHTML = chipList
+  const savedFilters = loadSavedFilters();
+  const viewSwitch = `
+    <span class="agenda-view-switch">
+      <button type="button" class="agenda-chip${viewMode === "list" ? " active" : ""}" data-agenda-view="list">List</button>
+      <button type="button" class="agenda-chip${viewMode === "timeline" ? " active" : ""}" data-agenda-view="timeline">Timeline / Gantt</button>
+    </span>`;
+  const smartChips = [
+    ...BUILTIN_FILTERS.map(
+      (f) =>
+        `<button type="button" class="agenda-chip smart${textFilter.trim() === f.query ? " active" : ""}" data-agenda-chip="${escHtml(f.query)}">${escHtml(f.name)}</button>`,
+    ),
+    ...savedFilters.map(
+      (f, idx) =>
+        `<span class="agenda-saved-chip"><button type="button" class="agenda-chip smart${textFilter.trim() === f.query ? " active" : ""}" data-agenda-chip="${escHtml(f.query)}">${escHtml(f.name)}</button><button type="button" class="agenda-chip-del" data-del-filter="${idx}" title="Remove saved view">&times;</button></span>`,
+    ),
+    textFilter.trim()
+      ? `<button type="button" class="agenda-chip save-view" data-save-filter="1">+ Save View</button>`
+      : "",
+  ].join("");
+  const tagChips = [...[...ats].slice(0, 6), ...[...tags].slice(0, 6)]
     .map(
       (c) =>
         `<button type="button" class="agenda-chip${textFilter.trim() === c ? " active" : ""}" data-agenda-chip="${escHtml(c)}">${escHtml(c)}</button>`,
     )
     .join("");
+  chips.innerHTML = `${viewSwitch}${smartChips}${tagChips}`;
+
+  if (viewMode === "timeline") {
+    body.innerHTML = renderTimelineGantt(visible);
+    return;
+  }
 
   const buckets = new Map<string, { rank: number; label: string; items: EnrichedTask[] }>();
   const addTo = (rank: number, label: string, t: EnrichedTask) => {
@@ -168,11 +338,13 @@ export function closeAgendaModal(): void {
   if (modal) modal.hidden = true;
 }
 
-export async function openAgendaModal(initialFilter = ""): Promise<void> {
+export async function openAgendaModal(initialFilter = "", mode?: AgendaViewMode): Promise<void> {
   const modal = document.getElementById("agenda-modal");
   const filterInput = document.getElementById("agenda-filter") as HTMLInputElement | null;
   if (!modal || !filterInput) return;
   modal.hidden = false;
+  if (mode) viewMode = mode;
+  filterInput.placeholder = "Smart filter: e.g. @me + overdue + !1..2 + #tag";
   if (initialFilter) {
     textFilter = initialFilter;
     filterInput.value = initialFilter;
@@ -223,7 +395,38 @@ export function wireAgendaModal(): void {
   });
 
   chips.addEventListener("click", (e) => {
-    const btn = (e.target as HTMLElement).closest<HTMLElement>("[data-agenda-chip]");
+    const target = e.target as HTMLElement;
+    const viewBtn = target.closest<HTMLElement>("[data-agenda-view]");
+    if (viewBtn?.dataset.agendaView) {
+      viewMode = viewBtn.dataset.agendaView as AgendaViewMode;
+      renderAgenda();
+      return;
+    }
+    const saveBtn = target.closest<HTMLElement>("[data-save-filter]");
+    if (saveBtn) {
+      const q = textFilter.trim();
+      if (!q) return;
+      const name = window.prompt("Name for saved smart view:", q);
+      if (name && name.trim()) {
+        const list = loadSavedFilters();
+        list.push({ name: name.trim(), query: q });
+        saveUserFilters(list);
+        renderAgenda();
+      }
+      return;
+    }
+    const delBtn = target.closest<HTMLElement>("[data-del-filter]");
+    if (delBtn) {
+      const idx = Number(delBtn.dataset.delFilter);
+      const list = loadSavedFilters();
+      if (idx >= 0 && idx < list.length) {
+        list.splice(idx, 1);
+        saveUserFilters(list);
+        renderAgenda();
+      }
+      return;
+    }
+    const btn = target.closest<HTMLElement>("[data-agenda-chip]");
     if (!btn) return;
     const val = btn.dataset.agendaChip || "";
     textFilter = textFilter.trim() === val ? "" : val;
@@ -248,10 +451,8 @@ export function wireAgendaModal(): void {
     closeAgendaModal();
     const jumpTo = () => {
       rt.focusLine = line;
-      const safe = Math.max(1, Math.min(line, rt.editor.state.doc.lines));
-      rt.editor.dispatch({ selection: { anchor: rt.editor.state.doc.line(safe).from }, scrollIntoView: true });
       const el = rt.previewEl.querySelector<HTMLElement>(`[data-line="${line}"]`);
-      el?.scrollIntoView({ behavior: "smooth", block: "center" });
+      el?.scrollIntoView({ block: "center" });
     };
     if (path && path !== rt.doc.path) {
       void invoke<DocumentDto>("open_path", { path }).then((next) => {

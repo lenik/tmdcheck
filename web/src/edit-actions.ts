@@ -1,14 +1,17 @@
 import { showAlert } from "./alert";
 import { invoke } from "@tauri-apps/api/core";
+import { paintTabs } from "./components/tabs";
 import { applyDoc, rememberEdit } from "./doc";
 import { editorLine } from "./editor";
 import { parseIndent } from "./indent";
-import { previewToMarkdown, type TaskMark } from "./preview";
+import { markGlyph, previewToMarkdown, type TaskMark } from "./preview";
 import { parseTaskSuffix, setPrivateOnTaskLine } from "./task-syntax";
-import { commitDesignEdit, paintPreview, paintSelection, restoreDesignCaret, selectLines, taskLines } from "./preview-ui";
+import { commitDesignEdit, paintPreview, paintSelection, paintStatus, restoreDesignCaret, selectLines, stylesNow, taskLines } from "./preview-ui";
+import { organizePreviewTasks } from "./task-organize";
 import { asMode } from "./scroll-sync";
 import { rt } from "./state";
 import type { DocumentDto } from "./types";
+import { applyItemStyle, plainStyle } from "./util/style";
 import {
   designLinesMatch,
   formatMarks,
@@ -460,23 +463,98 @@ export function actionLines(): number[] {
   return [currentLine()];
 }
 
+const MARK_CHAR: Record<TaskMark, string> = {
+  open: " ",
+  done: "x",
+  closed: "-",
+  canceled: "/",
+};
+
+function patchTaskMarkInLine(raw: string, mark: TaskMark): string {
+  return raw.replace(
+    /^(\s*(?:>\s*)*(?:[-+*]|\d+[.)])\s+\[)[ xX\-/](\])/,
+    `$1${MARK_CHAR[mark]}$2`,
+  );
+}
+
+async function applyTaskMarkEdits(edits: { line: number; mark: TaskMark }[]): Promise<void> {
+  if (!edits.length) return;
+  const prevContent = rt.doc.content;
+  const lines = prevContent.split("\n");
+  const styles = stylesNow();
+  const cmChanges: { from: number; to: number; insert: string }[] = [];
+  let changed = false;
+
+  for (const { line, mark } of edits) {
+    if (line < 1 || line > lines.length) continue;
+    const oldText = lines[line - 1];
+    const newText = patchTaskMarkInLine(oldText, mark);
+    if (newText === oldText) continue;
+    lines[line - 1] = newText;
+    changed = true;
+
+    if (line <= rt.editor.state.doc.lines) {
+      const ln = rt.editor.state.doc.line(line);
+      if (ln.text !== newText) {
+        cmChanges.push({ from: ln.from, to: ln.to, insert: newText });
+      }
+    }
+
+    const li = rt.previewEl.querySelector<HTMLElement>(`li.task-item[data-line="${line}"]`);
+    if (li) {
+      li.dataset.mark = mark;
+      li.classList.remove("task-open", "task-done", "task-closed", "task-canceled");
+      li.classList.add(`task-${mark}`);
+      const chk = li.querySelector<HTMLElement>(":scope > .task-check, :scope > p > .task-check");
+      if (chk) {
+        chk.dataset.mark = mark;
+        chk.classList.remove("task-open", "task-done", "task-closed", "task-canceled");
+        chk.classList.add(`task-${mark}`);
+        chk.innerHTML = markGlyph(mark);
+      }
+      applyItemStyle(li, styles[mark] ?? plainStyle());
+    }
+  }
+
+  if (changed) {
+    rememberEdit(prevContent);
+    rt.doc.content = lines.join("\n");
+    rt.doc.dirty = true;
+    if (cmChanges.length) {
+      rt.applyingRemote = true;
+      rt.editor.dispatch({ changes: cmChanges });
+      rt.applyingRemote = false;
+    }
+    if (rt.doc.settings.task_order === "state" || rt.doc.settings.task_group === "state") {
+      organizePreviewTasks(rt.previewEl);
+    }
+    paintStatus();
+    paintTabs();
+  }
+
+  try {
+    const saved = await invoke<DocumentDto>("set_tasks", { edits, content: prevContent });
+    if (saved.content === rt.doc.content) {
+      rt.doc = { ...saved, mode: asMode(saved.mode) };
+      paintStatus();
+      paintTabs();
+    } else {
+      applyDoc(saved, true);
+    }
+  } catch (err) {
+    rt.doc.content = prevContent;
+    paintPreview(true);
+    showAlert(String(err));
+  }
+}
+
 export async function markLine(mark: TaskMark, toggle = false): Promise<void> {
   const lines = actionLines();
   const edits = lines.map((line) => ({
     line,
     mark: toggle && markOnLine(rt.doc.content, line) === mark ? "open" : mark,
   }));
-  try {
-    applyDoc(
-      await invoke<DocumentDto>("set_tasks", {
-        edits,
-        content: rt.doc.content,
-      }),
-      true,
-    );
-  } catch (err) {
-    showAlert(String(err));
-  }
+  await applyTaskMarkEdits(edits);
 }
 
 export async function toggleMark(target: TaskMark): Promise<void> {
@@ -490,11 +568,7 @@ export async function toggleMark(target: TaskMark): Promise<void> {
     rt.lastMarks.set(line, current);
     return { line, mark: target };
   });
-  try {
-    applyDoc(await invoke<DocumentDto>("set_tasks", { edits, content: rt.doc.content }), true);
-  } catch (err) {
-    showAlert(String(err));
-  }
+  await applyTaskMarkEdits(edits);
 }
 
 export async function togglePrivate(): Promise<void> {
@@ -529,12 +603,8 @@ export async function togglePrivate(): Promise<void> {
 export async function toggleDone(): Promise<void> {
   const lines = actionLines();
   const allDone = lines.every((line) => markOnLine(rt.doc.content, line) === "done");
-  const edits = lines.map((line) => ({ line, mark: allDone ? "open" : "done" }));
-  try {
-    applyDoc(await invoke<DocumentDto>("set_tasks", { edits, content: rt.doc.content }), true);
-  } catch (err) {
-    showAlert(String(err));
-  }
+  const edits = lines.map((line) => ({ line, mark: (allDone ? "open" : "done") as TaskMark }));
+  await applyTaskMarkEdits(edits);
 }
 
 export function cycleLine(line: number): Promise<void> {

@@ -181,6 +181,34 @@ export function printHtml(useTheme = rt.doc.settings.print_with_theme): string {
         }
       }
     }
+    const exts = item.querySelector<HTMLElement>(":scope > .task-exts");
+    if (exts) {
+      exts.querySelectorAll<HTMLElement>("button.task-ext").forEach((b) => {
+        replaceTagWithSpan(b);
+      });
+      const p = item.querySelector<HTMLElement>(":scope > p");
+      if (p) {
+        p.append(document.createTextNode(" "), exts);
+      }
+    }
+  });
+  clone.querySelectorAll<SVGElement>(".tmd-diagram-svg").forEach((svg) => {
+    const varMap: Record<string, string> = {
+      "var(--panel)": codeBg,
+      "var(--accent)": accent,
+      "var(--text)": fg,
+      "var(--line)": line,
+      currentColor: fg,
+    };
+    const resolveAttr = (el: Element, name: string) => {
+      const v = el.getAttribute(name);
+      if (v && varMap[v]) el.setAttribute(name, varMap[v]);
+    };
+    resolveAttr(svg, "color");
+    svg.querySelectorAll("*").forEach((el) => {
+      resolveAttr(el, "fill");
+      resolveAttr(el, "stroke");
+    });
   });
   const schedCss =
     schedMode === "hide"
@@ -245,6 +273,13 @@ export function printHtml(useTheme = rt.doc.settings.print_with_theme): string {
     .task-ext-prio.prio-3 { border-color: ${useTheme ? "#2563eb" : fg}; color: ${useTheme ? "#2563eb" : fg}; }
     .task-ext-at { color: ${accent}; border-color: ${accent}; }
     .task-ext-tag { color: ${muted}; }
+    .tmd-math-block { display: flex; align-items: center; justify-content: center; gap: 10pt; margin: 8pt 0; font-family: "Times New Roman", "STIX Two Math", serif; font-size: 1.08em; }
+    .tmd-math-inline { font-family: "Times New Roman", "STIX Two Math", serif; }
+    .tmd-frac { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; margin: 0 2pt; line-height: 1.05; }
+    .tmd-frac > .tmd-num { padding: 0 2pt; border-bottom: 0.7pt solid currentColor; }
+    .tmd-frac > .tmd-den { padding: 0 2pt; }
+    .tmd-diagram { margin: 8pt 0; padding: 6pt; text-align: center; border: 0.6pt solid ${line}; border-radius: 4pt; }
+    .tmd-diagram-svg { max-width: 100%; height: auto; color: ${fg}; }
     .task-time-recur { margin-right: 2pt; font-weight: 700; color: ${accent}; }
     li.task-group-head { list-style: none; margin: 6pt 0 2pt calc(var(--task-indent, 2ch) * -0.5); padding: 1pt 0; font-size: 0.85em; font-weight: 700; text-transform: uppercase; color: ${muted}; }
     li.task-group-head > span { display: inline-block; padding-bottom: 1pt; border-bottom: 0.75pt solid ${line}; }
