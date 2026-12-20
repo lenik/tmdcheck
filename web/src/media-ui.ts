@@ -30,11 +30,13 @@ async function postProcessImageFile(file: File): Promise<File> {
   if (!cfg || !file.type.startsWith("image/") || file.type === "image/svg+xml" || file.type === "image/gif") {
     return file;
   }
+  const targetFmt = (cfg.convert_format || "").trim().toLowerCase();
+  const needFormat = Boolean(targetFmt);
   const needScale = Boolean(cfg.auto_scale_down && cfg.max_dimension > 0);
   const needWatermark = Boolean(cfg.add_watermark && cfg.watermark_text.trim());
   const needQuality = cfg.max_quality > 0 && cfg.max_quality < 100;
   const needSize = cfg.max_size_kb > 0 && file.size > cfg.max_size_kb * 1024;
-  if (!needScale && !needWatermark && !needQuality && !needSize) {
+  if (!needFormat && !needScale && !needWatermark && !needQuality && !needSize) {
     return file;
   }
   try {
@@ -64,7 +66,15 @@ async function postProcessImageFile(file: File): Promise<File> {
       ctx.fillStyle = "rgba(255, 255, 255, 0.72)";
       ctx.fillText(text, w - 12, h - 10);
     }
-    const outMime = needQuality || needSize ? "image/jpeg" : file.type || "image/png";
+    const fmtToMime: Record<string, { mime: string; ext: string }> = {
+      webp: { mime: "image/webp", ext: ".webp" },
+      jpeg: { mime: "image/jpeg", ext: ".jpg" },
+      jpg: { mime: "image/jpeg", ext: ".jpg" },
+      png: { mime: "image/png", ext: ".png" },
+      avif: { mime: "image/avif", ext: ".avif" },
+    };
+    const mapped = targetFmt ? fmtToMime[targetFmt] : undefined;
+    const outMime = mapped ? mapped.mime : needQuality || needSize ? "image/jpeg" : file.type || "image/png";
     let quality = Math.max(0.1, Math.min(1, (cfg.max_quality || 85) / 100));
     const toBlob = (q: number) =>
       new Promise<Blob | null>((resolve) => canvas.toBlob((b) => resolve(b), outMime, q));
@@ -77,9 +87,10 @@ async function postProcessImageFile(file: File): Promise<File> {
       }
     }
     if (!blob) return file;
+    const desiredExt = mapped ? mapped.ext : outMime === "image/jpeg" ? ".jpg" : "";
     const nextName =
-      outMime === "image/jpeg" && !/\.jpe?g$/i.test(file.name)
-        ? file.name.replace(/\.[^.]+$/, "") + ".jpg"
+      desiredExt && !file.name.toLowerCase().endsWith(desiredExt)
+        ? file.name.replace(/\.[^.]+$/, "") + desiredExt
         : file.name;
     return new File([blob], nextName, { type: outMime });
   } catch {

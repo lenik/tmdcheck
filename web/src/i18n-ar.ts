@@ -156,7 +156,7 @@ export const ar: Partial<Messages> = {
   showToolbar: "إظهار شريط الأدوات",
   showBreadcrumb: "إظهار مسار التنقل",
   borderless: "نافذة بلا إطار",
-  mdExtensions: "تفعيل امتدادات {...} في ملفات .md",
+  mdExtensions: "تفعيل امتدادات tmd لملفات .md",
   markPrivate: "خاص",
   rowAbove: "إدراج صف للأعلى",
   rowBelow: "إدراج صف للأسفل",

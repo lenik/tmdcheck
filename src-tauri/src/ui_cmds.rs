@@ -4,7 +4,7 @@
 
 use crate::cli::hide_main;
 use crate::config::{
-    default_print_font_size, default_source_font_family, default_source_font_size,
+    default_print_font_size, default_source_font_size,
     normalize_line_ending, normalize_look, normalize_md_heading_style, normalize_md_ol_style,
     normalize_md_ul_marker, normalize_media_insert_action, normalize_schedule_display,
     normalize_shortcut, normalize_speech_key, save_config, FontPrefs, MediaPostProcessMap,
@@ -252,7 +252,7 @@ pub(crate) async fn save_settings(
         }
         if let Some(v) = patch.media_dir {
             cfg.media_dir = if v.trim().is_empty() {
-                "${name}".into()
+                "${name}/".into()
             } else {
                 v.trim().to_string()
             };
@@ -316,12 +316,7 @@ pub(crate) async fn save_settings(
             cfg.source_tab_as_spaces = v;
         }
         if let Some(v) = patch.source_font_family {
-            let trimmed = v.trim();
-            cfg.source_font_family = if trimmed.is_empty() {
-                default_source_font_family()
-            } else {
-                trimmed.to_string()
-            };
+            cfg.source_font_family = v.trim().to_string();
         }
         if let Some(v) = patch.source_font_size {
             let trimmed = v.trim();

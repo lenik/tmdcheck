@@ -49,6 +49,24 @@ export function resolveFontFamily(family: string, prefs?: FontPrefs): string {
   return `${quoteFont(trimmed)}, ${fontStackFor("sans", prefs)}`;
 }
 
+export function resolveSourceFontFamily(family: string, prefs?: FontPrefs): string {
+  const trimmed = (family || "").trim();
+  if (!trimmed) return fontStackFor("mono", prefs);
+  const lower = trimmed.toLowerCase();
+  if (lower === "sans-serif" || lower === "sans") return fontStackFor("sans", prefs);
+  if (lower === "serif") return fontStackFor("serif", prefs);
+  if (lower === "monospace" || lower === "mono") return fontStackFor("mono", prefs);
+  if (trimmed.includes(";") || trimmed.includes(",")) {
+    const parts = trimmed
+      .split(/[;,]/)
+      .map((p) => p.trim())
+      .filter(Boolean)
+      .map((p) => quoteFont(p));
+    return [...parts, fontStackFor("mono", prefs)].join(", ");
+  }
+  return `${quoteFont(trimmed)}, ${fontStackFor("mono", prefs)}`;
+}
+
 export function applyFontPrefsCss(prefs?: FontPrefs): void {
   const root = document.documentElement.style;
   root.setProperty("--font-sans", fontStackFor("sans", prefs));

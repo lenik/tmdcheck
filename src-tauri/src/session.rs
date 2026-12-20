@@ -3,7 +3,7 @@
 
 
 use crate::config::{
-    default_source_font_family, default_source_font_size, display_shortcut, normalize_line_ending,
+    default_source_font_size, display_shortcut, normalize_line_ending,
     normalize_look, normalize_md_heading_style, normalize_md_ol_style, normalize_md_ul_marker,
     normalize_media_insert_action, normalize_speech_key, remember_recent, save_config, AppConfig,
     FontPrefs, MediaPostProcessMap, PrinterRef, StateStyles,
@@ -262,11 +262,7 @@ impl Session {
                 source_tab_size: cfg.source_tab_size.clamp(1, 16),
                 source_indent_size: cfg.source_indent_size.clamp(1, 16),
                 source_tab_as_spaces: cfg.source_tab_as_spaces,
-                source_font_family: if cfg.source_font_family.trim().is_empty() {
-                    default_source_font_family()
-                } else {
-                    cfg.source_font_family.clone()
-                },
+                source_font_family: cfg.source_font_family.clone(),
                 source_font_size: if cfg.source_font_size.trim().is_empty() {
                     default_source_font_size()
                 } else {
@@ -588,7 +584,7 @@ pub(crate) fn expand_doc_template(doc: Option<&Path>, template: &str) -> String 
 
 pub(crate) fn media_setting(doc: Option<&Path>, media_dir: &str) -> String {
     let raw = media_dir.trim();
-    let setting = if raw.is_empty() { "${name}" } else { raw };
+    let setting = if raw.is_empty() { "${name}/" } else { raw };
     expand_doc_template(doc, setting)
 }
 

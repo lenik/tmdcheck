@@ -156,8 +156,14 @@ rt.app.innerHTML = `
               <div class="setting-row inline-field"><span class="setting-label" id="lab-src-tab-size"></span><span class="inline-unit"><input class="inline-num short" type="number" name="source_tab_size" min="1" max="16" placeholder="4" /><span id="lab-src-tab-chars"></span></span></div>
               <div class="setting-row inline-field"><span class="setting-label" id="lab-src-indent-size"></span><span class="inline-unit"><input class="inline-num short" type="number" name="source_indent_size" min="1" max="16" placeholder="4" /><span id="lab-src-indent-chars"></span></span></div>
               <div class="setting-row"><span class="setting-label" id="lab-src-tab-spaces"></span><button type="button" class="switch" role="switch" data-switch="source_tab_as_spaces"></button><input type="checkbox" name="source_tab_as_spaces" hidden /></div>
-              <label class="stack"><span id="lab-src-font"></span><input name="source_font_family" placeholder="PT Mono; Fira Code Light; monospace" /></label>
-              <div class="setting-row inline-field"><span class="setting-label" id="lab-src-font-size"></span><input class="inline-num" name="source_font_size" placeholder="14px" /></div>
+              <div class="style-grid">
+                <label class="stack"><span id="lab-src-font"></span><select name="source_font_family"></select></label>
+                <label class="stack"><span id="lab-src-font-size"></span><input name="source_font_size" placeholder="14px" /></label>
+              </div>
+              <button type="button" class="font-prefs-link" data-act="open-font-prefs">
+                <span class="font-prefs-link-title" id="lab-src-font-prefs"></span>
+                <span class="font-prefs-link-text" data-font-prefs-summary></span>
+              </button>
               <div class="settings-group-title" id="grp-auto-pair"></div>
               <div class="setting-row"><span class="setting-label" id="lab-auto-pair-brackets"></span><button type="button" class="switch" role="switch" data-switch="auto_pair_brackets"></button><input type="checkbox" name="auto_pair_brackets" hidden /></div>
               <div class="setting-row"><span class="setting-label" id="lab-auto-pair-md"></span><button type="button" class="switch" role="switch" data-switch="auto_pair_markdown"></button><input type="checkbox" name="auto_pair_markdown" hidden /></div>
@@ -224,7 +230,7 @@ rt.app.innerHTML = `
                   <option value="upload"></option>
                 </select>
               </label>
-              <label class="stack" id="row-media-copy-to"><span id="lab-media"></span><input name="media_dir" placeholder="\${name}" /></label>
+              <label class="stack" id="row-media-copy-to"><span id="lab-media"></span><input name="media_dir" placeholder="\${name}/" /></label>
               <label class="stack" id="row-media-upload-to" hidden><span id="lab-media-upload-to"></span><input name="media_upload_url" placeholder="https://example.com/upload" /></label>
               <div class="settings-group-title" id="grp-media-post"></div>
               <label class="stack"><span id="lab-media-post-type"></span>
@@ -234,11 +240,52 @@ rt.app.innerHTML = `
                   <option value="audio"></option>
                 </select>
               </label>
-              <div class="setting-row inline-field"><span class="setting-label" id="lab-media-quality"></span><span class="inline-unit"><input class="inline-num short" type="number" name="media_post_quality" min="1" max="100" placeholder="85" /><span>%</span></span></div>
-              <div class="setting-row inline-field"><span class="setting-label" id="lab-media-max-kb"></span><span class="inline-unit"><input class="inline-num" type="number" name="media_post_max_kb" min="0" max="100000" placeholder="0" /><span>KB</span></span></div>
-              <div class="setting-row"><span class="setting-label" id="lab-media-scale"></span><button type="button" class="switch" role="switch" data-switch="media_post_scale"></button><input type="checkbox" name="media_post_scale" hidden /></div>
+              <label class="stack" id="row-media-fmt-image"><span id="lab-media-fmt-image"></span>
+                <select name="media_post_format_image">
+                  <option value=""></option>
+                  <option value="webp">WebP</option>
+                  <option value="jpeg">JPEG</option>
+                  <option value="png">PNG</option>
+                  <option value="avif">AVIF</option>
+                </select>
+              </label>
+              <label class="stack" id="row-media-fmt-video" hidden><span id="lab-media-fmt-video"></span>
+                <select name="media_post_format_video">
+                  <option value=""></option>
+                  <option value="mp4">MP4 (H.264)</option>
+                  <option value="webm">WebM (VP9)</option>
+                  <option value="mkv">MKV</option>
+                  <option value="mov">MOV</option>
+                </select>
+              </label>
+              <label class="stack" id="row-media-fmt-audio" hidden><span id="lab-media-fmt-audio"></span>
+                <select name="media_post_format_audio">
+                  <option value=""></option>
+                  <option value="opus">Opus</option>
+                  <option value="mp3">MP3</option>
+                  <option value="ogg">OGG (Vorbis)</option>
+                  <option value="aac">AAC (M4A)</option>
+                  <option value="flac">FLAC</option>
+                  <option value="wav">WAV</option>
+                </select>
+              </label>
+              <div class="setting-row inline-field" id="row-media-quality"><span class="setting-label" id="lab-media-quality"></span><span class="inline-unit"><input class="inline-num short" type="number" name="media_post_quality" min="1" max="100" placeholder="85" /><span>%</span></span></div>
+              <div class="setting-row inline-field" id="row-media-bandwidth" hidden><span class="setting-label" id="lab-media-bandwidth"></span><span class="inline-unit"><input class="inline-num" type="number" name="media_post_bandwidth" min="0" max="100000" placeholder="0" /><span>kbps</span></span></div>
+              <label class="stack" id="row-media-sample-rate" hidden><span id="lab-media-sample-rate"></span>
+                <select name="media_post_sample_rate">
+                  <option value="0"></option>
+                  <option value="48000">48000 Hz</option>
+                  <option value="44100">44100 Hz</option>
+                  <option value="32000">32000 Hz</option>
+                  <option value="22050">22050 Hz</option>
+                  <option value="16000">16000 Hz</option>
+                </select>
+              </label>
+              <div class="setting-row inline-field" id="row-media-lufs" hidden><span class="setting-label" id="lab-media-lufs"></span><span class="inline-unit"><input class="inline-num short" name="media_post_lufs" placeholder="-14" /><span>LUFS</span></span></div>
+              <div class="setting-row inline-field" id="row-media-max-kb"><span class="setting-label" id="lab-media-max-kb"></span><span class="inline-unit"><input class="inline-num" type="number" name="media_post_max_kb" min="0" max="100000" placeholder="0" /><span>KB</span></span></div>
+              <div class="setting-row" id="row-media-scale"><span class="setting-label" id="lab-media-scale"></span><button type="button" class="switch" role="switch" data-switch="media_post_scale"></button><input type="checkbox" name="media_post_scale" hidden /></div>
               <div class="setting-row inline-field" id="row-media-dim"><span class="setting-label" id="lab-media-dim"></span><span class="inline-unit"><input class="inline-num" type="number" name="media_post_dim" min="64" max="16384" placeholder="1920" /><span>px</span></span></div>
-              <div class="setting-row"><span class="setting-label" id="lab-media-watermark"></span><button type="button" class="switch" role="switch" data-switch="media_post_watermark"></button><input type="checkbox" name="media_post_watermark" hidden /></div>
+              <div class="setting-row" id="row-media-watermark"><span class="setting-label" id="lab-media-watermark"></span><button type="button" class="switch" role="switch" data-switch="media_post_watermark"></button><input type="checkbox" name="media_post_watermark" hidden /></div>
               <label class="stack" id="row-media-wm-text"><span id="lab-media-wm-text"></span><input name="media_post_wm_text" placeholder="© watermark" /></label>
             </section>
             <section class="settings-page" data-settings-page="voice" hidden>
@@ -269,7 +316,6 @@ rt.app.innerHTML = `
               </label>
               <label class="stack"><span id="lab-theme"></span><select name="theme"></select></label>
               <div class="setting-row inline-field"><span class="setting-label" id="lab-indent"></span><input class="inline-num" name="indent" placeholder="4em / 4ch" /></div>
-              <div class="setting-row inline-field"><span class="setting-label" id="lab-tab-size"></span><input class="inline-num" name="tab_size" placeholder="4 / 2em / 16pt" /></div>
               <label class="stack"><span id="lab-margin"></span><input name="body_margin" placeholder="16px 22px 32px" /></label>
               <div class="setting-row inline-field"><span class="setting-label" id="lab-line-height"></span><input class="inline-num" name="line_height" placeholder="1em / 120%" /></div>
               <div class="setting-row inline-field"><span class="setting-label" id="lab-task-spacing"></span><input class="inline-num" name="task_spacing" placeholder="4px / 25%" /></div>

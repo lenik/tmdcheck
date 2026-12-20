@@ -156,7 +156,7 @@ export const de: Partial<Messages> = {
   showToolbar: "Symbolleiste anzeigen",
   showBreadcrumb: "Brotkrumen anzeigen",
   borderless: "Rahmenloses Fenster",
-  mdExtensions: "{...}-Erweiterungen in .md-Dateien aktivieren",
+  mdExtensions: "tmd-Erweiterungen für .md-Dateien aktivieren",
   markPrivate: "Privat",
   rowAbove: "Zeile darüber einfügen",
   rowBelow: "Zeile darunter einfügen",

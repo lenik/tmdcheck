@@ -156,7 +156,7 @@ export const fr: Partial<Messages> = {
   showToolbar: "Afficher la barre d’outils",
   showBreadcrumb: "Afficher le fil d’Ariane",
   borderless: "Fenêtre sans bordure",
-  mdExtensions: "Activer les extensions {...} dans les fichiers .md",
+  mdExtensions: "Activer les extensions tmd pour les fichiers .md",
   markPrivate: "Privé",
   rowAbove: "Insérer une ligne au-dessus",
   rowBelow: "Insérer une ligne en dessous",

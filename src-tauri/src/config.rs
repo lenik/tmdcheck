@@ -268,8 +268,12 @@ impl FontPrefs {
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct MediaPostProcess {
+    #[serde(default)]
+    pub convert_format: String,
     #[serde(default = "default_media_quality")]
     pub max_quality: u8,
+    #[serde(default)]
+    pub max_bandwidth_kbps: u32,
     #[serde(default)]
     pub max_size_kb: u32,
     #[serde(default)]
@@ -280,6 +284,10 @@ pub struct MediaPostProcess {
     pub add_watermark: bool,
     #[serde(default)]
     pub watermark_text: String,
+    #[serde(default)]
+    pub max_sample_rate: u32,
+    #[serde(default)]
+    pub target_lufs: String,
 }
 
 fn default_media_quality() -> u8 {
@@ -293,12 +301,16 @@ fn default_media_max_dim() -> u32 {
 impl Default for MediaPostProcess {
     fn default() -> Self {
         Self {
+            convert_format: String::new(),
             max_quality: default_media_quality(),
+            max_bandwidth_kbps: 0,
             max_size_kb: 0,
             auto_scale_down: false,
             max_dimension: default_media_max_dim(),
             add_watermark: false,
             watermark_text: String::new(),
+            max_sample_rate: 0,
+            target_lufs: String::new(),
         }
     }
 }
@@ -621,7 +633,7 @@ pub fn normalize_schedule_display(raw: &str) -> String {
 }
 
 fn default_media() -> String {
-    "${name}".into()
+    "${name}/".into()
 }
 
 fn default_locale() -> String {
@@ -668,7 +680,7 @@ fn default_source_indent_size() -> u8 {
 }
 
 pub fn default_source_font_family() -> String {
-    "PT Mono; Fira Code Light; monospace".into()
+    "PT Mono".into()
 }
 
 pub fn default_source_font_size() -> String {
@@ -879,10 +891,13 @@ pub fn load_config() -> AppConfig {
         Ok(text) => {
             let mut cfg: AppConfig = serde_json::from_str(&text).unwrap_or_default();
             if cfg.media_dir.trim().is_empty()
-                || cfg.media_dir.trim() == "${name}/"
+                || cfg.media_dir.trim() == "${name}"
                 || cfg.media_dir.trim() == "media"
             {
                 cfg.media_dir = default_media();
+            }
+            if cfg.source_font_family.trim() == "PT Mono; Fira Code Light; monospace" {
+                cfg.source_font_family = default_source_font_family();
             }
             if cfg.changelog_file.trim().is_empty() {
                 cfg.changelog_file = default_changelog();

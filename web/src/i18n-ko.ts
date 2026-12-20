@@ -156,7 +156,7 @@ export const ko: Partial<Messages> = {
   showToolbar: "도구 모음 표시",
   showBreadcrumb: "경로 표시줄 표시",
   borderless: "테두리 없는 창",
-  mdExtensions: ".md 파일에서 {...} 확장 사용",
+  mdExtensions: ".md 파일에 tmd 확장 사용",
   markPrivate: "비공개",
   rowAbove: "위에 행 삽입",
   rowBelow: "아래에 행 삽입",

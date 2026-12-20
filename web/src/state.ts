@@ -13,12 +13,16 @@ import type {
 
 export function defaultMediaPostProcess(): MediaPostProcessMap {
   const one = () => ({
+    convert_format: "",
     max_quality: 85,
+    max_bandwidth_kbps: 0,
     max_size_kb: 0,
     auto_scale_down: false,
     max_dimension: 1920,
     add_watermark: false,
     watermark_text: "",
+    max_sample_rate: 0,
+    target_lufs: "",
   });
   return { image: one(), video: one(), audio: one() };
 }
@@ -124,7 +128,7 @@ export const rt = {
       line_height: "",
       schedule_display: "right",
       task_spacing: "4px",
-      media_dir: "${name}",
+      media_dir: "${name}/",
       locale: "auto",
       theme: "innocent",
       mode: "split",
@@ -158,7 +162,7 @@ export const rt = {
       source_tab_size: 4,
       source_indent_size: 4,
       source_tab_as_spaces: true,
-      source_font_family: "PT Mono; Fira Code Light; monospace",
+      source_font_family: "PT Mono",
       source_font_size: "14px",
       auto_pair_brackets: true,
       auto_pair_markdown: true,

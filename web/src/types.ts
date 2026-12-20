@@ -54,12 +54,16 @@ export type FontPrefs = {
 };
 
 export type MediaPostProcess = {
+  convert_format: string;
   max_quality: number;
+  max_bandwidth_kbps: number;
   max_size_kb: number;
   auto_scale_down: boolean;
   max_dimension: number;
   add_watermark: boolean;
   watermark_text: string;
+  max_sample_rate: number;
+  target_lufs: string;
 };
 
 export type MediaPostProcessMap = {

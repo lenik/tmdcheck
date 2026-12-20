@@ -30,6 +30,7 @@ import { toggleImmersiveAsr } from "./speech";
 import { rt } from "./state";
 import { fitToolbar } from "./toolbar-fit";
 import type { DocumentDto, Mode } from "./types";
+import { fontPrefsOf, resolveSourceFontFamily } from "./util/style";
 
 export function applyChrome(): void {
   const tip = (sel: string, text: string) => {
@@ -90,7 +91,6 @@ export function applyChrome(): void {
     }
   };
   labeled("#lab-indent", icons.indent, rt.t.indent);
-  labeled("#lab-tab-size", icons.indent, rt.t.tabSize);
   labeled("#lab-spell-check", icons.check, rt.t.spellCheck);
   labeled("#lab-line-ending", icons.source, rt.t.lineEnding);
   // Editor / Source view
@@ -102,6 +102,7 @@ export function applyChrome(): void {
   labeled("#lab-src-tab-spaces", icons.indent, rt.t.srcTabAsSpaces);
   labeled("#lab-src-font", icons.font, rt.t.srcFontFamily);
   labeled("#lab-src-font-size", icons.size, rt.t.srcFontSize);
+  set("#lab-src-font-prefs", rt.t.fontPrefs);
   set("#grp-auto-pair", rt.t.grpAutoPair);
   labeled("#lab-auto-pair-brackets", icons.source, rt.t.autoPairBrackets);
   labeled("#lab-auto-pair-md", icons.design, rt.t.autoPairMarkdown);
@@ -151,7 +152,17 @@ export function applyChrome(): void {
   set('select[name="media_post_type"] option[value="image"]', rt.t.mediaTypeImage);
   set('select[name="media_post_type"] option[value="video"]', rt.t.mediaTypeVideo);
   set('select[name="media_post_type"] option[value="audio"]', rt.t.mediaTypeAudio);
+  labeled("#lab-media-fmt-image", icons.image, rt.t.mediaPostFormatImage);
+  labeled("#lab-media-fmt-video", icons.media, rt.t.mediaPostFormatVideo);
+  labeled("#lab-media-fmt-audio", icons.speech, rt.t.mediaPostFormatAudio);
+  set('select[name="media_post_format_image"] option[value=""]', rt.t.mediaPostKeepOriginal);
+  set('select[name="media_post_format_video"] option[value=""]', rt.t.mediaPostKeepOriginal);
+  set('select[name="media_post_format_audio"] option[value=""]', rt.t.mediaPostKeepOriginal);
   labeled("#lab-media-quality", icons.image, rt.t.mediaPostQuality);
+  labeled("#lab-media-bandwidth", icons.size, rt.t.mediaPostBandwidth);
+  labeled("#lab-media-sample-rate", icons.speech, rt.t.mediaPostSampleRate);
+  set('select[name="media_post_sample_rate"] option[value="0"]', rt.t.mediaPostKeepOriginal);
+  labeled("#lab-media-lufs", icons.speech, rt.t.mediaPostLufs);
   labeled("#lab-media-max-kb", icons.size, rt.t.mediaPostMaxKb);
   labeled("#lab-media-scale", icons.image, rt.t.mediaPostScale);
   labeled("#lab-media-dim", icons.size, rt.t.mediaPostDim);
@@ -408,7 +419,7 @@ export function applyDoc(next: DocumentDto, replaceEditor: boolean): void {
     sourceTabSize: Math.max(1, Math.min(16, Number(s.source_tab_size) || 4)),
     sourceIndentSize: Math.max(1, Math.min(16, Number(s.source_indent_size) || 4)),
     sourceTabAsSpaces: s.source_tab_as_spaces !== false,
-    sourceFontFamily: s.source_font_family || "PT Mono; Fira Code Light; monospace",
+    sourceFontFamily: resolveSourceFontFamily(s.source_font_family ?? "PT Mono", fontPrefsOf(s)),
     sourceFontSize: s.source_font_size || "14px",
     autoPairBrackets: s.auto_pair_brackets !== false,
     autoPairMarkdown: s.auto_pair_markdown !== false,

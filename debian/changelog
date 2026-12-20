@@ -47,6 +47,13 @@ tmdcheck (0.2.2) unstable; urgency=medium
   * Support image sizing and CSS attributes via {width= height=},
     {.rounded} (preferred), and [description|WxH] alt syntax, with
     lossless Markdown serialization.
+  * Refine Settings pages: Editor font selector (default PT Mono) with
+    Font preferences link, Tab size/Indent size without '(source)'
+    suffix, remove Tab size from Appearance, rename General toggle to
+    'Enable tmd extensions for .md files', default Media Copy to
+    '${name}/', and switch Media post-process options per type (image
+    format/quality, video format/max bandwidth, audio format/max sample
+    rate/LUFS without scale/watermark).
 
  -- Lenik (谢继雷) <lenik@bodz.net>  Fri, 18 Dec 2026 23:59:00 +0800
 

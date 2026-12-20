@@ -156,7 +156,7 @@ export const it: Partial<Messages> = {
   showToolbar: "Mostra barra strumenti",
   showBreadcrumb: "Mostra percorso",
   borderless: "Finestra senza bordi",
-  mdExtensions: "Abilita estensioni {...} nei file .md",
+  mdExtensions: "Abilita estensioni tmd per i file .md",
   markPrivate: "Privato",
   rowAbove: "Inserisci riga sopra",
   rowBelow: "Inserisci riga sotto",

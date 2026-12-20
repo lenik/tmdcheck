@@ -156,7 +156,7 @@ export const ja: Partial<Messages> = {
   showToolbar: "ツールバーを表示",
   showBreadcrumb: "パンくずリストを表示",
   borderless: "枠なしウィンドウ",
-  mdExtensions: ".md ファイルで {...} 拡張を有効にする",
+  mdExtensions: ".md ファイルで tmd 拡張を有効にする",
   markPrivate: "非公開",
   rowAbove: "上に行を挿入",
   rowBelow: "下に行を挿入",

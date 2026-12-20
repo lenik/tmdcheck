@@ -50,21 +50,48 @@ export function syncMediaConditionalRows(form: HTMLFormElement): void {
   const uploadRow = document.getElementById("row-media-upload-to");
   if (copyRow) copyRow.hidden = action !== "copy";
   if (uploadRow) uploadRow.hidden = action !== "upload";
+
+  const kind = rt.mediaPostType;
+  const isImage = kind === "image";
+  const isVideo = kind === "video";
+  const isAudio = kind === "audio";
+
+  const show = (id: string, visible: boolean) => {
+    const el = document.getElementById(id);
+    if (el) el.hidden = !visible;
+  };
+
+  show("row-media-fmt-image", isImage);
+  show("row-media-fmt-video", isVideo);
+  show("row-media-fmt-audio", isAudio);
+  show("row-media-quality", isImage);
+  show("row-media-bandwidth", isVideo);
+  show("row-media-sample-rate", isAudio);
+  show("row-media-lufs", isAudio);
+
   const scaleOn = Boolean((form.elements.namedItem("media_post_scale") as HTMLInputElement | null)?.checked);
   const wmOn = Boolean((form.elements.namedItem("media_post_watermark") as HTMLInputElement | null)?.checked);
-  const dimRow = document.getElementById("row-media-dim");
-  const wmRow = document.getElementById("row-media-wm-text");
-  if (dimRow) dimRow.hidden = !scaleOn;
-  if (wmRow) wmRow.hidden = !wmOn;
+  show("row-media-scale", !isAudio);
+  show("row-media-dim", !isAudio && scaleOn);
+  show("row-media-watermark", !isAudio);
+  show("row-media-wm-text", !isAudio && wmOn);
 }
 
 export function fillMediaPostFields(form: HTMLFormElement): void {
   const kind = rt.mediaPostType;
-  const entry = rt.mediaPostDraft[kind] ?? defaultMediaPostProcess()[kind];
+  const entry = { ...defaultMediaPostProcess()[kind], ...(rt.mediaPostDraft[kind] ?? {}) };
   const sel = form.elements.namedItem("media_post_type") as HTMLSelectElement | null;
   if (sel) sel.value = kind;
+  const fmtSel = form.elements.namedItem(`media_post_format_${kind}`) as HTMLSelectElement | null;
+  if (fmtSel) fmtSel.value = entry.convert_format || "";
   const q = form.elements.namedItem("media_post_quality") as HTMLInputElement | null;
   if (q) q.value = String(entry.max_quality ?? 85);
+  const bw = form.elements.namedItem("media_post_bandwidth") as HTMLInputElement | null;
+  if (bw) bw.value = String(entry.max_bandwidth_kbps ?? 0);
+  const sr = form.elements.namedItem("media_post_sample_rate") as HTMLSelectElement | null;
+  if (sr) sr.value = String(entry.max_sample_rate ?? 0);
+  const lufs = form.elements.namedItem("media_post_lufs") as HTMLInputElement | null;
+  if (lufs) lufs.value = entry.target_lufs || "";
   const kb = form.elements.namedItem("media_post_max_kb") as HTMLInputElement | null;
   if (kb) kb.value = String(entry.max_size_kb ?? 0);
   setSwitch("media_post_scale", Boolean(entry.auto_scale_down));
@@ -78,20 +105,41 @@ export function fillMediaPostFields(form: HTMLFormElement): void {
 
 export function readMediaPostFields(form: HTMLFormElement): void {
   const kind = rt.mediaPostType;
+  const prev = { ...defaultMediaPostProcess()[kind], ...(rt.mediaPostDraft[kind] ?? {}) };
+  const fmtSel = form.elements.namedItem(`media_post_format_${kind}`) as HTMLSelectElement | null;
+  const convertFormat = fmtSel ? fmtSel.value : prev.convert_format;
   const q = Math.max(1, Math.min(100, Math.round(Number((form.elements.namedItem("media_post_quality") as HTMLInputElement | null)?.value) || 85)));
+  const bw = Math.max(0, Math.round(Number((form.elements.namedItem("media_post_bandwidth") as HTMLInputElement | null)?.value) || 0));
+  const sr = Math.max(0, Math.round(Number((form.elements.namedItem("media_post_sample_rate") as HTMLSelectElement | null)?.value) || 0));
+  const lufs = ((form.elements.namedItem("media_post_lufs") as HTMLInputElement | null)?.value || "").trim();
   const kb = Math.max(0, Math.round(Number((form.elements.namedItem("media_post_max_kb") as HTMLInputElement | null)?.value) || 0));
   const scale = Boolean((form.elements.namedItem("media_post_scale") as HTMLInputElement | null)?.checked);
   const dim = Math.max(64, Math.min(16384, Math.round(Number((form.elements.namedItem("media_post_dim") as HTMLInputElement | null)?.value) || 1920)));
   const wm = Boolean((form.elements.namedItem("media_post_watermark") as HTMLInputElement | null)?.checked);
   const wmText = ((form.elements.namedItem("media_post_wm_text") as HTMLInputElement | null)?.value || "").trim();
   rt.mediaPostDraft[kind] = {
-    max_quality: q,
+    convert_format: convertFormat,
+    max_quality: kind === "image" ? q : prev.max_quality,
+    max_bandwidth_kbps: kind === "video" ? bw : prev.max_bandwidth_kbps,
     max_size_kb: kb,
-    auto_scale_down: scale,
-    max_dimension: dim,
-    add_watermark: wm,
-    watermark_text: wmText,
+    auto_scale_down: kind === "audio" ? false : scale,
+    max_dimension: kind === "audio" ? prev.max_dimension : dim,
+    add_watermark: kind === "audio" ? false : wm,
+    watermark_text: kind === "audio" ? "" : wmText,
+    max_sample_rate: kind === "audio" ? sr : prev.max_sample_rate,
+    target_lufs: kind === "audio" ? lufs : prev.target_lufs,
   };
+}
+
+function fillSourceFontField(form: HTMLFormElement, family: string): void {
+  const select = form.elements.namedItem("source_font_family") as HTMLSelectElement | null;
+  if (!select) return;
+  const val = (family ?? "PT Mono").trim();
+  if (val && !["sans-serif", "serif", "monospace"].includes(val) && !rt.fontChoices.includes(val)) {
+    rt.fontChoices = [...rt.fontChoices, val].sort();
+  }
+  fillFontSelect(select);
+  select.value = val;
 }
 
 export function openSettings(page = "general"): void {
@@ -101,13 +149,13 @@ export function openSettings(page = "general"): void {
     form.querySelectorAll<HTMLSelectElement>('select[name="style_font"], select[name="print_style_font"]').forEach((select) => {
       fillFontSelect(select);
     });
+    fillSourceFontField(form, rt.doc.settings.source_font_family ?? "PT Mono");
     fillStyleFields(form, "screen");
     fillStyleFields(form, "print");
   });
   const form = document.querySelector<HTMLFormElement>("#settings-form")!;
   const s = rt.doc.settings;
   (form.elements.namedItem("indent") as HTMLInputElement).value = s.indent || "4em";
-  (form.elements.namedItem("tab_size") as HTMLInputElement).value = String(s.tab_size || "4");
   (form.elements.namedItem("body_margin") as HTMLInputElement).value = s.body_margin || "16px 22px 32px";
   (form.elements.namedItem("line_height") as HTMLInputElement).value = s.line_height || "";
   (form.elements.namedItem("task_spacing") as HTMLInputElement).value = s.task_spacing || "4px";
@@ -115,7 +163,7 @@ export function openSettings(page = "general"): void {
   const lookSelect = form.elements.namedItem("look") as HTMLSelectElement;
   lookSelect.value = normalizeLook(s.look);
   paintLookSample(lookSelect.value);
-  (form.elements.namedItem("media_dir") as HTMLInputElement).value = s.media_dir || "${name}";
+  (form.elements.namedItem("media_dir") as HTMLInputElement).value = s.media_dir || "${name}/";
   setSwitch("tabs", s.tabs);
   setSwitch("autosave", s.autosave);
   setSwitch("single_instance", s.single_instance !== false);
@@ -132,7 +180,7 @@ export function openSettings(page = "general"): void {
   (form.elements.namedItem("source_tab_size") as HTMLInputElement).value = String(s.source_tab_size || 4);
   (form.elements.namedItem("source_indent_size") as HTMLInputElement).value = String(s.source_indent_size || 4);
   setSwitch("source_tab_as_spaces", s.source_tab_as_spaces !== false);
-  (form.elements.namedItem("source_font_family") as HTMLInputElement).value = s.source_font_family || "PT Mono; Fira Code Light; monospace";
+  fillSourceFontField(form, s.source_font_family ?? "PT Mono");
   (form.elements.namedItem("source_font_size") as HTMLInputElement).value = s.source_font_size || "14px";
   setSwitch("auto_pair_brackets", s.auto_pair_brackets !== false);
   setSwitch("auto_pair_markdown", s.auto_pair_markdown !== false);
@@ -229,12 +277,12 @@ export function applySettings(): void {
   void invoke<DocumentDto>("save_settings", {
     patch: {
       indent: (form.elements.namedItem("indent") as HTMLInputElement).value.trim() || "4em",
-      tab_size: (form.elements.namedItem("tab_size") as HTMLInputElement).value.trim() || "4",
+      tab_size: rt.doc.settings.tab_size || "4",
       tab_spaces: srcTabAsSpaces ? srcIndentSize : 0,
       source_tab_size: srcTabSize,
       source_indent_size: srcIndentSize,
       source_tab_as_spaces: srcTabAsSpaces,
-      source_font_family: (form.elements.namedItem("source_font_family") as HTMLInputElement).value.trim() || "PT Mono; Fira Code Light; monospace",
+      source_font_family: (form.elements.namedItem("source_font_family") as HTMLSelectElement).value.trim(),
       source_font_size: sizeCss((form.elements.namedItem("source_font_size") as HTMLInputElement).value.trim()) || "14px",
       auto_pair_brackets: (form.elements.namedItem("auto_pair_brackets") as HTMLInputElement).checked,
       auto_pair_markdown: (form.elements.namedItem("auto_pair_markdown") as HTMLInputElement).checked,
