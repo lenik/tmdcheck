@@ -17,6 +17,7 @@ import {
   paintLookSample,
   readMediaPostFields,
   readStyleFields,
+  resetMediaPostFields,
   setStateFor,
   showSettingsPage,
   stateFor,
@@ -196,12 +197,19 @@ const scheduleAutoApply = () => {
   }, 220);
 };
 
+rt.settingsForm.addEventListener("click", (event) => {
+  const resetBtn = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-act="reset-media-post"]');
+  if (resetBtn) {
+    resetMediaPostFields(rt.settingsForm);
+  }
+});
+
 rt.settingsForm.addEventListener("change", (event) => {
   const name = (event.target as HTMLElement).getAttribute("name") || "";
   if (name === "look") {
     paintLookSample((event.target as HTMLSelectElement).value);
   }
-  if (name === "media_insert_action") {
+  if (name === "media_insert_action" || name === "media_post_scale" || name === "media_post_watermark") {
     syncMediaConditionalRows(rt.settingsForm);
   }
   if (name === "media_post_type") {

@@ -168,6 +168,11 @@ export function applyChrome(): void {
   labeled("#lab-media-dim", icons.size, rt.t.mediaPostDim);
   labeled("#lab-media-watermark", icons.design, rt.t.mediaPostWatermark);
   labeled("#lab-media-wm-text", icons.font, rt.t.mediaPostWmText);
+  labeled("#lab-media-wm-image", icons.image, rt.t.mediaPostWmImage);
+  labeled("#lab-media-wm-pos", icons.margin, rt.t.mediaPostWmPos);
+  labeled("#lab-media-wm-blend", icons.design, rt.t.mediaPostWmBlend);
+  labeled("#lab-media-wm-opacity", icons.theme, rt.t.mediaPostWmOpacity);
+  set("#media-post-reset", rt.t.resetStyle);
   labeled("#lab-margin", icons.margin, rt.t.bodyMargin);
   labeled("#lab-line-height", icons.size, rt.t.lineHeight);
   labeled("#lab-task-spacing", icons.margin, rt.t.taskSpacing);

@@ -233,13 +233,17 @@ rt.app.innerHTML = `
               <label class="stack" id="row-media-copy-to"><span id="lab-media"></span><input name="media_dir" placeholder="\${name}/" /></label>
               <label class="stack" id="row-media-upload-to" hidden><span id="lab-media-upload-to"></span><input name="media_upload_url" placeholder="https://example.com/upload" /></label>
               <div class="settings-group-title" id="grp-media-post"></div>
-              <label class="stack"><span id="lab-media-post-type"></span>
-                <select name="media_post_type">
-                  <option value="image"></option>
-                  <option value="video"></option>
-                  <option value="audio"></option>
-                </select>
-              </label>
+              <div class="stack">
+                <span id="lab-media-post-type"></span>
+                <div class="style-pick">
+                  <select name="media_post_type">
+                    <option value="image"></option>
+                    <option value="video"></option>
+                    <option value="audio"></option>
+                  </select>
+                  <button type="button" id="media-post-reset" data-act="reset-media-post"></button>
+                </div>
+              </div>
               <label class="stack" id="row-media-fmt-image"><span id="lab-media-fmt-image"></span>
                 <select name="media_post_format_image">
                   <option value=""></option>
@@ -287,6 +291,33 @@ rt.app.innerHTML = `
               <div class="setting-row inline-field" id="row-media-dim"><span class="setting-label" id="lab-media-dim"></span><span class="inline-unit"><input class="inline-num" type="number" name="media_post_dim" min="64" max="16384" placeholder="1920" /><span>px</span></span></div>
               <div class="setting-row" id="row-media-watermark"><span class="setting-label" id="lab-media-watermark"></span><button type="button" class="switch" role="switch" data-switch="media_post_watermark"></button><input type="checkbox" name="media_post_watermark" hidden /></div>
               <label class="stack" id="row-media-wm-text"><span id="lab-media-wm-text"></span><input name="media_post_wm_text" placeholder="© watermark" /></label>
+              <label class="stack" id="row-media-wm-image"><span id="lab-media-wm-image"></span><input name="media_post_wm_image" placeholder="watermark.png" /></label>
+              <label class="stack" id="row-media-wm-pos"><span id="lab-media-wm-pos"></span>
+                <select name="media_post_wm_pos">
+                  <option value="bottom-right">Bottom Right</option>
+                  <option value="bottom-left">Bottom Left</option>
+                  <option value="bottom-center">Bottom Center</option>
+                  <option value="top-right">Top Right</option>
+                  <option value="top-left">Top Left</option>
+                  <option value="top-center">Top Center</option>
+                  <option value="center">Center</option>
+                  <option value="tile">Tile</option>
+                </select>
+              </label>
+              <label class="stack" id="row-media-wm-blend"><span id="lab-media-wm-blend"></span>
+                <select name="media_post_wm_blend">
+                  <option value="source-over">Normal</option>
+                  <option value="multiply">Multiply</option>
+                  <option value="screen">Screen</option>
+                  <option value="overlay">Overlay</option>
+                  <option value="darken">Darken</option>
+                  <option value="lighten">Lighten</option>
+                  <option value="soft-light">Soft Light</option>
+                  <option value="hard-light">Hard Light</option>
+                  <option value="difference">Difference</option>
+                </select>
+              </label>
+              <div class="setting-row inline-field" id="row-media-wm-opacity"><span class="setting-label" id="lab-media-wm-opacity"></span><span class="inline-unit"><input class="inline-num short" type="number" name="media_post_wm_opacity" min="0" max="100" placeholder="70" /><span>%</span></span></div>
             </section>
             <section class="settings-page" data-settings-page="voice" hidden>
               <div class="setting-row shortcut-row"><span class="setting-label" id="lab-speech-toggle"></span><span class="shortcut-control"><kbd class="shortcut-text" data-shortcut-display="speech_toggle"></kbd><input type="hidden" name="speech_toggle" /><button type="button" class="capture-btn icon-only" data-capture-target="speech_toggle" id="btn-cap-speech-toggle"></button></span></div>

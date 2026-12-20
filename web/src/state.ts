@@ -21,6 +21,10 @@ export function defaultMediaPostProcess(): MediaPostProcessMap {
     max_dimension: 1920,
     add_watermark: false,
     watermark_text: "",
+    watermark_image: "",
+    watermark_position: "bottom-right",
+    watermark_blend: "source-over",
+    watermark_opacity: 70,
     max_sample_rate: 0,
     target_lufs: "",
   });

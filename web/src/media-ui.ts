@@ -58,13 +58,41 @@ async function postProcessImageFile(file: File): Promise<File> {
     if (needWatermark) {
       const text = cfg.watermark_text.trim();
       const fontSize = Math.max(12, Math.round(Math.min(w, h) * 0.035));
+      const pos = cfg.watermark_position || "bottom-right";
+      const alpha = Math.max(0, Math.min(1, (cfg.watermark_opacity ?? 70) / 100));
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.globalCompositeOperation = (cfg.watermark_blend || "source-over") as GlobalCompositeOperation;
       ctx.font = `600 ${fontSize}px sans-serif`;
-      ctx.textAlign = "right";
-      ctx.textBaseline = "bottom";
-      ctx.fillStyle = "rgba(0, 0, 0, 0.35)";
-      ctx.fillText(text, w - 11, h - 9);
-      ctx.fillStyle = "rgba(255, 255, 255, 0.72)";
-      ctx.fillText(text, w - 12, h - 10);
+      const pad = 12;
+      const drawAt = (x: number, y: number, align: CanvasTextAlign, base: CanvasTextBaseline) => {
+        ctx.textAlign = align;
+        ctx.textBaseline = base;
+        ctx.fillStyle = "rgba(0, 0, 0, 0.45)";
+        ctx.fillText(text, x + 1, y + 1);
+        ctx.fillStyle = "rgba(255, 255, 255, 0.95)";
+        ctx.fillText(text, x, y);
+      };
+      if (pos === "tile") {
+        const stepX = Math.max(120, Math.round(ctx.measureText(text).width + 64));
+        const stepY = Math.max(80, Math.round(fontSize * 4));
+        for (let ty = stepY / 2; ty < h; ty += stepY) {
+          for (let tx = stepX / 2; tx < w; tx += stepX) {
+            ctx.save();
+            ctx.translate(tx, ty);
+            ctx.rotate(-Math.PI / 6);
+            drawAt(0, 0, "center", "middle");
+            ctx.restore();
+          }
+        }
+      } else {
+        const align: CanvasTextAlign = pos.includes("left") ? "left" : pos.includes("right") ? "right" : "center";
+        const base: CanvasTextBaseline = pos.startsWith("top") ? "top" : pos.startsWith("bottom") ? "bottom" : "middle";
+        const x = align === "left" ? pad : align === "right" ? w - pad : w / 2;
+        const y = base === "top" ? pad : base === "bottom" ? h - pad : h / 2;
+        drawAt(x, y, align, base);
+      }
+      ctx.restore();
     }
     const fmtToMime: Record<string, { mime: string; ext: string }> = {
       webp: { mime: "image/webp", ext: ".webp" },

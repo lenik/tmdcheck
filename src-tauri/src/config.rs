@@ -285,6 +285,14 @@ pub struct MediaPostProcess {
     #[serde(default)]
     pub watermark_text: String,
     #[serde(default)]
+    pub watermark_image: String,
+    #[serde(default = "default_wm_position")]
+    pub watermark_position: String,
+    #[serde(default = "default_wm_blend")]
+    pub watermark_blend: String,
+    #[serde(default = "default_wm_opacity")]
+    pub watermark_opacity: u8,
+    #[serde(default)]
     pub max_sample_rate: u32,
     #[serde(default)]
     pub target_lufs: String,
@@ -298,6 +306,18 @@ fn default_media_max_dim() -> u32 {
     1920
 }
 
+fn default_wm_position() -> String {
+    "bottom-right".into()
+}
+
+fn default_wm_blend() -> String {
+    "source-over".into()
+}
+
+fn default_wm_opacity() -> u8 {
+    70
+}
+
 impl Default for MediaPostProcess {
     fn default() -> Self {
         Self {
@@ -309,6 +329,10 @@ impl Default for MediaPostProcess {
             max_dimension: default_media_max_dim(),
             add_watermark: false,
             watermark_text: String::new(),
+            watermark_image: String::new(),
+            watermark_position: default_wm_position(),
+            watermark_blend: default_wm_blend(),
+            watermark_opacity: default_wm_opacity(),
             max_sample_rate: 0,
             target_lufs: String::new(),
         }

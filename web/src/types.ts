@@ -62,6 +62,10 @@ export type MediaPostProcess = {
   max_dimension: number;
   add_watermark: boolean;
   watermark_text: string;
+  watermark_image: string;
+  watermark_position: string;
+  watermark_blend: string;
+  watermark_opacity: number;
   max_sample_rate: number;
   target_lufs: string;
 };

@@ -75,6 +75,10 @@ export function syncMediaConditionalRows(form: HTMLFormElement): void {
   show("row-media-dim", !isAudio && scaleOn);
   show("row-media-watermark", !isAudio);
   show("row-media-wm-text", !isAudio && wmOn);
+  show("row-media-wm-image", !isAudio && wmOn);
+  show("row-media-wm-pos", !isAudio && wmOn);
+  show("row-media-wm-blend", !isAudio && wmOn);
+  show("row-media-wm-opacity", !isAudio && wmOn);
 }
 
 export function fillMediaPostFields(form: HTMLFormElement): void {
@@ -100,7 +104,22 @@ export function fillMediaPostFields(form: HTMLFormElement): void {
   setSwitch("media_post_watermark", Boolean(entry.add_watermark));
   const wm = form.elements.namedItem("media_post_wm_text") as HTMLInputElement | null;
   if (wm) wm.value = entry.watermark_text || "";
+  const wmImg = form.elements.namedItem("media_post_wm_image") as HTMLInputElement | null;
+  if (wmImg) wmImg.value = entry.watermark_image || "";
+  const wmPos = form.elements.namedItem("media_post_wm_pos") as HTMLSelectElement | null;
+  if (wmPos) wmPos.value = entry.watermark_position || "bottom-right";
+  const wmBlend = form.elements.namedItem("media_post_wm_blend") as HTMLSelectElement | null;
+  if (wmBlend) wmBlend.value = entry.watermark_blend || "source-over";
+  const wmOp = form.elements.namedItem("media_post_wm_opacity") as HTMLInputElement | null;
+  if (wmOp) wmOp.value = String(entry.watermark_opacity ?? 70);
   syncMediaConditionalRows(form);
+}
+
+export function resetMediaPostFields(form: HTMLFormElement): void {
+  const kind = rt.mediaPostType;
+  rt.mediaPostDraft[kind] = defaultMediaPostProcess()[kind];
+  fillMediaPostFields(form);
+  applySettings();
 }
 
 export function readMediaPostFields(form: HTMLFormElement): void {
@@ -117,6 +136,11 @@ export function readMediaPostFields(form: HTMLFormElement): void {
   const dim = Math.max(64, Math.min(16384, Math.round(Number((form.elements.namedItem("media_post_dim") as HTMLInputElement | null)?.value) || 1920)));
   const wm = Boolean((form.elements.namedItem("media_post_watermark") as HTMLInputElement | null)?.checked);
   const wmText = ((form.elements.namedItem("media_post_wm_text") as HTMLInputElement | null)?.value || "").trim();
+  const wmImg = ((form.elements.namedItem("media_post_wm_image") as HTMLInputElement | null)?.value || "").trim();
+  const wmPos = (form.elements.namedItem("media_post_wm_pos") as HTMLSelectElement | null)?.value || "bottom-right";
+  const wmBlend = (form.elements.namedItem("media_post_wm_blend") as HTMLSelectElement | null)?.value || "source-over";
+  const wmOpRaw = Number((form.elements.namedItem("media_post_wm_opacity") as HTMLInputElement | null)?.value);
+  const wmOp = Number.isFinite(wmOpRaw) ? Math.max(0, Math.min(100, Math.round(wmOpRaw))) : 70;
   rt.mediaPostDraft[kind] = {
     convert_format: convertFormat,
     max_quality: kind === "image" ? q : prev.max_quality,
@@ -126,6 +150,10 @@ export function readMediaPostFields(form: HTMLFormElement): void {
     max_dimension: kind === "audio" ? prev.max_dimension : dim,
     add_watermark: kind === "audio" ? false : wm,
     watermark_text: kind === "audio" ? "" : wmText,
+    watermark_image: kind === "audio" ? "" : wmImg,
+    watermark_position: kind === "audio" ? prev.watermark_position : wmPos,
+    watermark_blend: kind === "audio" ? prev.watermark_blend : wmBlend,
+    watermark_opacity: kind === "audio" ? prev.watermark_opacity : wmOp,
     max_sample_rate: kind === "audio" ? sr : prev.max_sample_rate,
     target_lufs: kind === "audio" ? lufs : prev.target_lufs,
   };

@@ -86,8 +86,9 @@
   max-width: 640px;
 }
 
-.settings-page[hidden] {
-  display: none;
+.settings-page[hidden],
+.settings-page [hidden] {
+  display: none !important;
 }
 
 .settings-sheet input:not([type]),
