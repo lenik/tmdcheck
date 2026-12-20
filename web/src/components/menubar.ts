@@ -613,7 +613,11 @@ export function runMenuAct(act: string): void {
   if (act === "toggle-crumbs") {
     void invoke<DocumentDto>("save_settings", { patch: { show_crumbs: !rt.doc.settings.show_crumbs } }).then((next) => applyDoc(next, false));
   }
-  if (act === "fullscreen") void invoke("window_toggle_fullscreen");
+  if (act === "fullscreen") {
+    void invoke<boolean>("window_toggle_fullscreen").then((on) => {
+      document.body.classList.toggle("editor-fullscreen", on);
+    });
+  }
   if (act === "close-tab") {
     void invoke<DocumentDto>("close_tab", { id: rt.doc.tab_id }).then((next) => applyDoc(next, true));
   }

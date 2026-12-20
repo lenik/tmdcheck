@@ -233,6 +233,7 @@ pub fn run() {
             window_minimize,
             window_toggle_maximize,
             window_toggle_fullscreen,
+            window_set_fullscreen,
             list_dir,
             places,
             project_root,

@@ -1,3 +1,4 @@
+import { invoke } from "@tauri-apps/api/core";
 import { escHtml } from "./util/dom";
 
 type GalleryItem = {
@@ -123,18 +124,12 @@ function toggleFullscreen(): void {
   if (!modalEl) return;
   isFs = !isFs;
   modalEl.classList.toggle("is-fullscreen", isFs);
-  if (isFs) {
-    if (!document.fullscreenElement && modalEl.requestFullscreen) {
-      void modalEl.requestFullscreen().catch(() => {});
-    }
-  } else if (document.fullscreenElement && document.exitFullscreen) {
-    void document.exitFullscreen().catch(() => {});
-  }
+  void invoke("window_set_fullscreen", { on: isFs }).catch(() => {});
   const fsBtn = modalEl.querySelector<HTMLElement>("[data-gal='fs']");
   if (fsBtn) fsBtn.classList.toggle("active", isFs);
   window.setTimeout(() => {
     if (fitMode) setFitToWindow(true);
-  }, 40);
+  }, 60);
 }
 
 function renderThumbs(): void {
@@ -199,11 +194,11 @@ function showAt(nextIdx: number): void {
 
 export function closeGallery(): void {
   if (!modalEl) return;
+  if (isFs && !document.body.classList.contains("editor-fullscreen")) {
+    void invoke("window_set_fullscreen", { on: false }).catch(() => {});
+  }
   isFs = false;
   modalEl.classList.remove("is-fullscreen");
-  if (document.fullscreenElement && document.exitFullscreen) {
-    void document.exitFullscreen().catch(() => {});
-  }
   modalEl.hidden = true;
   if (keyHandler) {
     window.removeEventListener("keydown", keyHandler, true);

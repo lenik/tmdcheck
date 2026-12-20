@@ -1052,10 +1052,19 @@ pub(crate) fn window_minimize(app: AppHandle) {
 }
 
 #[tauri::command]
-pub(crate) fn window_toggle_fullscreen(app: AppHandle) {
+pub(crate) fn window_toggle_fullscreen(app: AppHandle) -> bool {
     if let Some(win) = app.get_webview_window("main") {
-        let on = win.is_fullscreen().unwrap_or(false);
-        let _ = win.set_fullscreen(!on);
+        let next = !win.is_fullscreen().unwrap_or(false);
+        let _ = win.set_fullscreen(next);
+        return next;
+    }
+    false
+}
+
+#[tauri::command]
+pub(crate) fn window_set_fullscreen(app: AppHandle, on: bool) {
+    if let Some(win) = app.get_webview_window("main") {
+        let _ = win.set_fullscreen(on);
     }
 }
 

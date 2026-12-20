@@ -163,12 +163,20 @@ html {
 }
 
 .stage {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
   min-height: 0;
   height: 100%;
   overflow: hidden;
+}
+
+body.editor-fullscreen #topbar,
+body.editor-fullscreen #toolbar-wrap,
+body.editor-fullscreen .nav-pane,
+body.editor-fullscreen .status {
+  display: none !important;
 }
 
 .nav-pane {

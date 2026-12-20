@@ -457,7 +457,9 @@ window.addEventListener("keydown", (event) => {
   }
   if (event.key === "F11") {
     event.preventDefault();
-    void invoke("window_toggle_fullscreen");
+    void invoke<boolean>("window_toggle_fullscreen").then((on) => {
+      document.body.classList.toggle("editor-fullscreen", on);
+    });
     return;
   }
   if (event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey && event.key >= "1" && event.key <= "9") {
