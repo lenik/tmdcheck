@@ -61,6 +61,7 @@ tmdcheck_exe = custom_target(
         meson.project_build_root(),
         meson.project_source_root(),
         '@OUTPUT@',
+        get_option('buildtype'),
     ],
     build_by_default: true,
     build_always_stale: true,

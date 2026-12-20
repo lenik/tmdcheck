@@ -1,5 +1,11 @@
 tmdcheck (0.2.2) unstable; urgency=medium
 
+  * Speed up local and release Rust builds: drop mobile-only staticlib
+    and cdylib crate types from tmdcheck_lib (rlib only), add a fast
+    incremental Cargo quick profile (opt-level=1, lto=false,
+    incremental=true, codegen-units=256) used automatically for Meson
+    debug builds while keeping full release LTO for packaging/release
+    builds, and reduce dev debug info to line-tables-only.
   * Fix breadcrumb bar to a constant 28px height, remove placeholder
     text from Insert numbers / Insert tasks (replacing Insert bullets)
     and place the caret after the marker, ensure Task Order By never

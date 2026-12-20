@@ -6,6 +6,7 @@ set -euo pipefail
 BUILD_ROOT=${1:?build root}
 SOURCE_ROOT=${2:?source root}
 OUT=${3:-"$BUILD_ROOT/tmdcheck"}
+BUILD_TYPE=${4:-"release"}
 
 export http_proxy="${http_proxy:-http://localhost:8118}"
 export https_proxy="${https_proxy:-http://localhost:8118}"
@@ -84,9 +85,18 @@ WEB_STAMP_FILE="$BUILD_ROOT/.web-dist.stamp"
 BUILD_STAMP_FILE="$BUILD_ROOT/.tmdcheck-build.stamp"
 PNPM_STAMP_FILE="$WEB/node_modules/.tmdcheck-pnpm.stamp"
 
+PROFILE="${TMDCHECK_PROFILE:-}"
+if [ -z "$PROFILE" ]; then
+  if [ "$BUILD_TYPE" = "debug" ] && [ -z "${DEB_BUILD_ARCH:-}" ] && [ -z "${RPM_BUILD_ROOT:-}" ]; then
+    PROFILE="quick"
+  else
+    PROFILE="release"
+  fi
+fi
+
 WEB_HASH=$(hash_paths "$WEB" index.html package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.json vite.config.ts src)
 TAURI_HASH=$(hash_paths "$TAURI" Cargo.toml Cargo.lock build.rs tauri.conf.json capabilities icons src)
-ALL_HASH="${WEB_HASH}:${TAURI_HASH}"
+ALL_HASH="${PROFILE}:${WEB_HASH}:${TAURI_HASH}"
 
 if [ -x "$OUT" ] && [ -f "$BUILD_STAMP_FILE" ] && [ "$(cat "$BUILD_STAMP_FILE")" = "$ALL_HASH" ]; then
   echo "build-gui: up to date ($OUT)"
@@ -138,14 +148,14 @@ fi
 
 (
   cd "$TAURI"
+  CARGO_ARGS=(--profile "$PROFILE" --target-dir "$TARGET")
   if [ -f Cargo.lock ]; then
-    cargo build --release --locked --target-dir "$TARGET"
-  else
-    cargo build --release --target-dir "$TARGET"
+    CARGO_ARGS=(--locked "${CARGO_ARGS[@]}")
   fi
+  cargo build "${CARGO_ARGS[@]}"
 )
 
-BIN="$TARGET/release/tmdcheck"
+BIN="$TARGET/$PROFILE/tmdcheck"
 if [ ! -x "$BIN" ]; then
   echo "build-gui: missing $BIN" >&2
   exit 1
