@@ -38,6 +38,7 @@ export const icons = {
   about: svg('<circle cx="12" cy="12" r="9"/><path d="M12 16v-4"/><path d="M12 8h.01"/>'),
   design: svg('<path d="M4 20h4l10-10-4-4L4 16z"/><path d="m13 7 4 4"/>'),
   run: svg('<path d="M8 6.5v11l9-5.5z"/>'),
+  typewriter: svg('<path d="M4 6h16" opacity="0.35"/><path d="M3 12h18"/><path d="M4 18h16" opacity="0.35"/><circle cx="12" cy="12" r="2" fill="currentColor" stroke="none"/>'),
   history: svg('<path d="M4 12a8 8 0 1 0 2.2-5.5"/><path d="M4 5v4h4"/><path d="M12 8v5l3 2"/>'),
   quit: svg('<path d="M10 5H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h4"/><path d="M14 16l4-4-4-4"/><path d="M18 12H9"/>'),
   close: svg('<path d="M6 6l12 12"/><path d="M18 6 6 18"/>'),

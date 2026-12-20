@@ -65,6 +65,14 @@ tmdcheck (0.2.2) unstable; urgency=medium
     [hidden]), expand Media watermark settings (text, image, position,
     blend mode, opacity), and add a Reset button beside the Media type
     selector.
+  * Add demo/features.tmd (and zh_CN translation) showcasing all
+    extended tmdcheck features.
+  * Keep the active line centered in Typewriter mode when scrolling via
+    mouse wheel or scrollbar (with 45vh top/bottom padding) and show
+    distinct icons for Normal vs. Typewriter and Design vs. Run.
+  * Preserve and synchronize scroll position when switching between
+    Preview and Split modes, and sync Source cursor/scroll cleanly on
+    Design-mode edits and formatting without jumping Preview.
 
  -- Lenik (谢继雷) <lenik@bodz.net>  Fri, 18 Dec 2026 23:59:00 +0800
 

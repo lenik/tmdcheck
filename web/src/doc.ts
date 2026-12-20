@@ -23,7 +23,15 @@ import { showMediaMenu, toggleRecord } from "./media-ui";
 import { paintCrumbs, paintNav } from "./nav";
 import { applyZoom, paintDesign, paintMode, paintPreview, toggleDesignMode } from "./preview-ui";
 import { printDoc } from "./print";
-import { asMode, revealPreviewLine, syncSplitFromPreview, syncSplitFromSource } from "./scroll-sync";
+import {
+  asMode,
+  holdScrollSync,
+  previewLineAtTop,
+  scrollPreviewToLine,
+  scrollSourceToLine,
+  sourceLineAtTop,
+  syncSplitFromSource,
+} from "./scroll-sync";
 import { placePreviewCaret, previewCaretLocation } from "./split-sync";
 import { openSettings } from "./settings";
 import { toggleImmersiveAsr } from "./speech";
@@ -529,6 +537,7 @@ export async function onMode(mode: Mode): Promise<void> {
   const srcLine = srcLineObj.number;
   const srcCol = srcHead - srcLineObj.from;
   const prevCaret = previewCaretLocation();
+  const topLine = prev === "source" ? sourceLineAtTop() : previewLineAtTop();
 
   const next = await invoke<DocumentDto>("set_mode", { mode });
   rt.doc.mode = asMode(next.mode);
@@ -546,30 +555,46 @@ export async function onMode(mode: Mode): Promise<void> {
   requestAnimationFrame(() => {
     if (rt.doc.mode === "source") {
       if (prev === "preview" || (prev === "split" && !fromSource)) {
-        syncEditorToLine(prevCaret?.line || rt.focusLine || 1, prevCaret?.col || 0);
+        syncEditorToLine(prevCaret?.line || topLine || rt.focusLine || 1, prevCaret?.col || 0);
       } else {
         rt.editor.focus();
       }
     } else if (rt.doc.mode === "split") {
+      holdScrollSync();
       if (prev === "source") {
+        scrollSourceToLine(topLine);
+        scrollPreviewToLine(topLine);
         rt.editor.focus();
-        syncSplitFromSource();
       } else if (prev === "preview") {
+        scrollPreviewToLine(topLine);
+        scrollSourceToLine(topLine);
         if (rt.designMode) rt.previewEl.focus({ preventScroll: true });
         else rt.previewEl.parentElement?.focus();
-        syncSplitFromPreview();
       } else {
         syncSplitFromSource();
       }
     } else {
       // -> preview
-      if (rt.designMode) {
+      holdScrollSync();
+      if (prev === "split") {
+        scrollPreviewToLine(topLine);
+        if (rt.designMode) {
+          const targetLine = fromSource ? srcLine : prevCaret?.line || rt.focusLine || topLine;
+          const targetCol = fromSource ? srcCol : prevCaret?.col || 0;
+          placePreviewCaret(targetLine, targetCol);
+          rt.previewEl.focus({ preventScroll: true });
+          scrollPreviewToLine(topLine);
+        } else {
+          rt.previewEl.parentElement?.focus();
+        }
+      } else if (rt.designMode) {
         const targetLine = fromSource ? srcLine : prevCaret?.line || rt.focusLine || 1;
         const targetCol = fromSource ? srcCol : prevCaret?.col || 0;
         placePreviewCaret(targetLine, targetCol);
         rt.previewEl.focus({ preventScroll: true });
+        scrollPreviewToLine(topLine);
       } else {
-        revealPreviewLine(fromSource ? srcLine : rt.focusLine || 1);
+        scrollPreviewToLine(topLine);
         rt.previewEl.parentElement?.focus();
       }
     }

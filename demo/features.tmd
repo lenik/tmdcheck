@@ -1,0 +1,115 @@
+# tmdcheck — Complete Feature Showcase
+
+This document demonstrates all extensive Markdown and `.tmd` features supported by **tmdcheck**.
+
+---
+
+## 1. Task States & Nested Multi-Paragraph Items
+
+- [ ] Open task ready to work on
+- [x] Completed task (done)
+- [-] Closed task (won't do / deferred)
+- [/] Canceled task
+- [ ] Task with multi-paragraph nested notes
+
+  This continuation paragraph aligns neatly with the task label above,
+  and wraps cleanly across the full width without splitting into columns.
+
+  - [ ] Nested child task level 1
+    - [x] Nested child task level 2
+
+---
+
+## 2. Strict Task Suffix Syntax
+
+Canonical order at the end of a task line:
+`task text {.class} {key=val} [ key:: value ] ^id`
+
+- [ ] Private task with custom style and metadata {.private} {color=#0a66c2} [ priority:: 1 ] [ est:: 45m ] [ spent:: 15m ] [ assignee:: alice ] [ tag:: core,ux ] [ note:: hidden-in-preview ] ^feat-full
+- [ ] Long task description to demonstrate that when a task wraps onto multiple lines, the subsequent lines flow cleanly underneath the right-aligned schedule badge across the full width [ repeat:: every wed,fri 10:00 .. 12:30 ] ^feat-wrap
+- [ ] Scheduled time range task [ started:: 2026-12-20 09:00 ] [ due:: 2026-12-20 11:30 ] [ priority:: 2 ] ^feat-range
+- [ ] Unrecognized `[ key:: value ]` suffix fields are hidden in preview but preserved on save [ internal_ref:: T-4092 ] [ sprint:: W51 ] ^feat-hidden
+- [ ] Mid-line {literal braces} and [key:: not-a-suffix] are left untouched as normal text
+
+Regular paragraphs with {.class} [key:: value] ^id are **never** parsed as task suffixes.
+
+---
+
+## 3. Rich Inline Formatting & Smart Punctuation
+
+- **Bold**, *Italic*, <u>Underline</u>, ~~Strikethrough~~, ==Highlight==, and `inline code`
+- Subscript & Superscript: H~2~O, CO~2~, E = mc^2^, 2^10^ = 1024
+- Smart quotes & dashes (when enabled in Markdown settings): "hello" 'world' -- en-dash --- em-dash
+- Colored text: <span style="color:#d93025">red accent</span> and <span style="background-color:#fff3b0">soft yellow</span>
+
+---
+
+## 4. Wiki-Links
+
+- Direct link: [[overview]]
+- Link with alias: [[roadmap|Project Roadmap]]
+- Link to schedules demo: [[schedules|Schedules Demo]]
+
+---
+
+## 5. Math (Inline & Block)
+
+Inline math: $\alpha^2 + \beta^2 = \gamma^2$ and $\sum_{i=1}^n i = \frac{n(n+1)}{2}$.
+
+Block math with line breaks (`\\`) and physics macros:
+
+$$
+\sum F^3 = 3x + 3yi \\
+\abs{x},\; \norm{\vec{v}},\; \ket{\psi}
+$$
+
+---
+
+## 6. Offline SVG Diagrams
+
+### Flowchart
+
+```mermaid
+flowchart LR
+  Draft[Write .tmd] --> Preview[Live Split Preview]
+  Preview --> Schedule[Schedule & Reminders]
+  Preview --> Export[HTML / Print / iCal]
+```
+
+### Sequence Diagram
+
+```sequence
+User -> Editor: Type task [ due:: 18:00 ]
+Editor -> Preview: Render badge & wrap text
+Preview -> Storage: Atomic save
+```
+
+---
+
+## 7. Images with Size & CSS Attributes
+
+Preferred `{width=... height=...}` and `{.class}` attributes (plus Obsidian `[description|WxH]`):
+
+- Preferred syntax: `![Diagram](image.png){width=320 height=180 .rounded}`
+- Percentage width + shadow: `![Banner](image.png){width=50% .shadow}`
+- Obsidian alt sizing: `![Thumbnail|240x120](image.png){.rounded}`
+
+---
+
+## 8. Tables, Quotes & Code Fences
+
+| Feature | Syntax | Notes |
+| --- | --- | --- |
+| Private flag | `{.private}` | Toggle with `Ctrl+'` |
+| Inline fields | `[ est:: 30m ]` | Task suffix after `{...}` |
+| Block ID | `^my-id` | Must be at the very end |
+| Wiki-link | `[[file\|label]]` | Resolves `.tmd`, `.md`, `.html`, `.txt` |
+
+> Tip: In **Source** mode, use the toolbar toggle to switch between **Normal** and **Typewriter** mode (which keeps the active line centered and dims surrounding lines to 50% opacity).
+
+```ts
+// Fenced code block example
+export function greet(name: string): string {
+  return `Hello, ${name}!`;
+}
+```

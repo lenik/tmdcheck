@@ -326,6 +326,10 @@
 .preview-body li.task-item > ul > li.task-item:first-child,
 .preview-body li.task-item > ol > li.task-item:first-child { margin-top: 0; }
 
+.cm-editor.cm-typewriter .cm-content {
+  padding-top: 45vh;
+  padding-bottom: 45vh;
+}
 .cm-editor.cm-typewriter .cm-line {
   opacity: 0.5;
   transition: opacity 0.12s ease;

@@ -206,13 +206,64 @@ function centerEditorCaret(view: EditorView): void {
 
 function typewriterExtensions(enabled: boolean) {
   if (!enabled) return [];
+  let programmaticScroll = false;
+  let userScrollSyncing = false;
+  let scrollRaf = 0;
+
+  const centerNow = (view: EditorView) => {
+    programmaticScroll = true;
+    centerEditorCaret(view);
+    requestAnimationFrame(() => {
+      programmaticScroll = false;
+    });
+  };
+
+  const scrollPlugin = ViewPlugin.fromClass(
+    class {
+      private onScroll: () => void;
+      private view: EditorView;
+      constructor(view: EditorView) {
+        this.view = view;
+        this.onScroll = () => {
+          if (programmaticScroll) return;
+          if (scrollRaf) cancelAnimationFrame(scrollRaf);
+          scrollRaf = requestAnimationFrame(() => {
+            scrollRaf = 0;
+            const scroller = this.view.scrollDOM;
+            const midY = scroller.scrollTop + scroller.clientHeight / 2;
+            const contentPad = parseFloat(getComputedStyle(this.view.contentDOM).paddingTop) || 0;
+            const block = this.view.lineBlockAtHeight(Math.max(0, midY - contentPad));
+            const targetLine = this.view.state.doc.lineAt(block.from);
+            const curLine = this.view.state.doc.lineAt(this.view.state.selection.main.head);
+            if (targetLine.number !== curLine.number) {
+              userScrollSyncing = true;
+              this.view.dispatch({
+                selection: { anchor: targetLine.from },
+                scrollIntoView: false,
+              });
+              requestAnimationFrame(() => {
+                userScrollSyncing = false;
+              });
+            }
+          });
+        };
+        view.scrollDOM.addEventListener("scroll", this.onScroll, { passive: true });
+      }
+      destroy() {
+        if (scrollRaf) cancelAnimationFrame(scrollRaf);
+        this.view.scrollDOM.removeEventListener("scroll", this.onScroll);
+      }
+    },
+  );
+
   return [
     EditorView.editorAttributes.of({ class: "cm-typewriter" }),
+    scrollPlugin,
     EditorView.updateListener.of((update) => {
-      if ((update.selectionSet || update.docChanged) && update.view.hasFocus) {
+      if ((update.selectionSet || update.docChanged) && !userScrollSyncing && update.view.hasFocus) {
         requestAnimationFrame(() => {
-          if (update.view.hasFocus) {
-            centerEditorCaret(update.view);
+          if (update.view.hasFocus && !userScrollSyncing) {
+            centerNow(update.view);
           }
         });
       }

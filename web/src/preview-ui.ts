@@ -51,14 +51,14 @@ export function paintDesign(): void {
     if (inSource) {
       const tw = Boolean(rt.doc.settings.typewriter_mode);
       button.classList.toggle("active", tw);
-      button.innerHTML = icons.design;
+      button.innerHTML = tw ? icons.typewriter : icons.text;
       const tip = tw ? rt.t.typewriterActive : rt.t.typewriterNormal;
       button.title = tip;
       button.setAttribute("aria-label", tip);
       button.setAttribute("aria-pressed", tw ? "true" : "false");
     } else {
       button.classList.toggle("active", rt.designMode);
-      button.innerHTML = icons.design;
+      button.innerHTML = rt.designMode ? icons.design : icons.run;
       button.title = rt.t.designMode;
       button.setAttribute("aria-label", rt.t.designMode);
       button.setAttribute("aria-pressed", rt.designMode ? "true" : "false");
@@ -303,21 +303,19 @@ export function paintSelection(): void {
   }
 }
 
-export function syncSourceFromPreview(line: number, scroll = true): void {
+export function syncSourceFromPreview(line: number, scroll = true, col = 0): void {
   if (rt.syncingSelect || asMode(rt.doc.mode) !== "split") {
     return;
   }
   const safe = Math.max(1, Math.min(line, rt.editor.state.doc.lines));
-  if (editorLine(rt.editor) === safe) {
+  const ln = rt.editor.state.doc.line(safe);
+  const pos = Math.min(ln.to, ln.from + Math.max(0, col));
+  if (rt.editor.state.selection.main.head === pos && !scroll) {
     return;
   }
-  const pos = rt.editor.state.doc.line(safe).from;
-  let needScroll = false;
-  if (scroll) {
-    const scroller = rt.editor.scrollDOM;
-    const block = rt.editor.lineBlockAt(pos);
-    needScroll = block.top < scroller.scrollTop || block.bottom > scroller.scrollTop + scroller.clientHeight;
-  }
+  const scroller = rt.editor.scrollDOM;
+  const block = rt.editor.lineBlockAt(pos);
+  const needScroll = scroll && (block.top < scroller.scrollTop || block.bottom > scroller.scrollTop + scroller.clientHeight);
   rt.syncingSelect = true;
   holdScrollSync();
   rt.editor.dispatch({
@@ -434,8 +432,6 @@ export function commitDesignEdit(): void {
   const pane = previewPane();
   const paneTop = pane.scrollTop;
   const paneLeft = pane.scrollLeft;
-  const srcTop = rt.editor.scrollDOM.scrollTop;
-  const srcLeft = rt.editor.scrollDOM.scrollLeft;
   holdScrollSync();
   rt.applyingRemote = true;
   setEditorDoc(rt.editor, next);
@@ -446,12 +442,10 @@ export function commitDesignEdit(): void {
     rt.focusLine = caret.line;
     paintCursorPos(caret.line, caret.col + 1);
     paintSelection();
-    syncSourceFromPreview(caret.line, false);
+    syncSourceFromPreview(caret.line, true, caret.col);
   }
   pane.scrollTop = paneTop;
   pane.scrollLeft = paneLeft;
-  rt.editor.scrollDOM.scrollTop = srcTop;
-  rt.editor.scrollDOM.scrollLeft = srcLeft;
   paintStatus();
   void invoke<DocumentDto>("update_content", { content: next }).then((saved) => {
     rt.doc = { ...saved, mode: asMode(saved.mode) };

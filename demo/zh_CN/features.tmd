@@ -1,0 +1,115 @@
+# tmdcheck — 全功能演示文档
+
+本文档集中展示了 **tmdcheck** 支持的所有 Markdown 与 `.tmd` 扩展特性。
+
+---
+
+## 1. 任务状态与多段落嵌套
+
+- [ ] 待办任务（未完成）
+- [x] 已完成任务
+- [-] 已关闭任务（不再处理 / 搁置）
+- [/] 已取消任务
+- [ ] 包含多段说明的任务项
+
+  第二段嵌套文本会与上方任务标题左对齐，
+  并在整行宽度内自然换行，不会拆分成多栏。
+
+  - [ ] 子任务第 1 级
+    - [x] 子任务第 2 级
+
+---
+
+## 2. 严格任务后缀语法
+
+任务行末尾的标准顺序：
+`任务文本 {.class} {key=val} [ key:: value ] ^id`
+
+- [ ] 带私有标记、自定义样式和元数据的任务 {.private} {color=#0a66c2} [ priority:: 1 ] [ est:: 45m ] [ spent:: 15m ] [ assignee:: alice ] [ tag:: core,ux ] [ note:: 预览中自动隐藏 ] ^feat-full
+- [ ] 这是一段较长的任务描述，用于展示当任务文本跨越多行时，第二行及后续文字会在右侧日程标签下方自然环绕并占满整行宽度 [ repeat:: every wed,fri 10:00 .. 12:30 ] ^feat-wrap
+- [ ] 带起止时间的日程任务 [ started:: 2026-12-20 09:00 ] [ due:: 2026-12-20 11:30 ] [ priority:: 2 ] ^feat-range
+- [ ] 无法识别的 `[ key:: value ]` 字段会在预览界面隐藏，但保存时无损保留 [ internal_ref:: T-4092 ] [ sprint:: W51 ] ^feat-hidden
+- [ ] 行内的 {普通花括号} 与 [key:: 非后缀] 不会被解析，保持原样显示
+
+普通段落中的 {.class} [key:: value] ^id **不会**被解析为任务后缀。
+
+---
+
+## 3. 行内富文本与智能标点
+
+- **粗体**、*斜体*、<u>下划线</u>、~~删除线~~、==高亮== 以及 `行内代码`
+- 上下标：H~2~O、CO~2~、E = mc^2^、2^10^ = 1024
+- 智能引号与破折号（在 Markdown 设置中开启）："你好" '世界' -- 短破折号 --- 长破折号
+- 彩色文字：<span style="color:#d93025">红色强调</span> 与 <span style="background-color:#fff3b0">浅黄高亮</span>
+
+---
+
+## 4. 双链（Wiki-Links）
+
+- 直接链接：[[overview]]
+- 带别名链接：[[roadmap|路线图]]
+- 日程示例：[[schedules|日程演示]]
+
+---
+
+## 5. 数学公式（行内与块级）
+
+行内公式：$\alpha^2 + \beta^2 = \gamma^2$，以及 $\sum_{i=1}^n i = \frac{n(n+1)}{2}$。
+
+支持 `\\` 换行和 physics 宏包的块级公式：
+
+$$
+\sum F^3 = 3x + 3yi \\
+\abs{x},\; \norm{\vec{v}},\; \ket{\psi}
+$$
+
+---
+
+## 6. 离线 SVG 图表
+
+### 流程图
+
+```mermaid
+flowchart LR
+  Draft[编写 .tmd] --> Preview[实时分屏预览]
+  Preview --> Schedule[日程与提醒]
+  Preview --> Export[HTML / 打印 / iCal]
+```
+
+### 时序图
+
+```sequence
+User -> Editor: 输入任务 [ due:: 18:00 ]
+Editor -> Preview: 渲染徽章并环绕排版
+Preview -> Storage: 原子写入保存
+```
+
+---
+
+## 7. 图片尺寸与 CSS 修饰符
+
+优先使用 `{width=... height=...}` 与 `{.class}`，同时兼容 Obsidian 的 `[描述|WxH]`：
+
+- 推荐写法：`![示意图](image.png){width=320 height=180 .rounded}`
+- 百分比宽度 + 阴影：`![横幅](image.png){width=50% .shadow}`
+- Obsidian 风格：`![缩略图|240x120](image.png){.rounded}`
+
+---
+
+## 8. 表格、引用与代码块
+
+| 功能 | 语法 | 说明 |
+| --- | --- | --- |
+| 私有标记 | `{.private}` | 可按 `Ctrl+'` 快速切换 |
+| 行内字段 | `[ est:: 30m ]` | 位于任务末尾 `{...}` 之后 |
+| 块 ID | `^my-id` | 必须位于任务最后 |
+| 双链 | `[[文件\|别名]]` | 自动解析 `.tmd`、`.md`、`.html`、`.txt` |
+
+> 提示：在 **源码视图** 中，点击工具栏切换按钮可在 **普通模式** 与 **打字机模式** 间切换（打字机模式会将当前行固定在屏幕中央，并将其他行淡化为 50% 透明度）。
+
+```ts
+// 代码块示例
+export function greet(name: string): string {
+  return `你好，${name}！`;
+}
+```
