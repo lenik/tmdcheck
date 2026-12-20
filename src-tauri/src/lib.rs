@@ -79,13 +79,29 @@ pub fn run() {
     let mut disk_fp = content_fingerprint("");
     let mut abs_start = None;
     if let Some(path) = start_path.as_ref() {
-        match abs_path(path.clone()).and_then(|p| {
-            read_text(&p).map(|text| (p, text))
-        }) {
-            Ok((p, text)) => {
-                content = text;
-                disk_fp = content_fingerprint(&content);
-                abs_start = Some(p);
+        match abs_path(path.clone()) {
+            Ok(p) => {
+                if p.exists() {
+                    match read_text(&p) {
+                        Ok(text) => {
+                            content = text;
+                            disk_fp = content_fingerprint(&content);
+                            abs_start = Some(p);
+                        }
+                        Err(e) => {
+                            eprintln!("tmdcheck: {e}");
+                            std::process::exit(1);
+                        }
+                    }
+                } else {
+                    if let Err(e) = crate::files::atomic_write(&p, "") {
+                        eprintln!("tmdcheck: {e}");
+                        std::process::exit(1);
+                    }
+                    content = String::new();
+                    disk_fp = content_fingerprint("");
+                    abs_start = Some(p);
+                }
             }
             Err(e) => {
                 eprintln!("tmdcheck: {e}");

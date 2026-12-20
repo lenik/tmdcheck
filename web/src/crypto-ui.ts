@@ -40,7 +40,7 @@ export function openCryptoModal(mode: CryptoMode, lines?: number[]): void {
     ok.textContent = "Encrypt";
   } else if (mode === "decrypt-perm") {
     title.textContent = "Permanently Decrypt Task";
-    desc.textContent = "Enter passphrase to replace {enc:...} with plaintext in the document.";
+    desc.textContent = "Enter passphrase to replace [ enc:: ... ] with plaintext in the document.";
     ok.textContent = "Decrypt";
   } else {
     title.textContent = "Unlock Encrypted Private Blocks";
@@ -84,7 +84,7 @@ export function wireCryptoModal(): void {
           closeCryptoModal();
           paintPreview(true);
           if (count === 0) {
-            showAlert("No encrypted {enc:...} blocks found in this document.");
+            showAlert("No encrypted [ enc:: ... ] blocks found in this document.");
           }
           return;
         }

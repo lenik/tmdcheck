@@ -128,23 +128,13 @@ function taskPlugin(md: MarkdownIt): void {
             }
             inline.children = [replacement];
           } else {
-            for (let c = inline.children.length - 1; c >= 0; c -= 1) {
-              const child = inline.children[c];
+            for (const child of inline.children) {
               if (child.type !== "text" || !child.content) {
                 continue;
               }
-              const stripped = parseSchedule(stripPrivate(child.content).text);
-              child.content = stripped.text;
-              if (stripped.text || stripPrivate(child.content).hidden || parseSchedule(child.content).schedule) {
-                break;
-              }
-            }
-            for (const child of inline.children) {
-              if (child.type === "text") {
-                child.content = stripExtTokensFromInlineText(
-                  child.content.replace(/\s*\\?\{\.?(?:private|hide)\}/gi, ""),
-                );
-              }
+              const noPriv = child.content.replace(/\s*\\?\{\.?(?:private|hide)\}/gi, "");
+              const noSched = parseSchedule(noPriv).text;
+              child.content = stripExtTokensFromInlineText(noSched);
             }
           }
         }

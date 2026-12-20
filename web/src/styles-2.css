@@ -231,7 +231,7 @@
   margin-left: 0;
   cursor: pointer;
 }
-.preview-body li.task-item > p {
+.preview-body li.task-item > p:first-of-type {
   display: inline;
   margin: 0;
 }
@@ -276,9 +276,33 @@
   align-self: flex-start;
 }
 
-.preview-body li.task-item > p {
+.preview-body li.task-item > p:first-of-type {
   order: 0; flex: 1 1 0; min-width: 0; margin: 0;
   overflow-wrap: anywhere; word-break: break-word;
+}
+
+.preview-body li.task-item > p:not(:first-of-type),
+.preview-body li.task-item > pre,
+.preview-body li.task-item > blockquote,
+.preview-body li.task-item > table,
+.preview-body li.task-item > .tmd-math-block,
+.preview-body li.task-item > .tmd-diagram,
+.preview-body li.task-item > hr {
+  order: 3;
+  flex: 0 0 100%;
+  width: 100%;
+  box-sizing: border-box;
+  padding-left: var(--task-check-indent, calc(1.4em + 3px));
+  margin: 0.35em 0 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.preview-body[data-look="pill"] li.task-item > p:not(:first-of-type),
+.preview-body[data-look="pill"] li.task-item > pre,
+.preview-body[data-look="pill"] li.task-item > blockquote,
+.preview-body[data-look="pill"] li.task-item > table {
+  padding-left: calc(1.85em + 3px);
 }
 
 .preview-body li.task-item > .task-lock {

@@ -25,6 +25,21 @@ tmdcheck (0.2.2) unstable; urgency=medium
     and 2px overlap between parent menu and submenu.
   * Replace Undo/Redo icons and fill in missing icons across all
     menubar and submenu items.
+  * Create non-existent files on open instead of failing with an error
+    (e.g. tmdcheck newfile).
+  * Start in split mode by default (CLI --preview still opens preview-
+    only).
+  * Expand source-view keyboard shortcuts (Ctrl+' for {.private},
+    Ctrl+`, Ctrl+/, Ctrl+Shift+X/H/L/D/Enter, Ctrl+Space, Alt+Up/Down,
+    Ctrl+Alt+1..6).
+  * Fix multi-paragraph loose task items so nested paragraphs stack
+    below and align with the item label instead of wrapping into
+    columns.
+  * Refactor schedule and task modifiers to Dataview-style [ key:: value
+    ] inline fields ([ started:: ], [ due:: ], [ repeat:: ], [ est:: ],
+    [ spent:: ], [ priority:: ], [ assignee:: ], [ tag:: ], [ enc:: ])
+    while keeping {.private} and backwards-compatible parsing of legacy
+    { ... } tokens.
 
  -- Lenik (谢继雷) <lenik@bodz.net>  Fri, 18 Dec 2026 23:59:00 +0800
 

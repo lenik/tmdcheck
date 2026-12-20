@@ -357,6 +357,12 @@
   padding-left: calc(var(--sched-col-w, 0px) + var(--task-indent, 4em));
 }
 
+.preview-body[data-sched-display="left"] [data-has-sched="1"] > li.task-item > p:not(:first-of-type),
+.preview-body[data-sched-display="left"] [data-has-sched="1"] > li.task-item > pre,
+.preview-body[data-sched-display="left"] [data-has-sched="1"] > li.task-item > blockquote {
+  padding-left: calc(var(--sched-col-w, 0px) + var(--task-check-indent, calc(1.4em + 3px)));
+}
+
 .preview-body[data-sched-display="hide"] .task-time {
   display: none;
 }

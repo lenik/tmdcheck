@@ -20,11 +20,17 @@ import {
   formatSelection,
   indentDesign,
   insertSnippet,
+  insertSourceLineAbove,
+  moveSourceLines,
   redoEdit,
+  setSourceHeading,
   sourceFocused,
   swapSelection,
+  toggleDone,
   togglePrivate,
   undoEdit,
+  wrapSourceCustom,
+  wrapSourceLink,
 } from "./edit-actions";
 import { toggleRecord } from "./media-ui";
 import { toggleNav } from "./nav";
@@ -162,16 +168,84 @@ window.addEventListener(
       return;
     }
     const meta = event.ctrlKey || event.metaKey;
-    if (meta && !event.shiftKey && !event.altKey && event.key.toLowerCase() === "d") {
+    const k = event.key.toLowerCase();
+    if (meta && !event.shiftKey && !event.altKey && k === "d") {
       event.preventDefault();
       event.stopPropagation();
       deleteSourceLines();
+      return;
+    }
+    if (meta && event.shiftKey && !event.altKey && k === "d") {
+      event.preventDefault();
+      event.stopPropagation();
+      duplicateSource(false);
       return;
     }
     if (meta && event.altKey && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
       event.preventDefault();
       event.stopPropagation();
       duplicateSource(event.key === "ArrowUp");
+      return;
+    }
+    if (!meta && event.altKey && !event.shiftKey && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
+      event.preventDefault();
+      event.stopPropagation();
+      moveSourceLines(event.key === "ArrowUp" ? -1 : 1);
+      return;
+    }
+    if (meta && !event.shiftKey && !event.altKey && (event.key === "'" || event.code === "Quote")) {
+      event.preventDefault();
+      event.stopPropagation();
+      void togglePrivate();
+      return;
+    }
+    if (meta && !event.shiftKey && !event.altKey && (event.key === "`" || event.code === "Backquote")) {
+      event.preventDefault();
+      event.stopPropagation();
+      wrapSourceCustom("`", "`");
+      return;
+    }
+    if (meta && !event.shiftKey && !event.altKey && (event.key === "/" || event.code === "Slash")) {
+      event.preventDefault();
+      event.stopPropagation();
+      wrapSourceCustom("<!-- ", " -->");
+      return;
+    }
+    if (meta && event.shiftKey && !event.altKey && k === "x") {
+      event.preventDefault();
+      event.stopPropagation();
+      wrapSourceCustom("~~", "~~");
+      return;
+    }
+    if (meta && event.shiftKey && !event.altKey && k === "h") {
+      event.preventDefault();
+      event.stopPropagation();
+      wrapSourceCustom("==", "==");
+      return;
+    }
+    if (meta && event.shiftKey && !event.altKey && k === "l") {
+      event.preventDefault();
+      event.stopPropagation();
+      wrapSourceLink();
+      return;
+    }
+    if (meta && event.shiftKey && !event.altKey && event.key === "Enter") {
+      event.preventDefault();
+      event.stopPropagation();
+      insertSourceLineAbove();
+      return;
+    }
+    if (meta && !event.shiftKey && !event.altKey && event.code === "Space") {
+      event.preventDefault();
+      event.stopPropagation();
+      void toggleDone();
+      return;
+    }
+    if (meta && event.altKey && !event.shiftKey && event.key >= "1" && event.key <= "6") {
+      event.preventDefault();
+      event.stopPropagation();
+      setSourceHeading(Number(event.key));
+      return;
     }
   },
   true,

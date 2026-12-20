@@ -1,6 +1,6 @@
 // Encrypted private task blocks using Web Crypto API (PBKDF2-SHA256 + AES-256-GCM)
 
-const ENC_TOKEN_RE = /\\?\{enc:([A-Za-z0-9+/=_-]+)\}/;
+const ENC_TOKEN_RE = /(?:\[\s*enc\s*::\s*([A-Za-z0-9+/=_-]+)\s*\]|\\?\{enc:([A-Za-z0-9+/=_-]+)\})/;
 const PBKDF2_ITERS = 200_000;
 
 let sessionPassphrase: string | null = null;
@@ -26,7 +26,7 @@ export function getCachedDecryption(token: string): string | undefined {
 export function extractEncToken(text: string): { token: string; full: string } | null {
   const m = text.match(ENC_TOKEN_RE);
   if (!m) return null;
-  return { token: m[1], full: m[0] };
+  return { token: m[1] || m[2], full: m[0] };
 }
 
 function toBase64(bytes: Uint8Array): string {
@@ -73,7 +73,7 @@ export async function encryptPayload(plaintext: string, passphrase: string): Pro
   combined.set(cipher, 29);
   const b64 = toBase64(combined);
   decryptedCache.set(b64, plaintext);
-  return `{enc:${b64}}`;
+  return `[ enc:: ${b64} ]`;
 }
 
 export async function decryptPayload(input: string, passphrase: string): Promise<string> {
@@ -97,11 +97,11 @@ export async function decryptPayload(input: string, passphrase: string): Promise
 }
 
 export async function unlockDocumentTokens(content: string, passphrase: string): Promise<number> {
-  const re = /\\?\{enc:([A-Za-z0-9+/=_-]+)\}/g;
+  const re = /(?:\[\s*enc\s*::\s*([A-Za-z0-9+/=_-]+)\s*\]|\\?\{enc:([A-Za-z0-9+/=_-]+)\})/g;
   const tokens = new Set<string>();
   let m: RegExpExecArray | null;
   while ((m = re.exec(content))) {
-    tokens.add(m[1]);
+    tokens.add(m[1] || m[2]);
   }
   let unlocked = 0;
   let lastErr: unknown = null;

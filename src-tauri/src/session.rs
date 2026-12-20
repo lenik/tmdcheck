@@ -431,8 +431,11 @@ pub(crate) fn abs_path(path: PathBuf) -> Result<PathBuf, String> {
 }
 
 pub(crate) fn load_tab(id: u64, path: PathBuf) -> Result<Tab, String> {
-    if !path.is_file() {
-        return Err(tr("{path}: no such file").replace("{path}", &path.display().to_string()));
+    if path.is_dir() {
+        return Err(tr("{path}: is a directory").replace("{path}", &path.display().to_string()));
+    }
+    if !path.exists() {
+        atomic_write(&path, "")?;
     }
     let content = read_text(&path)?;
     Ok(Tab {

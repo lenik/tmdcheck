@@ -11,6 +11,7 @@ export type TaskExtensions = {
 };
 
 const EXT_BRACE_RE = /\\?\{\s*([^}]+?)\s*\}/g;
+const EXT_FIELD_RE = /\[\s*(est|spent|priority|p|assignee|assignees|tag|tags)\s*::\s*([^\]]*?)\s*\]/gi;
 
 export function parseDurationMinutes(raw: string): number | null {
   const s = raw.trim().toLowerCase();
@@ -88,9 +89,64 @@ export function parseTaskExtensions(text: string): { text: string; ext: TaskExte
     tags: [],
     rawTokens: [],
   };
+  // 1. Dataview-style inline fields: [ est:: 30m ], [ spent:: 15m ], [ priority:: 1 ], [ assignee:: alice ], [ tag:: work ]
+  EXT_FIELD_RE.lastIndex = 0;
+  let fMatch: RegExpExecArray | null;
+  const spans: { start: number; end: number }[] = [];
+
+  while ((fMatch = EXT_FIELD_RE.exec(text))) {
+    const key = fMatch[1].toLowerCase();
+    const val = fMatch[2].trim();
+    let recognized = false;
+    if (key === "est") {
+      const m = parseDurationMinutes(val);
+      if (m !== null) {
+        ext.estMinutes = m;
+        ext.estRaw = val;
+        recognized = true;
+      } else if (!val) {
+        recognized = true;
+      }
+    } else if (key === "spent") {
+      const m = parseDurationMinutes(val);
+      if (m !== null) {
+        ext.spentMinutes = (ext.spentMinutes ?? 0) + m;
+        recognized = true;
+      } else if (!val) {
+        recognized = true;
+      }
+    } else if (key === "priority" || key === "p") {
+      const pm = val.match(/^[!pP]?([1-5])$/);
+      if (pm) {
+        ext.priority = Number(pm[1]);
+        recognized = true;
+      }
+    } else if (key === "assignee" || key === "assignees") {
+      const names = val.split(/[,\s]+/).map((s) => s.replace(/^@/, "").trim()).filter(Boolean);
+      if (names.length) {
+        for (const n of names) {
+          if (!ext.assignees.includes(n)) ext.assignees.push(n);
+        }
+        recognized = true;
+      }
+    } else if (key === "tag" || key === "tags") {
+      const tags = val.split(/[,\s]+/).map((s) => s.replace(/^#/, "").trim()).filter(Boolean);
+      if (tags.length) {
+        for (const tg of tags) {
+          if (!ext.tags.includes(tg)) ext.tags.push(tg);
+        }
+        recognized = true;
+      }
+    }
+    if (recognized) {
+      spans.push({ start: fMatch.index, end: fMatch.index + fMatch[0].length });
+      ext.rawTokens.push(fMatch[0].trim());
+    }
+  }
+
+  // 2. Legacy { ... } extension syntax
   EXT_BRACE_RE.lastIndex = 0;
   let match: RegExpExecArray | null;
-  const spans: { start: number; end: number }[] = [];
 
   while ((match = EXT_BRACE_RE.exec(text))) {
     const body = match[1].trim();
@@ -145,9 +201,11 @@ export function parseTaskExtensions(text: string): { text: string; ext: TaskExte
   if (!spans.length) {
     return { text, ext };
   }
+  spans.sort((a, b) => a.start - b.start);
   let out = "";
   let cursor = 0;
   for (const s of spans) {
+    if (s.start < cursor) continue;
     out += text.slice(cursor, s.start);
     cursor = s.end;
   }
@@ -238,26 +296,42 @@ export function renderExtBadges(ext: TaskExtensions, line: number): string {
 }
 
 export function cyclePriorityOnLine(lineText: string): string {
-  const re = /\{\s*!([1-5])\s*\}/;
-  const m = lineText.match(re);
+  const fieldRe = /\[\s*(?:priority|p)\s*::\s*[!pP]?([1-5])\s*\]/i;
+  const fm = lineText.match(fieldRe);
+  if (fm) {
+    const cur = Number(fm[1]);
+    const next = cur >= 3 ? null : cur + 1;
+    if (next === null) {
+      return lineText.replace(/\s*\[\s*(?:priority|p)\s*::\s*[!pP]?[1-5]\s*\]/i, "");
+    }
+    return lineText.replace(fieldRe, `[ priority:: ${next} ]`);
+  }
+  const legacyRe = /\{\s*!([1-5])\s*\}/;
+  const m = lineText.match(legacyRe);
   if (m) {
     const cur = Number(m[1]);
     const next = cur >= 3 ? null : cur + 1;
     if (next === null) {
       return lineText.replace(/\s*\{\s*![1-5]\s*\}/, "");
     }
-    return lineText.replace(re, `{ !${next} }`);
+    return lineText.replace(legacyRe, `[ priority:: ${next} ]`);
   }
-  return `${lineText.replace(/\s+$/, "")} { !1 }`;
+  return `${lineText.replace(/\s+$/, "")} [ priority:: 1 ]`;
 }
 
 export function addSpentMinutesOnLine(lineText: string, addMinutes: number): string {
   const mins = Math.max(1, Math.round(addMinutes));
-  const re = /\{\s*spent\s+([^\s}]+)\s*\}/i;
-  const m = lineText.match(re);
+  const fieldRe = /\[\s*spent\s*::\s*([^\]]*?)\s*\]/i;
+  const fm = lineText.match(fieldRe);
+  if (fm) {
+    const prev = parseDurationMinutes(fm[1]) ?? 0;
+    return lineText.replace(fieldRe, `[ spent:: ${formatDurationMinutes(prev + mins)} ]`);
+  }
+  const legacyRe = /\{\s*spent\s+([^\s}]+)\s*\}/i;
+  const m = lineText.match(legacyRe);
   if (m) {
     const prev = parseDurationMinutes(m[1]) ?? 0;
-    return lineText.replace(re, `{ spent ${formatDurationMinutes(prev + mins)} }`);
+    return lineText.replace(legacyRe, `[ spent:: ${formatDurationMinutes(prev + mins)} ]`);
   }
-  return `${lineText.replace(/\s+$/, "")} { spent ${formatDurationMinutes(mins)} }`;
+  return `${lineText.replace(/\s+$/, "")} [ spent:: ${formatDurationMinutes(mins)} ]`;
 }

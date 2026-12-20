@@ -498,7 +498,7 @@ pub struct AppConfig {
 }
 
 fn default_mode() -> String {
-    "preview".into()
+    "split".into()
 }
 
 fn default_shortcut() -> String {

@@ -46,6 +46,7 @@ const DATE_PART = "\\d{4}-\\d{2}-\\d{2}";
 const TIME_PART = "\\d{1,2}:\\d{2}";
 const POINT_RE = new RegExp(`^(?:(${DATE_PART})(?:\\s+(${TIME_PART}))?|(${TIME_PART}))$`);
 const BRACE_SCHED_RE = /\\?\{\s*([^}]+?)\s*\}/g;
+const FIELD_SCHED_RE = /\[\s*(started|start|due|scheduled|end|repeat|recur|every)\s*::\s*([^\]]*?)\s*\]/gi;
 const BARE_SCHED_RE =
   /(?:^|\s)(?:(\d{4}-\d{2}-\d{2})\s+)?(?:(\d{1,2}:\d{2}))?\.\.(?:(\d{4}-\d{2}-\d{2})\s+)?(\d{1,2}:\d{2})\s*$/;
 
@@ -235,6 +236,74 @@ function parseBraceBody(body: string): Omit<Schedule, "raw"> | null {
 }
 
 export function parseSchedule(text: string): { text: string; schedule: Schedule | null } {
+  // 1. Dataview-style inline fields: [ started:: ... ], [ due:: ... ], [ repeat:: ... ]
+  FIELD_SCHED_RE.lastIndex = 0;
+  let fMatch: RegExpExecArray | null;
+  const fieldSpans: { start: number; end: number; raw: string }[] = [];
+  let fStartDate = "";
+  let fStartTime = "";
+  let fEndDate = "";
+  let fEndTime = "";
+  let fRecur: Recurrence | undefined;
+
+  while ((fMatch = FIELD_SCHED_RE.exec(text))) {
+    const key = fMatch[1].toLowerCase();
+    const val = fMatch[2].trim();
+    if (!val) {
+      fieldSpans.push({ start: fMatch.index, end: fMatch.index + fMatch[0].length, raw: fMatch[0].trim() });
+      continue;
+    }
+    if (key === "started" || key === "start") {
+      const pt = parsePoint(val);
+      if (pt && (pt.date || pt.time)) {
+        fStartDate = pt.date;
+        fStartTime = pt.time;
+        fieldSpans.push({ start: fMatch.index, end: fMatch.index + fMatch[0].length, raw: fMatch[0].trim() });
+      }
+    } else if (key === "due" || key === "scheduled" || key === "end") {
+      const pt = parsePoint(val);
+      if (pt && (pt.date || pt.time)) {
+        fEndDate = pt.date;
+        fEndTime = pt.time;
+        fieldSpans.push({ start: fMatch.index, end: fMatch.index + fMatch[0].length, raw: fMatch[0].trim() });
+      }
+    } else if (key === "repeat" || key === "recur" || key === "every") {
+      const body = /^every\b/i.test(val) ? val : `every ${val}`;
+      const rec = parseRecurrenceBody(body);
+      if (rec) {
+        if (!fStartDate) fStartDate = rec.startDate;
+        if (!fStartTime) fStartTime = rec.startTime;
+        if (!fEndDate) fEndDate = rec.endDate;
+        if (!fEndTime) fEndTime = rec.endTime;
+        fRecur = rec.recur;
+        fieldSpans.push({ start: fMatch.index, end: fMatch.index + fMatch[0].length, raw: fMatch[0].trim() });
+      }
+    }
+  }
+  if (fieldSpans.length && (fStartDate || fStartTime || fEndDate || fEndTime || fRecur)) {
+    let out = "";
+    let cursor = 0;
+    for (const s of fieldSpans) {
+      out += text.slice(cursor, s.start);
+      cursor = s.end;
+    }
+    out += text.slice(cursor);
+    const lead = out.match(/^[ \t]*/)?.[0] ?? "";
+    const body = out.slice(lead.length).replace(/[ \t]{2,}/g, " ").trim();
+    return {
+      text: lead + body,
+      schedule: {
+        raw: fieldSpans.map((s) => s.raw).join(" "),
+        startDate: fStartDate,
+        startTime: fStartTime,
+        endDate: fEndDate,
+        endTime: fEndTime,
+        recur: fRecur,
+      },
+    };
+  }
+
+  // 2. Legacy { ... } schedule syntax
   BRACE_SCHED_RE.lastIndex = 0;
   let match: RegExpExecArray | null;
   let found: { index: number; length: number; schedule: Schedule } | null = null;
@@ -292,7 +361,7 @@ export function serializeRecurrence(recur: Recurrence, startTime = "", endTime =
   const st = startTime.trim() ? padTime(startTime.trim()) : "";
   const et = endTime.trim() ? padTime(endTime.trim()) : "";
   const timePart = st && et ? `${st} .. ${et}` : et || st;
-  return `{ every ${spec}${timePart ? ` ${timePart}` : ""} }`;
+  return `[ repeat:: every ${spec}${timePart ? ` ${timePart}` : ""} ]`;
 }
 
 export function serializeSchedule(s: Omit<Schedule, "raw">): string {
@@ -304,27 +373,21 @@ export function serializeSchedule(s: Omit<Schedule, "raw">): string {
   const endDate = s.endDate.trim();
   const endTime = s.endTime.trim() ? padTime(s.endTime.trim()) : "";
   const left = [startDate, startTime].filter(Boolean).join(" ");
-  const sameDay = Boolean(startDate && endDate && startDate === endDate && endTime);
-  const right = sameDay ? endTime : [endDate, endTime].filter(Boolean).join(" ");
-  if (!left && !right) {
-    return "";
-  }
-  if (left && right) {
-    return `{ ${left} .. ${right} }`;
-  }
-  if (left) {
-    return `{ ${left} .. }`;
-  }
-  return `{ .. ${right} }`;
+  const right = [endDate, endTime].filter(Boolean).join(" ");
+  const parts: string[] = [];
+  if (left) parts.push(`[ started:: ${left} ]`);
+  if (right) parts.push(`[ due:: ${right} ]`);
+  return parts.join(" ");
 }
 
 export function setScheduleOnLine(line: string, schedule: Omit<Schedule, "raw"> | null): string {
-  const stripped = parseSchedule(line).text;
-  if (!schedule) {
-    return stripped;
-  }
-  const attr = serializeSchedule(schedule);
-  return attr ? `${stripped.replace(/\s+$/, "")} ${attr}` : stripped;
+  const priv = stripPrivate(line);
+  const stripped = parseSchedule(priv.text).text;
+  const attr = schedule ? serializeSchedule(schedule) : "";
+  const parts = [stripped.replace(/\s+$/, "")];
+  if (attr) parts.push(attr);
+  if (priv.hidden) parts.push("{.private}");
+  return parts.join(" ");
 }
 
 function makeDate(day: string, time: string, endOfDay: boolean): Date {

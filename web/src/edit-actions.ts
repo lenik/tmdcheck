@@ -22,6 +22,111 @@ export function sourceFocused(): boolean {
   return Boolean(document.activeElement?.closest(".cm-editor"));
 }
 
+export function wrapSourceCustom(open: string, close: string): void {
+  const sel = rt.editor.state.selection.main;
+  if (sel.empty) {
+    const pos = sel.from;
+    const before = rt.editor.state.sliceDoc(Math.max(0, pos - open.length), pos);
+    const after = rt.editor.state.sliceDoc(pos, Math.min(rt.editor.state.doc.length, pos + close.length));
+    if (before === open && after === close) {
+      rt.editor.dispatch({
+        changes: { from: pos - open.length, to: pos + close.length, insert: "" },
+        selection: { anchor: pos - open.length },
+      });
+    } else if (after === close) {
+      rt.editor.dispatch({ selection: { anchor: pos + close.length } });
+    } else {
+      rt.editor.dispatch({
+        changes: { from: pos, to: pos, insert: `${open}${close}` },
+        selection: { anchor: pos + open.length },
+      });
+    }
+    rt.editor.focus();
+    return;
+  }
+  const text = rt.editor.state.sliceDoc(sel.from, sel.to);
+  const wrapped = text.startsWith(open) && text.endsWith(close) && text.length >= open.length + close.length;
+  const insert = wrapped ? text.slice(open.length, text.length - close.length) : `${open}${text}${close}`;
+  rt.editor.dispatch({
+    changes: { from: sel.from, to: sel.to, insert },
+    selection: { anchor: sel.from, head: sel.from + insert.length },
+  });
+  rt.editor.focus();
+}
+
+export function wrapSourceLink(): void {
+  const sel = rt.editor.state.selection.main;
+  const text = sel.empty ? "" : rt.editor.state.sliceDoc(sel.from, sel.to);
+  const isUrl = /^https?:\/\/\S+$/i.test(text);
+  const insert = isUrl ? `[](${text})` : `[${text}](url)`;
+  const anchor = isUrl ? sel.from + 1 : sel.from + text.length + 3;
+  const head = isUrl ? sel.from + 1 : anchor + 3;
+  rt.editor.dispatch({
+    changes: { from: sel.from, to: sel.to, insert },
+    selection: { anchor, head },
+  });
+  rt.editor.focus();
+}
+
+export function moveSourceLines(delta: -1 | 1): void {
+  const doc = rt.editor.state.doc;
+  const { from, to } = sourceSelectionLines();
+  if (delta < 0 && from <= 1) return;
+  if (delta > 0 && to >= doc.lines) return;
+  const startLn = doc.line(from);
+  const endLn = doc.line(to);
+  const blockText = doc.sliceString(startLn.from, endLn.to);
+  const sel = rt.editor.state.selection.main;
+  if (delta < 0) {
+    const prevLn = doc.line(from - 1);
+    const shift = -(prevLn.length + 1);
+    rt.editor.dispatch({
+      changes: { from: prevLn.from, to: endLn.to, insert: `${blockText}\n${prevLn.text}` },
+      selection: { anchor: sel.anchor + shift, head: sel.head + shift },
+    });
+  } else {
+    const nextLn = doc.line(to + 1);
+    const shift = nextLn.length + 1;
+    rt.editor.dispatch({
+      changes: { from: startLn.from, to: nextLn.to, insert: `${nextLn.text}\n${blockText}` },
+      selection: { anchor: sel.anchor + shift, head: sel.head + shift },
+    });
+  }
+  rt.editor.focus();
+}
+
+export function setSourceHeading(level: number): void {
+  const doc = rt.editor.state.doc;
+  const sel = rt.editor.state.selection.main;
+  const ln = doc.lineAt(sel.head);
+  const prefix = `${"#".repeat(Math.max(1, Math.min(6, level)))} `;
+  const m = ln.text.match(/^(#{1,6})\s+/);
+  let nextText: string;
+  if (m && m[1].length === level) {
+    nextText = ln.text.slice(m[0].length);
+  } else if (m) {
+    nextText = `${prefix}${ln.text.slice(m[0].length)}`;
+  } else {
+    nextText = `${prefix}${ln.text}`;
+  }
+  const diff = nextText.length - ln.text.length;
+  rt.editor.dispatch({
+    changes: { from: ln.from, to: ln.to, insert: nextText },
+    selection: { anchor: Math.max(ln.from, sel.head + diff) },
+  });
+  rt.editor.focus();
+}
+
+export function insertSourceLineAbove(): void {
+  const doc = rt.editor.state.doc;
+  const ln = doc.lineAt(rt.editor.state.selection.main.head);
+  rt.editor.dispatch({
+    changes: { from: ln.from, insert: "\n" },
+    selection: { anchor: ln.from },
+  });
+  rt.editor.focus();
+}
+
 export function wrapSource(kind: "bold" | "italic" | "underline"): void {
   const [open, close] = formatMarks(kind);
   const sel = rt.editor.state.selection.main;
@@ -353,7 +458,7 @@ export async function togglePrivate(): Promise<void> {
   const content = parts.join("\n");
   const top = rt.editor.scrollDOM.scrollTop;
   const left = rt.editor.scrollDOM.scrollLeft;
-  applyDoc(await invoke<DocumentDto>("update_content", { content }), false);
+  applyDoc(await invoke<DocumentDto>("update_content", { content }), true);
   rt.editor.scrollDOM.scrollTop = top;
   rt.editor.scrollDOM.scrollLeft = left;
   requestAnimationFrame(() => {

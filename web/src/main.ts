@@ -60,9 +60,9 @@ registerPaletteCommands([
   { label: "CalDAV Sync…", detail: "Pull / push scheduled tasks with CalDAV server", act: () => openCaldavModal() },
   { label: "Toggle Git Inline Blame (Source)", detail: "Show commit author/date inline in Source editor", act: () => void toggleGitBlame(rt.editor, rt.doc.path) },
   { label: "Encrypt Private Task Block…", detail: "AES-256-GCM passphrase encryption", act: () => openCryptoModal("encrypt") },
-  { label: "Unlock Encrypted Private Blocks…", detail: "Decrypt {enc:...} blocks in session", act: () => openCryptoModal("unlock") },
+  { label: "Unlock Encrypted Private Blocks…", detail: "Decrypt [ enc:: ... ] blocks in session", act: () => openCryptoModal("unlock") },
   { label: "Lock Encrypted Private Blocks", detail: "Clear session passphrase & re-seal", act: () => lockPrivateSession() },
-  { label: "Decrypt Private Task Permanently…", detail: "Replace {enc:...} with plaintext", act: () => openCryptoModal("decrypt-perm") },
+  { label: "Decrypt Private Task Permanently…", detail: "Replace [ enc:: ... ] with plaintext", act: () => openCryptoModal("decrypt-perm") },
 ]);
 
 startReminderLoop((line) => {
