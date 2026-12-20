@@ -209,8 +209,12 @@ function typewriterExtensions(enabled: boolean) {
   return [
     EditorView.editorAttributes.of({ class: "cm-typewriter" }),
     EditorView.updateListener.of((update) => {
-      if (update.selectionSet || update.docChanged) {
-        requestAnimationFrame(() => centerEditorCaret(update.view));
+      if ((update.selectionSet || update.docChanged) && update.view.hasFocus) {
+        requestAnimationFrame(() => {
+          if (update.view.hasFocus) {
+            centerEditorCaret(update.view);
+          }
+        });
       }
     }),
   ];

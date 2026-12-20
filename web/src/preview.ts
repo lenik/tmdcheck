@@ -241,7 +241,37 @@ function taskPlugin(md: MarkdownIt): void {
         "<li",
         `<li draggable="true" data-line="${meta.line}" data-mark="${mark}"${idAttr}${styleAttr}${priv}${sched}${extsAttr}${encAttr}${modsAttr}${fieldsAttr}${blockIdAttr}`,
       );
-      html += `<span class="task-check task-${mark}" data-line="${meta.line}" data-mark="${mark}" aria-hidden="true">${markGlyph(mark)}</span>`;
+      html += `<span class="task-check task-${mark}" data-line="${meta.line}" data-mark="${mark}" contenteditable="false" aria-hidden="true">${markGlyph(mark)}</span>`;
+      if (meta.schedule) {
+        const s = meta.schedule;
+        const cls = meta.kind ? ` sched-${meta.kind}` : "";
+        const hasStart = Boolean(s.startDate || s.startTime);
+        const hasEnd = Boolean(s.endDate || s.endTime);
+        const parts: string[] = [];
+        if (s.recur) {
+          parts.push(`<span class="task-time-recur" title="Repeats ${md.utils.escapeHtml(s.recur.label)}">↻ ${md.utils.escapeHtml(s.recur.label)}</span>`);
+        }
+        if (hasStart) {
+          parts.push(`<span class="task-time-sdate">${md.utils.escapeHtml(s.startDate)}</span>`);
+          parts.push(`<span class="task-time-stime">${md.utils.escapeHtml(s.startTime)}</span>`);
+          if (hasEnd) {
+            parts.push(`<span class="task-time-sep">..</span>`);
+          }
+        }
+        if (hasEnd) {
+          const endDate = compactEndDate(s.startDate, s.endDate);
+          parts.push(`<span class="task-time-edate">${md.utils.escapeHtml(endDate)}</span>`);
+          parts.push(`<span class="task-time-etime">${md.utils.escapeHtml(s.endTime)}</span>`);
+        }
+        const recurAttr = s.recur ? ` data-recur="${md.utils.escapeHtml(s.recur.label)}"` : "";
+        html += `<span class="task-time${cls}" data-line="${meta.line ?? ""}" data-sdate="${md.utils.escapeHtml(s.startDate)}" data-stime="${md.utils.escapeHtml(s.startTime)}" data-edate="${md.utils.escapeHtml(s.endDate)}" data-etime="${md.utils.escapeHtml(s.endTime)}"${recurAttr} contenteditable="false" role="button"><span class="task-time-icon" aria-hidden="true">${icons.clock}</span>${parts.join("")}</span>`;
+      }
+      if (meta.private) {
+        html += `<button type="button" class="task-lock" data-line="${meta.line ?? ""}" contenteditable="false" title="Private" aria-label="Private">${icons.lock}</button>`;
+      }
+      if (meta.exts && meta.exts.rawTokens.length) {
+        html += renderExtBadges(meta.exts, meta.line ?? 0);
+      }
     }
     return html;
   };
@@ -251,53 +281,7 @@ function taskPlugin(md: MarkdownIt): void {
     ((tokens, idx, options, _env, self) => self.renderToken(tokens, idx, options));
 
   md.renderer.rules.list_item_close = (tokens, idx, options, env, self) => {
-    let open = idx - 1;
-    while (open >= 0 && tokens[open].type !== "list_item_open") {
-      open -= 1;
-    }
-    const meta = open >= 0
-      ? (tokens[open].meta as {
-          task?: boolean;
-          line?: number;
-          private?: boolean;
-          schedule?: Schedule | null;
-          kind?: string;
-          exts?: TaskExtensions;
-        } | undefined)
-      : undefined;
-    let html = "";
-    if (meta?.task && meta.exts && meta.exts.rawTokens.length) {
-      html += renderExtBadges(meta.exts, meta.line ?? 0);
-    }
-    if (meta?.task && meta.private) {
-      html += `<button type="button" class="task-lock" data-line="${meta.line ?? ""}" title="Private" aria-label="Private">${icons.lock}</button>`;
-    }
-    if (meta?.task && meta.schedule) {
-      const s = meta.schedule;
-      const cls = meta.kind ? ` sched-${meta.kind}` : "";
-      const hasStart = Boolean(s.startDate || s.startTime);
-      const hasEnd = Boolean(s.endDate || s.endTime);
-      const parts: string[] = [];
-      if (s.recur) {
-        parts.push(`<span class="task-time-recur" title="Repeats ${md.utils.escapeHtml(s.recur.label)}">↻ ${md.utils.escapeHtml(s.recur.label)}</span>`);
-      }
-      if (hasStart) {
-        parts.push(`<span class="task-time-sdate">${md.utils.escapeHtml(s.startDate)}</span>`);
-        parts.push(`<span class="task-time-stime">${md.utils.escapeHtml(s.startTime)}</span>`);
-        if (hasEnd) {
-          parts.push(`<span class="task-time-sep">..</span>`);
-        }
-      }
-      if (hasEnd) {
-        const endDate = compactEndDate(s.startDate, s.endDate);
-        parts.push(`<span class="task-time-edate">${md.utils.escapeHtml(endDate)}</span>`);
-        parts.push(`<span class="task-time-etime">${md.utils.escapeHtml(s.endTime)}</span>`);
-      }
-      const recurAttr = s.recur ? ` data-recur="${md.utils.escapeHtml(s.recur.label)}"` : "";
-      html += `<span class="task-time${cls}" data-line="${meta.line ?? ""}" data-sdate="${md.utils.escapeHtml(s.startDate)}" data-stime="${md.utils.escapeHtml(s.startTime)}" data-edate="${md.utils.escapeHtml(s.endDate)}" data-etime="${md.utils.escapeHtml(s.endTime)}"${recurAttr} role="button"><span class="task-time-icon" aria-hidden="true">${icons.clock}</span>${parts.join("")}</span>`;
-    }
-    html += defaultClose(tokens, idx, options, env, self);
-    return html;
+    return defaultClose(tokens, idx, options, env, self);
   };
 }
 

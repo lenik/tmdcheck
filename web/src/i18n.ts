@@ -118,6 +118,8 @@ const en = {
   spellCheck: "Spell check",
   grpTypewriter: "Typewriter Mode",
   typewriterMode: "Always keep caret in middle of screen",
+  typewriterNormal: "Normal mode (click for Typewriter)",
+  typewriterActive: "Typewriter mode (click for Normal)",
   grpMediaFiles: "Media Files",
   mediaAddDotSlash: "Add ./ for relative path",
   mediaAutoEscapeUrl: "Auto escape URL when insert",

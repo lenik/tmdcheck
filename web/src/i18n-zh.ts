@@ -97,6 +97,8 @@ export const zh_CN: Messages = {
   spellCheck: "拼写检查",
   grpTypewriter: "打字机模式",
   typewriterMode: "始终保持光标位于屏幕中央",
+  typewriterNormal: "普通模式（点击切换打字机模式）",
+  typewriterActive: "打字机模式（点击切换普通模式）",
   grpMediaFiles: "媒体文件",
   mediaAddDotSlash: "相对路径前添加 ./",
   mediaAutoEscapeUrl: "插入时自动转义 URL",

@@ -13,7 +13,7 @@ import {
   toggleMark,
   undoEdit,
 } from "./edit-actions";
-import { editorLine, setEditorDoc } from "./editor";
+import { configureEditor, editorLine, setEditorDoc } from "./editor";
 import { fmt } from "./i18n";
 import { icons } from "./icons";
 import { indentCss, lineHeightCss, taskSpacingCss } from "./indent";
@@ -32,7 +32,7 @@ import {
 import { rt } from "./state";
 import type { DocumentDto, StateStyles } from "./types";
 import { isTabKey } from "./util/dom";
-import { applyFontPrefsCss, applyItemStyle, fontPrefsOf, normalizeLook, plainStyle, styleIsSet, stylesOf } from "./util/style";
+import { applyFontPrefsCss, applyItemStyle, fontPrefsOf, normalizeLook, plainStyle, resolveSourceFontFamily, styleIsSet, stylesOf } from "./util/style";
 
 export function paintMode(): void {
   const mode = asMode(rt.doc.mode);
@@ -46,14 +46,25 @@ export function paintMode(): void {
 
 export function paintDesign(): void {
   const button = document.querySelector<HTMLButtonElement>('[data-act="design-mode"]');
+  const inSource = asMode(rt.doc.mode) === "source";
   if (button) {
-    button.classList.toggle("active", rt.designMode);
-    button.innerHTML = icons.design;
-    button.title = rt.t.designMode;
-    button.setAttribute("aria-label", rt.t.designMode);
-    button.setAttribute("aria-pressed", rt.designMode ? "true" : "false");
+    if (inSource) {
+      const tw = Boolean(rt.doc.settings.typewriter_mode);
+      button.classList.toggle("active", tw);
+      button.innerHTML = icons.design;
+      const tip = tw ? rt.t.typewriterActive : rt.t.typewriterNormal;
+      button.title = tip;
+      button.setAttribute("aria-label", tip);
+      button.setAttribute("aria-pressed", tw ? "true" : "false");
+    } else {
+      button.classList.toggle("active", rt.designMode);
+      button.innerHTML = icons.design;
+      button.title = rt.t.designMode;
+      button.setAttribute("aria-label", rt.t.designMode);
+      button.setAttribute("aria-pressed", rt.designMode ? "true" : "false");
+    }
   }
-  rt.previewEl.contentEditable = rt.designMode && asMode(rt.doc.mode) !== "source" ? "true" : "false";
+  rt.previewEl.contentEditable = rt.designMode && !inSource ? "true" : "false";
   rt.previewEl.classList.toggle("run-lock", !rt.designMode);
   paintMediaHandles();
   rt.previewEl.querySelectorAll<HTMLElement>(".task-item").forEach((item) => {
@@ -62,13 +73,38 @@ export function paintDesign(): void {
 }
 
 export function toggleDesignMode(): void {
+  if (asMode(rt.doc.mode) === "source") {
+    const next = !rt.doc.settings.typewriter_mode;
+    rt.doc.settings.typewriter_mode = next;
+    paintDesign();
+    void invoke<DocumentDto>("save_settings", { patch: { typewriter_mode: next } })
+      .then((saved) => {
+        rt.doc = { ...saved, mode: asMode(saved.mode) };
+        const s = rt.doc.settings;
+        configureEditor(rt.editor, {
+          sourceTabSize: Math.max(1, Math.min(16, Number(s.source_tab_size) || 4)),
+          sourceIndentSize: Math.max(1, Math.min(16, Number(s.source_indent_size) || 4)),
+          sourceTabAsSpaces: s.source_tab_as_spaces !== false,
+          sourceFontFamily: resolveSourceFontFamily(s.source_font_family ?? "PT Mono", fontPrefsOf(s)),
+          sourceFontSize: s.source_font_size || "14px",
+          autoPairBrackets: s.auto_pair_brackets !== false,
+          autoPairMarkdown: s.auto_pair_markdown !== false,
+          spellCheck: Boolean(s.spell_check),
+          typewriterMode: Boolean(s.typewriter_mode),
+          copyWholeLines: s.copy_whole_lines !== false,
+        });
+        paintDesign();
+      })
+      .catch(() => undefined);
+    return;
+  }
   const pane = previewPane();
   const top = pane.scrollTop;
   const left = pane.scrollLeft;
   holdScrollSync();
   rt.designMode = !rt.designMode;
   paintMode();
-  if (rt.designMode && asMode(rt.doc.mode) !== "source") {
+  if (rt.designMode) {
     rt.previewEl.focus({ preventScroll: true });
   }
   pane.scrollTop = top;
@@ -261,13 +297,13 @@ export function paintSelection(): void {
     active.classList.add("line-current");
   }
   const current = rt.previewEl.querySelector<HTMLElement>(`.task-item[data-line="${rt.focusLine}"]`);
-  if (current) {
+  if (current && !previewHasFocus()) {
     holdScrollSync();
     current.scrollIntoView({ block: "nearest" });
   }
 }
 
-export function syncSourceFromPreview(line: number): void {
+export function syncSourceFromPreview(line: number, scroll = true): void {
   if (rt.syncingSelect || asMode(rt.doc.mode) !== "split") {
     return;
   }
@@ -275,10 +311,18 @@ export function syncSourceFromPreview(line: number): void {
   if (editorLine(rt.editor) === safe) {
     return;
   }
+  const pos = rt.editor.state.doc.line(safe).from;
+  let needScroll = false;
+  if (scroll) {
+    const scroller = rt.editor.scrollDOM;
+    const block = rt.editor.lineBlockAt(pos);
+    needScroll = block.top < scroller.scrollTop || block.bottom > scroller.scrollTop + scroller.clientHeight;
+  }
   rt.syncingSelect = true;
+  holdScrollSync();
   rt.editor.dispatch({
-    selection: { anchor: rt.editor.state.doc.line(safe).from },
-    scrollIntoView: true,
+    selection: { anchor: pos },
+    scrollIntoView: needScroll,
   });
   rt.syncingSelect = false;
 }
@@ -387,6 +431,12 @@ export function commitDesignEdit(): void {
   rememberEdit(rt.doc.content);
   rt.doc.content = next;
   rt.doc.dirty = true;
+  const pane = previewPane();
+  const paneTop = pane.scrollTop;
+  const paneLeft = pane.scrollLeft;
+  const srcTop = rt.editor.scrollDOM.scrollTop;
+  const srcLeft = rt.editor.scrollDOM.scrollLeft;
+  holdScrollSync();
   rt.applyingRemote = true;
   setEditorDoc(rt.editor, next);
   rt.applyingRemote = false;
@@ -396,8 +446,12 @@ export function commitDesignEdit(): void {
     rt.focusLine = caret.line;
     paintCursorPos(caret.line, caret.col + 1);
     paintSelection();
-    syncSourceFromPreview(caret.line);
+    syncSourceFromPreview(caret.line, false);
   }
+  pane.scrollTop = paneTop;
+  pane.scrollLeft = paneLeft;
+  rt.editor.scrollDOM.scrollTop = srcTop;
+  rt.editor.scrollDOM.scrollLeft = srcLeft;
   paintStatus();
   void invoke<DocumentDto>("update_content", { content: next }).then((saved) => {
     rt.doc = { ...saved, mode: asMode(saved.mode) };

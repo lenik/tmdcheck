@@ -54,6 +54,13 @@ tmdcheck (0.2.2) unstable; urgency=medium
     '${name}/', and switch Media post-process options per type (image
     format/quality, video format/max bandwidth, audio format/max sample
     rate/LUFS without scale/watermark).
+  * Wrap long task text cleanly underneath right-aligned schedule badges
+    instead of constraining text to a narrow column.
+  * Prevent unexpected source/preview scroll jumps while editing in
+    Design mode.
+  * Repurpose the Design/Run toolbar button in Source mode to toggle
+    Normal vs. Typewriter mode, and dim non-active lines to 50% opacity
+    in Typewriter mode.
 
  -- Lenik (谢继雷) <lenik@bodz.net>  Fri, 18 Dec 2026 23:59:00 +0800
 
