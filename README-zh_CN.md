@@ -19,8 +19,22 @@
 
 ![直角色块调色板对话框](docs/screenshots/color-palette.png)
 
-### 跨文件项目任务日程聚合（`Ctrl+Shift+T`）
+### 跨文件项目任务日程、时间轴 / 甘特图与智能筛选（`Ctrl+Shift+T`）
 ![项目任务日程聚合](docs/screenshots/project-agenda.png)
+
+![项目时间轴 / 甘特图与已保存智能视图](docs/screenshots/timeline-gantt.png)
+
+### 看板视图、文档模板、数学公式 / SVG 图表与知识图谱
+![按状态、优先级或标签分组的看板视图](docs/screenshots/kanban-board.png)
+
+![支持变量展开的文档与任务模板](docs/screenshots/templates-dialog.png)
+
+![离线 LaTeX 数学公式、SVG 图表与扩展语法](docs/screenshots/features-math-diagrams.png)
+
+![反向链接与本地知识图谱浏览](docs/screenshots/knowledge-graph.png)
+
+### 打印效果演示（`demo/zh_CN/printing.tmd`）
+![打印效果对比：ACLAS、XPrinter 热敏黑白与通用 PostScript 经典黑白 / 应用主题对比](docs/screenshots/printing-comparison.png)
 
 ### 外观、语音 / ASR、样式与字体偏好
 ![外观、指示器样式与日程位置](docs/screenshots/settings-appearance.png)
@@ -61,14 +75,20 @@
   - `{private}` 在关闭 **显示隐藏项**（`Ctrl+Alt+H`）时隐藏敏感任务；**显示已关闭项**（`Ctrl+Alt+C`）控制已关闭任务的显隐。
   - 基于密码的 AES-256-GCM 加密私密任务块（`{enc:...} {.private}`），支持会话解锁、永久解密与一键全部锁定。
 
-### 效率、媒体与语音
+### 效率、多维视图、媒体与语音
 - **快速命令面板**（搜索菜单 / `Ctrl+K`）：模糊跳转项目文件、打开的标签页、`#标题`/`#锚点`、`@任务` 及 `>命令`。
-- **跨文件项目任务日程视图**（`Ctrl+Shift+T`）：汇总整个项目树中的未完成与已排期任务，支持分组、筛选、行内勾选与跳转定位。
+- **跨文件项目任务日程与时间轴 / 甘特图**（`Ctrl+Shift+T`）：汇总整个项目树中的任务，支持智能筛选查询（`@me + overdue + !1..2`）、已保存虚拟视图、横向甘特时间轴、行内勾选与跳转定位。
+- **看板视图（Kanban）**：按 **状态**、**优先级** 或 **`#标签`** 分列展示，支持拖拽卡片跨列同步修改源码。
+- **文档与任务模板**：内置日报、会议纪要、迭代清单、周复盘与项目 RFC，支持 `.tmdcheck/templates/` 与 `~/.config/tmdcheck/templates/` 自定义模板及 `{{date}}`、`{{time}}`、`{{weekday}}`、`{{week}}`、`{{title}}` 变量展开。
+- **双链、反向链接与知识图谱**：支持 `[[笔记|别名]]`、`[[笔记#章节]]` 跳转及工作区反向链接与交互式 SVG 知识图谱浏览。
+- **离线公式与图表**：预览与打印 / PDF 导出均支持行内 / 块级 LaTeX 数学公式与离线 SVG Mermaid / 流程图 / 时序图。
+- **任务排序、分组与编号**：仅作用于渲染顺序的 **排序 / 分组**（不改变源码顺序），并支持右对齐任务编号（**按源码顺序** / **按显示顺序** / **每个列表重新编号**）。
+- **无头 CLI 自动化**：支持 `tmdcheck agenda --json`、`tmdcheck check-due` 与 `tmdcheck export <file> -o <out.html>`，无需图形界面即可用于脚本、CI 与定时任务。
 - **富媒体与附件**：拖放、粘贴或插入图片、音频、视频与录音；默认保存于文档相对媒体目录（`${name}/`，支持 `${name}`、`${file}`、`${dir}` 变量）。
 - **语音听写与音频转文字**：支持开关式与按住说话式听写（可在设置中自定义快捷键），右键音频可 **转为文字**，支持 `AUDIO_SRC=<文件>` 指定音频源。
 
 ### 打印、导出与同步
-- **打印**（`Ctrl+P`）：有序打印机优先级列表，支持 **Aclas**、**Xprinter**（热敏标签机自动纸张检测与 `--scale fit`）及通过 WeasyPrint 输出的通用 CUPS 队列，内置面向黑白/热敏优化的独立 **打印样式**。
+- **打印**（`Ctrl+P`）：有序打印机优先级列表，支持 **ACLAS（58mm 热敏）**、**XPrinter（80mm / 标签热敏，自动纸张检测与 `--scale fit`，纯黑白高对比度）** 及通过 WeasyPrint 输出的 **通用 PostScript / CUPS** 队列，支持自由切换经典黑白（LaTeX 风格）与应用主题配色。详见 [`demo/zh_CN/printing.tmd`](demo/zh_CN/printing.tmd)。
 - **导出**：保留主题、配色与日程列的独立单文件 HTML（内联本地媒体）与 PDF 导出。
 - **日历同步**：支持 iCalendar（`.ics` VTODO）双向导入导出以及 CalDAV 拉取/推送同步。
 
@@ -84,6 +104,11 @@ tmdcheck                                     # 打开上次的文件，或空白
 tmd notes.tmd                                # tmdcheck 的短命令别名
 tmdcheck --preview notes.md                  # 以预览模式启动
 tmdcheck --geom 720x640 --placement tl --opacity 90% notes.md
+
+# 无头 CLI 自动化（无需图形桌面，适用于脚本 / CI / cron）
+tmdcheck agenda --open --json ./notes        # 以 JSON 输出工作区未完成任务
+tmdcheck check-due ./notes                   # 存在已排期未完成任务时返回退出码 2
+tmdcheck export ./notes/plan.tmd -o plan.html
 ```
 
 | 选项 | 说明 |

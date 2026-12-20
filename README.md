@@ -19,8 +19,22 @@
 
 ![Color palette dialog](docs/screenshots/color-palette.png)
 
-### Multi-File Project Task Agenda (`Ctrl+Shift+T`)
+### Multi-File Project Task Agenda, Timeline / Gantt & Smart Filters (`Ctrl+Shift+T`)
 ![Project task agenda modal](docs/screenshots/project-agenda.png)
+
+![Project Timeline / Gantt and saved smart filter views](docs/screenshots/timeline-gantt.png)
+
+### Kanban Board, Templates, Math / SVG Diagrams & Knowledge Graph
+![Kanban board projection by Status, Priority, or #Tag](docs/screenshots/kanban-board.png)
+
+![Document and task templates with variable expansion](docs/screenshots/templates-dialog.png)
+
+![Offline LaTeX math, SVG diagrams, and inline extensions](docs/screenshots/features-math-diagrams.png)
+
+![Backlinks and local knowledge graph explorer](docs/screenshots/knowledge-graph.png)
+
+### Printing Effects Demo (`demo/printing/printing.tmd`)
+![Printing effects comparison: ACLAS, XPrinter, and Generic PostScript monochrome vs theme-applied](docs/screenshots/printing-comparison.png)
 
 ### Appearance, Voice / ASR, Styles & Font Preferences
 ![Appearance, indicator looks, and schedule placement](docs/screenshots/settings-appearance.png)
@@ -61,14 +75,20 @@
   - `{private}` hides sensitive items when **Show hidden** (`Ctrl+Alt+H`) is off; **Show closed** (`Ctrl+Alt+C`) toggles closed items.
   - Passphrase-protected AES-256-GCM encrypted task blocks (`{enc:...} {.private}`) with session unlock, permanent decrypt, and lock-all.
 
-### Productivity, Media & Speech
+### Productivity, Rich Views, Media & Speech
 - **Quick Command Palette** (`Ctrl+K` in Search menu): fuzzy jump to project files, open tabs, `#headings`/`#anchors`, `@tasks`, and `>commands`.
-- **Multi-file Project Task Agenda** (`Ctrl+Shift+T`): aggregates open and scheduled tasks across the project tree with grouping, filtering, inline checkbox toggles, and jump-to-line.
+- **Multi-file Project Task Agenda & Timeline / Gantt** (`Ctrl+Shift+T`): aggregates tasks across the project tree with smart filter queries (`@me + overdue + !1..2`), saved virtual views, horizontal Gantt timeline, inline checkbox toggles, and jump-to-line.
+- **Kanban / Board Projection**: drag-and-drop task cards across **Status**, **Priority**, or **`#Tag`** columns with instant source sync.
+- **Document & Task Templates**: built-in (Daily Journal, Meeting Minutes, Sprint Checklist, Weekly Review, Project RFC) and custom templates (`.tmdcheck/templates/`, `~/.config/tmdcheck/templates/`) with `{{date}}`, `{{time}}`, `{{weekday}}`, `{{week}}`, `{{title}}` expansion.
+- **Wiki-Links, Backlinks & Knowledge Graph**: `[[note|label]]` and `[[note#section]]` links plus an interactive workspace backlinks & SVG graph explorer.
+- **Offline Math & Diagrams**: inline/display LaTeX equations (`$...$`, `$$...$$`) and offline SVG Mermaid / Flowchart / Sequence diagrams in both Preview and Print/PDF export.
+- **Task Ordering, Grouping & Numbering**: render-only **Order** and **Group by** (never mutates source order) plus right-aligned task numbering (**In source order** / **In sequence** / **Restart per list**).
+- **CLI Headless Automation**: `tmdcheck agenda --json`, `tmdcheck check-due`, and `tmdcheck export <file> -o <out.html>` run without a display server for CI and cron jobs.
 - **Media & attachments**: drag, paste, or insert images, audio, video, or recordings; saved into the configurable relative media directory (`${name}/` by default, supporting `${name}`, `${file}`, `${dir}`).
 - **Speech input & transcription**: toggle or push-to-talk dictation (configurable in Settings, default `F6`/`F12` or `F3`/`F4`), right-click audio to **Convert to text**, and optional `AUDIO_SRC=<file>` override for testing.
 
 ### Print, Export & Sync
-- **Printing** (`Ctrl+P`): ordered printer priority list supporting **Aclas**, **Xprinter** (thermal label printers with automatic media detection and `--scale fit`), and generic CUPS queues via WeasyPrint, with dedicated monochrome-optimized **Print styles**.
+- **Printing** (`Ctrl+P`): ordered printer priority list supporting **ACLAS** (58mm thermal), **XPrinter** (80mm / label thermal, automatic media detection & `--scale fit`, strict monochrome), and **Generic PostScript / CUPS** queues via WeasyPrint with toggleable **Apply Theme** (classic LaTeX-style monochrome vs. full-color theme). See [`demo/printing/printing.tmd`](demo/printing/printing.tmd) for side-by-side output previews.
 - **Export**: standalone self-contained HTML (with inlined media) and PDF export preserving theme, colors, and schedule columns.
 - **Calendar sync**: bidirectional iCalendar (`.ics` VTODO) import/export and CalDAV pull/push sync.
 
@@ -84,6 +104,11 @@ tmdcheck                                     # reopen last file or empty buffer
 tmd notes.tmd                                # short alias for tmdcheck
 tmdcheck --preview notes.md                  # start in Preview mode
 tmdcheck --geom 720x640 --placement tl --opacity 90% notes.md
+
+# Headless CLI automation (no GUI / display server required)
+tmdcheck agenda --open --json ./notes        # export open workspace tasks as JSON
+tmdcheck check-due ./notes                   # exit 2 if open scheduled tasks exist
+tmdcheck export ./notes/plan.tmd -o plan.html
 ```
 
 | Option | Description |

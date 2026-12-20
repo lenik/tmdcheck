@@ -98,6 +98,15 @@ tmdcheck (0.2.2) unstable; urgency=medium
   * Preserve and synchronize scroll position when switching between
     Preview and Split modes, and sync Source cursor/scroll cleanly on
     Design-mode edits and formatting without jumping Preview.
+  * Make task indicator clicks instantaneous via optimistic DOM +
+    single-line CodeMirror patching; implement roadmap features
+    (document/task templates, Kanban board with drag-and-drop,
+    Timeline/Gantt view & saved smart filters, backlinks & SVG knowledge
+    graph, math/diagram Print/PDF rendering, and headless CLI
+    subcommands agenda/check-due/export); add demo/printing printer
+    effects demo (ACLAS, XPrinter, Generic PostScript B&W vs theme-
+    applied) and update README / README-zh_CN with feature demo
+    screenshots.
 
  -- Lenik (谢继雷) <lenik@bodz.net>  Fri, 18 Dec 2026 23:59:00 +0800
 
