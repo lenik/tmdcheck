@@ -702,6 +702,12 @@ window.addEventListener("keydown", (event) => {
   } else if (key === "3") {
     event.preventDefault();
     void onMode("source");
+  } else if (key === "4") {
+    event.preventDefault();
+    void onMode("kanban");
+  } else if (key === "5") {
+    event.preventDefault();
+    void onMode("graph");
   } else if (key === "l") {
     event.preventDefault();
     toggleNav();

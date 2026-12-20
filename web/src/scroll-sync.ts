@@ -2,7 +2,13 @@ import { rt } from "./state";
 import type { Mode } from "./types";
 
 export function asMode(value: string): Mode {
-  if (value === "split" || value === "source" || value === "preview") {
+  if (
+    value === "split" ||
+    value === "source" ||
+    value === "preview" ||
+    value === "kanban" ||
+    value === "graph"
+  ) {
     return value;
   }
   return "preview";

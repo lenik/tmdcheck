@@ -15,6 +15,9 @@ tmdcheck (0.2.5) unstable; urgency=medium
     Kanban title, remove 66vh/68vh height cap on Kanban & Xref Graph,
     disable graph animation & keep all nodes/labels inside viewport, and
     update demo docs from {private} to {.private}
+  * Sync task indicator look & hierarchical numbering in Agenda and
+    Timeline views; turn Kanban (Ctrl+4) and Knowledge Graph (Ctrl+5)
+    into switchable document views with toolbar buttons after Source
 
  -- Lenik (谢继雷) <lenik@bodz.net>  Sun, 20 Dec 2026 22:20:15 +0800
 

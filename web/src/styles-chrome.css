@@ -105,16 +105,15 @@
   margin-top: 0;
 }
 
-.workspace.preview {
+.workspace.preview,
+.workspace.source,
+.workspace.kanban,
+.workspace.graph {
   grid-template-columns: 1fr;
 }
 
 .workspace.split {
   grid-template-columns: 1fr 1fr;
-}
-
-.workspace.source {
-  grid-template-columns: 1fr;
 }
 
 .pane {
@@ -142,12 +141,33 @@
 }
 
 .workspace.preview .source-pane,
-.workspace.source .preview-pane {
+.workspace.preview .kanban-pane,
+.workspace.preview .graph-pane,
+.workspace.split .kanban-pane,
+.workspace.split .graph-pane,
+.workspace.source .preview-pane,
+.workspace.source .kanban-pane,
+.workspace.source .graph-pane,
+.workspace.kanban .source-pane,
+.workspace.kanban .preview-pane,
+.workspace.kanban .graph-pane,
+.workspace.graph .source-pane,
+.workspace.graph .preview-pane,
+.workspace.graph .kanban-pane {
   display: none;
 }
 
-.workspace.preview .preview-pane {
+.workspace.preview .preview-pane,
+.workspace.kanban .kanban-pane,
+.workspace.graph .graph-pane {
   border-left: 0;
+}
+
+.kanban-pane,
+.graph-pane {
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
 }
 
 .preview-body {

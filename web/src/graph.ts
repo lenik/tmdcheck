@@ -1,10 +1,9 @@
 import { invoke } from "@tauri-apps/api/core";
-import { applyDoc } from "./doc";
+import { applyDoc, onMode } from "./doc";
 import { scrollPreviewToLine, scrollSourceToLine } from "./scroll-sync";
 import { rt } from "./state";
 import type { DocumentDto } from "./types";
 import { escHtml } from "./util/dom";
-import { closeVirtualTab, deactivateVirtualTab, openVirtualTab } from "./vtabs";
 
 type ProjectNode = {
   name: string;
@@ -105,7 +104,7 @@ function renderGraphSvg(graph: WorkspaceGraph, focusPath: string, width: number,
 
 let activeObserver: ResizeObserver | null = null;
 
-async function mountGraphTab(pane: HTMLElement): Promise<void> {
+async function mountGraphPane(pane: HTMLElement): Promise<void> {
   if (activeObserver) {
     activeObserver.disconnect();
     activeObserver = null;
@@ -133,7 +132,6 @@ async function mountGraphTab(pane: HTMLElement): Promise<void> {
     <div class="vtab-head">
       <strong>${escHtml(rt.t.knowledgeGraph)}</strong>
       <span class="muted">${escHtml(summary)}</span>
-      <button type="button" class="vtab-close-btn" data-kg-close title="${escHtml(rt.t.closeTab)}">&times;</button>
     </div>
     <div class="kg-layout vtab-kg-layout">
       <div class="kg-side" data-kg-side></div>
@@ -199,10 +197,6 @@ async function mountGraphTab(pane: HTMLElement): Promise<void> {
 
   wrap.addEventListener("click", (event) => {
     const target = event.target as HTMLElement;
-    if (target.closest("[data-kg-close]")) {
-      closeVirtualTab("vtab:graph");
-      return;
-    }
     const selNode = target.closest<HTMLElement>("[data-kg-select]");
     if (selNode?.dataset.kgSelect) {
       focusPath = selNode.dataset.kgSelect;
@@ -214,15 +208,16 @@ async function mountGraphTab(pane: HTMLElement): Promise<void> {
     const path = openEl?.dataset.kgOpen;
     if (path) {
       const line = Number(openEl?.dataset.kgLine || 0);
-      deactivateVirtualTab();
       void invoke<DocumentDto>("open_path", { path }).then((next) => {
         applyDoc(next, true);
-        if (line > 0) {
-          requestAnimationFrame(() => {
-            scrollPreviewToLine(line);
-            scrollSourceToLine(line);
-          });
-        }
+        void onMode("preview").then(() => {
+          if (line > 0) {
+            requestAnimationFrame(() => {
+              scrollPreviewToLine(line);
+              scrollSourceToLine(line);
+            });
+          }
+        });
       });
     }
   });
@@ -232,23 +227,20 @@ async function mountGraphTab(pane: HTMLElement): Promise<void> {
     const node = target.closest<HTMLElement>("[data-kg-select]");
     const path = node?.dataset.kgSelect;
     if (path) {
-      deactivateVirtualTab();
-      void invoke<DocumentDto>("open_path", { path }).then((next) => applyDoc(next, true));
+      void invoke<DocumentDto>("open_path", { path }).then((next) => {
+        applyDoc(next, true);
+        void onMode("preview");
+      });
     }
   });
 }
 
+export async function renderGraphView(): Promise<void> {
+  const pane = document.getElementById("graph-pane");
+  if (!pane) return;
+  await mountGraphPane(pane);
+}
+
 export async function openGraphModal(): Promise<void> {
-  openVirtualTab({
-    id: "vtab:graph",
-    kind: "graph",
-    title: () => rt.t.knowledgeGraph,
-    mount: mountGraphTab,
-    unmount: () => {
-      if (activeObserver) {
-        activeObserver.disconnect();
-        activeObserver = null;
-      }
-    },
-  });
+  await onMode("graph");
 }

@@ -201,6 +201,8 @@ export function menuItems(id: string): MenuItem[] {
       { label: rt.t.preview, act: "mode-preview", accel: "Ctrl+1" },
       { label: rt.t.split, act: "mode-split", accel: "Ctrl+2" },
       { label: rt.t.source, act: "mode-source", accel: "Ctrl+3" },
+      { label: rt.t.kanbanBoard, act: "mode-kanban", accel: "Ctrl+4" },
+      { label: rt.t.knowledgeGraph, act: "mode-graph", accel: "Ctrl+5" },
       { label: "", act: "", sep: true },
       {
         label: rt.t.displaySchedule,
@@ -653,6 +655,8 @@ export function runMenuAct(act: string): void {
   if (act === "mode-preview") void onMode("preview");
   if (act === "mode-split") void onMode("split");
   if (act === "mode-source") void onMode("source");
+  if (act === "mode-kanban") void onMode("kanban");
+  if (act === "mode-graph") void onMode("graph");
   if (act === "autosave") {
     void invoke<DocumentDto>("save_settings", { patch: { autosave: !rt.doc.settings.autosave } }).then(
       (next) => applyDoc(next, false),

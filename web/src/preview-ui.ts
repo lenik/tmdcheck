@@ -141,7 +141,6 @@ export function paintDesign(): void {
   const designBtn = document.querySelector<HTMLButtonElement>('[data-act="design-mode"]');
   const twBtn = document.querySelector<HTMLButtonElement>('[data-act="typewriter-mode"]');
   const mode = asMode(rt.doc.mode);
-  const inSource = mode === "source";
   const showDesign = mode === "preview" || mode === "split";
   const showTypewriter = mode === "source" || mode === "split";
   if (designBtn) {
@@ -164,7 +163,7 @@ export function paintDesign(): void {
     twBtn.hidden = !showTypewriter;
   }
   fitToolbar();
-  rt.previewEl.contentEditable = rt.designMode && !inSource ? "true" : "false";
+  rt.previewEl.contentEditable = rt.designMode && showDesign ? "true" : "false";
   rt.previewEl.classList.toggle("run-lock", !rt.designMode);
   paintMediaHandles();
   rt.previewEl.querySelectorAll<HTMLElement>(".task-item").forEach((item) => {

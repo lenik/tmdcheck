@@ -26,6 +26,8 @@ pub(crate) struct AgendaTaskDto {
     pub(crate) mark: String,
     pub(crate) raw: String,
     pub(crate) text: String,
+    pub(crate) num_restart: String,
+    pub(crate) num_cont: String,
 }
 
 const SKIP_DIRS: &[&str] = &[
@@ -126,6 +128,11 @@ pub(crate) fn extract_tasks_from_text(
     out: &mut Vec<AgendaTaskDto>,
 ) {
     let mut in_fence: Option<(char, usize)> = None;
+    let mut root_restart: usize = 0;
+    let mut stack_restart: Vec<(usize, usize)> = Vec::new();
+    let mut root_cont: usize = 0;
+    let mut stack_cont: Vec<(usize, usize)> = Vec::new();
+    let mut prev_was_task = false;
     for (idx, line) in text.lines().enumerate() {
         let trimmed = line.trim_start();
         if let Some((ch, len)) = in_fence {
@@ -133,12 +140,14 @@ pub(crate) fn extract_tasks_from_text(
             if count >= len && trimmed[count..].trim().is_empty() {
                 in_fence = None;
             }
+            prev_was_task = false;
             continue;
         } else if trimmed.starts_with("```") || trimmed.starts_with("~~~") {
             let ch = trimmed.chars().next().unwrap();
             let count = trimmed.chars().take_while(|c| *c == ch).count();
             if count >= 3 {
                 in_fence = Some((ch, count));
+                prev_was_task = false;
                 continue;
             }
         }
@@ -156,9 +165,15 @@ pub(crate) fn extract_tasks_from_text(
                 if (sep == b'.' || sep == b')') && s.as_bytes().get(digits + 1) == Some(&b' ') {
                     &s[digits + 2..]
                 } else {
+                    if !trimmed.is_empty() {
+                        prev_was_task = false;
+                    }
                     continue;
                 }
             } else {
+                if !trimmed.is_empty() {
+                    prev_was_task = false;
+                }
                 continue;
             }
         };
@@ -170,8 +185,45 @@ pub(crate) fn extract_tasks_from_text(
                 b'x' | b'X' | b'd' | b'D' => "done",
                 b'-' => "closed",
                 b'/' => "canceled",
-                _ => continue,
+                _ => {
+                    prev_was_task = false;
+                    continue;
+                }
             };
+            let indent = line.len() - trimmed.len();
+            if !prev_was_task && indent == 0 {
+                root_restart = 0;
+                stack_restart.clear();
+            }
+            let step = |stack: &mut Vec<(usize, usize)>, root: &mut usize| -> String {
+                while stack.last().map(|(ind, _)| *ind > indent).unwrap_or(false) {
+                    stack.pop();
+                }
+                if stack.last().map(|(ind, _)| *ind < indent).unwrap_or(true) {
+                    if stack.is_empty() {
+                        *root += 1;
+                        stack.push((indent, *root));
+                    } else {
+                        stack.push((indent, 1));
+                    }
+                } else if let Some(last) = stack.last_mut() {
+                    last.1 += 1;
+                    let val = last.1;
+                    if stack.len() == 1 {
+                        *root = val;
+                    }
+                }
+                let mut s = stack
+                    .iter()
+                    .map(|(_, c)| c.to_string())
+                    .collect::<Vec<_>>()
+                    .join(".");
+                s.push('.');
+                s
+            };
+            let num_restart = step(&mut stack_restart, &mut root_restart);
+            let num_cont = step(&mut stack_cont, &mut root_cont);
+            prev_was_task = true;
             let body = rest[3..].trim().to_string();
             out.push(AgendaTaskDto {
                 path: path.to_string(),
@@ -180,7 +232,11 @@ pub(crate) fn extract_tasks_from_text(
                 mark: mark.to_string(),
                 raw: line.to_string(),
                 text: body,
+                num_restart,
+                num_cont,
             });
+        } else if !trimmed.is_empty() {
+            prev_was_task = false;
         }
     }
 }

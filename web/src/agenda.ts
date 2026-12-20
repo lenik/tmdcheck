@@ -1,12 +1,16 @@
 import { invoke } from "@tauri-apps/api/core";
 import { applyDoc } from "./doc";
+import { markGlyph } from "./preview";
 import { formatSchedule, parseScheduleFromFields, scheduleBounds, scheduleKind, type SchedKind } from "./schedule";
 import { formatDurationMinutes, parseTaskExtensionsFromFields, type TaskExtensions } from "./task-ext";
 import { parseTaskSuffix } from "./task-syntax";
 import { rt } from "./state";
 import type { DocumentDto } from "./types";
 import { escHtml } from "./util/dom";
+import { normalizeLook } from "./util/style";
 import { closeVirtualTab, deactivateVirtualTab, openVirtualTab } from "./vtabs";
+
+type TaskMark = "open" | "done" | "closed" | "canceled";
 
 type AgendaTaskDto = {
   path: string;
@@ -15,6 +19,8 @@ type AgendaTaskDto = {
   mark: string;
   raw: string;
   text: string;
+  num_restart?: string;
+  num_cont?: string;
 };
 
 type EnrichedTask = AgendaTaskDto & {
@@ -143,6 +149,17 @@ function urgencyBucket(kind: SchedKind): { rank: number; label: string } {
   return { rank: 7, label: "Unscheduled" };
 }
 
+function taskNumFor(t: EnrichedTask): string {
+  const mode = rt.doc.settings.task_numbering || "none";
+  if (mode === "none") return "";
+  const restart = rt.doc.settings.task_numbering_restart !== false;
+  return (restart ? t.num_restart : t.num_cont) || "";
+}
+
+function asMark(m: string): TaskMark {
+  return m === "done" || m === "closed" || m === "canceled" ? m : "open";
+}
+
 function renderTimelineGantt(visible: EnrichedTask[]): string {
   const scheduled = visible
     .filter((t) => Boolean(t.cleanText.trim()) && (t.startMs !== null || t.dueMs < Number.MAX_SAFE_INTEGER))
@@ -191,9 +208,12 @@ function renderTimelineGantt(visible: EnrichedTask[]): string {
       const barText = t.schedLabel.trim();
       const meta = t.rel_path ? `<small>${escHtml(t.rel_path)}:${t.line}</small>` : "";
       const todayLine = todayInRange ? `<div class="gantt-today" style="left:${todayPct.toFixed(2)}%"></div>` : "";
+      const mk = asMark(t.mark);
+      const num = taskNumFor(t);
+      const numSpan = num ? `<span class="task-num">${escHtml(num)}</span>` : "";
       return `<div class="agenda-row gantt-row" data-agenda-path="${escHtml(t.path)}" data-agenda-line="${t.line}">
         <div class="gantt-label" title="${escHtml(t.cleanText)}">
-          <span>${escHtml(t.cleanText)}</span>
+          <span class="gantt-label-main"><button type="button" class="task-check task-${mk} agenda-chk" data-agenda-toggle="1">${markGlyph(mk)}</button>${numSpan}<span class="gantt-label-text">${escHtml(t.cleanText)}</span></span>
           ${meta}
         </div>
         <div class="gantt-track">
@@ -224,6 +244,8 @@ function renderAgenda(): void {
   const summary = agendaEl<HTMLElement>("[data-ag-summary]");
   const chips = agendaEl<HTMLElement>("[data-ag-chips]");
   if (!body || !summary || !chips) return;
+  body.classList.add("task-look-scope");
+  body.dataset.look = normalizeLook(rt.doc.settings.look);
 
   const visible = allTasks.filter((t) => {
     if (stateFilter === "open" && t.mark !== "open") return false;
@@ -371,10 +393,13 @@ function renderAgenda(): void {
             ...t.ext.tags.map((g) => `<span class="task-ext task-ext-tag">#${escHtml(g)}</span>`),
           ].join("");
           const sched = t.schedLabel ? `<span class="agenda-sched sched-${t.schedKind}">${escHtml(t.schedLabel)}</span>` : "";
+          const mk = asMark(t.mark);
+          const num = taskNumFor(t);
+          const numSpan = num ? `<span class="task-num">${escHtml(num)}</span>` : "";
           return `<div class="agenda-row${checked}" data-agenda-path="${escHtml(t.path)}" data-agenda-line="${t.line}">
-            <button type="button" class="agenda-chk" data-agenda-toggle="1">${t.mark === "open" ? "☐" : "☑"}</button>
+            <button type="button" class="task-check task-${mk} agenda-chk" data-agenda-toggle="1">${markGlyph(mk)}</button>
             <div class="agenda-text">
-              <div class="agenda-title">${escHtml(t.cleanText)} ${pills}</div>
+              <div class="agenda-title">${numSpan}${escHtml(t.cleanText)} ${pills}</div>
               <div class="agenda-meta">${escHtml(t.rel_path)}:${t.line}</div>
             </div>
             ${sched}
@@ -388,6 +413,12 @@ function renderAgenda(): void {
 
 export function closeAgendaModal(): void {
   closeVirtualTab("vtab:agenda");
+}
+
+export function refreshAgendaView(): void {
+  if (agendaRoot && document.body.contains(agendaRoot)) {
+    renderAgenda();
+  }
 }
 
 async function scanAndRenderAgenda(): Promise<void> {

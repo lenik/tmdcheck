@@ -1267,18 +1267,20 @@
   align-items: flex-start;
   gap: 5px;
 }
-.vtab-kanban .kanban-card-text .task-num {
+.vtab-kanban .kanban-card-text .task-num,
+.task-look-scope .task-num {
   flex: 0 0 auto;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
   font-size: 0.9em;
+  margin-right: 4px;
 }
 .vtab-kanban .kanban-card-label {
   flex: 1 1 auto;
   min-width: 0;
   word-break: break-word;
 }
-.vtab-kanban .kanban-card .task-check {
+.task-look-scope .task-check {
   flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
@@ -1286,12 +1288,14 @@
   width: 15px;
   height: 15px;
   margin-top: 2px;
+  padding: 0;
   border: 1.5px solid var(--line);
   border-radius: 3px;
   background: var(--surface);
   color: var(--accent);
+  cursor: pointer;
 }
-.vtab-kanban .kanban-card .task-check svg {
+.task-look-scope .task-check svg {
   width: 11px;
   height: 11px;
   fill: none;
@@ -1300,60 +1304,74 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.vtab-kanban .kanban-card .task-check.task-done {
+.task-look-scope .task-check.task-done {
   border-color: var(--accent);
 }
-.vtab-kanban .kanban-card .task-check.task-closed,
-.vtab-kanban .kanban-card .task-check.task-canceled {
+.task-look-scope .task-check.task-closed,
+.task-look-scope .task-check.task-canceled {
   color: var(--muted);
 }
-.vtab-kanban-cols[data-look="round"] .task-check {
+.task-look-scope[data-look="round"] .task-check {
   border-radius: 50%;
 }
-.vtab-kanban-cols[data-look="diamond"] .task-check {
+.task-look-scope[data-look="diamond"] .task-check {
   width: 13px;
   height: 13px;
   margin: 3px 1px 0;
   border-radius: 2px;
   transform: rotate(45deg);
 }
-.vtab-kanban-cols[data-look="diamond"] .task-check svg {
+.task-look-scope[data-look="diamond"] .task-check svg {
   transform: rotate(-45deg);
 }
-.vtab-kanban-cols[data-look="plain"] .task-check {
+.task-look-scope[data-look="plain"] .task-check {
   border-color: transparent;
   background: transparent;
 }
-.vtab-kanban-cols[data-look="badge"] .task-check {
+.task-look-scope[data-look="badge"] .task-check {
   border-radius: 999px;
   border-color: transparent;
   background: color-mix(in srgb, var(--accent) 16%, transparent);
 }
-.vtab-kanban-cols[data-look="badge"] .task-check.task-done {
+.task-look-scope[data-look="badge"] .task-check.task-done {
   background: var(--accent);
   color: #fff;
 }
-.vtab-kanban-cols[data-look="square"] .task-check {
+.task-look-scope[data-look="square"] .task-check {
   border-radius: 0;
 }
-.vtab-kanban-cols[data-look="pill"] .task-check {
+.task-look-scope[data-look="pill"] .task-check {
   width: 21px;
   border-radius: 999px;
 }
-.vtab-kanban-cols[data-look="check"] .task-check {
+.task-look-scope[data-look="check"] .task-check {
   border-width: 2px;
   border-radius: 4px;
   background: color-mix(in srgb, var(--accent) 10%, var(--surface));
 }
-.vtab-kanban-cols[data-look="ring"] .task-check {
+.task-look-scope[data-look="ring"] .task-check {
   border-radius: 50%;
   border-width: 2px;
   border-style: double;
 }
-.vtab-kanban-cols[data-look="flag"] .task-check {
+.task-look-scope[data-look="flag"] .task-check {
   width: 14px;
   border-radius: 2px 7px 7px 2px;
   border-left-width: 3px;
+}
+.gantt-label-main {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+.gantt-label-main .task-check {
+  margin-top: 0;
+}
+.gantt-label-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .agenda-chip {
   position: relative;

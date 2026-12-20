@@ -68,6 +68,8 @@ rt.app.innerHTML = `
           ${iconButton('data-mode="preview"', icons.preview, rt.t.preview)}
           ${iconButton('data-mode="split"', icons.split, rt.t.split)}
           ${iconButton('data-mode="source"', icons.source, rt.t.source)}
+          ${iconButton('data-mode="kanban"', icons.kanban, rt.t.kanbanBoard)}
+          ${iconButton('data-mode="graph"', icons.graph, rt.t.knowledgeGraph)}
         </div>
       </div>
     </div>
@@ -96,6 +98,8 @@ rt.app.innerHTML = `
             <div class="pane preview-pane" tabindex="0">
               <div class="preview-body" id="preview"></div>
             </div>
+            <div class="pane kanban-pane" id="kanban-pane"></div>
+            <div class="pane graph-pane" id="graph-pane"></div>
           </div>
           <div class="vtab-pane" id="vtab-pane" hidden></div>
         </div>

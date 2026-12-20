@@ -6,7 +6,10 @@ import { hideMenu } from "./components/context-menu";
 import { showPick } from "./components/grid-picker";
 import { paintMenubar } from "./components/menubar";
 import { paintTabs } from "./components/tabs";
-import { refreshActiveVirtualTab } from "./vtabs";
+import { deactivateVirtualTab, refreshActiveVirtualTab } from "./vtabs";
+import { refreshAgendaView } from "./agenda";
+import { renderGraphView } from "./graph";
+import { renderKanbanView } from "./kanban";
 import {
   hideLocaleMenu,
   hideLookMenu,
@@ -79,6 +82,8 @@ export function applyChrome(): void {
   tip('[data-mode="preview"]', rt.t.preview);
   tip('[data-mode="split"]', rt.t.split);
   tip('[data-mode="source"]', rt.t.source);
+  tip('[data-mode="kanban"]', rt.t.kanbanBoard);
+  tip('[data-mode="graph"]', rt.t.knowledgeGraph);
   tip('[data-act="locale"]', rt.t.locale);
   tip('[data-act="theme"]', rt.t.theme);
   tip('[data-act="look"]', rt.t.look);
@@ -460,7 +465,13 @@ export function applyDoc(next: DocumentDto, replaceEditor: boolean): void {
   paintCrumbs();
   void paintNav();
   paintPreview(true);
-  if (rt.doc.mode !== "preview") {
+  if (rt.doc.mode === "kanban") {
+    renderKanbanView();
+  } else if (rt.doc.mode === "graph") {
+    void renderGraphView();
+  }
+  refreshAgendaView();
+  if (rt.doc.mode === "source" || rt.doc.mode === "split") {
     refreshGitDiff(rt.editor, rt.doc.path, rt.doc.content, switched);
     void refreshGitBlame(rt.editor, rt.doc.path, switched);
   }
@@ -557,6 +568,7 @@ export async function onSaveAs(): Promise<void> {
 }
 
 export async function onMode(mode: Mode): Promise<void> {
+  deactivateVirtualTab();
   const prev = asMode(rt.doc.mode);
   const fromSource = prev === "source" || (prev === "split" && Boolean(document.activeElement?.closest(".cm-editor")));
   const srcHead = rt.editor.state.selection.main.head;
@@ -569,6 +581,15 @@ export async function onMode(mode: Mode): Promise<void> {
   const next = await invoke<DocumentDto>("set_mode", { mode });
   rt.doc.mode = asMode(next.mode);
   paintMode();
+
+  if (rt.doc.mode === "kanban") {
+    renderKanbanView();
+    return;
+  }
+  if (rt.doc.mode === "graph") {
+    void renderGraphView();
+    return;
+  }
 
   const syncEditorToLine = (line: number, col = 0) => {
     const doc = rt.editor.state.doc;

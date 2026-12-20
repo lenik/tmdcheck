@@ -109,7 +109,7 @@ pub(crate) async fn update_content(
 #[tauri::command]
 pub(crate) async fn set_mode(state: tauri::State<'_, AppState>, mode: String) -> Result<DocumentDto, String> {
     let mode = match mode.as_str() {
-        "preview" | "split" | "source" => mode,
+        "preview" | "split" | "source" | "kanban" | "graph" => mode,
         _ => "preview".into(),
     };
     {

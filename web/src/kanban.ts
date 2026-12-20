@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import { applyDoc } from "./doc";
+import { applyDoc, onMode } from "./doc";
 import { markGlyph } from "./preview";
 import { scrollPreviewToLine, scrollSourceToLine } from "./scroll-sync";
 import { rt } from "./state";
@@ -9,7 +9,6 @@ import type { DocumentDto } from "./types";
 import { escHtml } from "./util/dom";
 import { markOnLine } from "./util/markdown";
 import { normalizeLook } from "./util/style";
-import { closeVirtualTab, deactivateVirtualTab, openVirtualTab } from "./vtabs";
 
 type BoardGroupBy = "status" | "priority" | "tag";
 
@@ -130,7 +129,8 @@ async function moveCard(line: number, groupBy: BoardGroupBy, targetCol: string):
   applyDoc(updated, true);
 }
 
-function mountKanbanTab(pane: HTMLElement): void {
+function mountKanbanPane(pane: HTMLElement): void {
+  pane.innerHTML = "";
   const wrap = document.createElement("div");
   wrap.className = "vtab-view vtab-kanban";
   const docName = currentDocTitle();
@@ -143,9 +143,8 @@ function mountKanbanTab(pane: HTMLElement): void {
         <button type="button" data-kb-group="priority">${escHtml(rt.t.kbByPriority)}</button>
         <button type="button" data-kb-group="tag">${escHtml(rt.t.kbByTag)}</button>
       </div>
-      <button type="button" class="vtab-close-btn" data-kb-close title="${escHtml(rt.t.closeTab)}">&times;</button>
     </div>
-    <div class="kanban-cols vtab-kanban-cols"></div>
+    <div class="kanban-cols vtab-kanban-cols task-look-scope"></div>
   `;
   pane.append(wrap);
 
@@ -232,10 +231,11 @@ function mountKanbanTab(pane: HTMLElement): void {
       card.addEventListener("click", () => {
         const ln = Number(card.dataset.kbLine || 0);
         if (ln > 0) {
-          deactivateVirtualTab();
-          requestAnimationFrame(() => {
-            scrollPreviewToLine(ln);
-            scrollSourceToLine(ln);
+          void onMode("preview").then(() => {
+            requestAnimationFrame(() => {
+              scrollPreviewToLine(ln);
+              scrollSourceToLine(ln);
+            });
           });
         }
       });
@@ -276,10 +276,6 @@ function mountKanbanTab(pane: HTMLElement): void {
 
   wrap.addEventListener("click", (event) => {
     const target = event.target as HTMLElement;
-    if (target.closest("[data-kb-close]")) {
-      closeVirtualTab("vtab:kanban");
-      return;
-    }
     const g = target.closest<HTMLElement>("[data-kb-group]")?.dataset.kbGroup as BoardGroupBy | undefined;
     if (g) {
       boardGroup = g;
@@ -289,11 +285,12 @@ function mountKanbanTab(pane: HTMLElement): void {
   render();
 }
 
+export function renderKanbanView(): void {
+  const pane = document.getElementById("kanban-pane");
+  if (!pane) return;
+  mountKanbanPane(pane);
+}
+
 export function openKanbanModal(): void {
-  openVirtualTab({
-    id: "vtab:kanban",
-    kind: "kanban",
-    title: () => `${rt.t.kanbanBoard} — ${currentDocTitle()}`,
-    mount: mountKanbanTab,
-  });
+  void onMode("kanban");
 }

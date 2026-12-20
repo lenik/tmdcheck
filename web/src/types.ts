@@ -1,6 +1,6 @@
 import { createThemeSwitcher } from "vibe-themes/web/browser";
 
-export type Mode = "preview" | "split" | "source";
+export type Mode = "preview" | "split" | "source" | "kanban" | "graph";
 
 export type TabDto = {
   id: number;
