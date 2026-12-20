@@ -15,13 +15,13 @@
 
 Thermal receipt printers use continuous roll paper (`58mm` width, unlimited height) and strictly 1-bit black-and-white output:
 
-![ACLAS 58mm × unlimited thermal receipt preview](printing/aclas-58mm-receipt.png)
+![ACLAS 58mm × unlimited thermal receipt preview](printing/aclas-58mm-receipt.png){.border}
 
 ## 2. XPrinter Thermal Label (`100mm × 60mm` Paper → Upright Portrait Result, Monochrome)
 
 Label printers do **not** support color. On `100mm × 60mm` label stock, `labelutils` automatically rotates the portrait document during printing so the finished label reads upright (`60mm × 100mm`):
 
-![XPrinter 100mm × 60mm thermal label upright portrait preview](printing/xprinter-100x60mm-label.png)
+![XPrinter 100mm × 60mm thermal label upright portrait preview](printing/xprinter-100x60mm-label.png){.border}
 
 ## 3. Generic PostScript / A4 (`210mm × 297mm`) — Monochrome vs. Theme-Applied
 
@@ -29,8 +29,8 @@ For standard office PostScript / PDF printers, **Settings → Print → Apply th
 
 ### Classic Monochrome (`Apply Theme` off)
 
-![Generic PostScript A4 classic monochrome preview](printing/generic-ps-monochrome.png)
+![Generic PostScript A4 classic monochrome preview](printing/generic-ps-monochrome.png){.border}
 
 ### Theme-Applied Color (`Apply Theme` on)
 
-![Generic PostScript A4 theme-applied color preview](printing/generic-ps-themed.png)
+![Generic PostScript A4 theme-applied color preview](printing/generic-ps-themed.png){.border}

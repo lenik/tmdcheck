@@ -715,6 +715,12 @@
   outline: none;
 }
 
+.preview-body img.border {
+  border: 1px solid var(--line, #cbd5e1);
+  border-radius: 4px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
 /* Sortable Keyboard Shortcuts Table */
 #help .dialog {
   width: min(760px, 94vw);

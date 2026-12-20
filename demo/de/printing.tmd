@@ -13,20 +13,20 @@
 
 ## 1. ACLAS Thermobon (`58mm × unbegrenzt`, Monochrom)
 
-![ACLAS 58mm Thermobon Vorschau](../printing/aclas-58mm-receipt.png)
+![ACLAS 58mm Thermobon Vorschau](../printing/aclas-58mm-receipt.png){.border}
 
 ## 2. XPrinter Thermoetikett (`100mm × 60mm` Querformat, Monochrom)
 
 Etikettendrucker unterstützen **keine** Farbe:
 
-![XPrinter 100mm × 60mm Querformat-Etikett Vorschau](../printing/xprinter-100x60mm-label.png)
+![XPrinter 100mm × 60mm Querformat-Etikett Vorschau](../printing/xprinter-100x60mm-label.png){.border}
 
 ## 3. Generisch PostScript / A4 (`210mm × 297mm`) — Monochrom vs. Theme
 
 ### Klassisch Monochrom (`Theme anwenden` aus)
 
-![Generisch PostScript A4 Monochrom Vorschau](../printing/generic-ps-monochrome.png)
+![Generisch PostScript A4 Monochrom Vorschau](../printing/generic-ps-monochrome.png){.border}
 
 ### Theme-Farben (`Theme anwenden` an)
 
-![Generisch PostScript A4 Theme-Farben Vorschau](../printing/generic-ps-themed.png)
+![Generisch PostScript A4 Theme-Farben Vorschau](../printing/generic-ps-themed.png){.border}

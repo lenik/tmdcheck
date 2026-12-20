@@ -13,20 +13,20 @@
 
 ## 1. ACLAS 感熱レシート（`58mm × 無制限`、モノクロ）
 
-![ACLAS 58mm 感熱レシート印刷プレビュー](../printing/aclas-58mm-receipt.png)
+![ACLAS 58mm 感熱レシート印刷プレビュー](../printing/aclas-58mm-receipt.png){.border}
 
 ## 2. XPrinter 感熱ラベル（`100mm × 60mm` 横向き、モノクロ）
 
 ラベルプリンターは**カラー非対応**です：
 
-![XPrinter 100mm × 60mm 横向き感熱ラベル印刷プレビュー](../printing/xprinter-100x60mm-label.png)
+![XPrinter 100mm × 60mm 横向き感熱ラベル印刷プレビュー](../printing/xprinter-100x60mm-label.png){.border}
 
 ## 3. 汎用 PostScript / A4（`210mm × 297mm`）— モノクロ vs. テーマ適用
 
 ### クラシックモノクロ（テーマ適用 OFF）
 
-![汎用 PostScript A4 モノクロ印刷プレビュー](../printing/generic-ps-monochrome.png)
+![汎用 PostScript A4 モノクロ印刷プレビュー](../printing/generic-ps-monochrome.png){.border}
 
 ### テーマカラー適用（テーマ適用 ON）
 
-![汎用 PostScript A4 テーマ適用印刷プレビュー](../printing/generic-ps-themed.png)
+![汎用 PostScript A4 テーマ適用印刷プレビュー](../printing/generic-ps-themed.png){.border}

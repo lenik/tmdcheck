@@ -13,20 +13,20 @@
 
 ## 1. Ticket térmico ACLAS (`58mm × ilimitado`, Monocromo)
 
-![Vista previa ticket térmico ACLAS 58mm](../printing/aclas-58mm-receipt.png)
+![Vista previa ticket térmico ACLAS 58mm](../printing/aclas-58mm-receipt.png){.border}
 
 ## 2. Etiqueta térmica XPrinter (`100mm × 60mm` Horizontal, Monocromo)
 
 Las impresoras de etiquetas térmicas **no** admiten color:
 
-![Vista previa etiqueta térmica XPrinter 100mm × 60mm](../printing/xprinter-100x60mm-label.png)
+![Vista previa etiqueta térmica XPrinter 100mm × 60mm](../printing/xprinter-100x60mm-label.png){.border}
 
 ## 3. PostScript genérico / A4 (`210mm × 297mm`) — Monocromo vs. Tema aplicado
 
 ### Monocromo clásico (`Aplicar tema` desactivado)
 
-![Vista previa PostScript genérico A4 monocromo](../printing/generic-ps-monochrome.png)
+![Vista previa PostScript genérico A4 monocromo](../printing/generic-ps-monochrome.png){.border}
 
 ### Color con tema aplicado (`Aplicar tema` activado)
 
-![Vista previa PostScript genérico A4 con tema](../printing/generic-ps-themed.png)
+![Vista previa PostScript genérico A4 con tema](../printing/generic-ps-themed.png){.border}

@@ -13,20 +13,20 @@
 
 ## 1. Ricevuta termica ACLAS (`58mm × illimitata`, Monocromatico)
 
-![Anteprima ricevuta termica ACLAS 58mm](../printing/aclas-58mm-receipt.png)
+![Anteprima ricevuta termica ACLAS 58mm](../printing/aclas-58mm-receipt.png){.border}
 
 ## 2. Etichetta termica XPrinter (`100mm × 60mm` Orizzontale, Monocromatico)
 
 Le stampanti di etichette termiche **non** supportano il colore:
 
-![Anteprima etichetta termica XPrinter 100mm × 60mm](../printing/xprinter-100x60mm-label.png)
+![Anteprima etichetta termica XPrinter 100mm × 60mm](../printing/xprinter-100x60mm-label.png){.border}
 
 ## 3. PostScript generica / A4 (`210mm × 297mm`) — Monocromatico vs. Tema applicato
 
 ### Monocromatico classico (`Applica tema` disattivato)
 
-![Anteprima PostScript generica A4 monocromatico](../printing/generic-ps-monochrome.png)
+![Anteprima PostScript generica A4 monocromatico](../printing/generic-ps-monochrome.png){.border}
 
 ### Colore del tema (`Applica tema` attivato)
 
-![Anteprima PostScript generica A4 con tema](../printing/generic-ps-themed.png)
+![Anteprima PostScript generica A4 con tema](../printing/generic-ps-themed.png){.border}

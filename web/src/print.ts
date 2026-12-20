@@ -287,6 +287,7 @@ export function printHtml(useTheme = rt.doc.settings.print_with_theme): string {
     .task-time-recur { margin-right: 2pt; font-weight: 700; color: ${accent}; }
     li.task-group-head { list-style: none; margin: 6pt 0 2pt calc(var(--task-indent, 2ch) * -0.5); padding: 1pt 0; font-size: 0.85em; font-weight: 700; text-transform: uppercase; color: ${muted}; }
     li.task-group-head > span { display: inline-block; padding-bottom: 1pt; border-bottom: 0.75pt solid ${line}; }
+    img.border { border: 0.75pt solid ${line}; border-radius: 2pt; }
     table { width: 100%; border-collapse: collapse; margin: 0.45em 0; font-size: 0.92em; }
     th, td { border: 0.75pt solid ${line}; padding: 2.5pt 4pt; text-align: left; }
     th { background: ${codeBg}; font-weight: 700; }

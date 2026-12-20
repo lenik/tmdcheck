@@ -15,13 +15,13 @@
 
 热敏小票机采用连续卷纸（宽 `58mm`，高度不限），仅支持纯黑白输出：
 
-![ACLAS 58mm × 无限长热敏小票打印预览](../printing/aclas-58mm-receipt.png)
+![ACLAS 58mm × 无限长热敏小票打印预览](../printing/aclas-58mm-receipt.png){.border}
 
 ## 2. XPrinter 热敏标签（`100mm × 60mm` 纸张 → 竖向成品，黑白）
 
 热敏标签机**不支持彩色**。`100mm × 60mm` 是标签纸张本身的尺寸，打印时 `labelutils` 会自动旋转竖向文档以适配横排走纸，最终撕下的标签成品为竖向（`60mm × 100mm`）：
 
-![XPrinter 100mm × 60mm 热敏标签竖向成品预览](../printing/xprinter-100x60mm-label.png)
+![XPrinter 100mm × 60mm 热敏标签竖向成品预览](../printing/xprinter-100x60mm-label.png){.border}
 
 ## 3. 通用 PostScript / A4（`210mm × 297mm`）—— 经典黑白 vs. 应用主题
 
@@ -29,8 +29,8 @@
 
 ### 经典黑白（关闭「应用主题」）
 
-![通用 PostScript A4 经典黑白打印预览](../printing/generic-ps-monochrome.png)
+![通用 PostScript A4 经典黑白打印预览](../printing/generic-ps-monochrome.png){.border}
 
 ### 应用主题配色（开启「应用主题」）
 
-![通用 PostScript A4 应用主题彩色打印预览](../printing/generic-ps-themed.png)
+![通用 PostScript A4 应用主题彩色打印预览](../printing/generic-ps-themed.png){.border}

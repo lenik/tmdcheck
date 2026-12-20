@@ -13,20 +13,20 @@
 
 ## 1. إيصال حراري ACLAS (`58mm × غير محدود`، أحادي اللون)
 
-![معاينة إيصال حراري ACLAS 58mm](../printing/aclas-58mm-receipt.png)
+![معاينة إيصال حراري ACLAS 58mm](../printing/aclas-58mm-receipt.png){.border}
 
 ## 2. ملصق حراري XPrinter (`100mm × 60mm` أفقي، أحادي اللون)
 
 طابعات الملصقات الحرارية **لا** تدعم الألوان:
 
-![معاينة ملصق حراري XPrinter 100mm × 60mm](../printing/xprinter-100x60mm-label.png)
+![معاينة ملصق حراري XPrinter 100mm × 60mm](../printing/xprinter-100x60mm-label.png){.border}
 
 ## 3. PostScript عام / A4 (`210mm × 297mm`) — أحادي اللون مقابل تطبيق السمة
 
 ### أحادي اللون الكلاسيكي (إيقاف تطبيق السمة)
 
-![معاينة PostScript عام A4 أحادي اللون](../printing/generic-ps-monochrome.png)
+![معاينة PostScript عام A4 أحادي اللون](../printing/generic-ps-monochrome.png){.border}
 
 ### ألوان السمة (تفعيل تطبيق السمة)
 
-![معاينة PostScript عام A4 بألوان السمة](../printing/generic-ps-themed.png)
+![معاينة PostScript عام A4 بألوان السمة](../printing/generic-ps-themed.png){.border}

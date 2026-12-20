@@ -163,6 +163,10 @@ pub(crate) struct Tab {
 }
 
 impl Tab {
+    pub(crate) fn is_dirty(&self) -> bool {
+        self.dirty || content_fingerprint(&self.content) != self.disk_fp
+    }
+
     pub(crate) fn title(&self) -> String {
         if let Some(title) = self.title_override.as_ref().filter(|title| !title.is_empty()) {
             return title.clone();
@@ -196,7 +200,7 @@ impl Session {
         DocumentDto {
             path: tab.path.as_ref().map(|p| p.display().to_string()),
             content: tab.content.clone(),
-            dirty: tab.dirty,
+            dirty: tab.is_dirty(),
             save_count: tab.save_count,
             mode: self.mode.clone(),
             tab_id: tab.id,
@@ -207,7 +211,7 @@ impl Session {
                     id: t.id,
                     path: t.path.as_ref().map(|p| p.display().to_string()),
                     title: t.title(),
-                    dirty: t.dirty,
+                    dirty: t.is_dirty(),
                 })
                 .collect(),
             tabs_enabled,

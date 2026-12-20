@@ -13,20 +13,20 @@
 
 ## 1. ACLAS 감열 영수증 (`58mm × 무제한`, 흑백)
 
-![ACLAS 58mm 감열 영수증 미리보기](../printing/aclas-58mm-receipt.png)
+![ACLAS 58mm 감열 영수증 미리보기](../printing/aclas-58mm-receipt.png){.border}
 
 ## 2. XPrinter 감열 라벨 (`100mm × 60mm` 가로, 흑백)
 
 라벨 프린터는 컬러를 **지원하지 않습니다**:
 
-![XPrinter 100mm × 60mm 가로 라벨 미리보기](../printing/xprinter-100x60mm-label.png)
+![XPrinter 100mm × 60mm 가로 라벨 미리보기](../printing/xprinter-100x60mm-label.png){.border}
 
 ## 3. 일반 PostScript / A4 (`210mm × 297mm`) — 흑백 vs. 테마 적용
 
 ### 클래식 흑백 (테마 적용 꺼짐)
 
-![일반 PostScript A4 흑백 미리보기](../printing/generic-ps-monochrome.png)
+![일반 PostScript A4 흑백 미리보기](../printing/generic-ps-monochrome.png){.border}
 
 ### 테마 컬러 적용 (테마 적용 켜짐)
 
-![일반 PostScript A4 테마 컬러 미리보기](../printing/generic-ps-themed.png)
+![일반 PostScript A4 테마 컬러 미리보기](../printing/generic-ps-themed.png){.border}
