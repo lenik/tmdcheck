@@ -47,14 +47,17 @@ export function paintMode(): void {
 export function paintDesign(): void {
   const designBtn = document.querySelector<HTMLButtonElement>('[data-act="design-mode"]');
   const twBtn = document.querySelector<HTMLButtonElement>('[data-act="typewriter-mode"]');
-  const inSource = asMode(rt.doc.mode) === "source";
+  const mode = asMode(rt.doc.mode);
+  const inSource = mode === "source";
+  const showDesign = mode === "preview" || mode === "split";
+  const showTypewriter = mode === "source" || mode === "split";
   if (designBtn) {
     designBtn.classList.toggle("active", rt.designMode);
     designBtn.title = rt.t.designMode;
     designBtn.setAttribute("aria-label", rt.t.designMode);
     designBtn.setAttribute("aria-pressed", rt.designMode ? "true" : "false");
-    designBtn.dataset.modeHidden = inSource ? "1" : "";
-    designBtn.hidden = inSource;
+    designBtn.dataset.modeHidden = showDesign ? "" : "1";
+    designBtn.hidden = !showDesign;
   }
   if (twBtn) {
     const tw = Boolean(rt.doc.settings.typewriter_mode);
@@ -63,8 +66,8 @@ export function paintDesign(): void {
     twBtn.title = tip;
     twBtn.setAttribute("aria-label", tip);
     twBtn.setAttribute("aria-pressed", tw ? "true" : "false");
-    twBtn.dataset.modeHidden = inSource ? "" : "1";
-    twBtn.hidden = !inSource;
+    twBtn.dataset.modeHidden = showTypewriter ? "" : "1";
+    twBtn.hidden = !showTypewriter;
   }
   fitToolbar();
   rt.previewEl.contentEditable = rt.designMode && !inSource ? "true" : "false";
@@ -201,6 +204,8 @@ export function paintStatus(): void {
   const saves = rt.doc.save_count ?? 0;
   rt.stateEl.textContent = `${rt.doc.dirty ? rt.t.unsaved : rt.t.saved} (${saves})`;
   rt.stateEl.className = rt.doc.dirty ? "dirty" : "";
+  const saveBtn = document.querySelector<HTMLButtonElement>('[data-act="save"]');
+  if (saveBtn) saveBtn.disabled = !rt.doc.dirty;
   paintRecordingStatus();
   const name = rt.doc.path ? rt.doc.path.split("/").pop() || rt.t.untitled : rt.t.untitled;
   const title = `${rt.doc.dirty ? "● " : ""}${name} — ${rt.t.app}`;

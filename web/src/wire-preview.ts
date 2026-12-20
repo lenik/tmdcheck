@@ -313,6 +313,7 @@ rt.previewEl.addEventListener("contextmenu", (event) => {
     }
   }
   const item = target?.closest<HTMLElement>(".task-item");
+  const inTaskList = Boolean(item?.dataset.line || target?.closest("ul, ol")?.querySelector(":scope > li.task-item"));
   const block = target?.closest<HTMLElement>("[data-line]");
   const mediaLine = mediaClipLine(target);
   const line = Number(item?.dataset.line || block?.dataset.line || mediaLine || rt.focusLine);
@@ -326,7 +327,7 @@ rt.previewEl.addEventListener("contextmenu", (event) => {
     const tableLine = Number(table.getAttribute("data-line") || table.closest("[data-line]")?.getAttribute("data-line") || line);
     rt.focusLine = tableLine || line;
   }
-  const items = previewContextItems(line, Boolean(item?.dataset.line), Boolean(cell));
+  const items = previewContextItems(line, inTaskList, Boolean(cell));
   if (!items.length && mediaLine) {
     items.push({ label: rt.t.convertText, act: "convert-text" });
   }
@@ -839,6 +840,7 @@ rt.menuEl.addEventListener("mouseup", (event) => {
 
 rt.menuEl.addEventListener("click", (event) => {
   const act = (event.target as HTMLElement).closest("button")?.dataset.menu;
+  const menuRect = rt.menuEl.getBoundingClientRect();
   hideMenu();
   if (
     (act === "img-align-left" ||
@@ -899,6 +901,34 @@ rt.menuEl.addEventListener("click", (event) => {
     rt.voiceMenuEl = null;
     rt.voiceMenuSrc = null;
     void deleteVoiceClip(src, el);
+    return;
+  }
+  if (act === "ctx-task-order" || act === "ctx-task-group") {
+    const x = Math.round(menuRect.left || event.clientX);
+    const y = Math.round(menuRect.top || event.clientY);
+    if (act === "ctx-task-order") {
+      showMenu(x, y, [
+        { label: rt.t.orderDefault, act: "task-order-default", checked: rt.taskOrder === "default" },
+        { label: rt.t.orderDue, act: "task-order-due", checked: rt.taskOrder === "due" },
+        { label: rt.t.orderStart, act: "task-order-start", checked: rt.taskOrder === "start" },
+        { label: rt.t.orderPriority, act: "task-order-priority", checked: rt.taskOrder === "priority" },
+        { label: rt.t.orderAlpha, act: "task-order-alpha", checked: rt.taskOrder === "alpha" },
+        { label: rt.t.orderState, act: "task-order-state", checked: rt.taskOrder === "state" },
+      ]);
+    } else {
+      showMenu(x, y, [
+        { label: rt.t.groupOff, act: "task-group-none", checked: rt.taskGroup === "none" },
+        { label: rt.t.groupPriority, act: "task-group-priority", checked: rt.taskGroup === "priority" },
+        { label: rt.t.groupState, act: "task-group-state", checked: rt.taskGroup === "state" },
+        { label: rt.t.groupDueDate, act: "task-group-due", checked: rt.taskGroup === "due" },
+        { label: "", act: "", sep: true },
+        { label: rt.t.showGroupHeader, act: "show-group-header", checked: Boolean(rt.doc.settings.show_group_header) },
+      ]);
+    }
+    return;
+  }
+  if (act && (act.startsWith("task-order-") || act.startsWith("task-group-") || act === "show-group-header")) {
+    runMenuAct(act);
     return;
   }
   if (act === "edit-fg") { openColorDialog("fg"); return; }

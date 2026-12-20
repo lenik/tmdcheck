@@ -63,6 +63,23 @@ export function parseTaskExtensionsFromFields(fields: TaskField[]): TaskExtensio
       if (pm) {
         ext.priority = Number(pm[1]);
         recognized = true;
+      } else {
+        const lower = val.toLowerCase();
+        const named: Record<string, number> = {
+          urgent: 1,
+          critical: 1,
+          highest: 1,
+          high: 2,
+          medium: 3,
+          normal: 3,
+          low: 4,
+          lowest: 5,
+          trivial: 5,
+        };
+        if (lower in named) {
+          ext.priority = named[lower];
+          recognized = true;
+        }
       }
     } else if (f.key === "assignee" || f.key === "assignees") {
       const names = val.split(/[,\s]+/).map((s) => s.replace(/^@/, "").trim()).filter(Boolean);

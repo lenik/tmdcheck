@@ -66,9 +66,9 @@ export function menuItems(id: string): MenuItem[] {
         })),
       },
       { label: "", act: "", sep: true },
-      { label: rt.t.save, act: "save", accel: "Ctrl+S" },
+      { label: rt.t.save, act: "save", accel: "Ctrl+S", disabled: !rt.doc.dirty },
       { label: rt.t.saveAs, act: "saveas", accel: "Ctrl+Shift+S" },
-      { label: rt.t.revertFile, act: "revert" },
+      { label: rt.t.revertFile, act: "revert", disabled: !rt.doc.dirty },
       { label: rt.t.autosave, act: "autosave", accel: "Ctrl+Shift+A", checked: rt.doc.settings.autosave },
       { label: "", act: "", sep: true },
       { label: rt.t.print, act: "print", accel: "Ctrl+P" },
@@ -175,9 +175,9 @@ export function menuItems(id: string): MenuItem[] {
         label: rt.t.taskNumbering,
         act: "task-numbering",
         submenu: [
-          { label: rt.t.numberingNone, act: "task-numbering-none", checked: (rt.doc.settings.task_numbering || "none") === "none" },
-          { label: rt.t.numberingSource, act: "task-numbering-source", checked: rt.doc.settings.task_numbering === "source" },
-          { label: rt.t.numberingSequence, act: "task-numbering-sequence", checked: rt.doc.settings.task_numbering === "sequence" },
+          { label: rt.t.numberingNone, act: "task-numbering-none", checked: (rt.doc.settings.task_numbering || "source") === "none" },
+          { label: rt.t.numberingSource, act: "task-numbering-source", checked: (rt.doc.settings.task_numbering || "source") === "source" },
+          { label: rt.t.numberingSequence, act: "task-numbering-sequence", checked: (rt.doc.settings.task_numbering || "source") === "sequence" },
           { label: "", act: "", sep: true },
           { label: rt.t.numberingRestart, act: "task-numbering-restart", checked: Boolean(rt.doc.settings.task_numbering_restart) },
         ],
@@ -371,6 +371,9 @@ export function showSubmenu(act: string): void {
   rt.menuEl.dataset.owner = act;
   rt.menuEl.innerHTML = items
     .map((item) => {
+      if (item.sep) {
+        return `<div class="menu-sep" role="separator"></div>`;
+      }
       if (item.checked !== undefined) {
         const mark = item.checked ? "✓" : "";
         return `<button type="button" data-sub-act="${item.act}"><span class="menu-check">${mark}</span><span>${escHtml(item.label)}</span></button>`;
@@ -424,7 +427,8 @@ export function showAppMenu(id: string): void {
           ? `<span class="menu-check">${mark}</span>`
           : `<span class="menu-icon">${menuIcon(item.act)}</span>`;
       const more = item.submenu ? `<span class="accel">▸</span>` : `<span class="accel">${item.accel ?? ""}</span>`;
-      return `<button type="button" class="${(checked + active).trim()}" data-app-menu="${item.act}">${lead}<span>${escHtml(item.label)}</span>${more}</button>`;
+      const dis = item.disabled ? " disabled" : "";
+      return `<button type="button" class="${(checked + active).trim()}" data-app-menu="${item.act}"${dis}>${lead}<span>${escHtml(item.label)}</span>${more}</button>`;
     })
     .join("");
   paintMenubar();

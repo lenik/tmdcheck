@@ -700,7 +700,7 @@ fn default_task_group() -> String {
 }
 
 fn default_task_numbering() -> String {
-    "none".into()
+    "source".into()
 }
 
 fn default_source_tab_size() -> u8 {

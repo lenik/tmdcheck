@@ -99,7 +99,7 @@ export function organizePreviewTasks(root: HTMLElement): void {
   const order = (rt.doc.settings.task_order || rt.taskOrder || "default") as TaskOrder;
   const group = (rt.doc.settings.task_group || rt.taskGroup || "none") as TaskGroup;
   const showHeader = Boolean(rt.doc.settings.show_group_header);
-  const numbering = (rt.doc.settings.task_numbering || "none") as "none" | "source" | "sequence";
+  const numbering = (rt.doc.settings.task_numbering || "source") as "none" | "source" | "sequence";
   const restartPerList = Boolean(rt.doc.settings.task_numbering_restart);
 
   if (order !== "default" || group !== "none") {
@@ -158,12 +158,23 @@ export function organizePreviewTasks(root: HTMLElement): void {
   applyTaskNumbering(root, numbering, restartPerList);
 }
 
-function insertTaskNumber(li: HTMLElement, num: number): void {
+function insertTaskNumber(li: HTMLElement, num: number, widthCh: number): void {
   const span = document.createElement("span");
   span.className = "task-num";
   span.contentEditable = "false";
+  span.style.minWidth = `${widthCh}ch`;
   span.textContent = `${num}.`;
-  const check = li.querySelector<HTMLElement>(":scope > .task-check, :scope > p > .task-check");
+  const p = li.querySelector<HTMLElement>(":scope > p");
+  if (p) {
+    const checkInP = p.querySelector<HTMLElement>(":scope > .task-check");
+    if (checkInP) {
+      checkInP.insertAdjacentElement("afterend", span);
+    } else {
+      p.prepend(span);
+    }
+    return;
+  }
+  const check = li.querySelector<HTMLElement>(":scope > .task-check");
   if (check) {
     check.insertAdjacentElement("afterend", span);
   } else {
@@ -190,7 +201,8 @@ function applyTaskNumbering(
         mode === "source"
           ? [...items].sort((a, b) => Number(a.dataset.line || 0) - Number(b.dataset.line || 0))
           : items;
-      ordered.forEach((li, idx) => insertTaskNumber(li, idx + 1));
+      const widthCh = String(ordered.length).length + 1;
+      ordered.forEach((li, idx) => insertTaskNumber(li, idx + 1, widthCh));
     }
     return;
   }
@@ -200,5 +212,6 @@ function applyTaskNumbering(
     mode === "source"
       ? [...all].sort((a, b) => Number(a.dataset.line || 0) - Number(b.dataset.line || 0))
       : all;
-  ordered.forEach((li, idx) => insertTaskNumber(li, idx + 1));
+  const widthCh = String(ordered.length).length + 1;
+  ordered.forEach((li, idx) => insertTaskNumber(li, idx + 1, widthCh));
 }

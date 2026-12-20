@@ -357,6 +357,7 @@
 }
 .preview-body .task-num {
   display: inline-block;
+  text-align: right;
   margin-right: 5px;
   color: var(--muted);
   font-variant-numeric: tabular-nums;

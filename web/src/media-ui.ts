@@ -246,8 +246,12 @@ export function selectionHasClip(): boolean {
   return lines.some((line) => Boolean(clipSrcOnLine(line) || clipSrcFromSelection()));
 }
 
-export function previewContextItems(line: number, task: boolean, table = false): { label: string; act: string }[] {
-  const items: { label: string; act: string }[] = [];
+export function previewContextItems(
+  line: number,
+  task: boolean,
+  table = false,
+): { label: string; act: string; sep?: boolean }[] {
+  const items: { label: string; act: string; sep?: boolean }[] = [];
   if (task) {
     items.push(
       { label: `${rt.t.markAs}: ${rt.t.markDone}`, act: "done" },
@@ -256,6 +260,9 @@ export function previewContextItems(line: number, task: boolean, table = false):
       { label: rt.t.markPrivate, act: "private" },
       { label: rt.t.editSchedule, act: "edit-schedule" },
       { label: rt.t.deleteItem, act: "delete" },
+      { label: "", act: "", sep: true },
+      { label: `${rt.t.taskOrder} ▸`, act: "ctx-task-order" },
+      { label: `${rt.t.taskGroupBy} ▸`, act: "ctx-task-group" },
     );
   }
   if (table) {

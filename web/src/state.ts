@@ -123,7 +123,7 @@ export const rt = {
       task_order: "default",
       task_group: "none",
       show_group_header: false,
-      task_numbering: "none",
+      task_numbering: "source",
       task_numbering_restart: false,
       indent: "4em",
       tab_size: "4",

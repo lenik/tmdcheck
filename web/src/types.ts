@@ -204,4 +204,4 @@ export type PlaceEntry = { id: string; path: string };
 
 export type PickKind = "list" | "bullets" | "table";
 
-export type MenuItem = { label: string; act: string; accel?: string; checked?: boolean; sep?: boolean; submenu?: MenuItem[] };
+export type MenuItem = { label: string; act: string; accel?: string; checked?: boolean; disabled?: boolean; sep?: boolean; submenu?: MenuItem[] };

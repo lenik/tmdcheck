@@ -238,6 +238,7 @@ export function printHtml(useTheme = rt.doc.settings.print_with_theme): string {
     .task-done, .task-closed, .task-canceled { color: ${muted}; }
     .task-closed > p, .task-canceled > p { text-decoration: line-through; }
     .task-exts { display: inline-flex; gap: 3pt; margin-left: 4pt; vertical-align: middle; }
+    .task-num { display: inline-block; text-align: right; margin-right: 4pt; color: ${muted}; font-variant-numeric: tabular-nums; }
     .task-ext { display: inline-block; padding: 0.5pt 3.5pt; border-radius: 3pt; font-size: 0.78em; font-weight: 600; border: 0.6pt solid ${line}; background: ${codeBg}; color: ${fg}; }
     .task-ext-prio.prio-1 { border-color: ${useTheme ? "#dc2626" : fg}; color: ${useTheme ? "#dc2626" : fg}; }
     .task-ext-prio.prio-2 { border-color: ${useTheme ? "#d97706" : fg}; color: ${useTheme ? "#d97706" : fg}; }

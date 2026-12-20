@@ -72,6 +72,8 @@ export function menuIcon(act: string): string {
     "crypto-decrypt-perm": icons.unlock,
     "task-order": icons.sort,
     "task-group": icons.group,
+    "ctx-task-order": icons.sort,
+    "ctx-task-group": icons.group,
     "task-numbering": icons.list,
     "mode-preview": icons.preview,
     "mode-split": icons.split,
@@ -107,13 +109,22 @@ export function shouldExecuteOnRightRelease(x: number, y: number): boolean {
   return Math.hypot(x - menuOpenX, y - menuOpenY) > 4 || performance.now() - menuOpenAt > 180;
 }
 
-export function showMenu(x: number, y: number, items: { label: string; act: string }[]): void {
+export function showMenu(
+  x: number,
+  y: number,
+  items: { label: string; act: string; sep?: boolean; checked?: boolean }[],
+): void {
   noteMenuOpen(x, y);
   rt.menuEl.innerHTML = items
-    .map(
-      (item) =>
-        `<button type="button" data-menu="${item.act}"><span class="menu-icon">${menuIcon(item.act)}</span><span>${item.label}</span></button>`,
-    )
+    .map((item) => {
+      if (item.sep) {
+        return `<div class="menu-sep" role="separator"></div>`;
+      }
+      if (item.checked !== undefined) {
+        return `<button type="button" data-menu="${item.act}"><span class="menu-check">${item.checked ? "✓" : ""}</span><span>${item.label}</span></button>`;
+      }
+      return `<button type="button" data-menu="${item.act}"><span class="menu-icon">${menuIcon(item.act)}</span><span>${item.label}</span></button>`;
+    })
     .join("");
   rt.menuEl.style.maxHeight = `${Math.max(120, window.innerHeight - 16)}px`;
   rt.menuEl.style.overflowY = "auto";

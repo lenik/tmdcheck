@@ -1,5 +1,11 @@
 tmdcheck (0.2.2) unstable; urgency=medium
 
+  * Disable Save and Revert when the document is clean, show both
+    Design/Run and Typewriter/Normal toggles in split view, add Order
+    and Group By menus to the task-list RMB context menu, default task
+    numbering to "In source order" with right-aligned inline numbers
+    that never wrap onto a separate line in print, and parse named
+    priority values (urgent/high/medium/low) for badge rendering.
   * Speed up local and release Rust builds: drop mobile-only staticlib
     and cdylib crate types from tmdcheck_lib (rlib only), add a fast
     incremental Cargo quick profile (opt-level=1, lto=false,
