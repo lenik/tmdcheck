@@ -2,6 +2,8 @@ tmdcheck (0.2.3) unstable; urgency=medium
 
   * Tighten task indicator spacing, add [[Print Sample]] demo link,
     reversible diff edit log, and hierarchical nested task numbering
+  * Add printing progress modal dialog with Ctrl+P double-trigger guard,
+    real-time labelutils log parsing, and 5s take-label auto-close
 
  -- Lenik (谢继雷) <lenik@bodz.net>  Sun, 20 Dec 2026 19:34:30 +0800
 

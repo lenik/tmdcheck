@@ -6,9 +6,20 @@ use crate::print_http::PrintAssetServer;
 use serde::Serialize;
 use serde_json::Value;
 use std::fs;
+use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::{Command, Stdio};
+use std::sync::{Arc, Mutex};
 use std::time::{SystemTime, UNIX_EPOCH};
+
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+pub struct PrintProgress {
+    pub phase: String,
+    pub percent: u8,
+    pub printer: String,
+    pub detail: String,
+    pub take_label: bool,
+}
 
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]
 pub struct FoundPrinter {
@@ -48,10 +59,12 @@ fn workspace_labelutils_src() -> Option<PathBuf> {
     None
 }
 
-fn run_with_env(bin: &str, args: &[&str], extra_env: &[(&str, &str)]) -> Result<(bool, String, String), String> {
+fn build_cmd(bin: &str, args: &[&str], extra_env: &[(&str, &str)]) -> Command {
     let mut cmd = Command::new(bin);
     cmd.args(args);
     if matches!(bin, "aclas" | "xprinter") {
+        cmd.env("PYTHONUNBUFFERED", "1");
+        cmd.env("LABELUTILS_PROGRESS", "1");
         if let Some(src) = workspace_labelutils_src() {
             let mut entries = vec![src];
             if let Some(existing) = std::env::var_os("PYTHONPATH") {
@@ -65,6 +78,11 @@ fn run_with_env(bin: &str, args: &[&str], extra_env: &[(&str, &str)]) -> Result<
     for (k, v) in extra_env {
         cmd.env(k, v);
     }
+    cmd
+}
+
+fn run_with_env(bin: &str, args: &[&str], extra_env: &[(&str, &str)]) -> Result<(bool, String, String), String> {
+    let mut cmd = build_cmd(bin, args, extra_env);
     let output = cmd
         .output()
         .map_err(|e| format!("{bin}: {e}"))?;
@@ -73,6 +91,114 @@ fn run_with_env(bin: &str, args: &[&str], extra_env: &[(&str, &str)]) -> Result<
         String::from_utf8_lossy(&output.stdout).into_owned(),
         String::from_utf8_lossy(&output.stderr).into_owned(),
     ))
+}
+
+fn run_streaming_with_env<F>(
+    bin: &str,
+    args: &[&str],
+    extra_env: &[(&str, &str)],
+    on_line: F,
+) -> Result<(bool, String, String), String>
+where
+    F: Fn(&str) + Send + Sync + 'static,
+{
+    let mut cmd = build_cmd(bin, args, extra_env);
+    cmd.stdout(Stdio::piped()).stderr(Stdio::piped());
+    let mut child = cmd.spawn().map_err(|e| format!("{bin}: {e}"))?;
+    let stdout = child.stdout.take();
+    let stderr = child.stderr.take();
+    let cb = Arc::new(on_line);
+    let out_buf = Arc::new(Mutex::new(String::new()));
+    let err_buf = Arc::new(Mutex::new(String::new()));
+
+    let cb_out = Arc::clone(&cb);
+    let out_buf_t = Arc::clone(&out_buf);
+    let t_out = std::thread::spawn(move || {
+        if let Some(stream) = stdout {
+            let reader = BufReader::new(stream);
+            for line in reader.lines().map_while(Result::ok) {
+                cb_out(&line);
+                let mut g = out_buf_t.lock().expect("stdout buf");
+                g.push_str(&line);
+                g.push('\n');
+            }
+        }
+    });
+
+    let cb_err = Arc::clone(&cb);
+    let err_buf_t = Arc::clone(&err_buf);
+    let t_err = std::thread::spawn(move || {
+        if let Some(stream) = stderr {
+            let reader = BufReader::new(stream);
+            for line in reader.lines().map_while(Result::ok) {
+                cb_err(&line);
+                let mut g = err_buf_t.lock().expect("stderr buf");
+                g.push_str(&line);
+                g.push('\n');
+            }
+        }
+    });
+
+    let status = child.wait().map_err(|e| format!("{bin}: {e}"))?;
+    let _ = t_out.join();
+    let _ = t_err.join();
+    let out = out_buf.lock().expect("stdout").clone();
+    let err = err_buf.lock().expect("stderr").clone();
+    Ok((status.success(), out, err))
+}
+
+pub(crate) fn parse_labelutils_log_line(line: &str) -> Option<(&'static str, u8, String, bool)> {
+    let trimmed = line.trim();
+    if trimmed.is_empty() {
+        return None;
+    }
+    let lower = trimmed.to_ascii_lowercase();
+    // Structured stage protocol (if emitted by labelutils): "stage: <name> ..."
+    if let Some(rest) = lower.strip_prefix("stage:") {
+        let rest = rest.trim();
+        let detail = trimmed[6..].trim().to_string();
+        if rest.starts_with("layout") || rest.starts_with("media") {
+            return Some(("layout", 35, detail, false));
+        }
+        if rest.starts_with("render") || rest.starts_with("raster") || rest.starts_with("dither") {
+            return Some(("render", 60, detail, false));
+        }
+        if rest.starts_with("send") || rest.starts_with("write") || rest.starts_with("print") {
+            return Some(("sending", 80, detail, false));
+        }
+        if rest.starts_with("cut") || rest.starts_with("peel") || rest.starts_with("tear") {
+            return Some(("cutting", 92, detail, true));
+        }
+        if rest.starts_with("take") || rest.starts_with("done") {
+            return Some(("take_label", 100, detail, true));
+        }
+    }
+    // Current aclas -v / xprinter -v / labelutils stderr & stdout lines:
+    if lower.contains("cut=") || lower.contains("cutter") || lower.contains("peel") || lower.contains("optical") {
+        return Some(("cutting", 92, trimmed.to_string(), true));
+    }
+    if lower.starts_with("usblp ")
+        || lower.starts_with("net ")
+        || lower.starts_with("cups job_id=")
+        || lower.starts_with("printed ")
+    {
+        return Some(("sending", 85, trimmed.to_string(), false));
+    }
+    if lower.contains("raster=")
+        || lower.contains("bitmap=")
+        || lower.contains("dither=")
+        || lower.starts_with("preview:")
+    {
+        return Some(("render", 62, trimmed.to_string(), false));
+    }
+    if lower.starts_with("geometry source:")
+        || lower.starts_with("using media:")
+        || lower.contains("allconfig")
+        || lower.contains("gapdetect")
+    {
+        return Some(("layout", 35, trimmed.to_string(), false));
+    }
+    None
 }
 
 fn run(bin: &str, args: &[&str]) -> Result<(bool, String, String), String> {
@@ -342,18 +468,30 @@ fn is_continuous_media(kind: &str, device: &str) -> bool {
     kind == "aclas"
 }
 
-fn print_label(
+fn print_label<F>(
     kind: &str,
     device: &str,
+    printer_label: &str,
     file: &Path,
     preview: bool,
     font_size: &str,
     base_url: Option<&str>,
-) -> Result<(), String> {
+    emit: Arc<F>,
+) -> Result<bool, String>
+where
+    F: Fn(PrintProgress) + Send + Sync + 'static,
+{
     let bin = if kind == "aclas" { "aclas" } else { "xprinter" };
+    emit(PrintProgress {
+        phase: "layout".into(),
+        percent: 28,
+        printer: printer_label.to_string(),
+        detail: String::new(),
+        take_label: false,
+    });
     let continuous = is_continuous_media(kind, device);
     let path = file.to_string_lossy();
-    let mut args: Vec<&str> = Vec::new();
+    let mut args: Vec<&str> = vec!["-v"];
     if !device.is_empty() {
         args.push("-d");
         args.push(device);
@@ -371,21 +509,64 @@ fn print_label(
         args.push(font_size.trim());
     }
     args.push(path.as_ref());
+    emit(PrintProgress {
+        phase: "render".into(),
+        percent: 45,
+        printer: printer_label.to_string(),
+        detail: String::new(),
+        take_label: false,
+    });
     let env: Vec<(&str, &str)> = base_url
         .map(|u| vec![("LABELUTILS_BASE_URL", u)])
         .unwrap_or_default();
-    let (ok, stdout, stderr) = run_with_env(bin, &args, &env)?;
+    let saw_take_label = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let saw_take_t = Arc::clone(&saw_take_label);
+    let label_owned = printer_label.to_string();
+    let emit_line = Arc::clone(&emit);
+    let (ok, stdout, stderr) = run_streaming_with_env(bin, &args, &env, move |line| {
+        if let Some((phase, percent, detail, take)) = parse_labelutils_log_line(line) {
+            if take {
+                saw_take_t.store(true, std::sync::atomic::Ordering::Relaxed);
+            }
+            emit_line(PrintProgress {
+                phase: phase.into(),
+                percent,
+                printer: label_owned.clone(),
+                detail,
+                take_label: take && !preview,
+            });
+        }
+    })?;
     if ok {
-        Ok(())
+        // Real label prints (aclas GS V cut / xprinter tear/peel/cut) prompt user to take label.
+        let remind = !preview && (saw_take_label.load(std::sync::atomic::Ordering::Relaxed) || matches!(kind, "aclas" | "xprinter"));
+        Ok(remind)
     } else {
         let detail = if stderr.trim().is_empty() { stdout } else { stderr };
         Err(format!("{bin} print: {}", detail.trim()))
     }
 }
 
-fn print_generic(device: &str, file: &Path, theme: bool, base_url: Option<&str>) -> Result<(), String> {
+fn print_generic<F>(
+    device: &str,
+    printer_label: &str,
+    file: &Path,
+    theme: bool,
+    base_url: Option<&str>,
+    emit: Arc<F>,
+) -> Result<bool, String>
+where
+    F: Fn(PrintProgress) + Send + Sync + 'static,
+{
     let mut job = file.to_path_buf();
     if theme || file.extension().and_then(|ext| ext.to_str()) == Some("md") {
+        emit(PrintProgress {
+            phase: "render".into(),
+            percent: 45,
+            printer: printer_label.to_string(),
+            detail: "WeasyPrint → PDF".into(),
+            take_label: false,
+        });
         let pdf = file.with_extension("pdf");
         let html = if theme {
             file.to_path_buf()
@@ -420,10 +601,17 @@ fn print_generic(device: &str, file: &Path, theme: bool, base_url: Option<&str>)
             return Err(format!("weasyprint: {}", err.trim()));
         }
     }
+    emit(PrintProgress {
+        phase: "sending".into(),
+        percent: 82,
+        printer: printer_label.to_string(),
+        detail: format!("lp -d {device}"),
+        take_label: false,
+    });
     let job_s = job.to_string_lossy().into_owned();
     let (ok, stdout, stderr) = run("lp", &["-d", device, &job_s])?;
     if ok {
-        Ok(())
+        Ok(false)
     } else {
         let detail = if stderr.trim().is_empty() { stdout } else { stderr };
         Err(format!("lp: {}", detail.trim()))
@@ -442,9 +630,32 @@ pub struct PrintJob<'a> {
 }
 
 pub fn print_document(job: PrintJob<'_>) -> Result<String, String> {
+    print_document_with_progress(job, |_| {})
+}
+
+pub fn print_document_with_progress<F>(job: PrintJob<'_>, on_progress: F) -> Result<String, String>
+where
+    F: Fn(PrintProgress) + Send + Sync + 'static,
+{
+    let emit = Arc::new(on_progress);
     if job.enabled.is_empty() {
-        return Err("no printer is enabled".into());
+        let err = "no printer is enabled".to_string();
+        emit(PrintProgress {
+            phase: "error".into(),
+            percent: 100,
+            printer: String::new(),
+            detail: err.clone(),
+            take_label: false,
+        });
+        return Err(err);
     }
+    emit(PrintProgress {
+        phase: "discover".into(),
+        percent: 8,
+        printer: String::new(),
+        detail: String::new(),
+        take_label: false,
+    });
     let found = discover_all();
     let choice = choose_printer(job.enabled, &found).or_else(|| {
         job.enabled.iter().find_map(|want| {
@@ -461,8 +672,23 @@ pub fn print_document(job: PrintJob<'_>) -> Result<String, String> {
         })
     });
     let Some(choice) = choice else {
-        return Err("no enabled printer is available".into());
+        let err = "no enabled printer is available".to_string();
+        emit(PrintProgress {
+            phase: "error".into(),
+            percent: 100,
+            printer: String::new(),
+            detail: err.clone(),
+            take_label: false,
+        });
+        return Err(err);
     };
+    emit(PrintProgress {
+        phase: "prepare".into(),
+        percent: 18,
+        printer: choice.label.clone(),
+        detail: String::new(),
+        take_label: false,
+    });
     let is_label = matches!(choice.kind.as_str(), "aclas" | "xprinter");
     let chosen_html = if is_label && !job.theme && !job.html_mono.trim().is_empty() {
         job.html_mono
@@ -480,22 +706,44 @@ pub fn print_document(job: PrintJob<'_>) -> Result<String, String> {
             if job.preview {
                 Err("print preview is only supported for Aclas and Xprinter".into())
             } else {
-                print_generic(&choice.device, &file, rendered, base_url.as_deref())
+                print_generic(&choice.device, &choice.label, &file, rendered, base_url.as_deref(), Arc::clone(&emit))
             }
         }
         _ => print_label(
             &choice.kind,
             &choice.device,
+            &choice.label,
             &file,
             job.preview,
             job.font_size,
             base_url.as_deref(),
+            Arc::clone(&emit),
         ),
     };
     let _ = fs::remove_file(&file);
     drop(server);
-    result?;
-    Ok(choice.label)
+    match result {
+        Ok(take_label) => {
+            emit(PrintProgress {
+                phase: if take_label { "take_label".into() } else { "done".into() },
+                percent: 100,
+                printer: choice.label.clone(),
+                detail: String::new(),
+                take_label,
+            });
+            Ok(choice.label)
+        }
+        Err(err) => {
+            emit(PrintProgress {
+                phase: "error".into(),
+                percent: 100,
+                printer: choice.label.clone(),
+                detail: err.clone(),
+                take_label: false,
+            });
+            Err(err)
+        }
+    }
 }
 
 #[cfg(test)]
@@ -565,5 +813,29 @@ mod tests {
         assert!(!parse_continuous_output("xprinter", r#"{"width_mm": 50, "height_mm": 30}"#));
         assert!(parse_continuous_output("aclas", "continuous: true\nwidth_mm: 60\n"));
         assert!(!parse_continuous_output("xprinter", ""));
+    }
+
+    #[test]
+    fn parses_labelutils_progress_lines() {
+        assert_eq!(
+            parse_labelutils_log_line("geometry source: cache (continuous)").map(|t| t.0),
+            Some("layout")
+        );
+        assert_eq!(
+            parse_labelutils_log_line("doc.html page 1/1 raster=384x612 at (0,0) dither=floyd").map(|t| t.0),
+            Some("render")
+        );
+        assert_eq!(
+            parse_labelutils_log_line("usblp /dev/usb/lp0 bytes=9420 cut=4").map(|t| (t.0, t.3)),
+            Some(("cutting", true))
+        );
+        assert_eq!(
+            parse_labelutils_log_line("printed doc.html page 1/1 (4820 bytes)").map(|t| t.0),
+            Some("sending")
+        );
+        assert_eq!(
+            parse_labelutils_log_line("stage: take_label optical sensor").map(|t| (t.0, t.3)),
+            Some(("take_label", true))
+        );
     }
 }

@@ -1,5 +1,6 @@
 import { showAlert } from "./alert";
 import { invoke } from "@tauri-apps/api/core";
+import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { paintPreview } from "./preview-ui";
 import { resolveSchedStyle, SCHED_KINDS } from "./schedule";
 import { openSettings } from "./settings";
@@ -300,10 +301,229 @@ export function printHtml(useTheme = rt.doc.settings.print_with_theme): string {
   </style></head><body data-look="${look}"${bodyClassAttr}>${clone.innerHTML}</body></html>`;
 }
 
+type PrintProgressPayload = {
+  phase: string;
+  percent: number;
+  printer: string;
+  detail: string;
+  take_label: boolean;
+};
+
+let printInFlight = false;
+let printModalEl: HTMLElement | null = null;
+let printCloseTimer: number | null = null;
+let printCountdownTimer: number | null = null;
+let printKeyBlocker: ((e: KeyboardEvent) => void) | null = null;
+
+export function isPrintModalOpen(): boolean {
+  return printInFlight || Boolean(printModalEl && !printModalEl.hidden);
+}
+
+function clearPrintTimers(): void {
+  if (printCloseTimer !== null) {
+    window.clearTimeout(printCloseTimer);
+    printCloseTimer = null;
+  }
+  if (printCountdownTimer !== null) {
+    window.clearInterval(printCountdownTimer);
+    printCountdownTimer = null;
+  }
+}
+
+function closePrintModal(): void {
+  clearPrintTimers();
+  if (printKeyBlocker) {
+    window.removeEventListener("keydown", printKeyBlocker, true);
+    printKeyBlocker = null;
+  }
+  if (printModalEl) {
+    printModalEl.hidden = true;
+  }
+}
+
+function phaseLabel(phase: string): string {
+  switch (phase) {
+    case "discover":
+      return rt.t.printStageDiscover;
+    case "prepare":
+      return rt.t.printStagePrepare;
+    case "layout":
+      return rt.t.printStageLayout;
+    case "render":
+      return rt.t.printStageRender;
+    case "sending":
+      return rt.t.printStageSending;
+    case "cutting":
+      return rt.t.printStageCutting;
+    case "take_label":
+      return rt.t.printStageTakeLabel;
+    case "done":
+      return rt.t.printStageDone;
+    case "error":
+      return rt.t.printStageError;
+    default:
+      return rt.t.printStagePrepare;
+  }
+}
+
+function ensurePrintModal(): HTMLElement {
+  if (printModalEl) return printModalEl;
+  const el = document.createElement("div");
+  el.id = "print-progress-modal";
+  el.className = "modal print-progress-backdrop";
+  el.hidden = true;
+  el.innerHTML = `
+    <div class="dialog print-progress-dialog" role="dialog" aria-modal="true" aria-labelledby="print-progress-title">
+      <div class="print-progress-head">
+        <h2 id="print-progress-title"></h2>
+        <span id="print-progress-printer" class="print-progress-printer"></span>
+      </div>
+      <div id="print-progress-status" class="print-progress-status"></div>
+      <div class="print-progress-track">
+        <div id="print-progress-fill" class="print-progress-fill" style="width: 5%"></div>
+      </div>
+      <div id="print-progress-detail" class="print-progress-detail"></div>
+      <div id="print-progress-banner" class="print-progress-banner" hidden></div>
+      <div class="dialog-actions print-progress-actions">
+        <span id="print-progress-countdown" class="print-progress-countdown"></span>
+        <button type="button" id="print-progress-close" hidden>${escHtml(rt.t.closeWindow)}</button>
+      </div>
+    </div>
+  `;
+  el.querySelector("#print-progress-close")?.addEventListener("click", () => {
+    if (!printInFlight) closePrintModal();
+  });
+  document.body.appendChild(el);
+  printModalEl = el;
+  return el;
+}
+
+function updatePrintModal(payload: PrintProgressPayload): void {
+  const el = ensurePrintModal();
+  const printerEl = el.querySelector<HTMLElement>("#print-progress-printer");
+  const statusEl = el.querySelector<HTMLElement>("#print-progress-status");
+  const fillEl = el.querySelector<HTMLElement>("#print-progress-fill");
+  const detailEl = el.querySelector<HTMLElement>("#print-progress-detail");
+  const bannerEl = el.querySelector<HTMLElement>("#print-progress-banner");
+  const closeBtn = el.querySelector<HTMLButtonElement>("#print-progress-close");
+  if (printerEl && payload.printer) {
+    printerEl.textContent = payload.printer;
+  }
+  if (statusEl) {
+    statusEl.textContent = phaseLabel(payload.phase);
+  }
+  if (fillEl) {
+    const pct = Math.max(4, Math.min(100, payload.percent || 0));
+    fillEl.style.width = `${pct}%`;
+    fillEl.classList.toggle("is-error", payload.phase === "error");
+    fillEl.classList.toggle("is-done", payload.phase === "done" || payload.phase === "take_label");
+    fillEl.classList.toggle("is-active", payload.phase !== "done" && payload.phase !== "take_label" && payload.phase !== "error");
+  }
+  if (detailEl && payload.detail) {
+    detailEl.textContent = payload.detail;
+  }
+  if (bannerEl) {
+    if (payload.take_label || payload.phase === "take_label") {
+      bannerEl.hidden = false;
+      bannerEl.className = "print-progress-banner is-take-label";
+      bannerEl.textContent = rt.t.printTakeLabelHint;
+    } else if (payload.phase === "error") {
+      bannerEl.hidden = false;
+      bannerEl.className = "print-progress-banner is-error";
+      bannerEl.textContent = payload.detail || rt.t.printFailed;
+    }
+  }
+  if (closeBtn) {
+    closeBtn.textContent = rt.t.closeWindow;
+    closeBtn.hidden = payload.phase !== "error" && payload.phase !== "take_label";
+  }
+}
+
+function openPrintModal(preview: boolean): void {
+  clearPrintTimers();
+  const el = ensurePrintModal();
+  const titleEl = el.querySelector<HTMLElement>("#print-progress-title");
+  const printerEl = el.querySelector<HTMLElement>("#print-progress-printer");
+  const detailEl = el.querySelector<HTMLElement>("#print-progress-detail");
+  const bannerEl = el.querySelector<HTMLElement>("#print-progress-banner");
+  const countdownEl = el.querySelector<HTMLElement>("#print-progress-countdown");
+  const closeBtn = el.querySelector<HTMLButtonElement>("#print-progress-close");
+  if (titleEl) titleEl.textContent = preview ? rt.t.printPreviewModalTitle : rt.t.printModalTitle;
+  if (printerEl) printerEl.textContent = "";
+  if (detailEl) detailEl.textContent = "";
+  if (bannerEl) {
+    bannerEl.hidden = true;
+    bannerEl.textContent = "";
+  }
+  if (countdownEl) countdownEl.textContent = "";
+  if (closeBtn) closeBtn.hidden = true;
+  el.hidden = false;
+  updatePrintModal({
+    phase: "discover",
+    percent: 6,
+    printer: "",
+    detail: "",
+    take_label: false,
+  });
+
+  if (!printKeyBlocker) {
+    printKeyBlocker = (event: KeyboardEvent) => {
+      if (!isPrintModalOpen()) return;
+      const key = event.key.toLowerCase();
+      if ((event.ctrlKey || event.metaKey) && key === "p") {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        return;
+      }
+      if (key === "escape" && !printInFlight) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        closePrintModal();
+      }
+    };
+    window.addEventListener("keydown", printKeyBlocker, true);
+  }
+}
+
+function schedulePrintAutoClose(delayMs: number): void {
+  clearPrintTimers();
+  const countdownEl = printModalEl?.querySelector<HTMLElement>("#print-progress-countdown");
+  if (delayMs >= 2000 && countdownEl) {
+    let remaining = Math.ceil(delayMs / 1000);
+    countdownEl.textContent = rt.t.printAutoCloseIn.replace("{s}", String(remaining));
+    printCountdownTimer = window.setInterval(() => {
+      remaining -= 1;
+      if (remaining > 0 && countdownEl) {
+        countdownEl.textContent = rt.t.printAutoCloseIn.replace("{s}", String(remaining));
+      } else if (printCountdownTimer !== null) {
+        window.clearInterval(printCountdownTimer);
+        printCountdownTimer = null;
+      }
+    }, 1000);
+  }
+  printCloseTimer = window.setTimeout(() => {
+    closePrintModal();
+  }, delayMs);
+}
+
 export async function printDoc(preview = false): Promise<void> {
+  if (isPrintModalOpen()) {
+    return;
+  }
+  printInFlight = true;
+  openPrintModal(preview);
   paintPreview();
   const theme = rt.doc.settings.print_with_theme;
+  let sawTakeLabel = false;
+  let unlisten: UnlistenFn | null = null;
   try {
+    unlisten = await listen<PrintProgressPayload>("print-progress", (event) => {
+      const p = event.payload;
+      if (p.take_label || p.phase === "take_label") {
+        sawTakeLabel = true;
+      }
+      updatePrintModal(p);
+    });
     const used = await invoke<string>("print_doc", {
       content: rt.doc.content,
       html: printHtml(theme),
@@ -311,11 +531,40 @@ export async function printDoc(preview = false): Promise<void> {
       theme,
       preview,
     });
-    if (!preview) {
-      showAlert(`${rt.t.printed}\n${used}`);
+    printInFlight = false;
+    if (sawTakeLabel && !preview) {
+      updatePrintModal({
+        phase: "take_label",
+        percent: 100,
+        printer: used,
+        detail: "",
+        take_label: true,
+      });
+      schedulePrintAutoClose(5000);
+    } else {
+      updatePrintModal({
+        phase: "done",
+        percent: 100,
+        printer: used,
+        detail: "",
+        take_label: false,
+      });
+      schedulePrintAutoClose(800);
     }
   } catch (err) {
-    showAlert(`${rt.t.printFailed}\n${String(err)}`);
+    printInFlight = false;
+    updatePrintModal({
+      phase: "error",
+      percent: 100,
+      printer: "",
+      detail: String(err),
+      take_label: false,
+    });
+  } finally {
+    printInFlight = false;
+    if (unlisten) {
+      unlisten();
+    }
   }
 }
 

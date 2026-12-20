@@ -43,7 +43,7 @@ import {
   taskLines,
   toggleDesignMode,
 } from "./preview-ui";
-import { printDoc } from "./print";
+import { isPrintModalOpen, printDoc } from "./print";
 import { closeAlert } from "./alert";
 import { closeColorDialog, openColorDialog } from "./color-dialog";
 import { closeScheduleDialog, openScheduleDialog } from "./schedule-dialog";
@@ -620,7 +620,9 @@ window.addEventListener("keydown", (event) => {
     void onSave();
   } else if (key === "p") {
     event.preventDefault();
-    void printDoc();
+    if (!isPrintModalOpen()) {
+      void printDoc();
+    }
   } else if (key === "o") {
     event.preventDefault();
     void onOpen();

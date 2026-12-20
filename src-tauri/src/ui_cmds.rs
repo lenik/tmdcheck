@@ -11,7 +11,7 @@ use crate::config::{
     PrinterRef, StateStyles,
 };
 use crate::files::write_bytes;
-use crate::print::{discover_all, list_printers, print_document, FoundPrinter, PrintJob};
+use crate::print::{discover_all, list_printers, print_document_with_progress, FoundPrinter, PrintJob};
 use crate::session::{
     media_root, media_setting, mime_for,
     unique_media_name, AppState, DocumentDto,
@@ -20,7 +20,7 @@ use base64::Engine;
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::{Path, PathBuf};
-use tauri::{AppHandle, Manager};
+use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_global_shortcut::GlobalShortcutExt;
 
 
@@ -124,6 +124,15 @@ pub(crate) fn printers_for(kind: String) -> Result<Vec<FoundPrinter>, String> {
     list_printers(&kind)
 }
 
+static PRINT_IN_FLIGHT: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+struct PrintFlightGuard;
+impl Drop for PrintFlightGuard {
+    fn drop(&mut self) {
+        PRINT_IN_FLIGHT.store(false, std::sync::atomic::Ordering::SeqCst);
+    }
+}
+
 #[tauri::command]
 pub(crate) async fn print_doc(
     app: AppHandle,
@@ -134,6 +143,10 @@ pub(crate) async fn print_doc(
     theme: bool,
     preview: Option<bool>,
 ) -> Result<String, String> {
+    if PRINT_IN_FLIGHT.swap(true, std::sync::atomic::Ordering::SeqCst) {
+        return Err("print already in progress".into());
+    }
+    let _guard = PrintFlightGuard;
     let (printers, font_size, media_dir) = {
         let cfg = state.config.lock().expect("config");
         (cfg.printers.clone(), cfg.print_font_size.clone(), cfg.media_dir.clone())
@@ -151,16 +164,28 @@ pub(crate) async fn print_doc(
         asset_roots.push(cwd);
     }
     let mono = html_mono.unwrap_or_default();
-    print_document(PrintJob {
-        enabled: &printers,
-        theme,
-        font_size: &font_size,
-        content: &content,
-        html: &html,
-        html_mono: &mono,
-        preview: preview.unwrap_or(false),
-        asset_roots,
+    let preview = preview.unwrap_or(false);
+    let app_emit = app.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let _keep = _guard;
+        print_document_with_progress(
+            PrintJob {
+                enabled: &printers,
+                theme,
+                font_size: &font_size,
+                content: &content,
+                html: &html,
+                html_mono: &mono,
+                preview,
+                asset_roots,
+            },
+            move |progress| {
+                let _ = app_emit.emit("print-progress", progress);
+            },
+        )
     })
+    .await
+    .map_err(|e| format!("print task failed: {e}"))?
 }
 
 #[tauri::command]
