@@ -267,14 +267,15 @@ export function printHtml(useTheme = rt.doc.settings.print_with_theme): string {
     .task-done, .task-closed, .task-canceled { color: ${muted}; }
     .task-closed > p, .task-canceled > p { text-decoration: line-through; }
     .task-exts { display: inline-flex; gap: 3pt; margin-left: 4pt; vertical-align: middle; }
-    .task-num { display: inline-block; text-align: right; margin-right: 3pt; color: ${muted}; font-family: ${monoStack}; font-variant-numeric: tabular-nums; }
+    .task-num { display: inline-block; text-align: right; margin-right: 3pt; color: ${muted}; font-family: inherit; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
     .task-ext { display: inline-block; padding: 0.5pt 3.5pt; border-radius: 3pt; font-size: 0.78em; font-weight: 600; border: 0.6pt solid ${line}; background: ${codeBg}; color: ${fg}; }
     .task-ext-prio.prio-1 { border-color: ${useTheme ? "#dc2626" : fg}; color: ${useTheme ? "#dc2626" : fg}; }
     .task-ext-prio.prio-2 { border-color: ${useTheme ? "#d97706" : fg}; color: ${useTheme ? "#d97706" : fg}; }
     .task-ext-prio.prio-3 { border-color: ${useTheme ? "#2563eb" : fg}; color: ${useTheme ? "#2563eb" : fg}; }
     .task-ext-at { color: ${accent}; border-color: ${accent}; }
     .task-ext-tag { color: ${muted}; }
-    .tmd-math-block { text-align: center; margin: 8pt 0; font-family: "Times New Roman", "STIX Two Math", serif; font-size: 1.08em; }
+    .tmd-math-block { position: relative; text-align: center; margin: 8pt 0; padding: 0 2.4em; font-family: "Times New Roman", "STIX Two Math", serif; font-size: 1.08em; }
+    .tmd-math-num { position: absolute; right: 0; top: 50%; transform: translateY(-50%); font-size: 0.9em; color: ${muted}; }
     .tmd-math-inline { font-family: "Times New Roman", "STIX Two Math", serif; }
     .math-frac, .tmd-frac { display: inline-table; vertical-align: middle; border-collapse: collapse; margin: 0 2pt; line-height: 1.05; text-align: center; }
     .math-num, .tmd-frac > .tmd-num { display: table-row; border-bottom: 0.75pt solid currentColor; padding: 0 2pt 1pt; }
