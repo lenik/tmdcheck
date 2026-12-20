@@ -266,7 +266,7 @@ export function printHtml(useTheme = rt.doc.settings.print_with_theme): string {
     .task-done, .task-closed, .task-canceled { color: ${muted}; }
     .task-closed > p, .task-canceled > p { text-decoration: line-through; }
     .task-exts { display: inline-flex; gap: 3pt; margin-left: 4pt; vertical-align: middle; }
-    .task-num { display: inline-block; text-align: right; margin-right: 4pt; color: ${muted}; font-variant-numeric: tabular-nums; }
+    .task-num { display: inline-block; text-align: right; margin-right: 4pt; color: ${muted}; font-family: ${monoStack}; font-variant-numeric: tabular-nums; }
     .task-ext { display: inline-block; padding: 0.5pt 3.5pt; border-radius: 3pt; font-size: 0.78em; font-weight: 600; border: 0.6pt solid ${line}; background: ${codeBg}; color: ${fg}; }
     .task-ext-prio.prio-1 { border-color: ${useTheme ? "#dc2626" : fg}; color: ${useTheme ? "#dc2626" : fg}; }
     .task-ext-prio.prio-2 { border-color: ${useTheme ? "#d97706" : fg}; color: ${useTheme ? "#d97706" : fg}; }
@@ -288,6 +288,7 @@ export function printHtml(useTheme = rt.doc.settings.print_with_theme): string {
     li.task-group-head { list-style: none; margin: 6pt 0 2pt calc(var(--task-indent, 2ch) * -0.5); padding: 1pt 0; font-size: 0.85em; font-weight: 700; text-transform: uppercase; color: ${muted}; }
     li.task-group-head > span { display: inline-block; padding-bottom: 1pt; border-bottom: 0.75pt solid ${line}; }
     img.border { border: 0.75pt solid ${line}; border-radius: 2pt; }
+    img.center { display: block; margin-left: auto; margin-right: auto; }
     table { width: 100%; border-collapse: collapse; margin: 0.45em 0; font-size: 0.92em; }
     th, td { border: 0.75pt solid ${line}; padding: 2.5pt 4pt; text-align: left; }
     th { background: ${codeBg}; font-weight: 700; }

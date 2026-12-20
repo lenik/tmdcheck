@@ -4,8 +4,8 @@
 
 | Clase de impresora | Tamaño de papel (Ancho × Alto) | Color | Notas |
 | --- | --- | --- | --- |
-| **ACLAS** (Ticket térmico) | `58mm × ilimitado` (rollo continuo) | Monocromo (1-bit B/N) | Altura automática continua, alto contraste |
-| **XPrinter** (Etiqueta térmica) | `100mm × 60mm` (etiqueta horizontal) | Monocromo (1-bit B/N) | Medida fija con `--scale fit`, sin color |
+| **ACLAS** (Ticket térmico) | `58mm × ilimitado` (rollo continuo)  (203 DPI)| Monocromo (1-bit B/N) | Altura automática continua, alto contraste |
+| **XPrinter** (Etiqueta térmica) | `100mm × 60mm` (etiqueta horizontal)  (300 DPI)| Monocromo (1-bit B/N) | Medida fija con `--scale fit`, sin color |
 | **PostScript genérico** (Clásico) | `210mm × 297mm` (A4, demo 150 DPI) | Monocromo (`Aplicar tema` desactivado) | Tipografía estilo LaTeX, fórmulas y SVG nítidos |
 | **PostScript genérico** (Con tema) | `210mm × 297mm` (A4, demo 150 DPI) | Color completo del tema (`Aplicar tema` activado) | Conserva la paleta del tema, prioridades y horarios |
 
@@ -13,20 +13,20 @@
 
 ## 1. Ticket térmico ACLAS (`58mm × ilimitado`, Monocromo)
 
-![Vista previa ticket térmico ACLAS 58mm](../printing/aclas-58mm-receipt.png){.border}
+![Vista previa ticket térmico ACLAS 58mm](../printing/aclas-58mm-receipt.png){.border .center}
 
 ## 2. Etiqueta térmica XPrinter (`100mm × 60mm` Horizontal, Monocromo)
 
 Las impresoras de etiquetas térmicas **no** admiten color:
 
-![Vista previa etiqueta térmica XPrinter 100mm × 60mm](../printing/xprinter-100x60mm-label.png){.border}
+![Vista previa etiqueta térmica XPrinter 100mm × 60mm](../printing/xprinter-100x60mm-label.png){.border .center}
 
 ## 3. PostScript genérico / A4 (`210mm × 297mm`) — Monocromo vs. Tema aplicado
 
 ### Monocromo clásico (`Aplicar tema` desactivado)
 
-![Vista previa PostScript genérico A4 monocromo](../printing/generic-ps-monochrome.png){.border}
+![Vista previa PostScript genérico A4 monocromo](../printing/generic-ps-monochrome.png){.border .center}
 
 ### Color con tema aplicado (`Aplicar tema` activado)
 
-![Vista previa PostScript genérico A4 con tema](../printing/generic-ps-themed.png){.border}
+![Vista previa PostScript genérico A4 con tema](../printing/generic-ps-themed.png){.border .center}

@@ -4,8 +4,8 @@
 
 | Printer Class | Paper Size (Width × Height) | Color Support | Notes |
 | --- | --- | --- | --- |
-| **ACLAS** (Thermal Receipt) | `58mm × unlimited` (continuous roll) | Monochrome (1-bit B&W) | Auto-height continuous feed, high-contrast B&W |
-| **XPrinter** (Thermal Label) | `100mm × 60mm` (auto-rotated to portrait `60×100mm`) | Monochrome (1-bit B&W) | `labelutils` auto-rotates portrait docs to fit `100×60mm` label stock, no color |
+| **ACLAS** (Thermal Receipt) | `58mm × unlimited` (continuous roll, **203 DPI**) | Monochrome (1-bit B&W) | Auto-height continuous feed, high-contrast B&W |
+| **XPrinter** (Thermal Label) | `100mm × 60mm` (auto-rotated portrait, **300 DPI**) | Monochrome (1-bit B&W) | `labelutils` auto-rotates portrait docs to fit `100×60mm` label stock, no color |
 | **Generic PostScript** (Classic) | `210mm × 297mm` (A4, 150 DPI demo) | Monochrome (`Apply Theme` off) | LaTeX-style archival typography, crisp equations & SVG |
 | **Generic PostScript** (Themed) | `210mm × 297mm` (A4, 150 DPI demo) | Full Theme Color (`Apply Theme` on) | Preserves theme palette, priority badges & schedule pills |
 
@@ -15,13 +15,13 @@
 
 Thermal receipt printers use continuous roll paper (`58mm` width, unlimited height) and strictly 1-bit black-and-white output:
 
-![ACLAS 58mm × unlimited thermal receipt preview](printing/aclas-58mm-receipt.png){.border}
+![ACLAS 58mm × unlimited thermal receipt preview](printing/aclas-58mm-receipt.png){.border .center}
 
 ## 2. XPrinter Thermal Label (`100mm × 60mm` Paper → Upright Portrait Result, Monochrome)
 
 Label printers do **not** support color. On `100mm × 60mm` label stock, `labelutils` automatically rotates the portrait document during printing so the finished label reads upright (`60mm × 100mm`):
 
-![XPrinter 100mm × 60mm thermal label upright portrait preview](printing/xprinter-100x60mm-label.png){.border}
+![XPrinter 100mm × 60mm thermal label upright portrait preview](printing/xprinter-100x60mm-label.png){.border .center}
 
 ## 3. Generic PostScript / A4 (`210mm × 297mm`) — Monochrome vs. Theme-Applied
 
@@ -29,8 +29,8 @@ For standard office PostScript / PDF printers, **Settings → Print → Apply th
 
 ### Classic Monochrome (`Apply Theme` off)
 
-![Generic PostScript A4 classic monochrome preview](printing/generic-ps-monochrome.png){.border}
+![Generic PostScript A4 classic monochrome preview](printing/generic-ps-monochrome.png){.border .center}
 
 ### Theme-Applied Color (`Apply Theme` on)
 
-![Generic PostScript A4 theme-applied color preview](printing/generic-ps-themed.png){.border}
+![Generic PostScript A4 theme-applied color preview](printing/generic-ps-themed.png){.border .center}

@@ -4,8 +4,8 @@
 
 | プリンター種別 | 用紙サイズ（幅 × 高さ） | カラー対応 | 備考 |
 | --- | --- | --- | --- |
-| **ACLAS**（感熱レシート） | `58mm × 無制限`（連続ロール紙） | モノクロ（1-bit 白黒） | 自動高さの連続給紙、高コントラスト白黒 |
-| **XPrinter**（感熱ラベル） | `100mm × 60mm`（横向きラベル） | モノクロ（1-bit 白黒） | 固定ラベル用紙＋`--scale fit`、カラー非対応 |
+| **ACLAS**（感熱レシート） | `58mm × 無制限`（連続ロール紙）  (203 DPI)| モノクロ（1-bit 白黒） | 自動高さの連続給紙、高コントラスト白黒 |
+| **XPrinter**（感熱ラベル） | `100mm × 60mm`（横向きラベル）  (300 DPI)| モノクロ（1-bit 白黒） | 固定ラベル用紙＋`--scale fit`、カラー非対応 |
 | **汎用 PostScript**（クラシック） | `210mm × 297mm`（A4、150 DPI デモ） | モノクロ（テーマ適用 OFF） | LaTeX 風の組版、鮮明な数式・SVG |
 | **汎用 PostScript**（テーマ適用） | `210mm × 297mm`（A4、150 DPI デモ） | フルカラー（テーマ適用 ON） | テーマ配色・優先度バッジ・予定ラベルを保持 |
 
@@ -13,20 +13,20 @@
 
 ## 1. ACLAS 感熱レシート（`58mm × 無制限`、モノクロ）
 
-![ACLAS 58mm 感熱レシート印刷プレビュー](../printing/aclas-58mm-receipt.png){.border}
+![ACLAS 58mm 感熱レシート印刷プレビュー](../printing/aclas-58mm-receipt.png){.border .center}
 
 ## 2. XPrinter 感熱ラベル（`100mm × 60mm` 横向き、モノクロ）
 
 ラベルプリンターは**カラー非対応**です：
 
-![XPrinter 100mm × 60mm 横向き感熱ラベル印刷プレビュー](../printing/xprinter-100x60mm-label.png){.border}
+![XPrinter 100mm × 60mm 横向き感熱ラベル印刷プレビュー](../printing/xprinter-100x60mm-label.png){.border .center}
 
 ## 3. 汎用 PostScript / A4（`210mm × 297mm`）— モノクロ vs. テーマ適用
 
 ### クラシックモノクロ（テーマ適用 OFF）
 
-![汎用 PostScript A4 モノクロ印刷プレビュー](../printing/generic-ps-monochrome.png){.border}
+![汎用 PostScript A4 モノクロ印刷プレビュー](../printing/generic-ps-monochrome.png){.border .center}
 
 ### テーマカラー適用（テーマ適用 ON）
 
-![汎用 PostScript A4 テーマ適用印刷プレビュー](../printing/generic-ps-themed.png){.border}
+![汎用 PostScript A4 テーマ適用印刷プレビュー](../printing/generic-ps-themed.png){.border .center}

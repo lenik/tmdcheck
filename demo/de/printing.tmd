@@ -4,8 +4,8 @@
 
 | Druckerklasse | Papierformat (Breite × Höhe) | Farbmodus | Hinweise |
 | --- | --- | --- | --- |
-| **ACLAS** (Thermobondrucker) | `58mm × unbegrenzt` (Endlosrolle) | Monochrom (1-Bit S/W) | Automatische Länge, hoher Kontrast |
-| **XPrinter** (Thermoetikett) | `100mm × 60mm` (Querformat-Etikett) | Monochrom (1-Bit S/W) | Festes Etikettenformat mit `--scale fit`, keine Farbe |
+| **ACLAS** (Thermobondrucker) | `58mm × unbegrenzt` (Endlosrolle)  (203 DPI)| Monochrom (1-Bit S/W) | Automatische Länge, hoher Kontrast |
+| **XPrinter** (Thermoetikett) | `100mm × 60mm` (Querformat-Etikett)  (300 DPI)| Monochrom (1-Bit S/W) | Festes Etikettenformat mit `--scale fit`, keine Farbe |
 | **Generisch PostScript** (Klassisch) | `210mm × 297mm` (A4, 150 DPI Demo) | Monochrom (`Theme anwenden` aus) | LaTeX-ähnliche Typografie, scharfe Formeln & SVG |
 | **Generisch PostScript** (Mit Theme) | `210mm × 297mm` (A4, 150 DPI Demo) | Volle Theme-Farben (`Theme anwenden` an) | Übernimmt Theme-Farben, Prioritäts-Badges & Termine |
 
@@ -13,20 +13,20 @@
 
 ## 1. ACLAS Thermobon (`58mm × unbegrenzt`, Monochrom)
 
-![ACLAS 58mm Thermobon Vorschau](../printing/aclas-58mm-receipt.png){.border}
+![ACLAS 58mm Thermobon Vorschau](../printing/aclas-58mm-receipt.png){.border .center}
 
 ## 2. XPrinter Thermoetikett (`100mm × 60mm` Querformat, Monochrom)
 
 Etikettendrucker unterstützen **keine** Farbe:
 
-![XPrinter 100mm × 60mm Querformat-Etikett Vorschau](../printing/xprinter-100x60mm-label.png){.border}
+![XPrinter 100mm × 60mm Querformat-Etikett Vorschau](../printing/xprinter-100x60mm-label.png){.border .center}
 
 ## 3. Generisch PostScript / A4 (`210mm × 297mm`) — Monochrom vs. Theme
 
 ### Klassisch Monochrom (`Theme anwenden` aus)
 
-![Generisch PostScript A4 Monochrom Vorschau](../printing/generic-ps-monochrome.png){.border}
+![Generisch PostScript A4 Monochrom Vorschau](../printing/generic-ps-monochrome.png){.border .center}
 
 ### Theme-Farben (`Theme anwenden` an)
 
-![Generisch PostScript A4 Theme-Farben Vorschau](../printing/generic-ps-themed.png){.border}
+![Generisch PostScript A4 Theme-Farben Vorschau](../printing/generic-ps-themed.png){.border .center}

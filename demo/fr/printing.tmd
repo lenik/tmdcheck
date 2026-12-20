@@ -4,8 +4,8 @@
 
 | Type d'imprimante | Format papier (Largeur × Hauteur) | Couleur | Remarques |
 | --- | --- | --- | --- |
-| **ACLAS** (Ticket thermique) | `58mm × illimitée` (rouleau continu) | Monochrome (N&B 1 bit) | Hauteur automatique continue, fort contraste |
-| **XPrinter** (Étiquette thermique) | `100mm × 60mm` (étiquette paysage) | Monochrome (N&B 1 bit) | Étiquette fixe avec `--scale fit`, sans couleur |
+| **ACLAS** (Ticket thermique) | `58mm × illimitée` (rouleau continu)  (203 DPI)| Monochrome (N&B 1 bit) | Hauteur automatique continue, fort contraste |
+| **XPrinter** (Étiquette thermique) | `100mm × 60mm` (étiquette paysage)  (300 DPI)| Monochrome (N&B 1 bit) | Étiquette fixe avec `--scale fit`, sans couleur |
 | **PostScript générique** (Classique) | `210mm × 297mm` (A4, démo 150 DPI) | Monochrome (`Appliquer le thème` désactivé) | Typographie style LaTeX, équations et SVG nets |
 | **PostScript générique** (Thème appliqué) | `210mm × 297mm` (A4, démo 150 DPI) | Couleur du thème (`Appliquer le thème` activé) | Conserve la palette du thème, badges et horaires |
 
@@ -13,20 +13,20 @@
 
 ## 1. Ticket thermique ACLAS (`58mm × illimitée`, Monochrome)
 
-![Aperçu ticket thermique ACLAS 58mm](../printing/aclas-58mm-receipt.png){.border}
+![Aperçu ticket thermique ACLAS 58mm](../printing/aclas-58mm-receipt.png){.border .center}
 
 ## 2. Étiquette thermique XPrinter (`100mm × 60mm` Paysage, Monochrome)
 
 Les imprimantes d'étiquettes thermiques ne prennent **pas** en charge la couleur :
 
-![Aperçu étiquette thermique XPrinter 100mm × 60mm](../printing/xprinter-100x60mm-label.png){.border}
+![Aperçu étiquette thermique XPrinter 100mm × 60mm](../printing/xprinter-100x60mm-label.png){.border .center}
 
 ## 3. PostScript générique / A4 (`210mm × 297mm`) — Monochrome vs. Thème appliqué
 
 ### Monochrome classique (`Appliquer le thème` désactivé)
 
-![Aperçu PostScript générique A4 monochrome](../printing/generic-ps-monochrome.png){.border}
+![Aperçu PostScript générique A4 monochrome](../printing/generic-ps-monochrome.png){.border .center}
 
 ### Couleur du thème (`Appliquer le thème` activé)
 
-![Aperçu PostScript générique A4 avec thème](../printing/generic-ps-themed.png){.border}
+![Aperçu PostScript générique A4 avec thème](../printing/generic-ps-themed.png){.border .center}

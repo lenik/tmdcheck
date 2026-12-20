@@ -123,6 +123,12 @@ tmdcheck (0.2.2) unstable; urgency=medium
     unlimited, XPrinter 100mm x 60mm landscape label, Generic PostScript
     A4 210mm x 297mm); fix missing square-root top bar (vinculum) and
     inline fraction wrapping in WeasyPrint print CSS.
+  * Rename styles-1..6.css to semantic filenames
+    (base/chrome/settings/tasks/dialogs/features), add {.border .center}
+    styling for printing demo previews, document actual label printer
+    DPIs (ACLAS 203 DPI, XPrinter 300 DPI, Generic A4 150 DPI demo), and
+    align task state indicators and monospace numbers cleanly in
+    WeasyPrint label output.
 
  -- Lenik (谢继雷) <lenik@bodz.net>  Fri, 18 Dec 2026 23:59:00 +0800
 
