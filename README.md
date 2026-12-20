@@ -33,7 +33,7 @@
 
 ![Backlinks and local knowledge graph explorer](docs/screenshots/knowledge-graph.png)
 
-### Printing Effects Demo (`demo/printing/printing.tmd`)
+### Printing Effects Demo (`demo/printing.tmd`)
 ![Printing effects comparison: ACLAS, XPrinter, and Generic PostScript monochrome vs theme-applied](docs/screenshots/printing-comparison.png)
 
 ### Appearance, Voice / ASR, Styles & Font Preferences
@@ -88,7 +88,7 @@
 - **Speech input & transcription**: toggle or push-to-talk dictation (configurable in Settings, default `F6`/`F12` or `F3`/`F4`), right-click audio to **Convert to text**, and optional `AUDIO_SRC=<file>` override for testing.
 
 ### Print, Export & Sync
-- **Printing** (`Ctrl+P`): ordered printer priority list supporting **ACLAS** (58mm thermal), **XPrinter** (80mm / label thermal, automatic media detection & `--scale fit`, strict monochrome), and **Generic PostScript / CUPS** queues via WeasyPrint with toggleable **Apply Theme** (classic LaTeX-style monochrome vs. full-color theme). See [`demo/printing/printing.tmd`](demo/printing/printing.tmd) for side-by-side output previews.
+- **Printing** (`Ctrl+P`): ordered printer priority list supporting **ACLAS** (58mm thermal), **XPrinter** (80mm / label thermal, automatic media detection & `--scale fit`, strict monochrome), and **Generic PostScript / CUPS** queues via WeasyPrint with toggleable **Apply Theme** (classic LaTeX-style monochrome vs. full-color theme). See [`demo/printing.tmd`](demo/printing.tmd) for side-by-side output previews.
 - **Export**: standalone self-contained HTML (with inlined media) and PDF export preserving theme, colors, and schedule columns.
 - **Calendar sync**: bidirectional iCalendar (`.ics` VTODO) import/export and CalDAV pull/push sync.
 

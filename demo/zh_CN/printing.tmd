@@ -1,46 +1,36 @@
 # 打印效果演示
 
-**tmdcheck** 支持按优先级排序的打印机队列，内置热敏标签/小票机（**ACLAS 顶尖**、**XPrinter 芯烨**）以及通用 **PostScript / CUPS（A4 / Letter）** 打印机支持（通过 WeasyPrint 渲染）。
+**tmdcheck** 通过 **WeasyPrint** 与 **CUPS** 打印 `.tmd` / `.md` 文档，支持按打印机类型自动匹配纸张介质、热敏单色优化以及可切换的 **打印样式**。
 
-## 打印机类型对比
-
-| 打印机类别 | 纸张介质 | 色彩支持 | 主题应用 | 适用场景 |
-| --- | --- | --- | --- | --- |
-| **ACLAS（顶尖）** | 58mm 连续热敏纸卷 | 单色（黑白热敏） | 自动忽略（强制高对比度黑白） | 桌面清单、便携小票、快速备忘 |
-| **XPrinter（芯烨）** | 80mm 小票 / 50×30mm 标签 | 单色（黑白热敏） | 自动忽略（强制高对比度黑白） | 任务贴纸、工位单、仓库/厨房标签 |
-| **通用 PS（经典黑白）** | A4 / Letter PostScript & PDF | 单色 / 灰度 | **关闭** — 类 LaTeX 衬线排版 | 归档文档、数学公式与技术报告 |
-| **通用 PS（应用主题）** | A4 / Letter PostScript & PDF | 全彩 | **开启** — 保留主题色与彩色徽章 | 迭代复盘、团队汇报与彩色展示 |
+| 打印机类型 | 纸张尺寸（宽 × 高） | 色彩支持 | 说明 |
+| --- | --- | --- | --- |
+| **ACLAS**（热敏小票） | `58mm × 无限长`（连续卷纸） | 单色黑白（1-bit） | 连续走纸、自动高度、高对比度黑白 |
+| **XPrinter**（热敏标签） | `100mm × 60mm`（横向标签） | 单色黑白（1-bit） | 固定标签介质与 `--scale fit`，不支持彩色 |
+| **通用 PostScript**（经典黑白） | `210mm × 297mm`（A4，150 DPI 演示） | 单色（关闭「应用主题」） | 类 LaTeX 排版风格，清晰数学公式与矢量图 |
+| **通用 PostScript**（应用主题） | `210mm × 297mm`（A4，150 DPI 演示） | 完整主题配色（开启「应用主题」） | 保留主题配色、优先级徽章与日程胶囊 |
 
 ---
 
-## 1. ACLAS 58mm 热敏小票打印效果（单色）
+## 1. ACLAS 热敏小票（`58mm × 无限长`，黑白）
 
-热敏标签与小票打印机不支持彩色打印。**tmdcheck** 会自动启用高对比度黑白打印样式、收紧边距，并自动探测连续纸 / 固定高度标签纸（`--scale fit`）。
+热敏小票机采用连续卷纸（宽 `58mm`，高度不限），仅支持纯黑白输出：
 
-![ACLAS 58mm 热敏打印预览](../printing/aclas-58mm-receipt.png){width=320 .border .shadow .center}
+![ACLAS 58mm × 无限长热敏小票打印预览](../printing/aclas-58mm-receipt.png)
 
----
+## 2. XPrinter 热敏标签（`100mm × 60mm` 横向，黑白）
 
-## 2. XPrinter 80mm 热敏标签 / 小票打印效果（单色）
+热敏标签机**不支持彩色**；`tmdcheck` 会按检测到的固定标签尺寸输出高对比度黑白内容（示例为 `100mm × 60mm` 横向标签）：
 
-更宽的 80mm 热敏纸可以清晰容纳任务复选框、优先级徽章、日程标签、LaTeX 公式以及离线 SVG 流程图。
+![XPrinter 100mm × 60mm 横向热敏标签打印预览](../printing/xprinter-100x60mm-label.png)
 
-![XPrinter 80mm 热敏打印预览](../printing/xprinter-80mm-label.png){width=400 .border .shadow .center}
+## 3. 通用 PostScript / A4（`210mm × 297mm`）—— 经典黑白 vs. 应用主题
 
----
+面向普通办公 PostScript / PDF 打印机，可在 **设置 → 打印 → 应用主题** 中自由切换经典黑白（LaTeX 风格）与主题彩色输出（150 DPI，标准 A4 比例）：
 
-## 3. 通用 PostScript / A4 打印机 — 应用主题对比
+### 经典黑白（关闭「应用主题」）
 
-与不支持彩色的热敏标签机不同，通用 PostScript / CUPS 打印机可在 **设置 → 打印** 中自由切换 **应用当前主题**：
+![通用 PostScript A4 经典黑白打印预览](../printing/generic-ps-monochrome.png)
 
-### 经典 PostScript / 类 LaTeX 黑白打印（不应用主题）
+### 应用主题配色（开启「应用主题」）
 
-采用经典黑白高对比度与衬线数学排版，省墨且锐利，适合激光 / PostScript 打印机与正式归档。
-
-![通用 PostScript 黑白打印预览](../printing/generic-ps-monochrome.png){width=540 .border .shadow .center}
-
-### 应用主题彩色打印（开启主题）
-
-完整保留界面主题强调色、浅色图表容器、日程徽章与分级优先级配色（`!1` 红、`!2` 橙、`!3` 蓝）。
-
-![通用 PostScript 应用主题打印预览](../printing/generic-ps-themed.png){width=540 .border .shadow .center}
+![通用 PostScript A4 应用主题彩色打印预览](../printing/generic-ps-themed.png)

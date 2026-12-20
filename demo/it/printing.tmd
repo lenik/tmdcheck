@@ -1,0 +1,32 @@
+# Demo effetti di stampa
+
+**tmdcheck** stampa documenti `.tmd` / `.md` tramite **WeasyPrint** e **CUPS** con profili dedicati per stampante, rilevamento automatico del supporto termico e **Stili di stampa** monocromatici.
+
+| Classe stampante | Formato carta (Larghezza × Altezza) | Colore | Note |
+| --- | --- | --- | --- |
+| **ACLAS** (Ricevuta termica) | `58mm × illimitata` (rotolo continuo) | Monocromatico (1-bit B/N) | Altezza automatica continua, alto contrasto |
+| **XPrinter** (Etichetta termica) | `100mm × 60mm` (etichetta orizzontale) | Monocromatico (1-bit B/N) | Formato fisso con `--scale fit`, senza colore |
+| **PostScript generica** (Classica) | `210mm × 297mm` (A4, demo 150 DPI) | Monocromatico (`Applica tema` disattivato) | Tipografia stile LaTeX, equazioni e SVG nitidi |
+| **PostScript generica** (Con tema) | `210mm × 297mm` (A4, demo 150 DPI) | Colori del tema (`Applica tema` attivato) | Mantiene i colori del tema, badge e scadenze |
+
+---
+
+## 1. Ricevuta termica ACLAS (`58mm × illimitata`, Monocromatico)
+
+![Anteprima ricevuta termica ACLAS 58mm](../printing/aclas-58mm-receipt.png)
+
+## 2. Etichetta termica XPrinter (`100mm × 60mm` Orizzontale, Monocromatico)
+
+Le stampanti di etichette termiche **non** supportano il colore:
+
+![Anteprima etichetta termica XPrinter 100mm × 60mm](../printing/xprinter-100x60mm-label.png)
+
+## 3. PostScript generica / A4 (`210mm × 297mm`) — Monocromatico vs. Tema applicato
+
+### Monocromatico classico (`Applica tema` disattivato)
+
+![Anteprima PostScript generica A4 monocromatico](../printing/generic-ps-monochrome.png)
+
+### Colore del tema (`Applica tema` attivato)
+
+![Anteprima PostScript generica A4 con tema](../printing/generic-ps-themed.png)

@@ -273,11 +273,15 @@ export function printHtml(useTheme = rt.doc.settings.print_with_theme): string {
     .task-ext-prio.prio-3 { border-color: ${useTheme ? "#2563eb" : fg}; color: ${useTheme ? "#2563eb" : fg}; }
     .task-ext-at { color: ${accent}; border-color: ${accent}; }
     .task-ext-tag { color: ${muted}; }
-    .tmd-math-block { display: flex; align-items: center; justify-content: center; gap: 10pt; margin: 8pt 0; font-family: "Times New Roman", "STIX Two Math", serif; font-size: 1.08em; }
+    .tmd-math-block { text-align: center; margin: 8pt 0; font-family: "Times New Roman", "STIX Two Math", serif; font-size: 1.08em; }
     .tmd-math-inline { font-family: "Times New Roman", "STIX Two Math", serif; }
-    .tmd-frac { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; margin: 0 2pt; line-height: 1.05; }
-    .tmd-frac > .tmd-num { padding: 0 2pt; border-bottom: 0.7pt solid currentColor; }
-    .tmd-frac > .tmd-den { padding: 0 2pt; }
+    .math-frac, .tmd-frac { display: inline-table; vertical-align: middle; border-collapse: collapse; margin: 0 2pt; line-height: 1.05; text-align: center; }
+    .math-num, .tmd-frac > .tmd-num { display: table-row; border-bottom: 0.75pt solid currentColor; padding: 0 2pt 1pt; }
+    .math-den, .tmd-frac > .tmd-den { display: table-row; padding: 1pt 2pt 0; }
+    .math-sqrt { display: inline; white-space: nowrap; }
+    .math-rad { font-size: 1.12em; line-height: 1; }
+    .math-rad-body { display: inline-block; border-top: 0.75pt solid currentColor; padding: 0 2pt; line-height: 1.1; }
+    .math-root-idx { font-size: 0.65em; margin-right: -2pt; vertical-align: super; }
     .tmd-diagram { margin: 8pt 0; padding: 6pt; text-align: center; border: 0.6pt solid ${line}; border-radius: 4pt; }
     .tmd-diagram-svg { max-width: 100%; height: auto; color: ${fg}; }
     .task-time-recur { margin-right: 2pt; font-weight: 700; color: ${accent}; }

@@ -1,0 +1,36 @@
+# Printing Effects Demo
+
+**tmdcheck** prints `.tmd` / `.md` documents through **WeasyPrint** and **CUPS** with printer-aware profiles, automatic thermal media detection, and monochrome-safe **Print Styles**.
+
+| Printer Class | Paper Size (Width × Height) | Color Support | Notes |
+| --- | --- | --- | --- |
+| **ACLAS** (Thermal Receipt) | `58mm × unlimited` (continuous roll) | Monochrome (1-bit B&W) | Auto-height continuous feed, high-contrast B&W |
+| **XPrinter** (Thermal Label) | `100mm × 60mm` (landscape label) | Monochrome (1-bit B&W) | Fixed label media with `--scale fit`, no color |
+| **Generic PostScript** (Classic) | `210mm × 297mm` (A4, 150 DPI demo) | Monochrome (`Apply Theme` off) | LaTeX-style archival typography, crisp equations & SVG |
+| **Generic PostScript** (Themed) | `210mm × 297mm` (A4, 150 DPI demo) | Full Theme Color (`Apply Theme` on) | Preserves theme palette, priority badges & schedule pills |
+
+---
+
+## 1. ACLAS Thermal Receipt (`58mm × unlimited`, Monochrome)
+
+Thermal receipt printers use continuous roll paper (`58mm` width, unlimited height) and strictly 1-bit black-and-white output:
+
+![ACLAS 58mm × unlimited thermal receipt preview](printing/aclas-58mm-receipt.png)
+
+## 2. XPrinter Thermal Label (`100mm × 60mm` Landscape, Monochrome)
+
+Label printers do **not** support color; `tmdcheck` renders high-contrast monochrome labels sized to the detected fixed media (shown here on a `100mm × 60mm` landscape label):
+
+![XPrinter 100mm × 60mm landscape thermal label preview](printing/xprinter-100x60mm-label.png)
+
+## 3. Generic PostScript / A4 (`210mm × 297mm`) — Monochrome vs. Theme-Applied
+
+For standard office PostScript / PDF printers, **Settings → Print → Apply theme** switches between classic LaTeX-style monochrome and full-color themed output (rendered at 150 DPI, true A4 aspect ratio):
+
+### Classic Monochrome (`Apply Theme` off)
+
+![Generic PostScript A4 classic monochrome preview](printing/generic-ps-monochrome.png)
+
+### Theme-Applied Color (`Apply Theme` on)
+
+![Generic PostScript A4 theme-applied color preview](printing/generic-ps-themed.png)

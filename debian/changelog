@@ -117,6 +117,12 @@ tmdcheck (0.2.2) unstable; urgency=medium
     Typewriter/Normal toggle before Design/Command; bind Ctrl+Alt+D to
     toggle Show done; turn Keyboard Shortcuts dialog into a sortable
     Section/Shortcut/Command table.
+  * Move demo/printing/printing.tmd to demo/printing.tmd and add
+    translated printing.tmd demos for all 9 locales; regenerate printing
+    demo previews at 150 DPI with exact paper dimensions (ACLAS 58mm x
+    unlimited, XPrinter 100mm x 60mm landscape label, Generic PostScript
+    A4 210mm x 297mm); fix missing square-root top bar (vinculum) and
+    inline fraction wrapping in WeasyPrint print CSS.
 
  -- Lenik (谢继雷) <lenik@bodz.net>  Fri, 18 Dec 2026 23:59:00 +0800
 
