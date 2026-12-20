@@ -179,3 +179,58 @@ export function replaceMediaSize(content: string, src: string, size: MediaSize, 
   });
   return next.join("\n");
 }
+
+const ALIGN_CLASSES = new Set(["left", "center", "right"]);
+
+export function replaceImageAlign(
+  content: string,
+  src: string,
+  align: "left" | "center" | "right" | "",
+): string {
+  if (!src) return content;
+  const lines = content.split("\n");
+  const next = lines.map((line) => {
+    if (!line.includes(src)) return line;
+    return line.replace(
+      /!\[([^\]]*)\]\((?:<([^>]+)>|([^)\s]+))(?:\s+"([^"]*)")?\)((?:[ \t]?\\?\{[^{}]+\})*)/,
+      (_all, rawAlt: string, angled: string, plain: string, title: string | undefined, rawBlocks: string) => {
+        const dest = angled || plain;
+        if (dest !== src && !dest.endsWith(src)) return _all;
+        const { alt, size: altSize } = parseAltSize(rawAlt);
+        const classes: string[] = [];
+        let id = "";
+        let widthRaw = "";
+        let heightRaw = "";
+        const attrs: Record<string, string> = {};
+        if (rawBlocks) {
+          const re = /\\?\{\s*([^{}]+?)\s*\}/g;
+          let bm: RegExpExecArray | null;
+          while ((bm = re.exec(rawBlocks))) {
+            const parsed = parseCssModifierBody(bm[1], { allowSizeShorthand: true });
+            if (!parsed) continue;
+            for (const c of parsed.classes) {
+              if (!ALIGN_CLASSES.has(c) && !classes.includes(c)) classes.push(c);
+            }
+            if (parsed.id) id = parsed.id;
+            for (const [k, v] of Object.entries(parsed.attrs)) {
+              if (k === "width") widthRaw = v;
+              else if (k === "height") heightRaw = v;
+              else attrs[k] = v;
+            }
+          }
+        }
+        const titleSize = parseSizeToken(title);
+        const size = altSize || titleSize;
+        if (align) classes.push(align);
+        return imageMarkdown(alt, dest, size, {
+          classes,
+          id,
+          widthRaw: widthRaw || undefined,
+          heightRaw: heightRaw || undefined,
+          attrs,
+        });
+      },
+    );
+  });
+  return next.join("\n");
+}

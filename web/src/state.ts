@@ -207,6 +207,8 @@ export const rt = {
   previewTimer: 0,
   syncingSelect: false,
   cycleQueue: Promise.resolve() as Promise<void>,
+  tabScroll: new Map<number, { previewTop: number; previewLeft: number; sourceTop: number; sourceLeft: number }>(),
+  imageMenuSrc: null as string | null,
   pickKind: null as PickKind | null,
   pickRows: 2,
   pickCols: 3,

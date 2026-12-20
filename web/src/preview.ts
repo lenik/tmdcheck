@@ -578,7 +578,7 @@ function wikiLinkPlugin(md: MarkdownIt): void {
           }
           const raw = m[1].trim();
           const pipe = raw.indexOf("|");
-          const targetPart = (pipe >= 0 ? raw.slice(0, pipe) : raw).trim();
+          const targetPart = (pipe >= 0 ? raw.slice(0, pipe).replace(/\\$/, "") : raw).trim();
           const labelPart = (pipe >= 0 ? raw.slice(pipe + 1) : targetPart).trim();
           const hash = targetPart.indexOf("#");
           const filePart = (hash >= 0 ? targetPart.slice(0, hash) : targetPart).trim();
@@ -834,8 +834,10 @@ function fencePlugin(md: MarkdownIt): void {
     const token = tokens[idx];
     const prefs: PreviewRenderPrefs = env?.prefs ?? {};
     const lang = (token.info || "").trim().split(/\s+/)[0] || "";
+    const lineAttr = token.attrGet("data-line") ? ` data-line="${token.attrGet("data-line")}"` : "";
+    const endAttr = token.attrGet("data-line-end") ? ` data-line-end="${token.attrGet("data-line-end")}"` : "";
     if (prefs.diagrams !== false && lang && isDiagramLang(lang)) {
-      return renderDiagramHtml(lang, token.content);
+      return renderDiagramHtml(lang, token.content, `${lineAttr}${endAttr}`);
     }
     const lineNumbers = Boolean(prefs.codeLineNumbers);
     const autoWrap = Boolean(prefs.codeAutoWrap);
@@ -845,8 +847,6 @@ function fencePlugin(md: MarkdownIt): void {
     const classes: string[] = [];
     if (lineNumbers) classes.push("code-numbered");
     if (autoWrap) classes.push("code-wrap");
-    const lineAttr = token.attrGet("data-line") ? ` data-line="${token.attrGet("data-line")}"` : "";
-    const endAttr = token.attrGet("data-line-end") ? ` data-line-end="${token.attrGet("data-line-end")}"` : "";
     const langClass = lang ? ` class="language-${md.utils.escapeHtml(lang)}"` : "";
     if (lineNumbers) {
       const lines = token.content.replace(/\n$/, "").split("\n");
@@ -1029,6 +1029,11 @@ function blockMarkdown(node: Node, indent = "", prefs: PreviewRenderPrefs = {}):
     const tex = node.dataset.tex ?? (node.textContent ?? "").trim();
     return `${indent}$$\n${tex}\n${indent}$$\n\n`;
   }
+  if (node.classList.contains("tmd-diagram")) {
+    const lang = node.dataset.diagram || "mermaid";
+    const src = (node.dataset.source ?? "").replace(/\n$/, "");
+    return src ? `${indent}\`\`\`${lang}\n${src}\n${indent}\`\`\`\n\n` : "";
+  }
   const tag = node.tagName;
   if (/^H[1-6]$/.test(tag)) {
     return formatHeadingMd(Number(tag[1]), inlineMarkdown(node).trim(), prefs.headingStyle || "atx", indent);
@@ -1044,8 +1049,11 @@ function blockMarkdown(node: Node, indent = "", prefs: PreviewRenderPrefs = {}):
     return `${indent}---\n\n`;
   }
   if (tag === "PRE") {
+    const codeEl = node.querySelector("code");
+    const langMatch = codeEl?.className.match(/\blanguage-([^\s]+)/);
+    const lang = langMatch ? langMatch[1] : "";
     const code = node.textContent ?? "";
-    return `${indent}\`\`\`\n${code.replace(/\n$/, "")}\n${indent}\`\`\`\n\n`;
+    return `${indent}\`\`\`${lang}\n${code.replace(/\n$/, "")}\n${indent}\`\`\`\n\n`;
   }
   if (tag === "BLOCKQUOTE") {
     const inner = [...node.childNodes].map((child) => blockMarkdown(child, "", prefs)).join("").trimEnd();
@@ -1096,8 +1104,9 @@ function blockMarkdown(node: Node, indent = "", prefs: PreviewRenderPrefs = {}):
     return `${out}\n`;
   }
   if (tag === "TABLE") {
+    const escCell = (s: string) => s.replace(/\\?\|/g, "\\|");
     const rows = [...node.querySelectorAll("tr")].map((row) =>
-      [...row.children].map((cell) => inlineMarkdown(cell).trim()),
+      [...row.children].map((cell) => escCell(inlineMarkdown(cell).trim())),
     );
     if (!rows.length) {
       return "";

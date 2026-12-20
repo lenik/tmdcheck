@@ -1,5 +1,12 @@
 tmdcheck (0.2.2) unstable; urgency=medium
 
+  * Preserve per-tab scroll positions across wiki-link jumps and tab
+    switches, preserve scroll position after image resize/alignment,
+    add image RMB alignment menu (Left/Center/Right/Default), execute
+    context menu items on RMB release, separate Typewriter/Normal from
+    Design/Run toolbar items without swapping icons, fix Design-mode
+    bold/italic inside headings, and preserve diagrams and escaped
+    table pipes across Design-mode edits.
   * Add [[file]] wiki-links resolving .tmd, .md, .html, and .txt files
     with optional #section anchors and |label aliases.
   * Separate Source View settings (character-based tab/indent, source

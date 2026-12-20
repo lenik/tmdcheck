@@ -15,7 +15,6 @@ import {
 } from "./edit-actions";
 import { configureEditor, editorLine, setEditorDoc } from "./editor";
 import { fmt } from "./i18n";
-import { icons } from "./icons";
 import { indentCss, lineHeightCss, taskSpacingCss } from "./indent";
 import { alignScheduleColumns, decorateFoldsAndAnchors } from "./preview-enhance";
 import { organizePreviewTasks } from "./task-organize";
@@ -30,6 +29,7 @@ import {
   revealSplitTarget,
 } from "./split-sync";
 import { rt } from "./state";
+import { fitToolbar } from "./toolbar-fit";
 import type { DocumentDto, StateStyles } from "./types";
 import { isTabKey } from "./util/dom";
 import { applyFontPrefsCss, applyItemStyle, fontPrefsOf, normalizeLook, plainStyle, resolveSourceFontFamily, styleIsSet, stylesOf } from "./util/style";
@@ -45,25 +45,28 @@ export function paintMode(): void {
 }
 
 export function paintDesign(): void {
-  const button = document.querySelector<HTMLButtonElement>('[data-act="design-mode"]');
+  const designBtn = document.querySelector<HTMLButtonElement>('[data-act="design-mode"]');
+  const twBtn = document.querySelector<HTMLButtonElement>('[data-act="typewriter-mode"]');
   const inSource = asMode(rt.doc.mode) === "source";
-  if (button) {
-    if (inSource) {
-      const tw = Boolean(rt.doc.settings.typewriter_mode);
-      button.classList.toggle("active", tw);
-      button.innerHTML = tw ? icons.typewriter : icons.text;
-      const tip = tw ? rt.t.typewriterActive : rt.t.typewriterNormal;
-      button.title = tip;
-      button.setAttribute("aria-label", tip);
-      button.setAttribute("aria-pressed", tw ? "true" : "false");
-    } else {
-      button.classList.toggle("active", rt.designMode);
-      button.innerHTML = rt.designMode ? icons.design : icons.run;
-      button.title = rt.t.designMode;
-      button.setAttribute("aria-label", rt.t.designMode);
-      button.setAttribute("aria-pressed", rt.designMode ? "true" : "false");
-    }
+  if (designBtn) {
+    designBtn.classList.toggle("active", rt.designMode);
+    designBtn.title = rt.t.designMode;
+    designBtn.setAttribute("aria-label", rt.t.designMode);
+    designBtn.setAttribute("aria-pressed", rt.designMode ? "true" : "false");
+    designBtn.dataset.modeHidden = inSource ? "1" : "";
+    designBtn.hidden = inSource;
   }
+  if (twBtn) {
+    const tw = Boolean(rt.doc.settings.typewriter_mode);
+    twBtn.classList.toggle("active", tw);
+    const tip = tw ? rt.t.typewriterActive : rt.t.typewriterNormal;
+    twBtn.title = tip;
+    twBtn.setAttribute("aria-label", tip);
+    twBtn.setAttribute("aria-pressed", tw ? "true" : "false");
+    twBtn.dataset.modeHidden = inSource ? "" : "1";
+    twBtn.hidden = !inSource;
+  }
+  fitToolbar();
   rt.previewEl.contentEditable = rt.designMode && !inSource ? "true" : "false";
   rt.previewEl.classList.toggle("run-lock", !rt.designMode);
   paintMediaHandles();
@@ -72,30 +75,33 @@ export function paintDesign(): void {
   });
 }
 
+export function toggleTypewriterMode(): void {
+  const next = !rt.doc.settings.typewriter_mode;
+  rt.doc.settings.typewriter_mode = next;
+  paintDesign();
+  void invoke<DocumentDto>("save_settings", { patch: { typewriter_mode: next } })
+    .then((saved) => {
+      rt.doc = { ...saved, mode: asMode(saved.mode) };
+      const s = rt.doc.settings;
+      configureEditor(rt.editor, {
+        sourceTabSize: Math.max(1, Math.min(16, Number(s.source_tab_size) || 4)),
+        sourceIndentSize: Math.max(1, Math.min(16, Number(s.source_indent_size) || 4)),
+        sourceTabAsSpaces: s.source_tab_as_spaces !== false,
+        sourceFontFamily: resolveSourceFontFamily(s.source_font_family ?? "PT Mono", fontPrefsOf(s)),
+        sourceFontSize: s.source_font_size || "14px",
+        autoPairBrackets: s.auto_pair_brackets !== false,
+        autoPairMarkdown: s.auto_pair_markdown !== false,
+        spellCheck: Boolean(s.spell_check),
+        typewriterMode: Boolean(s.typewriter_mode),
+        copyWholeLines: s.copy_whole_lines !== false,
+      });
+      paintDesign();
+    })
+    .catch(() => undefined);
+}
+
 export function toggleDesignMode(): void {
   if (asMode(rt.doc.mode) === "source") {
-    const next = !rt.doc.settings.typewriter_mode;
-    rt.doc.settings.typewriter_mode = next;
-    paintDesign();
-    void invoke<DocumentDto>("save_settings", { patch: { typewriter_mode: next } })
-      .then((saved) => {
-        rt.doc = { ...saved, mode: asMode(saved.mode) };
-        const s = rt.doc.settings;
-        configureEditor(rt.editor, {
-          sourceTabSize: Math.max(1, Math.min(16, Number(s.source_tab_size) || 4)),
-          sourceIndentSize: Math.max(1, Math.min(16, Number(s.source_indent_size) || 4)),
-          sourceTabAsSpaces: s.source_tab_as_spaces !== false,
-          sourceFontFamily: resolveSourceFontFamily(s.source_font_family ?? "PT Mono", fontPrefsOf(s)),
-          sourceFontSize: s.source_font_size || "14px",
-          autoPairBrackets: s.auto_pair_brackets !== false,
-          autoPairMarkdown: s.auto_pair_markdown !== false,
-          spellCheck: Boolean(s.spell_check),
-          typewriterMode: Boolean(s.typewriter_mode),
-          copyWholeLines: s.copy_whole_lines !== false,
-        });
-        paintDesign();
-      })
-      .catch(() => undefined);
     return;
   }
   const pane = previewPane();

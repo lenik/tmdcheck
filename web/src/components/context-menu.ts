@@ -92,7 +92,22 @@ export function menuIcon(act: string): string {
   return map[act] ?? "";
 }
 
+let menuOpenX = 0;
+let menuOpenY = 0;
+let menuOpenAt = 0;
+
+export function noteMenuOpen(x: number, y: number): void {
+  menuOpenX = x;
+  menuOpenY = y;
+  menuOpenAt = performance.now();
+}
+
+export function shouldExecuteOnRightRelease(x: number, y: number): boolean {
+  return Math.hypot(x - menuOpenX, y - menuOpenY) > 4 || performance.now() - menuOpenAt > 180;
+}
+
 export function showMenu(x: number, y: number, items: { label: string; act: string }[]): void {
+  noteMenuOpen(x, y);
   rt.menuEl.innerHTML = items
     .map(
       (item) =>

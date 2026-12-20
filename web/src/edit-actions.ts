@@ -252,15 +252,76 @@ export function wrapPreviewNeedle(kind: "bold" | "italic" | "underline", needle:
   return true;
 }
 
+function toggleDesignInlineTag(kind: "bold" | "italic" | "underline"): boolean {
+  const sel = window.getSelection();
+  if (!sel || sel.rangeCount === 0 || sel.isCollapsed) {
+    return false;
+  }
+  const range = sel.getRangeAt(0);
+  if (!rt.previewEl.contains(range.commonAncestorContainer)) {
+    return false;
+  }
+  const tagName = kind === "bold" ? "STRONG" : kind === "italic" ? "EM" : "U";
+  const matchSelector = kind === "bold" ? "strong, b" : kind === "italic" ? "em, i" : "u";
+  const host =
+    range.commonAncestorContainer instanceof HTMLElement
+      ? range.commonAncestorContainer
+      : range.commonAncestorContainer.parentElement;
+  const existing = host?.closest<HTMLElement>(matchSelector);
+  if (existing && rt.previewEl.contains(existing)) {
+    // Unwrap if the whole element is selected, otherwise toggle via DOM extraction.
+    const parent = existing.parentNode;
+    if (parent && range.toString().trim() === (existing.textContent ?? "").trim()) {
+      const nextRange = document.createRange();
+      const first = existing.firstChild;
+      const last = existing.lastChild;
+      while (existing.firstChild) {
+        parent.insertBefore(existing.firstChild, existing);
+      }
+      parent.removeChild(existing);
+      if (first && last) {
+        nextRange.setStartBefore(first);
+        nextRange.setEndAfter(last);
+        sel.removeAllRanges();
+        sel.addRange(nextRange);
+      }
+      return true;
+    }
+  }
+  const frag = range.extractContents();
+  const wrapper = document.createElement(tagName.toLowerCase());
+  wrapper.appendChild(frag);
+  range.insertNode(wrapper);
+  const nextRange = document.createRange();
+  nextRange.selectNodeContents(wrapper);
+  sel.removeAllRanges();
+  sel.addRange(nextRange);
+  return true;
+}
+
 export function formatSelection(kind: "bold" | "italic" | "underline"): void {
   if (asMode(rt.doc.mode) === "source" || sourceFocused()) {
     wrapSource(kind);
     return;
   }
   if (rt.designMode && asMode(rt.doc.mode) !== "source") {
-    rt.previewEl.focus();
+    rt.previewEl.focus({ preventScroll: true });
+    const sel = window.getSelection();
+    const anchorEl =
+      sel?.anchorNode instanceof HTMLElement ? sel.anchorNode : sel?.anchorNode?.parentElement;
+    const inHeading = Boolean(anchorEl?.closest("h1, h2, h3, h4, h5, h6"));
+    if (inHeading) {
+      if (toggleDesignInlineTag(kind)) {
+        commitDesignEdit();
+      }
+      return;
+    }
+    const beforeHtml = rt.previewEl.innerHTML;
     const command = kind === "bold" ? "bold" : kind === "italic" ? "italic" : "underline";
     document.execCommand(command);
+    if (rt.previewEl.innerHTML === beforeHtml) {
+      toggleDesignInlineTag(kind);
+    }
     commitDesignEdit();
     return;
   }

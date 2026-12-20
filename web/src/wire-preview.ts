@@ -17,13 +17,14 @@ import {
 } from "./task-ext";
 import { rt } from "./state";
 import type { StateStyles, DocumentDto } from "./types";
-import { hideMenu, showMenu } from "./components/context-menu";
+import { hideMenu, shouldExecuteOnRightRelease, showMenu } from "./components/context-menu";
 import { finishPickDrag, hidePick, movePickDrag, onPickPointerDown } from "./components/grid-picker";
 import { hideAppMenu, isSubmenuAct, runMenuAct, showAppMenu, showCrumbDir, showSubmenu } from "./components/menubar";
 import { closeTabFromEvent } from "./components/tabs";
 import { commitLocale, commitLook, hideLocaleMenu, hideLookMenu, previewLook } from "./components/theme-locale";
 import { applyDoc, onChromeClick, onNew } from "./doc";
 import { deleteLine, markLine } from "./edit-actions";
+import { replaceImageAlign } from "./media";
 import { wireMediaEdit } from "./media-edit";
 import { clipSrcOnLine, convertSelection, mediaClipLine, previewContextItems, selectionHasClip, toggleRecord } from "./media-ui";
 import { handleNavKeydown, paintNav } from "./nav";
@@ -40,7 +41,7 @@ import {
   taskLines,
 } from "./preview-ui";
 import { previewToMarkdown } from "./preview";
-import { asMode, previewPane, syncSplitFromPreview, syncSplitFromSource } from "./scroll-sync";
+import { asMode, holdScrollSync, previewPane, syncSplitFromPreview, syncSplitFromSource } from "./scroll-sync";
 import { previewCaretLocation } from "./split-sync";
 import { deleteVoiceClip, stopImmersiveAsr, stopSpeech, toggleVoiceClipPlayback } from "./speech";
 import { markOnLine } from "./util/markdown";
@@ -292,6 +293,21 @@ rt.previewEl.addEventListener("contextmenu", (event) => {
       showMenu(event.clientX, event.clientY, [
         { label: rt.t.playVoice, act: "voice-play" },
         { label: rt.t.deleteWav, act: "voice-delete-wav" },
+      ]);
+      return;
+    }
+  }
+  const img = target?.closest<HTMLImageElement>("img");
+  if (img) {
+    const src = img.dataset.src || img.getAttribute("src") || "";
+    if (src) {
+      event.preventDefault();
+      rt.imageMenuSrc = src;
+      showMenu(event.clientX, event.clientY, [
+        { label: rt.t.alignLeft, act: "img-align-left" },
+        { label: rt.t.alignCenter, act: "img-align-center" },
+        { label: rt.t.alignRight, act: "img-align-right" },
+        { label: rt.t.alignDefault, act: "img-align-none" },
       ]);
       return;
     }
@@ -807,9 +823,63 @@ rt.menuEl.addEventListener("click", (event) => {
   }
 });
 
+rt.menuEl.addEventListener("contextmenu", (event) => {
+  event.preventDefault();
+});
+
+rt.menuEl.addEventListener("mouseup", (event) => {
+  if (event.button !== 2) return;
+  const btn = (event.target as HTMLElement | null)?.closest<HTMLButtonElement>("button");
+  if (!btn || btn.disabled) return;
+  if (!shouldExecuteOnRightRelease(event.clientX, event.clientY)) return;
+  event.preventDefault();
+  event.stopPropagation();
+  btn.click();
+});
+
 rt.menuEl.addEventListener("click", (event) => {
   const act = (event.target as HTMLElement).closest("button")?.dataset.menu;
   hideMenu();
+  if (
+    (act === "img-align-left" ||
+      act === "img-align-center" ||
+      act === "img-align-right" ||
+      act === "img-align-none") &&
+    rt.imageMenuSrc
+  ) {
+    const src = rt.imageMenuSrc;
+    rt.imageMenuSrc = null;
+    const align =
+      act === "img-align-left"
+        ? "left"
+        : act === "img-align-center"
+          ? "center"
+          : act === "img-align-right"
+            ? "right"
+            : "";
+    const next = replaceImageAlign(rt.doc.content, src, align);
+    if (next !== rt.doc.content) {
+      const pane = previewPane();
+      const paneTop = pane.scrollTop;
+      const paneLeft = pane.scrollLeft;
+      const srcTop = rt.editor.scrollDOM.scrollTop;
+      const srcLeft = rt.editor.scrollDOM.scrollLeft;
+      const restore = () => {
+        holdScrollSync();
+        pane.scrollTop = paneTop;
+        pane.scrollLeft = paneLeft;
+        rt.editor.scrollDOM.scrollTop = srcTop;
+        rt.editor.scrollDOM.scrollLeft = srcLeft;
+      };
+      void invoke<DocumentDto>("update_content", { content: next }).then((doc) => {
+        holdScrollSync();
+        applyDoc(doc, true);
+        restore();
+        requestAnimationFrame(restore);
+      });
+    }
+    return;
+  }
   if (act === "done" || act === "closed" || act === "canceled") void markLine(act);
   if (act === "delete") void deleteLine();
   if (act === "insert-video") rt.videoInput.click();

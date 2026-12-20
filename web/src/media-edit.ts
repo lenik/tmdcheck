@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { replaceMediaSize } from "./media";
+import { holdScrollSync, previewPane } from "./scroll-sync";
 import { rt } from "./state";
 import type { DocumentDto } from "./types";
 import { applyDoc } from "./doc";
@@ -68,7 +69,24 @@ export function wireMediaEdit(): void {
     const next = replaceMediaSize(rt.doc.content, resizeMedia.src, size, resizeMedia.kind);
     resizeMedia = null;
     if (next !== rt.doc.content) {
-      void invoke<DocumentDto>("update_content", { content: next }).then((doc) => applyDoc(doc, true));
+      const pane = previewPane();
+      const paneTop = pane.scrollTop;
+      const paneLeft = pane.scrollLeft;
+      const srcTop = rt.editor.scrollDOM.scrollTop;
+      const srcLeft = rt.editor.scrollDOM.scrollLeft;
+      const restore = () => {
+        holdScrollSync();
+        pane.scrollTop = paneTop;
+        pane.scrollLeft = paneLeft;
+        rt.editor.scrollDOM.scrollTop = srcTop;
+        rt.editor.scrollDOM.scrollLeft = srcLeft;
+      };
+      void invoke<DocumentDto>("update_content", { content: next }).then((doc) => {
+        holdScrollSync();
+        applyDoc(doc, true);
+        restore();
+        requestAnimationFrame(restore);
+      });
     }
   };
 

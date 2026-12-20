@@ -56,6 +56,7 @@ rt.app.innerHTML = `
         </div>
         <div class="tool-group">
           ${iconButton('data-act="design-mode"', icons.design, rt.t.designMode)}
+          ${iconButton('data-act="typewriter-mode"', icons.typewriter, rt.t.typewriterNormal)}
           <button type="button" class="tool-pill" data-act="immersive-asr" title="${rt.t.immersiveAsr}" aria-label="${rt.t.immersiveAsr}" aria-pressed="false">${icons.speech}<span>ASR</span></button>
         </div>
         <div class="tool-group">

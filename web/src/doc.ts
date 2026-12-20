@@ -21,12 +21,13 @@ import { localeInfo } from "./i18n";
 import { icons } from "./icons";
 import { showMediaMenu, toggleRecord } from "./media-ui";
 import { paintCrumbs, paintNav } from "./nav";
-import { applyZoom, paintDesign, paintMode, paintPreview, toggleDesignMode } from "./preview-ui";
+import { applyZoom, paintDesign, paintMode, paintPreview, toggleDesignMode, toggleTypewriterMode } from "./preview-ui";
 import { printDoc } from "./print";
 import {
   asMode,
   holdScrollSync,
   previewLineAtTop,
+  previewPane,
   scrollPreviewToLine,
   scrollSourceToLine,
   sourceLineAtTop,
@@ -69,6 +70,7 @@ export function applyChrome(): void {
   tip('[data-act="insert-image"]', rt.t.insertImage);
   tip('[data-act="insert-media"]', rt.t.media);
   tip('[data-act="design-mode"]', rt.t.designMode);
+  tip('[data-act="typewriter-mode"]', rt.doc.settings.typewriter_mode ? rt.t.typewriterActive : rt.t.typewriterNormal);
   tip('[data-act="immersive-asr"]', rt.t.immersiveAsr);
   tip('[data-act="done"]', rt.t.markDone);
   tip('[data-act="closed"]', rt.t.markClosed);
@@ -413,7 +415,17 @@ export function rememberEdit(previous: string): void {
 }
 
 export function applyDoc(next: DocumentDto, replaceEditor: boolean): void {
-  const switched = next.tab_id !== rt.doc.tab_id;
+  const prevTabId = rt.doc.tab_id;
+  const switched = next.tab_id !== prevTabId;
+  if (switched && prevTabId) {
+    const pane = previewPane();
+    rt.tabScroll.set(prevTabId, {
+      previewTop: pane.scrollTop,
+      previewLeft: pane.scrollLeft,
+      sourceTop: rt.editor.scrollDOM.scrollTop,
+      sourceLeft: rt.editor.scrollDOM.scrollLeft,
+    });
+  }
   if (!rt.restoringHistory && next.content !== rt.doc.content && !switched) {
     rememberEdit(rt.doc.content);
   }
@@ -452,6 +464,18 @@ export function applyDoc(next: DocumentDto, replaceEditor: boolean): void {
   applyWindowChrome(rt.doc.window);
   if (next.fragment) {
     navigateToAnchor(next.fragment);
+  } else if (switched) {
+    const saved = rt.tabScroll.get(next.tab_id);
+    const restoreScroll = () => {
+      holdScrollSync();
+      const pane = previewPane();
+      pane.scrollTop = saved?.previewTop ?? 0;
+      pane.scrollLeft = saved?.previewLeft ?? 0;
+      rt.editor.scrollDOM.scrollTop = saved?.sourceTop ?? 0;
+      rt.editor.scrollDOM.scrollLeft = saved?.sourceLeft ?? 0;
+    };
+    restoreScroll();
+    requestAnimationFrame(restoreScroll);
   }
   applyZoom();
   applyChrome();
@@ -649,6 +673,7 @@ export function onChromeClick(event: Event): void {
   if (act === "insert-audio") rt.audioInput.click();
   if (act === "insert-record") void toggleRecord();
   if (act === "design-mode") toggleDesignMode();
+  if (act === "typewriter-mode") toggleTypewriterMode();
   if (act === "immersive-asr") void toggleImmersiveAsr();
   if (act === "done" || act === "closed" || act === "canceled") void markLine(act, true);
   if (act === "settings") openSettings();

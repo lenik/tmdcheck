@@ -1,5 +1,6 @@
 const TOOLBAR_PRIORITY: readonly string[] = [
   '[data-act="design-mode"]',
+  '[data-act="typewriter-mode"]',
   '[data-act="immersive-asr"]',
   '[data-act="insert-image"]',
   '[data-act="insert-media"]',
@@ -40,7 +41,7 @@ export function fitToolbar(): void {
   const groups = [...bar.querySelectorAll<HTMLElement>(".tool-group")];
   const items = TOOLBAR_PRIORITY
     .map((sel) => bar.querySelector<HTMLButtonElement>(sel))
-    .filter((btn): btn is HTMLButtonElement => Boolean(btn));
+    .filter((btn): btn is HTMLButtonElement => Boolean(btn) && btn?.dataset.modeHidden !== "1");
 
   const btnWidth = 32;
   const widthFor = (visible: Set<HTMLButtonElement>): number => {

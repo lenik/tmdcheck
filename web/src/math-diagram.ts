@@ -277,6 +277,8 @@ function parseFlowNodeSpec(raw: string): FlowNode {
   return { id, label: s, shape: "rect" };
 }
 
+let diagramSeq = 0;
+
 function renderFlowSvg(nodes: FlowNode[], edges: FlowEdge[], horizontal: boolean): string {
   if (!nodes.length) return "";
   // Topological layering
@@ -345,9 +347,10 @@ function renderFlowSvg(nodes: FlowNode[], edges: FlowEdge[], horizontal: boolean
       maxY = Math.max(maxY, y + nh + pad);
     });
   }
+  const arrowId = `tmd-arrow-${++diagramSeq}`;
   const parts: string[] = [
-    `<svg class="tmd-diagram-svg" viewBox="0 0 ${maxX} ${maxY}" width="${maxX}" height="${maxY}" role="img">`,
-    `<defs><marker id="tmd-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="currentColor"/></marker></defs>`,
+    `<svg xmlns="http://www.w3.org/2000/svg" class="tmd-diagram-svg" viewBox="0 0 ${maxX} ${maxY}" width="${maxX}" height="${maxY}" role="img">`,
+    `<defs><marker id="${arrowId}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="currentColor"/></marker></defs>`,
   ];
   for (const e of edges) {
     const a = pos.get(e.from);
@@ -358,7 +361,7 @@ function renderFlowSvg(nodes: FlowNode[], edges: FlowEdge[], horizontal: boolean
     const x2 = horizontal ? b.x : b.x + nw / 2;
     const y2 = horizontal ? b.y + nh / 2 : b.y;
     const dash = e.dashed ? ' stroke-dasharray="5 4"' : "";
-    parts.push(`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="currentColor" stroke-width="1.5"${dash} marker-end="url(#tmd-arrow)"/>`);
+    parts.push(`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="currentColor" stroke-width="1.5"${dash} marker-end="url(#${arrowId})"/>`);
     if (e.label) {
       const mx = (x1 + x2) / 2;
       const my = (y1 + y2) / 2 - 4;
@@ -399,7 +402,7 @@ function renderSequenceSvg(lines: string[]): string {
       addActor(part[2] || part[1]);
       continue;
     }
-    const m = line.match(/^([^->:]+?)\s*(--?>>?)\s*([^:]+?)\s*:\s*(.*)$/);
+    const m = line.match(/^(.+?)\s*(--?>>?)[+-]?\s*(.+?)\s*:\s*(.*)$/);
     if (m) {
       const from = m[1].trim();
       const to = m[3].trim();
@@ -417,9 +420,10 @@ function renderSequenceSvg(lines: string[]): string {
   const w = Math.max(320, padX * 2 + (actors.length - 1) * colW + 120);
   const h = topY + boxH + 30 + msgs.length * rowH + 30;
   const actorX = (name: string) => padX + 60 + actors.indexOf(name) * colW;
+  const seqArrowId = `tmd-seq-arrow-${++diagramSeq}`;
   const parts: string[] = [
-    `<svg class="tmd-diagram-svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img">`,
-    `<defs><marker id="tmd-seq-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="currentColor"/></marker></defs>`,
+    `<svg xmlns="http://www.w3.org/2000/svg" class="tmd-diagram-svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img">`,
+    `<defs><marker id="${seqArrowId}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="currentColor"/></marker></defs>`,
   ];
   for (const actor of actors) {
     const cx = actorX(actor);
@@ -433,10 +437,10 @@ function renderSequenceSvg(lines: string[]): string {
     const x2 = actorX(msg.to);
     const dash = msg.dashed ? ' stroke-dasharray="5 4"' : "";
     if (x1 === x2) {
-      parts.push(`<path d="M ${x1} ${y} H ${x1 + 36} V ${y + 18} H ${x1}" fill="none" stroke="currentColor" stroke-width="1.5"${dash} marker-end="url(#tmd-seq-arrow)"/>`);
+      parts.push(`<path d="M ${x1} ${y} H ${x1 + 36} V ${y + 18} H ${x1}" fill="none" stroke="currentColor" stroke-width="1.5"${dash} marker-end="url(#${seqArrowId})"/>`);
       parts.push(`<text x="${x1 + 42}" y="${y + 12}" font-size="11" fill="var(--text)">${escHtml(msg.text)}</text>`);
     } else {
-      parts.push(`<line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" stroke="currentColor" stroke-width="1.5"${dash} marker-end="url(#tmd-seq-arrow)"/>`);
+      parts.push(`<line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" stroke="currentColor" stroke-width="1.5"${dash} marker-end="url(#${seqArrowId})"/>`);
       parts.push(`<text x="${(x1 + x2) / 2}" y="${y - 6}" text-anchor="middle" font-size="11" fill="var(--text)">${escHtml(msg.text)}</text>`);
     }
   });
@@ -472,6 +476,9 @@ function renderFlowchartJs(lines: string[]): string {
         edges.push({ from, to, label, dashed: false });
       }
     }
+  }
+  if (!nodesMap.size) {
+    return renderMermaid(lines.join("\n"));
   }
   return renderFlowSvg([...nodesMap.values()], edges, false);
 }
@@ -512,7 +519,7 @@ export function isDiagramLang(lang: string): boolean {
   return l === "mermaid" || l === "seq" || l === "sequence" || l === "flowchart" || l === "flow";
 }
 
-export function renderDiagramHtml(lang: string, code: string): string {
+export function renderDiagramHtml(lang: string, code: string, lineAttrs = ""): string {
   const l = lang.trim().toLowerCase();
   let svg = "";
   if (l === "seq" || l === "sequence") {
@@ -523,7 +530,7 @@ export function renderDiagramHtml(lang: string, code: string): string {
     svg = renderMermaid(code);
   }
   if (!svg) {
-    return `<pre class="tmd-diagram-fallback"><code>${escHtml(code)}</code></pre>`;
+    return `<pre class="tmd-diagram-fallback"${lineAttrs}><code class="language-${escHtml(l)}">${escHtml(code)}</code></pre>\n`;
   }
-  return `<div class="tmd-diagram" data-diagram="${escHtml(l)}">${svg}</div>`;
+  return `<div class="tmd-diagram" data-diagram="${escHtml(l)}" data-source="${escHtml(code)}" contenteditable="false"${lineAttrs}>${svg}</div>\n`;
 }
