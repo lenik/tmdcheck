@@ -50,7 +50,7 @@ export function menuItems(id: string): MenuItem[] {
   if (id === "file") {
     return [
       { label: rt.t.newFile, act: "new", accel: "Ctrl+N" },
-      { label: "New from Template…", act: "new-template" },
+      { label: rt.t.newFromTemplate, act: "new-template" },
       { label: rt.t.open, act: "open", accel: "Ctrl+O" },
       { label: "", act: "", sep: true },
       {
@@ -78,14 +78,14 @@ export function menuItems(id: string): MenuItem[] {
       { label: rt.t.print, act: "print", accel: "Ctrl+P" },
       { label: rt.t.printPreview, act: "print-preview" },
       {
-        label: "Export / Sync…",
+        label: rt.t.exportSync,
         act: "export-sync",
         submenu: [
-          { label: "Export Standalone HTML (.html)…", act: "export-html" },
-          { label: "Export PDF (.pdf)…", act: "export-pdf" },
-          { label: "Export iCalendar (.ics)…", act: "export-ics" },
-          { label: "Import iCalendar (.ics)…", act: "import-ics" },
-          { label: "CalDAV Sync…", act: "caldav-sync" },
+          { label: rt.t.exportHtml, act: "export-html" },
+          { label: rt.t.exportPdf, act: "export-pdf" },
+          { label: rt.t.exportIcs, act: "export-ics" },
+          { label: rt.t.importIcs, act: "import-ics" },
+          { label: rt.t.caldavSync, act: "caldav-sync" },
         ],
       },
       { label: "", act: "", sep: true },
@@ -95,7 +95,7 @@ export function menuItems(id: string): MenuItem[] {
   }
   if (id === "search") {
     return [
-      { label: "Command Palette…", act: "command-palette", accel: "Ctrl+K" },
+      { label: rt.t.commandPalette, act: "command-palette", accel: "Ctrl+K" },
       { label: "", act: "", sep: true },
       { label: rt.t.findTitle, act: "find", accel: "Ctrl+F" },
       { label: rt.t.replaceTitle, act: "replace", accel: "Ctrl+H" },
@@ -121,7 +121,7 @@ export function menuItems(id: string): MenuItem[] {
   if (id === "insert") {
     return [
       { label: rt.t.insertTask, act: "insert-task", accel: "Ctrl+Enter" },
-      { label: "Insert Template…", act: "insert-template" },
+      { label: rt.t.insertTemplate, act: "insert-template" },
       { label: rt.t.insertList, act: "insert-list", accel: "Ctrl+Alt+O" },
       { label: rt.t.insertBullets, act: "insert-bullets", accel: "Ctrl+Alt+U" },
       { label: rt.t.insertTable, act: "insert-table", accel: "Ctrl+Alt+T" },
@@ -140,18 +140,18 @@ export function menuItems(id: string): MenuItem[] {
       { label: rt.t.markCanceled, act: "canceled" },
       { label: rt.t.markPrivate, act: "private", accel: "Ctrl+'" },
       { label: rt.t.editSchedule, act: "edit-schedule", accel: "Ctrl+Alt+S" },
-      { label: "Project Task Agenda…", act: "agenda", accel: "Ctrl+Shift+T" },
-      { label: "Project Timeline / Gantt…", act: "timeline-gantt" },
-      { label: "Kanban Board…", act: "kanban-board" },
+      { label: `${rt.t.projectAgenda}…`, act: "agenda", accel: "Ctrl+Shift+T" },
+      { label: `${rt.t.projectTimeline}…`, act: "timeline-gantt" },
+      { label: `${rt.t.kanbanBoard}…`, act: "kanban-board" },
       { label: "", act: "", sep: true },
       {
-        label: "Encrypted Blocks…",
+        label: rt.t.encryptedBlocks,
         act: "crypto-menu",
         submenu: [
-          { label: "Encrypt Selected Task…", act: "crypto-encrypt" },
-          { label: "Unlock Private Blocks…", act: "crypto-unlock" },
-          { label: "Lock Private Blocks", act: "crypto-lock" },
-          { label: "Decrypt Permanently…", act: "crypto-decrypt-perm" },
+          { label: rt.t.encryptSelected, act: "crypto-encrypt" },
+          { label: rt.t.unlockPrivate, act: "crypto-unlock" },
+          { label: rt.t.lockPrivate, act: "crypto-lock" },
+          { label: rt.t.decryptPermanent, act: "crypto-decrypt-perm" },
         ],
       },
       { label: "", act: "", sep: true },
@@ -215,8 +215,8 @@ export function menuItems(id: string): MenuItem[] {
       },
       { label: "", act: "", sep: true },
       { label: rt.t.navigator, act: "nav", accel: "Ctrl+L", checked: rt.navOpen },
-      { label: "Backlinks & Knowledge Graph…", act: "knowledge-graph" },
-      { label: "Git Inline Blame (Source)", act: "toggle-git-blame", checked: isGitBlameEnabled() },
+      { label: `${rt.t.knowledgeGraph}…`, act: "knowledge-graph" },
+      { label: rt.t.gitInlineBlame, act: "toggle-git-blame", checked: isGitBlameEnabled() },
       { label: rt.t.showMenu, act: "toggle-menubar", accel: "F10", checked: Boolean(rt.doc.settings.show_menubar) },
       { label: rt.t.showToolbar, act: "toggle-toolbar", accel: "F9", checked: rt.doc.settings.show_toolbar !== false },
       { label: rt.t.showBreadcrumb, act: "toggle-crumbs", accel: "F8", checked: Boolean(rt.doc.settings.show_crumbs) },

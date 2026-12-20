@@ -6,6 +6,7 @@ import { parseTaskSuffix } from "./task-syntax";
 import { rt } from "./state";
 import type { DocumentDto } from "./types";
 import { escHtml } from "./util/dom";
+import { closeVirtualTab, deactivateVirtualTab, openVirtualTab } from "./vtabs";
 
 type AgendaTaskDto = {
   path: string;
@@ -30,12 +31,6 @@ type AgendaViewMode = "list" | "timeline";
 type SavedFilter = { name: string; query: string };
 
 const SAVED_FILTERS_KEY = "tmdcheck.savedFilters.v1";
-const BUILTIN_FILTERS: SavedFilter[] = [
-  { name: "Overdue", query: "overdue" },
-  { name: "Today", query: "today" },
-  { name: "High (!1..2)", query: "!1..2" },
-  { name: "This Week", query: "week" },
-];
 
 function loadSavedFilters(): SavedFilter[] {
   try {
@@ -208,10 +203,16 @@ function renderTimelineGantt(visible: EnrichedTask[]): string {
   </div>`;
 }
 
+let agendaRoot: HTMLElement | null = null;
+
+function agendaEl<T extends HTMLElement>(sel: string): T | null {
+  return agendaRoot?.querySelector<T>(sel) ?? null;
+}
+
 function renderAgenda(): void {
-  const body = document.getElementById("agenda-body");
-  const summary = document.getElementById("agenda-summary");
-  const chips = document.getElementById("agenda-chips");
+  const body = agendaEl<HTMLElement>("[data-ag-body]");
+  const summary = agendaEl<HTMLElement>("[data-ag-summary]");
+  const chips = agendaEl<HTMLElement>("[data-ag-chips]");
   if (!body || !summary || !chips) return;
 
   const visible = allTasks.filter((t) => {
@@ -233,26 +234,32 @@ function renderAgenda(): void {
     t.ext.assignees.forEach((a) => ats.add(`@${a}`));
     t.ext.tags.forEach((g) => tags.add(`#${g}`));
   }
-  const estStr = totalEst > 0 ? ` · Est ${formatDurationMinutes(totalEst)}` : "";
-  summary.textContent = `${visible.length} tasks · ${overdue} overdue · ${today} today${estStr}`;
+  const estStr = totalEst > 0 ? ` · ${formatDurationMinutes(totalEst)}` : "";
+  summary.textContent = `${visible.length} · ${rt.t.agendaFilterOverdue}: ${overdue} · ${rt.t.agendaFilterToday}: ${today}${estStr}`;
 
   const savedFilters = loadSavedFilters();
+  const builtins: SavedFilter[] = [
+    { name: rt.t.agendaFilterOverdue, query: "overdue" },
+    { name: rt.t.agendaFilterToday, query: "today" },
+    { name: rt.t.agendaFilterHigh, query: "!1..2" },
+    { name: rt.t.agendaFilterWeek, query: "week" },
+  ];
   const viewSwitch = `
     <span class="agenda-view-switch">
-      <button type="button" class="agenda-chip${viewMode === "list" ? " active" : ""}" data-agenda-view="list">List</button>
-      <button type="button" class="agenda-chip${viewMode === "timeline" ? " active" : ""}" data-agenda-view="timeline">Timeline / Gantt</button>
+      <button type="button" class="agenda-chip${viewMode === "list" ? " active" : ""}" data-agenda-view="list">${escHtml(rt.t.agendaList)}</button>
+      <button type="button" class="agenda-chip${viewMode === "timeline" ? " active" : ""}" data-agenda-view="timeline">${escHtml(rt.t.agendaTimeline)}</button>
     </span>`;
   const smartChips = [
-    ...BUILTIN_FILTERS.map(
+    ...builtins.map(
       (f) =>
         `<button type="button" class="agenda-chip smart${textFilter.trim() === f.query ? " active" : ""}" data-agenda-chip="${escHtml(f.query)}">${escHtml(f.name)}</button>`,
     ),
     ...savedFilters.map(
       (f, idx) =>
-        `<span class="agenda-saved-chip"><button type="button" class="agenda-chip smart${textFilter.trim() === f.query ? " active" : ""}" data-agenda-chip="${escHtml(f.query)}">${escHtml(f.name)}</button><button type="button" class="agenda-chip-del" data-del-filter="${idx}" title="Remove saved view">&times;</button></span>`,
+        `<span class="agenda-saved-chip"><button type="button" class="agenda-chip smart${textFilter.trim() === f.query ? " active" : ""}" data-agenda-chip="${escHtml(f.query)}">${escHtml(f.name)}</button><button type="button" class="agenda-chip-del" data-del-filter="${idx}" title="${escHtml(rt.t.closeTab)}">&times;</button></span>`,
     ),
     textFilter.trim()
-      ? `<button type="button" class="agenda-chip save-view" data-save-filter="1">+ Save View</button>`
+      ? `<button type="button" class="agenda-chip save-view" data-save-filter="1">${escHtml(rt.t.agendaSaveView)}</button>`
       : "",
   ].join("");
   const tagChips = [...[...ats].slice(0, 6), ...[...tags].slice(0, 6)]
@@ -284,22 +291,22 @@ function renderAgenda(): void {
       const g = urgencyBucket(t.schedKind);
       addTo(g.rank, g.label, t);
     } else if (groupMode === "file") {
-      addTo(1, t.rel_path || "Untitled", t);
+      addTo(1, t.rel_path || rt.t.untitled, t);
     } else if (groupMode === "priority") {
       const p = t.ext.priority ?? 99;
-      addTo(p, p < 99 ? `P${p}` : "No Priority", t);
+      addTo(p, p < 99 ? `P${p}` : rt.t.kbNoPriority, t);
     } else if (groupMode === "assignee") {
-      if (!t.ext.assignees.length) addTo(99, "Unassigned", t);
+      if (!t.ext.assignees.length) addTo(99, "-", t);
       else t.ext.assignees.forEach((a) => addTo(1, `@${a}`, t));
     } else {
-      if (!t.ext.tags.length) addTo(99, "Untagged", t);
+      if (!t.ext.tags.length) addTo(99, rt.t.kbUntagged, t);
       else t.ext.tags.forEach((g) => addTo(1, `#${g}`, t));
     }
   }
 
   const ordered = [...buckets.values()].sort((a, b) => a.rank - b.rank || a.label.localeCompare(b.label));
   if (!ordered.length) {
-    body.innerHTML = `<div class="agenda-empty">No matching tasks across project files.</div>`;
+    body.innerHTML = `<div class="agenda-empty">${escHtml(rt.t.agendaNoMatch)}</div>`;
     return;
   }
 
@@ -319,7 +326,7 @@ function renderAgenda(): void {
           ].join("");
           const sched = t.schedLabel ? `<span class="agenda-sched sched-${t.schedKind}">${escHtml(t.schedLabel)}</span>` : "";
           return `<div class="agenda-row${checked}" data-agenda-path="${escHtml(t.path)}" data-agenda-line="${t.line}">
-            <button type="button" class="agenda-chk" data-agenda-toggle="1" title="Toggle task">${t.mark === "open" ? "☐" : "☑"}</button>
+            <button type="button" class="agenda-chk" data-agenda-toggle="1">${t.mark === "open" ? "☐" : "☑"}</button>
             <div class="agenda-text">
               <div class="agenda-title">${escHtml(t.cleanText)} ${pills}</div>
               <div class="agenda-meta">${escHtml(t.rel_path)}:${t.line}</div>
@@ -334,23 +341,12 @@ function renderAgenda(): void {
 }
 
 export function closeAgendaModal(): void {
-  const modal = document.getElementById("agenda-modal");
-  if (modal) modal.hidden = true;
+  closeVirtualTab("vtab:agenda");
 }
 
-export async function openAgendaModal(initialFilter = "", mode?: AgendaViewMode): Promise<void> {
-  const modal = document.getElementById("agenda-modal");
-  const filterInput = document.getElementById("agenda-filter") as HTMLInputElement | null;
-  if (!modal || !filterInput) return;
-  modal.hidden = false;
-  if (mode) viewMode = mode;
-  filterInput.placeholder = "Smart filter: e.g. @me + overdue + !1..2 + #tag";
-  if (initialFilter) {
-    textFilter = initialFilter;
-    filterInput.value = initialFilter;
-  }
-  const body = document.getElementById("agenda-body");
-  if (body) body.innerHTML = `<div class="agenda-empty">Scanning project tasks…</div>`;
+async function scanAndRenderAgenda(): Promise<void> {
+  const body = agendaEl<HTMLElement>("[data-ag-body]");
+  if (body) body.innerHTML = `<div class="agenda-empty">${escHtml(rt.t.agendaScanning)}</div>`;
   try {
     const raw = await invoke<AgendaTaskDto[]>("scan_project_tasks", {
       root: rt.projectRoot || null,
@@ -360,35 +356,56 @@ export async function openAgendaModal(initialFilter = "", mode?: AgendaViewMode)
   } catch (err) {
     if (body) body.innerHTML = `<div class="agenda-empty">${escHtml(String(err))}</div>`;
   }
-  filterInput.focus();
 }
 
-export function wireAgendaModal(): void {
-  const modal = document.getElementById("agenda-modal");
-  const filterInput = document.getElementById("agenda-filter") as HTMLInputElement | null;
-  const groupSel = document.getElementById("agenda-group-sel") as HTMLSelectElement | null;
-  const stateSel = document.getElementById("agenda-state-sel") as HTMLSelectElement | null;
-  const body = document.getElementById("agenda-body");
-  const chips = document.getElementById("agenda-chips");
-  if (!modal || !filterInput || !groupSel || !stateSel || !body || !chips) return;
+function mountAgendaTab(pane: HTMLElement): void {
+  const wrap = document.createElement("div");
+  wrap.className = "vtab-view vtab-agenda";
+  wrap.innerHTML = `
+    <div class="vtab-head">
+      <strong>${escHtml(viewMode === "timeline" ? rt.t.projectTimeline : rt.t.projectAgenda)}</strong>
+      <span class="muted" data-ag-summary></span>
+      <button type="button" class="vtab-refresh-btn" data-ag-refresh>${escHtml(rt.t.agendaRefresh)}</button>
+      <button type="button" class="vtab-close-btn" data-ag-close title="${escHtml(rt.t.closeTab)}">&times;</button>
+    </div>
+    <div class="agenda-controls vtab-agenda-controls">
+      <input type="text" data-ag-filter value="${escHtml(textFilter)}" placeholder="${escHtml(rt.t.agendaSmartPlaceholder)}" />
+      <select data-ag-group>
+        <option value="urgency"${groupMode === "urgency" ? " selected" : ""}>${escHtml(rt.t.agendaGroupUrgency)}</option>
+        <option value="file"${groupMode === "file" ? " selected" : ""}>${escHtml(rt.t.agendaGroupFile)}</option>
+        <option value="priority"${groupMode === "priority" ? " selected" : ""}>${escHtml(rt.t.agendaGroupPriority)}</option>
+        <option value="assignee"${groupMode === "assignee" ? " selected" : ""}>${escHtml(rt.t.agendaGroupAssignee)}</option>
+        <option value="tag"${groupMode === "tag" ? " selected" : ""}>${escHtml(rt.t.agendaGroupTag)}</option>
+      </select>
+      <select data-ag-state>
+        <option value="open"${stateFilter === "open" ? " selected" : ""}>${escHtml(rt.t.agendaOpenOnly)}</option>
+        <option value="all"${stateFilter === "all" ? " selected" : ""}>${escHtml(rt.t.agendaAllTasks)}</option>
+      </select>
+    </div>
+    <div class="agenda-chips vtab-agenda-chips" data-ag-chips></div>
+    <div class="agenda-body vtab-agenda-body" data-ag-body></div>
+  `;
+  pane.innerHTML = "";
+  pane.append(wrap);
+  agendaRoot = wrap;
 
-  modal.addEventListener("click", (e) => {
-    const target = e.target as HTMLElement;
-    if (target === modal || target.closest('[data-act="agenda-close"]')) {
-      closeAgendaModal();
-    }
-  });
+  const filterInput = wrap.querySelector<HTMLInputElement>("[data-ag-filter]")!;
+  const groupSel = wrap.querySelector<HTMLSelectElement>("[data-ag-group]")!;
+  const stateSel = wrap.querySelector<HTMLSelectElement>("[data-ag-state]")!;
+  const chips = wrap.querySelector<HTMLElement>("[data-ag-chips]")!;
+  const body = wrap.querySelector<HTMLElement>("[data-ag-body]")!;
+
+  wrap.querySelector("[data-ag-close]")?.addEventListener("click", () => closeVirtualTab("vtab:agenda"));
+  wrap.querySelector("[data-ag-refresh]")?.addEventListener("click", () => void scanAndRenderAgenda());
 
   filterInput.addEventListener("input", () => {
     textFilter = filterInput.value;
     renderAgenda();
   });
-
   groupSel.addEventListener("change", () => {
     groupMode = groupSel.value as AgendaGroupMode;
     renderAgenda();
   });
-
   stateSel.addEventListener("change", () => {
     stateFilter = stateSel.value as "open" | "all";
     renderAgenda();
@@ -399,6 +416,8 @@ export function wireAgendaModal(): void {
     const viewBtn = target.closest<HTMLElement>("[data-agenda-view]");
     if (viewBtn?.dataset.agendaView) {
       viewMode = viewBtn.dataset.agendaView as AgendaViewMode;
+      const headTitle = wrap.querySelector<HTMLElement>(".vtab-head strong");
+      if (headTitle) headTitle.textContent = viewMode === "timeline" ? rt.t.projectTimeline : rt.t.projectAgenda;
       renderAgenda();
       return;
     }
@@ -406,7 +425,7 @@ export function wireAgendaModal(): void {
     if (saveBtn) {
       const q = textFilter.trim();
       if (!q) return;
-      const name = window.prompt("Name for saved smart view:", q);
+      const name = window.prompt(rt.t.agendaSavePrompt, q);
       if (name && name.trim()) {
         const list = loadSavedFilters();
         list.push({ name: name.trim(), query: q });
@@ -444,11 +463,11 @@ export function wireAgendaModal(): void {
       e.stopPropagation();
       void invoke<DocumentDto | null>("toggle_file_task", { path, line }).then((maybeDoc) => {
         if (maybeDoc) applyDoc(maybeDoc, true);
-        void openAgendaModal();
+        void scanAndRenderAgenda();
       });
       return;
     }
-    closeAgendaModal();
+    deactivateVirtualTab();
     const jumpTo = () => {
       rt.focusLine = line;
       const el = rt.previewEl.querySelector<HTMLElement>(`[data-line="${line}"]`);
@@ -460,7 +479,27 @@ export function wireAgendaModal(): void {
         requestAnimationFrame(jumpTo);
       });
     } else {
-      jumpTo();
+      requestAnimationFrame(jumpTo);
     }
   });
+
+  void scanAndRenderAgenda();
+}
+
+export async function openAgendaModal(initialFilter = "", mode?: AgendaViewMode): Promise<void> {
+  if (mode) viewMode = mode;
+  if (initialFilter) textFilter = initialFilter;
+  openVirtualTab({
+    id: "vtab:agenda",
+    kind: viewMode === "timeline" ? "timeline" : "agenda",
+    title: () => (viewMode === "timeline" ? rt.t.projectTimeline : rt.t.projectAgenda),
+    mount: mountAgendaTab,
+    unmount: () => {
+      agendaRoot = null;
+    },
+  });
+}
+
+export function wireAgendaModal(): void {
+  // Agenda now renders inside a closable virtual tab; keep hook for compatibility.
 }

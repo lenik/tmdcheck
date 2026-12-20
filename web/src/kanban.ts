@@ -7,6 +7,7 @@ import { formatTaskField, parseTaskSuffix, updateTaskFieldsOnLine } from "./task
 import type { DocumentDto } from "./types";
 import { escHtml } from "./util/dom";
 import { markOnLine } from "./util/markdown";
+import { closeVirtualTab, deactivateVirtualTab, openVirtualTab } from "./vtabs";
 
 type BoardGroupBy = "status" | "priority" | "tag";
 
@@ -54,15 +55,7 @@ function extractBoardCards(content: string): BoardCard[] {
   return cards;
 }
 
-let boardEl: HTMLDivElement | null = null;
 let boardGroup: BoardGroupBy = "status";
-
-function closeKanbanModal(): void {
-  if (boardEl) {
-    boardEl.remove();
-    boardEl = null;
-  }
-}
 
 async function moveCard(line: number, groupBy: BoardGroupBy, targetCol: string): Promise<void> {
   if (groupBy === "status") {
@@ -99,50 +92,46 @@ async function moveCard(line: number, groupBy: BoardGroupBy, targetCol: string):
   applyDoc(updated, true);
 }
 
-export function openKanbanModal(): void {
-  closeKanbanModal();
-  const back = document.createElement("div");
-  back.className = "modal-back open";
-  back.innerHTML = `
-    <div class="dialog tmd-feature-modal tmd-kanban-modal" role="dialog" aria-label="Kanban Board">
-      <div class="modal-head">
-        <strong>Kanban Board</strong>
-        <div class="kanban-tabs">
-          <button type="button" data-kb-group="status">By Status</button>
-          <button type="button" data-kb-group="priority">By Priority</button>
-          <button type="button" data-kb-group="tag">By #Tag</button>
-        </div>
-        <button type="button" class="modal-x" data-kb-close>&times;</button>
+function mountKanbanTab(pane: HTMLElement): void {
+  const wrap = document.createElement("div");
+  wrap.className = "vtab-view vtab-kanban";
+  wrap.innerHTML = `
+    <div class="vtab-head">
+      <strong>${escHtml(rt.t.kanbanBoard)}</strong>
+      <div class="kanban-tabs">
+        <button type="button" data-kb-group="status">${escHtml(rt.t.kbByStatus)}</button>
+        <button type="button" data-kb-group="priority">${escHtml(rt.t.kbByPriority)}</button>
+        <button type="button" data-kb-group="tag">${escHtml(rt.t.kbByTag)}</button>
       </div>
-      <div class="kanban-cols"></div>
+      <button type="button" class="vtab-close-btn" data-kb-close title="${escHtml(rt.t.closeTab)}">&times;</button>
     </div>
+    <div class="kanban-cols vtab-kanban-cols"></div>
   `;
-  document.body.append(back);
-  boardEl = back;
+  pane.append(wrap);
 
-  const colsEl = back.querySelector<HTMLElement>(".kanban-cols")!;
+  const colsEl = wrap.querySelector<HTMLElement>(".kanban-cols")!;
   let dragLine = 0;
 
   const render = () => {
-    back.querySelectorAll<HTMLButtonElement>("[data-kb-group]").forEach((btn) => {
+    wrap.querySelectorAll<HTMLButtonElement>("[data-kb-group]").forEach((btn) => {
       btn.classList.toggle("active", btn.dataset.kbGroup === boardGroup);
     });
     const cards = extractBoardCards(rt.doc.content);
     let columns: { id: string; title: string; cards: BoardCard[] }[] = [];
     if (boardGroup === "status") {
       columns = [
-        { id: "open", title: "Open", cards: cards.filter((c) => c.mark === "open") },
-        { id: "done", title: "Done", cards: cards.filter((c) => c.mark === "done") },
-        { id: "closed", title: "Closed", cards: cards.filter((c) => c.mark === "closed") },
-        { id: "canceled", title: "Canceled", cards: cards.filter((c) => c.mark === "canceled") },
+        { id: "open", title: rt.t.stateOpen, cards: cards.filter((c) => c.mark === "open") },
+        { id: "done", title: rt.t.stateDone, cards: cards.filter((c) => c.mark === "done") },
+        { id: "closed", title: rt.t.stateClosed, cards: cards.filter((c) => c.mark === "closed") },
+        { id: "canceled", title: rt.t.stateCanceled, cards: cards.filter((c) => c.mark === "canceled") },
       ];
     } else if (boardGroup === "priority") {
       columns = [
-        { id: "1", title: "P1 Urgent (!1)", cards: cards.filter((c) => c.priority === 1) },
-        { id: "2", title: "P2 High (!2)", cards: cards.filter((c) => c.priority === 2) },
-        { id: "3", title: "P3 Medium (!3)", cards: cards.filter((c) => c.priority === 3) },
-        { id: "4", title: "P4 Low (!4)", cards: cards.filter((c) => c.priority === 4) },
-        { id: "0", title: "No Priority", cards: cards.filter((c) => !c.priority || c.priority === 5) },
+        { id: "1", title: "P1 (!1)", cards: cards.filter((c) => c.priority === 1) },
+        { id: "2", title: "P2 (!2)", cards: cards.filter((c) => c.priority === 2) },
+        { id: "3", title: "P3 (!3)", cards: cards.filter((c) => c.priority === 3) },
+        { id: "4", title: "P4 (!4)", cards: cards.filter((c) => c.priority === 4) },
+        { id: "0", title: rt.t.kbNoPriority, cards: cards.filter((c) => !c.priority || c.priority === 5) },
       ];
     } else {
       const tagSet = new Set<string>();
@@ -154,7 +143,7 @@ export function openKanbanModal(): void {
           title: `#${t}`,
           cards: cards.filter((c) => c.tags.includes(t)),
         })),
-        { id: "__untagged__", title: "Untagged", cards: cards.filter((c) => c.tags.length === 0) },
+        { id: "__untagged__", title: rt.t.kbUntagged, cards: cards.filter((c) => c.tags.length === 0) },
       ];
     }
 
@@ -178,7 +167,7 @@ export function openKanbanModal(): void {
                   ${badges ? `<div class="kanban-card-meta">${badges}</div>` : ""}
                 </div>`;
               })
-              .join("") || '<div class="kanban-empty">Drop tasks here</div>'}
+              .join("") || `<div class="kanban-empty">${escHtml(rt.t.kbDropHere)}</div>`}
           </div>
         </div>`,
       )
@@ -195,9 +184,11 @@ export function openKanbanModal(): void {
       card.addEventListener("click", () => {
         const ln = Number(card.dataset.kbLine || 0);
         if (ln > 0) {
-          closeKanbanModal();
-          scrollPreviewToLine(ln);
-          scrollSourceToLine(ln);
+          deactivateVirtualTab();
+          requestAnimationFrame(() => {
+            scrollPreviewToLine(ln);
+            scrollSourceToLine(ln);
+          });
         }
       });
     });
@@ -221,10 +212,10 @@ export function openKanbanModal(): void {
     });
   };
 
-  back.addEventListener("click", (event) => {
+  wrap.addEventListener("click", (event) => {
     const target = event.target as HTMLElement;
-    if (target === back || target.closest("[data-kb-close]")) {
-      closeKanbanModal();
+    if (target.closest("[data-kb-close]")) {
+      closeVirtualTab("vtab:kanban");
       return;
     }
     const g = target.closest<HTMLElement>("[data-kb-group]")?.dataset.kbGroup as BoardGroupBy | undefined;
@@ -233,12 +224,14 @@ export function openKanbanModal(): void {
       render();
     }
   });
-  const onKey = (event: KeyboardEvent) => {
-    if (event.key === "Escape") {
-      closeKanbanModal();
-      window.removeEventListener("keydown", onKey);
-    }
-  };
-  window.addEventListener("keydown", onKey);
   render();
+}
+
+export function openKanbanModal(): void {
+  openVirtualTab({
+    id: "vtab:kanban",
+    kind: "kanban",
+    title: () => rt.t.kanbanBoard,
+    mount: mountKanbanTab,
+  });
 }

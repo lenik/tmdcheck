@@ -44,6 +44,7 @@ import {
   toggleDesignMode,
 } from "./preview-ui";
 import { isPrintModalOpen, printDoc } from "./print";
+import { closeVirtualTab, getActiveVirtualTabId } from "./vtabs";
 import { closeAlert } from "./alert";
 import { closeColorDialog, openColorDialog } from "./color-dialog";
 import { closeScheduleDialog, openScheduleDialog } from "./schedule-dialog";
@@ -631,7 +632,12 @@ window.addEventListener("keydown", (event) => {
     void onNew();
   } else if (key === "w") {
     event.preventDefault();
-    void confirmCloseTab(rt.doc.tab_id, (next) => applyDoc(next, true));
+    const activeV = getActiveVirtualTabId();
+    if (activeV) {
+      closeVirtualTab(activeV);
+    } else {
+      void confirmCloseTab(rt.doc.tab_id, (next) => applyDoc(next, true));
+    }
   } else if (key === "k" && !event.altKey && !event.shiftKey) {
     event.preventDefault();
     void openCommandPalette();

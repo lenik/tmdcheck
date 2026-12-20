@@ -6,6 +6,7 @@ import { hideMenu } from "./components/context-menu";
 import { showPick } from "./components/grid-picker";
 import { paintMenubar } from "./components/menubar";
 import { paintTabs } from "./components/tabs";
+import { refreshActiveVirtualTab } from "./vtabs";
 import {
   hideLocaleMenu,
   hideLookMenu,
@@ -380,8 +381,10 @@ export function applyChrome(): void {
   set("#color-apply", rt.t.apply);
   set("#color-cancel", rt.t.cancel);
   set("#about-blurb", rt.t.aboutBlurb);
+  set("#about-copyright", rt.t.aboutCopyright);
   set("#about-history", rt.t.versionInfo);
   set("#about-close", rt.t.closeWindow);
+  refreshActiveVirtualTab();
   set("#history-title", rt.t.versionHistory);
   set("#history-close", rt.t.closeWindow);
   document.querySelector<HTMLButtonElement>('[data-win="min"]')!.textContent = "–";

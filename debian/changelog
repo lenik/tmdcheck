@@ -1,3 +1,12 @@
+tmdcheck (0.2.4) unstable; urgency=medium
+
+  * Open Kanban, Backlinks & Knowledge Graph, and Agenda/Timeline in
+    closable responsive tabs; localize About copyright with per-script
+    author name and complete all 457 UI translations across all 9
+    locales
+
+ -- Lenik (谢继雷) <lenik@bodz.net>  Sun, 20 Dec 2026 22:05:02 +0800
+
 tmdcheck (0.2.3) unstable; urgency=medium
 
   * Tighten task indicator spacing, add [[Print Sample]] demo link,

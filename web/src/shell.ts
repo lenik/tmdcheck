@@ -97,6 +97,7 @@ rt.app.innerHTML = `
               <div class="preview-body" id="preview"></div>
             </div>
           </div>
+          <div class="vtab-pane" id="vtab-pane" hidden></div>
         </div>
       </div>
     </div>

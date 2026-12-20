@@ -3,11 +3,14 @@ import { invoke } from "@tauri-apps/api/core";
 import { applyDoc } from "../doc";
 import { rt } from "../state";
 import type { DocumentDto } from "../types";
+import { escHtml } from "../util/dom";
+import { closeVirtualTab, getActiveVirtualTabId, getVirtualTabs, hasVirtualTabs } from "../vtabs";
 
 export function paintTabs(): void {
-  rt.tabsEl.hidden = !rt.doc.tabs_enabled;
-  rt.workspace.classList.toggle("with-tabs", rt.doc.tabs_enabled);
-  if (!rt.doc.tabs_enabled) {
+  const showBar = rt.doc.tabs_enabled || hasVirtualTabs();
+  rt.tabsEl.hidden = !showBar;
+  rt.workspace.classList.toggle("with-tabs", showBar);
+  if (!showBar) {
     rt.tabsEl.innerHTML = "";
     rt.renamingTab = null;
     return;
@@ -15,13 +18,21 @@ export function paintTabs(): void {
   if (rt.renamingTab != null && rt.tabsEl.querySelector(".tab-rename")) {
     return;
   }
-  rt.tabsEl.innerHTML = rt.doc.tabs
+  const activeVTab = getActiveVirtualTabId();
+  const docHtml = rt.doc.tabs
     .map((tab) => {
-      const active = tab.id === rt.doc.tab_id ? " active" : "";
+      const active = !activeVTab && tab.id === rt.doc.tab_id ? " active" : "";
       const dirty = tab.dirty ? " dirty" : "";
-      return `<button type="button" class="tab${active}${dirty}" draggable="true" data-tab="${tab.id}">${tab.title}${tab.dirty ? " *" : ""}</button>`;
+      return `<button type="button" class="tab${active}${dirty}" draggable="true" data-tab="${tab.id}">${escHtml(tab.title)}${tab.dirty ? " *" : ""}</button>`;
     })
     .join("");
+  const vtabHtml = getVirtualTabs()
+    .map((vt) => {
+      const active = activeVTab === vt.id ? " active" : "";
+      return `<button type="button" class="tab vtab${active}" data-vtab="${escHtml(vt.id)}"><span class="vtab-title">${escHtml(vt.title())}</span><span class="tab-close-x" data-vtab-close="${escHtml(vt.id)}" title="${escHtml(rt.t.closeTab)}">&times;</span></button>`;
+    })
+    .join("");
+  rt.tabsEl.innerHTML = docHtml + vtabHtml;
   if (rt.renamingTab != null) {
     beginRename(rt.renamingTab);
   }
@@ -101,6 +112,12 @@ export function switchTab(delta: number): void {
 
 export function closeTabFromEvent(event: MouseEvent): void {
   if (event.button !== 1) {
+    return;
+  }
+  const vtab = (event.target as HTMLElement).closest<HTMLElement>("[data-vtab]");
+  if (vtab?.dataset.vtab) {
+    event.preventDefault();
+    closeVirtualTab(vtab.dataset.vtab);
     return;
   }
   const tab = (event.target as HTMLElement).closest<HTMLElement>("[data-tab]");

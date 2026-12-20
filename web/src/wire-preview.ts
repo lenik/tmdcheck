@@ -1,6 +1,7 @@
 import { showAlert } from "./alert";
 import { openAgendaModal } from "./agenda";
 import { openGalleryFromPreview } from "./gallery";
+import { activateVirtualTab, closeVirtualTab, deactivateVirtualTab } from "./vtabs";
 import { openCryptoModal } from "./crypto-ui";
 import { invoke } from "@tauri-apps/api/core";
 import { editorLine } from "./editor";
@@ -721,10 +722,23 @@ window.addEventListener("keyup", (event) => {
 });
 
 rt.tabsEl.addEventListener("click", (event) => {
-  const tab = (event.target as HTMLElement).closest<HTMLElement>("[data-tab]");
+  const target = event.target as HTMLElement;
+  const vclose = target.closest<HTMLElement>("[data-vtab-close]");
+  if (vclose?.dataset.vtabClose) {
+    event.stopPropagation();
+    closeVirtualTab(vclose.dataset.vtabClose);
+    return;
+  }
+  const vtab = target.closest<HTMLElement>("[data-vtab]");
+  if (vtab?.dataset.vtab) {
+    activateVirtualTab(vtab.dataset.vtab);
+    return;
+  }
+  const tab = target.closest<HTMLElement>("[data-tab]");
   if (!tab) {
     return;
   }
+  deactivateVirtualTab();
   void invoke<DocumentDto>("switch_tab", { id: Number(tab.dataset.tab) }).then((next) =>
     applyDoc(next, true),
   );
