@@ -32,6 +32,7 @@ import { wireShortcutCapture } from "./shortcut-capture";
 import { openAgendaModal, wireAgendaModal } from "./agenda";
 import { openGraphModal } from "./graph";
 import { openKanbanModal } from "./kanban";
+import { maybeStartFirstLaunchTour, startGuidedTour } from "./tour";
 import { openTemplatesModal } from "./templates";
 import { registerPaletteCommands, wireCommandPalette } from "./command-palette";
 import { lockPrivateSession, openCryptoModal, wireCryptoModal } from "./crypto-ui";
@@ -58,6 +59,7 @@ registerPaletteCommands([
   { label: "Project Task Agenda", detail: "Ctrl+Shift+T · Aggregate tasks & smart filters across project", act: () => void openAgendaModal("", "list") },
   { label: "Project Timeline / Gantt", detail: "Horizontal timeline for scheduled project tasks", act: () => void openAgendaModal("", "timeline") },
   { label: "Kanban Board", detail: "Interactive drag-and-drop task board by Status, Priority, or #Tag", act: () => openKanbanModal() },
+  { label: "Guided Tour", detail: "Interactive walkthrough of tmdcheck features", act: () => startGuidedTour() },
   { label: "Insert Document / Task Template…", detail: "Daily Journal, Meeting Minutes, Sprint Checklist with {{vars}}", act: () => void openTemplatesModal("insert") },
   { label: "New Document from Template…", detail: "Create a new tab from a built-in or custom template", act: () => void openTemplatesModal("new") },
   { label: "Backlinks & Knowledge Graph", detail: "Inspect [[wiki-link]] backlinks and workspace note graph", act: () => void openGraphModal() },
@@ -217,6 +219,7 @@ void Promise.all([
         rt.themeSwitcher.host.classList.add("toolbar-theme");
         rt.themeSwitcher.host.dataset.corner = "bottom-left";
         void checkCrashDrafts((recovered) => applyDoc(recovered, true));
+        maybeStartFirstLaunchTour();
       }, 0);
     });
   })

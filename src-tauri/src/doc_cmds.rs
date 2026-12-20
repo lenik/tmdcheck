@@ -158,8 +158,26 @@ pub(crate) async fn new_document(app: AppHandle, state: tauri::State<'_, AppStat
 }
 
 #[tauri::command]
-pub(crate) async fn open_path(app: AppHandle, path: String) -> Result<DocumentDto, String> {
-    open_into_session(&app, PathBuf::from(path))
+pub(crate) async fn open_path(
+    app: AppHandle,
+    state: tauri::State<'_, AppState>,
+    path: String,
+) -> Result<DocumentDto, String> {
+    let mut target = PathBuf::from(&path);
+    let roots = demo_dirs();
+    let canon = std::fs::canonicalize(&target).unwrap_or_else(|_| target.clone());
+    for root in &roots {
+        if let Ok(rel) = canon.strip_prefix(root) {
+            let parts: Vec<&std::ffi::OsStr> = rel.iter().collect();
+            if parts.len() == 1 {
+                let filename = parts[0].to_string_lossy();
+                let loc = state.config.lock().expect("config").locale.clone();
+                target = resolve_demo_for_locale(root, &filename, Some(&loc));
+                break;
+            }
+        }
+    }
+    open_into_session(&app, target)
 }
 
 pub(crate) fn file_dialog(app: &AppHandle) -> tauri_plugin_dialog::FileDialogBuilder<tauri::Wry> {
@@ -569,6 +587,10 @@ fn locale_candidates(locale: &str) -> Vec<String> {
             out.push(base);
         }
     } else {
+        if lower == "zh" {
+            out.push("zh_CN".into());
+            out.push("zh_TW".into());
+        }
         out.push(lower);
     }
     out

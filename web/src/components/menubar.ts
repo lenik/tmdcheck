@@ -24,6 +24,7 @@ import { isGitBlameEnabled, toggleGitBlame } from "../git-gutter";
 import { openGraphModal } from "../graph";
 import { exportIcsDialog, importIcsDialog, openCaldavModal } from "../ical";
 import { openKanbanModal } from "../kanban";
+import { startGuidedTour } from "../tour";
 import { openScheduleDialog } from "../schedule-dialog";
 import { openSettings } from "../settings";
 import { rt } from "../state";
@@ -33,6 +34,18 @@ import type { DocumentDto, MenuItem } from "../types";
 import { escHtml } from "../util/dom";
 import { hideMenu, menuIcon } from "./context-menu";
 import { hidePick, showPick } from "./grid-picker";
+
+function demoDisplayName(path: string): string {
+  const file = path.split(/[\\/]/).filter(Boolean).pop() || path;
+  const key = file.toLowerCase();
+  if (key === "features.tmd") return rt.t.demoFeatures;
+  if (key === "overview.md") return rt.t.demoOverview;
+  if (key === "printing.tmd") return rt.t.demoPrinting;
+  if (key === "print sample.tmd") return rt.t.demoPrintSample;
+  if (key === "roadmap.tmd") return rt.t.demoRoadmap;
+  if (key === "schedules.tmd") return rt.t.demoSchedules;
+  return file;
+}
 
 export function menuRoots(): { id: string; label: string; access: string }[] {
   return [
@@ -65,7 +78,7 @@ export function menuItems(id: string): MenuItem[] {
         label: rt.t.demo,
         act: "demo",
         submenu: rt.demos.map((path, index) => ({
-          label: path.split("/").filter(Boolean).pop() || path,
+          label: demoDisplayName(path),
           act: `demo-${index}`,
         })),
       },
@@ -201,6 +214,7 @@ export function menuItems(id: string): MenuItem[] {
       { label: rt.t.source, act: "mode-source", accel: "Ctrl+1" },
       { label: rt.t.split, act: "mode-split", accel: "Ctrl+2" },
       { label: rt.t.preview, act: "mode-preview", accel: "Ctrl+3" },
+      { label: "", act: "", sep: true },
       { label: rt.t.kanbanBoard, act: "mode-kanban", accel: "Ctrl+4" },
       { label: rt.t.knowledgeGraph, act: "mode-graph", accel: "Ctrl+5" },
       { label: "", act: "", sep: true },
@@ -227,6 +241,7 @@ export function menuItems(id: string): MenuItem[] {
   }
   return [
     { label: rt.t.help, act: "help", accel: "F1" },
+    { label: rt.t.guidedTour, act: "guided-tour" },
     { label: "", act: "", sep: true },
     { label: rt.t.about, act: "about" },
   ];
@@ -664,5 +679,6 @@ export function runMenuAct(act: string): void {
   }
   if (act === "settings") openSettings();
   if (act === "help") showHelp();
+  if (act === "guided-tour") startGuidedTour();
   if (act === "about") void showAbout();
 }

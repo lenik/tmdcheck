@@ -68,6 +68,8 @@ rt.app.innerHTML = `
           ${iconButton('data-mode="source"', icons.source, rt.t.source)}
           ${iconButton('data-mode="split"', icons.split, rt.t.split)}
           ${iconButton('data-mode="preview"', icons.preview, rt.t.preview)}
+        </div>
+        <div class="tool-group views">
           ${iconButton('data-mode="kanban"', icons.kanban, rt.t.kanbanBoard)}
           ${iconButton('data-mode="graph"', icons.graph, rt.t.knowledgeGraph)}
         </div>

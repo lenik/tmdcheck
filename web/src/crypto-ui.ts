@@ -32,7 +32,21 @@ export function openCryptoModal(mode: CryptoMode, lines?: number[]): void {
   if (!modal || !title || !desc || !ok || !input) return;
 
   cryptoMode = mode;
-  targetLines = lines && lines.length ? lines : rt.selectedLines.length ? [...rt.selectedLines] : [rt.focusLine || 1];
+  if (lines && lines.length) {
+    targetLines = lines;
+  } else if (
+    rt.doc.mode === "source" ||
+    (rt.doc.mode === "split" && Boolean(document.activeElement?.closest(".cm-editor")))
+  ) {
+    const sel = rt.editor.state.selection.main;
+    const fromLn = rt.editor.state.doc.lineAt(sel.from).number;
+    const toLn = rt.editor.state.doc.lineAt(sel.to).number;
+    const arr: number[] = [];
+    for (let ln = fromLn; ln <= toLn; ln += 1) arr.push(ln);
+    targetLines = arr.length ? arr : [1];
+  } else {
+    targetLines = rt.selectedLines.length ? [...rt.selectedLines] : [rt.focusLine || 1];
+  }
 
   if (mode === "encrypt") {
     title.textContent = rt.t.cryptoEncryptTitle;
