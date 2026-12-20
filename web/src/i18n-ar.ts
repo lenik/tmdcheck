@@ -113,7 +113,7 @@ export const ar: Partial<Messages> = {
   record: "تسجيل",
   convertText: "تحويل إلى نص",
   designMode: "تصميم",
-  runMode: "تشغيل",
+  runMode: "أوامر",
   converting: "جارٍ التحويل إلى نص…",
   convertFailed: "تعذّر تحويل هذا المقطع إلى نص.",
   recordFailed: "تعذّر تسجيل الصوت.",

@@ -113,7 +113,7 @@ export const fr: Partial<Messages> = {
   record: "Enregistrer",
   convertText: "Convertir en texte",
   designMode: "Conception",
-  runMode: "Exécution",
+  runMode: "Commande",
   converting: "Conversion en texte…",
   convertFailed: "Impossible de convertir cet extrait en texte.",
   recordFailed: "Impossible d’enregistrer l’audio.",

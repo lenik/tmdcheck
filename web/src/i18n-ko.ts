@@ -113,7 +113,7 @@ export const ko: Partial<Messages> = {
   record: "녹음",
   convertText: "텍스트로 변환",
   designMode: "디자인",
-  runMode: "실행",
+  runMode: "명령",
   converting: "텍스트로 변환 중…",
   convertFailed: "이 클립을 텍스트로 변환할 수 없습니다.",
   recordFailed: "오디오를 녹음할 수 없습니다.",

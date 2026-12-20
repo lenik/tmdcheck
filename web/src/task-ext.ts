@@ -214,6 +214,28 @@ export function cyclePriorityOnLine(lineText: string): string {
   });
 }
 
+export function setPriorityOnLine(lineText: string, priority: number | null): string {
+  return updateTaskFieldsOnLine(lineText, (fields) => {
+    const kept = fields.filter((f) => f.key !== "priority" && f.key !== "p");
+    if (priority !== null && priority >= 1 && priority <= 5) {
+      const val = String(priority);
+      kept.push({ key: "priority", rawKey: "priority", value: val, raw: formatTaskField("priority", val) });
+    }
+    return kept;
+  });
+}
+
+export function setEstimateOnLine(lineText: string, estText: string): string {
+  const clean = estText.trim();
+  return updateTaskFieldsOnLine(lineText, (fields) => {
+    const kept = fields.filter((f) => f.key !== "est" && f.key !== "estimate");
+    if (clean) {
+      kept.push({ key: "est", rawKey: "est", value: clean, raw: formatTaskField("est", clean) });
+    }
+    return kept;
+  });
+}
+
 export function addSpentMinutesOnLine(lineText: string, addMinutes: number): string {
   const mins = Math.max(1, Math.round(addMinutes));
   return updateTaskFieldsOnLine(lineText, (fields) => {

@@ -190,7 +190,7 @@ export function menuItems(id: string): MenuItem[] {
         ],
       },
       { label: "", act: "", sep: true },
-      { label: rt.t.showDone, act: "show-done", checked: rt.doc.settings.show_done !== false },
+      { label: rt.t.showDone, act: "show-done", accel: "Ctrl+Alt+D", checked: rt.doc.settings.show_done !== false },
       { label: rt.t.showHidden, act: "show-hidden", accel: "Ctrl+Alt+H", checked: rt.doc.settings.show_hidden !== false },
       { label: rt.t.showClosed, act: "show-closed", accel: "Ctrl+Alt+C", checked: rt.doc.settings.show_closed !== false },
     ];

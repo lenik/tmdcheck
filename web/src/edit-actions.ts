@@ -357,6 +357,27 @@ export function designActionLines(): number[] {
   return [line > 0 ? line : 1];
 }
 
+export async function indentSelectedTasks(delta: 1 | -1): Promise<void> {
+  const unit = indentUnit();
+  const lines = actionLines();
+  if (!lines.length) return;
+  const bodies = rt.doc.content.split("\n");
+  for (const line of lines) {
+    const idx = line - 1;
+    if (idx < 0 || idx >= bodies.length) continue;
+    if (/^\s*\|/.test(bodies[idx] ?? "")) continue;
+    bodies[idx] = delta > 0 ? `${unit}${bodies[idx] ?? ""}` : unindentLine(bodies[idx] ?? "", unit);
+  }
+  const next = bodies.join("\n");
+  if (next === rt.doc.content) return;
+  try {
+    applyDoc(await invoke<DocumentDto>("update_content", { content: next }), true);
+    selectLines(lines, lines[lines.length - 1] ?? 1, lines[0] ?? 1);
+  } catch (err) {
+    showAlert(String(err));
+  }
+}
+
 export async function indentDesign(delta: 1 | -1): Promise<void> {
   window.clearTimeout(rt.designTimer);
   rt.designTimer = 0;

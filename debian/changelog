@@ -107,6 +107,16 @@ tmdcheck (0.2.2) unstable; urgency=medium
     effects demo (ACLAS, XPrinter, Generic PostScript B&W vs theme-
     applied) and update README / README-zh_CN with feature demo
     screenshots.
+  * Rename Run mode to Command mode with Vim-like keybindings (/ search,
+    d delete or order due, 0-5 priority, [/] open/close, ' private,
+    >/Tab indent, </Shift+Tab unindent, $ estimate duration dialog,
+    p/n/t order asc/desc/default, D/P/T group asc/desc/off, H group
+    header, N numbering cycle, R restart per list); isolate Split
+    preview vs source focus and block typing in Command mode; remove
+    typewriter top/bottom padding from Preview (Source only) and move
+    Typewriter/Normal toggle before Design/Command; bind Ctrl+Alt+D to
+    toggle Show done; turn Keyboard Shortcuts dialog into a sortable
+    Section/Shortcut/Command table.
 
  -- Lenik (谢继雷) <lenik@bodz.net>  Fri, 18 Dec 2026 23:59:00 +0800
 

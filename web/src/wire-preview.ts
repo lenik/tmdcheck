@@ -64,6 +64,21 @@ rt.sourcePane.addEventListener("scroll", syncSplitFromSource);
 
 previewPane().addEventListener("scroll", syncSplitFromPreview);
 
+previewPane().addEventListener("mousedown", (event) => {
+  if (!rt.designMode) {
+    const t = event.target as HTMLElement | null;
+    if (!t?.closest("input, textarea, select, button")) {
+      previewPane().focus({ preventScroll: true });
+    }
+  }
+});
+
+rt.previewEl.addEventListener("beforeinput", (event) => {
+  if (!rt.designMode) {
+    event.preventDefault();
+  }
+});
+
 rt.previewEl.addEventListener("click", (event) => {
   if (event.button !== 0) return;
   const target = event.target as HTMLElement | null;
@@ -361,22 +376,7 @@ rt.previewEl.addEventListener("input", (event) => {
   } else {
     scheduleDesignEdit();
   }
-  if (rt.doc.settings.typewriter_mode) {
-    centerPreviewCaret();
-  }
 });
-
-function centerPreviewCaret(): void {
-  const sel = window.getSelection();
-  if (!sel || sel.rangeCount === 0) return;
-  const range = sel.getRangeAt(0);
-  const rect = range.getBoundingClientRect();
-  if (!rect || (!rect.top && !rect.height)) return;
-  const pane = previewPane();
-  const paneRect = pane.getBoundingClientRect();
-  const target = pane.scrollTop + (rect.top - paneRect.top) - paneRect.height / 2 + rect.height / 2;
-  pane.scrollTop = Math.max(0, target);
-}
 
 function handlePreviewCopyCut(event: ClipboardEvent, cut: boolean): void {
   const sel = window.getSelection();
@@ -809,7 +809,6 @@ document.addEventListener("selectionchange", () => {
   if (!rt.designMode || document.activeElement !== rt.previewEl) return;
   const caret = previewCaretLocation();
   if (caret) paintCursorPos(caret.line, caret.col + 1);
-  if (rt.doc.settings.typewriter_mode) centerPreviewCaret();
 });
 
 rt.menuEl.addEventListener("click", (event) => {

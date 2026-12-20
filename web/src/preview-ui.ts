@@ -1,26 +1,31 @@
 import { invoke } from "@tauri-apps/api/core";
 import { beginRename, moveTab, paintTabs, switchTab } from "./components/tabs";
-import { rememberEdit } from "./doc";
+import { applyDoc, rememberEdit } from "./doc";
 import {
   copySelection,
   deleteLine,
   duplicateSelection,
   indentDesign,
+  indentSelectedTasks,
+  markLine,
   pasteBefore,
   redoEdit,
   swapSelection,
   toggleDone,
   toggleMark,
+  togglePrivate,
   undoEdit,
 } from "./edit-actions";
 import { configureEditor, editorLine, setEditorDoc } from "./editor";
+import { openEstimateDialog } from "./estimate-dialog";
 import { fmt } from "./i18n";
 import { indentCss, lineHeightCss, taskSpacingCss } from "./indent";
 import { alignScheduleColumns, decorateFoldsAndAnchors } from "./preview-enhance";
-import { organizePreviewTasks } from "./task-organize";
+import { organizePreviewTasks, type TaskGroup, type TaskOrder } from "./task-organize";
 import { countTasks, decoratePreviewMedia, previewToMarkdown, renderPreview, type PreviewRenderPrefs } from "./preview";
 import { resolveSchedStyle, SCHED_KINDS } from "./schedule";
 import { asMode, holdScrollSync, previewPane, revealPreviewLine } from "./scroll-sync";
+import { openSearchDialog } from "./search-dialog";
 import {
   pickCurrentPreviewBlock,
   placePreviewCaret,
@@ -29,10 +34,98 @@ import {
   revealSplitTarget,
 } from "./split-sync";
 import { rt } from "./state";
+import { setPriorityOnLine } from "./task-ext";
 import { fitToolbar } from "./toolbar-fit";
 import type { DocumentDto, StateStyles } from "./types";
 import { isTabKey } from "./util/dom";
 import { applyFontPrefsCss, applyItemStyle, fontPrefsOf, normalizeLook, plainStyle, resolveSourceFontFamily, styleIsSet, stylesOf } from "./util/style";
+
+let hudTimer = 0;
+function flashCommandHud(msg: string): void {
+  let el = document.getElementById("cmd-hud-toast");
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "cmd-hud-toast";
+    el.className = "cmd-hud-toast";
+    document.body.appendChild(el);
+  }
+  el.textContent = msg;
+  el.classList.add("show");
+  window.clearTimeout(hudTimer);
+  hudTimer = window.setTimeout(() => {
+    el?.classList.remove("show");
+  }, 1500);
+}
+
+function cycleTaskOrder(base: "due" | "priority" | "alpha" | "state", label: string): void {
+  const cur = (rt.doc.settings.task_order || rt.taskOrder || "default") as TaskOrder;
+  const desc = `${base}-desc` as TaskOrder;
+  const next: TaskOrder = cur === base ? desc : cur === desc ? "default" : base;
+  rt.taskOrder = next;
+  rt.doc.settings.task_order = next;
+  paintPreview(true);
+  const arrow = next === base ? "↑" : next === desc ? "↓" : "default";
+  flashCommandHud(`Order: ${label} (${arrow})`);
+  void invoke<DocumentDto>("save_settings", { patch: { task_order: next } }).then((saved) => applyDoc(saved, false));
+}
+
+function cycleTaskGroup(base: "due" | "priority" | "state", label: string): void {
+  const cur = (rt.doc.settings.task_group || rt.taskGroup || "none") as TaskGroup;
+  const desc = `${base}-desc` as TaskGroup;
+  const next: TaskGroup = cur === base ? desc : cur === desc ? "none" : base;
+  rt.taskGroup = next;
+  rt.doc.settings.task_group = next;
+  paintPreview(true);
+  const arrow = next === base ? "↑" : next === desc ? "↓" : "off";
+  flashCommandHud(`Group: ${label} (${arrow})`);
+  void invoke<DocumentDto>("save_settings", { patch: { task_group: next } }).then((saved) => applyDoc(saved, false));
+}
+
+function toggleGroupHeader(): void {
+  const nextVal = !rt.doc.settings.show_group_header;
+  rt.doc.settings.show_group_header = nextVal;
+  paintPreview(true);
+  flashCommandHud(`Group Header: ${nextVal ? "ON" : "OFF"}`);
+  void invoke<DocumentDto>("save_settings", { patch: { show_group_header: nextVal } }).then((saved) => applyDoc(saved, false));
+}
+
+function cycleTaskNumbering(): void {
+  const cur = (rt.doc.settings.task_numbering || "source") as "none" | "source" | "sequence";
+  const next = cur === "none" ? "source" : cur === "source" ? "sequence" : "none";
+  rt.doc.settings.task_numbering = next;
+  paintPreview(true);
+  const name = next === "none" ? "None" : next === "source" ? "Source" : "In Seq";
+  flashCommandHud(`Numbering: ${name}`);
+  void invoke<DocumentDto>("save_settings", { patch: { task_numbering: next } }).then((saved) => applyDoc(saved, false));
+}
+
+function toggleNumberingRestart(): void {
+  const nextVal = !rt.doc.settings.task_numbering_restart;
+  rt.doc.settings.task_numbering_restart = nextVal;
+  paintPreview(true);
+  flashCommandHud(`Numbering Restart: ${nextVal ? "ON" : "OFF"}`);
+  void invoke<DocumentDto>("save_settings", { patch: { task_numbering_restart: nextVal } }).then((saved) => applyDoc(saved, false));
+}
+
+async function applyPriorityToLines(targetLines: number[], prio: number | null): Promise<void> {
+  if (!targetLines.length) return;
+  const lines = rt.doc.content.split("\n");
+  let changed = false;
+  for (const ln of targetLines) {
+    if (ln >= 1 && ln <= lines.length) {
+      const updated = setPriorityOnLine(lines[ln - 1], prio);
+      if (updated !== lines[ln - 1]) {
+        lines[ln - 1] = updated;
+        changed = true;
+      }
+    }
+  }
+  if (!changed) return;
+  const saved = await invoke<DocumentDto>("update_content", { content: lines.join("\n") });
+  applyDoc(saved, true);
+  selectLines(targetLines, targetLines[targetLines.length - 1], targetLines[0]);
+  flashCommandHud(prio ? `Priority: !${prio}` : "Priority: cleared");
+}
 
 export function paintMode(): void {
   const mode = asMode(rt.doc.mode);
@@ -53,8 +146,9 @@ export function paintDesign(): void {
   const showTypewriter = mode === "source" || mode === "split";
   if (designBtn) {
     designBtn.classList.toggle("active", rt.designMode);
-    designBtn.title = rt.t.designMode;
-    designBtn.setAttribute("aria-label", rt.t.designMode);
+    const tip = `${rt.designMode ? rt.t.designMode : rt.t.runMode} (F5: ${rt.t.designMode} / ${rt.t.runMode})`;
+    designBtn.title = tip;
+    designBtn.setAttribute("aria-label", tip);
     designBtn.setAttribute("aria-pressed", rt.designMode ? "true" : "false");
     designBtn.dataset.modeHidden = showDesign ? "" : "1";
     designBtn.hidden = !showDesign;
@@ -115,6 +209,8 @@ export function toggleDesignMode(): void {
   paintMode();
   if (rt.designMode) {
     rt.previewEl.focus({ preventScroll: true });
+  } else {
+    pane.focus({ preventScroll: true });
   }
   pane.scrollTop = top;
   pane.scrollLeft = left;
@@ -490,8 +586,7 @@ export function switchSplitPaneWithCaret(): void {
         rt.previewEl.focus();
       }
     } else {
-      rt.previewEl.tabIndex = -1;
-      rt.previewEl.focus();
+      previewPane().focus({ preventScroll: true });
     }
     rt.syncingSelect = false;
     return;
@@ -542,7 +637,6 @@ export function paintPreview(force = false): void {
   rt.previewEl.classList.toggle("indent-first-line", Boolean(rt.doc.settings.md_indent_first_line));
   rt.previewEl.classList.toggle("visible-br", rt.doc.settings.md_visible_br !== false);
   rt.previewEl.classList.toggle("preserve-ws", Boolean(rt.doc.settings.md_preserve_whitespace));
-  rt.previewEl.classList.toggle("typewriter-mode", Boolean(rt.doc.settings.typewriter_mode));
   rt.previewEl.spellcheck = Boolean(rt.doc.settings.spell_check);
   rt.previewEl.dataset.look = normalizeLook(rt.doc.settings.look);
   rt.previewEl.dataset.schedDisplay = rt.doc.settings.schedule_display || "right";
@@ -633,14 +727,14 @@ export function previewNavActive(event: KeyboardEvent): boolean {
   if (asMode(rt.doc.mode) === "source") {
     return false;
   }
-  if (!rt.settingsEl.hidden || !rt.helpEl.hidden || rt.openMenu) {
+  if (!rt.settingsEl.hidden || !rt.helpEl.hidden || rt.openMenu || document.querySelector(".modal:not([hidden])")) {
     return false;
   }
   const target = event.target as HTMLElement | null;
   if (target?.closest(".cm-editor, input, textarea, select")) {
     return false;
   }
-  if (rt.designMode && target?.closest("#preview, .preview-pane")) {
+  if (rt.designMode) {
     return false;
   }
   return true;
@@ -738,6 +832,131 @@ export function handlePreviewKey(event: KeyboardEvent): boolean {
     event.preventDefault();
     void toggleDone();
     return true;
+  }
+  if (!meta && !event.altKey) {
+    const key = event.key;
+    const tasks = taskLines();
+    const selLines = rt.selectedLines.length
+      ? rt.selectedLines.filter((ln) => tasks.includes(ln))
+      : tasks.includes(rt.focusLine)
+        ? [rt.focusLine]
+        : [];
+    const hasSel = selLines.length > 0;
+
+    if (key === "/") {
+      event.preventDefault();
+      openSearchDialog(false);
+      return true;
+    }
+    if (key === "Escape" && (rt.selectedLines.length > 0 || tasks.includes(rt.focusLine))) {
+      event.preventDefault();
+      rt.selectedLines = [];
+      rt.focusLine = 0;
+      paintSelection();
+      return true;
+    }
+    if (isTabKey(event)) {
+      event.preventDefault();
+      if (hasSel) void indentSelectedTasks(event.shiftKey ? -1 : 1);
+      return true;
+    }
+    if (hasSel) {
+      if (key === "d") {
+        event.preventDefault();
+        void deleteLine();
+        return true;
+      }
+      if (key >= "0" && key <= "5") {
+        event.preventDefault();
+        const p = Number(key);
+        void applyPriorityToLines(selLines, p === 0 ? null : p);
+        return true;
+      }
+      if (key === "[") {
+        event.preventDefault();
+        void markLine("open");
+        return true;
+      }
+      if (key === "]") {
+        event.preventDefault();
+        void markLine("closed");
+        return true;
+      }
+      if (key === "'") {
+        event.preventDefault();
+        void togglePrivate();
+        return true;
+      }
+      if (key === ">") {
+        event.preventDefault();
+        void indentSelectedTasks(1);
+        return true;
+      }
+      if (key === "<") {
+        event.preventDefault();
+        void indentSelectedTasks(-1);
+        return true;
+      }
+      if (key === "$") {
+        event.preventDefault();
+        openEstimateDialog(selLines);
+        return true;
+      }
+    } else if (key === "d") {
+      event.preventDefault();
+      cycleTaskOrder("due", rt.t.orderDue);
+      return true;
+    }
+
+    if (key === "p") {
+      event.preventDefault();
+      cycleTaskOrder("priority", rt.t.orderPriority);
+      return true;
+    }
+    if (key === "n") {
+      event.preventDefault();
+      cycleTaskOrder("alpha", rt.t.orderAlpha);
+      return true;
+    }
+    if (key === "t") {
+      event.preventDefault();
+      cycleTaskOrder("state", rt.t.orderState);
+      return true;
+    }
+    if (key === "D") {
+      event.preventDefault();
+      cycleTaskGroup("due", rt.t.groupDueDate);
+      return true;
+    }
+    if (key === "P") {
+      event.preventDefault();
+      cycleTaskGroup("priority", rt.t.groupPriority);
+      return true;
+    }
+    if (key === "T") {
+      event.preventDefault();
+      cycleTaskGroup("state", rt.t.groupState);
+      return true;
+    }
+    if (key === "H") {
+      event.preventDefault();
+      toggleGroupHeader();
+      return true;
+    }
+    if (key === "N") {
+      event.preventDefault();
+      cycleTaskNumbering();
+      return true;
+    }
+    if (key === "R") {
+      event.preventDefault();
+      toggleNumberingRestart();
+      return true;
+    }
+    if (key.length === 1) {
+      event.preventDefault();
+      return true;
+    }
   }
   const k = event.key.toLowerCase();
   if (meta && !event.altKey && !event.shiftKey && k === "z") { event.preventDefault(); void undoEdit(); return true; }

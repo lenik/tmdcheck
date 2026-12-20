@@ -588,6 +588,9 @@ window.addEventListener("keydown", (event) => {
   } else if (event.altKey && key === "r") {
     event.preventDefault();
     void toggleRecord();
+  } else if (event.altKey && key === "d") {
+    event.preventDefault();
+    runMenuAct("show-done");
   } else if (event.altKey && key === "h") {
     event.preventDefault();
     runMenuAct("show-hidden");

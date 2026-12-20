@@ -113,7 +113,7 @@ export const de: Partial<Messages> = {
   record: "Aufnehmen",
   convertText: "In Text umwandeln",
   designMode: "Entwurf",
-  runMode: "Ausführen",
+  runMode: "Befehl",
   converting: "Wird in Text umgewandelt…",
   convertFailed: "Dieser Clip konnte nicht in Text umgewandelt werden.",
   recordFailed: "Audio konnte nicht aufgenommen werden.",

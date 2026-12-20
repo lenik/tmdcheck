@@ -2,8 +2,26 @@ import { parseSchedule, scheduleBounds, scheduleKind } from "./schedule";
 import { parseTaskExtensions } from "./task-ext";
 import { rt } from "./state";
 
-export type TaskOrder = "default" | "due" | "start" | "priority" | "alpha" | "state";
-export type TaskGroup = "none" | "priority" | "state" | "due";
+export type TaskOrder =
+  | "default"
+  | "due"
+  | "due-desc"
+  | "start"
+  | "start-desc"
+  | "priority"
+  | "priority-desc"
+  | "alpha"
+  | "alpha-desc"
+  | "state"
+  | "state-desc";
+export type TaskGroup =
+  | "none"
+  | "priority"
+  | "priority-desc"
+  | "state"
+  | "state-desc"
+  | "due"
+  | "due-desc";
 
 const STATE_RANK: Record<string, number> = { open: 0, done: 1, closed: 2, canceled: 3 };
 
@@ -38,31 +56,50 @@ function taskBounds(raw: string): { start: number; due: number } {
 }
 
 function compareTasks(a: HTMLElement, b: HTMLElement, order: TaskOrder): number {
+  const desc = order.endsWith("-desc");
+  const base = desc ? order.slice(0, -5) : order;
+  const dir = desc ? -1 : 1;
   const ra = rawLineText(a);
   const rb = rawLineText(b);
-  if (order === "due") {
-    return taskBounds(ra).due - taskBounds(rb).due;
+  if (base === "due") {
+    const da = taskBounds(ra).due;
+    const db = taskBounds(rb).due;
+    if (da === Number.MAX_SAFE_INTEGER && db === Number.MAX_SAFE_INTEGER) return 0;
+    if (da === Number.MAX_SAFE_INTEGER) return 1;
+    if (db === Number.MAX_SAFE_INTEGER) return -1;
+    return (da - db) * dir;
   }
-  if (order === "start") {
-    return taskBounds(ra).start - taskBounds(rb).start;
+  if (base === "start") {
+    const sa = taskBounds(ra).start;
+    const sb = taskBounds(rb).start;
+    if (sa === Number.MAX_SAFE_INTEGER && sb === Number.MAX_SAFE_INTEGER) return 0;
+    if (sa === Number.MAX_SAFE_INTEGER) return 1;
+    if (sb === Number.MAX_SAFE_INTEGER) return -1;
+    return (sa - sb) * dir;
   }
-  if (order === "priority") {
-    return taskPriority(ra) - taskPriority(rb);
+  if (base === "priority") {
+    const pa = taskPriority(ra);
+    const pb = taskPriority(rb);
+    if (pa === 99 && pb === 99) return 0;
+    if (pa === 99) return 1;
+    if (pb === 99) return -1;
+    return (pa - pb) * dir;
   }
-  if (order === "alpha") {
-    return taskLabel(a).localeCompare(taskLabel(b));
+  if (base === "alpha") {
+    return taskLabel(a).localeCompare(taskLabel(b)) * dir;
   }
-  if (order === "state") {
+  if (base === "state") {
     const sa = STATE_RANK[a.dataset.mark || "open"] ?? 9;
     const sb = STATE_RANK[b.dataset.mark || "open"] ?? 9;
-    return sa - sb;
+    return (sa - sb) * dir;
   }
   return 0;
 }
 
 function groupKey(li: HTMLElement, group: TaskGroup): { rank: number; label: string } {
+  const base = group.endsWith("-desc") ? group.slice(0, -5) : group;
   const raw = rawLineText(li);
-  if (group === "priority") {
+  if (base === "priority") {
     const p = taskPriority(raw);
     if (p <= 1) return { rank: 1, label: rt.t.groupP1 };
     if (p === 2) return { rank: 2, label: rt.t.groupP2 };
@@ -70,7 +107,7 @@ function groupKey(li: HTMLElement, group: TaskGroup): { rank: number; label: str
     if (p < 99) return { rank: 4, label: rt.t.groupP4 };
     return { rank: 99, label: rt.t.groupNone };
   }
-  if (group === "state") {
+  if (base === "state") {
     const mark = li.dataset.mark || "open";
     const labels: Record<string, string> = {
       open: rt.t.stateOpen,
@@ -80,7 +117,7 @@ function groupKey(li: HTMLElement, group: TaskGroup): { rank: number; label: str
     };
     return { rank: STATE_RANK[mark] ?? 9, label: labels[mark] || mark };
   }
-  if (group === "due") {
+  if (base === "due") {
     const { schedule } = parseSchedule(raw);
     if (!schedule) return { rank: 99, label: rt.t.groupUnscheduled };
     const kind = scheduleKind(schedule);
@@ -128,9 +165,13 @@ export function organizePreviewTasks(root: HTMLElement): void {
           }
           bucket.items.push(item);
         }
-        const sortedBuckets = [...buckets.values()].sort(
-          (a, b) => a.rank - b.rank || a.label.localeCompare(b.label),
-        );
+        const groupDesc = group.endsWith("-desc");
+        const sortedBuckets = [...buckets.values()].sort((a, b) => {
+          if (a.rank === 99 && b.rank !== 99) return 1;
+          if (b.rank === 99 && a.rank !== 99) return -1;
+          const cmp = a.rank - b.rank || a.label.localeCompare(b.label);
+          return groupDesc ? -cmp : cmp;
+        });
         const frag = document.createDocumentFragment();
         for (const bucket of sortedBuckets) {
           if (showHeader) {

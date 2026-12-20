@@ -113,7 +113,7 @@ export const ja: Partial<Messages> = {
   record: "録音",
   convertText: "テキストに変換",
   designMode: "デザイン",
-  runMode: "実行",
+  runMode: "コマンド",
   converting: "テキストに変換中…",
   convertFailed: "このクリップをテキストに変換できませんでした。",
   recordFailed: "音声を録音できませんでした。",

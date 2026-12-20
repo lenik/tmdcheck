@@ -113,7 +113,7 @@ export const es: Partial<Messages> = {
   record: "Grabar",
   convertText: "Convertir a texto",
   designMode: "Diseño",
-  runMode: "Ejecución",
+  runMode: "Comando",
   converting: "Convirtiendo a texto…",
   convertFailed: "No se pudo convertir ese clip a texto.",
   recordFailed: "No se pudo grabar audio.",

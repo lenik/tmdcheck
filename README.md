@@ -53,8 +53,8 @@
 
 ### Views & Editing
 - **Three view modes** (`Ctrl+1` / `Ctrl+2` / `Ctrl+3`): **Preview**, **Split** (with bidirectional line/column caret and scroll sync), and **Source**.
-- **Run & Design preview** (`F5`):
-  - **Run** (default): click any task checkbox to cycle open → done → closed (canceled `/` returns to open).
+- **Command & Design preview** (`F5`):
+  - **Command** (default): Vim-like keyboard command mode where keys act as commands (`/` search, `Space` toggle done, `d` delete/order due, `0`–`5` priority, `[` open, `]` close, `'` private, `>`/`Tab` indent, `<`/`Shift+Tab` unindent, `$` estimate, `p`/`n`/`t` sort, `D`/`P`/`T`/`H`/`N`/`R` group & numbering toggles) rather than typing into the document.
   - **Design**: inline rich-text editing with caret, text selection, table cell navigation (`Tab` / `Shift+Tab`), and drag handles to resize images and videos.
 - **Multi-tab workspace**: reorder tabs by dragging, middle-click to close, double-click the strip for a new tab, `F2` to rename in place, and drop Markdown files onto the window to open.
 - **File tree & breadcrumbs** (`Ctrl+L`): project tree (auto-rooted at `--project-dir`, VCS root, or home) and Places view with file-type icons and full keyboard navigation (arrows, `Enter`/`Space`, `Home`/`End`, `Escape`, type-ahead).

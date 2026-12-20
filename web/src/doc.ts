@@ -69,7 +69,7 @@ export function applyChrome(): void {
   tip('[data-act="insert-table"]', rt.t.insertTable);
   tip('[data-act="insert-image"]', rt.t.insertImage);
   tip('[data-act="insert-media"]', rt.t.media);
-  tip('[data-act="design-mode"]', rt.t.designMode);
+  tip('[data-act="design-mode"]', `${rt.designMode ? rt.t.designMode : rt.t.runMode} (F5: ${rt.t.designMode} / ${rt.t.runMode})`);
   tip('[data-act="typewriter-mode"]', rt.doc.settings.typewriter_mode ? rt.t.typewriterActive : rt.t.typewriterNormal);
   tip('[data-act="immersive-asr"]', rt.t.immersiveAsr);
   tip('[data-act="done"]', rt.t.markDone);

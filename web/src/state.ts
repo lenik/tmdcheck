@@ -1,6 +1,7 @@
 import type { EditorView } from "@codemirror/view";
 import { messages, type Locale } from "./i18n";
 import { type TaskMark } from "./preview";
+import type { TaskGroup, TaskOrder } from "./task-organize";
 import type {
   DocumentDto,
   FontPrefs,
@@ -102,8 +103,8 @@ export const rt = {
   altArmed: false,
   demos: [] as string[],
   foldedLines: new Set<number>(),
-  taskOrder: "default" as "default" | "due" | "start" | "priority" | "alpha" | "state",
-  taskGroup: "none" as "none" | "priority" | "state" | "due",
+  taskOrder: "default" as TaskOrder,
+  taskGroup: "none" as TaskGroup,
   doc: {
     path: null,
     content: "",
