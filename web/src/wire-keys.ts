@@ -1,5 +1,7 @@
 import { confirmCloseTab, requestQuit } from "./alert";
 import { closeAgendaModal, openAgendaModal } from "./agenda";
+import { openGraphModal } from "./graph";
+import { openKanbanModal } from "./kanban";
 import { closeCommandPalette, openCommandPalette } from "./command-palette";
 import { closeCryptoModal } from "./crypto-ui";
 import { closeCaldavModal } from "./ical";
@@ -460,6 +462,29 @@ window.addEventListener("keydown", (event) => {
     void invoke<boolean>("window_toggle_fullscreen").then((on) => {
       document.body.classList.toggle("editor-fullscreen", on);
     });
+    return;
+  }
+  if (event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
+    const ak = event.key.toLowerCase();
+    if (ak === "g") {
+      event.preventDefault();
+      void openAgendaModal("", "timeline");
+      return;
+    }
+    if (ak === "k") {
+      event.preventDefault();
+      openKanbanModal();
+      return;
+    }
+    if (ak === "a") {
+      event.preventDefault();
+      void openAgendaModal("", "list");
+      return;
+    }
+  }
+  if ((event.ctrlKey || event.metaKey) && event.altKey && !event.shiftKey && event.key.toLowerCase() === "g") {
+    event.preventDefault();
+    void openGraphModal();
     return;
   }
   if (event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey && event.key >= "1" && event.key <= "9") {
