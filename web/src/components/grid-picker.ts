@@ -12,7 +12,9 @@ export function insertPick(kind: PickKind, rows: number, cols: number): void {
   if (kind === "table") {
     void insertSnippet(tableSnippet(rows, cols));
   } else {
-    void insertSnippet(listSnippet(kind, cols, rt.doc.settings.md_ul_marker, rt.doc.settings.md_ol_style));
+    const snippet = listSnippet(kind, cols, rt.doc.settings.md_ul_marker, rt.doc.settings.md_ol_style);
+    const firstBreak = snippet.indexOf("\n");
+    void insertSnippet(snippet, firstBreak >= 0 ? firstBreak : snippet.length);
   }
 }
 

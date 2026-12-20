@@ -355,6 +355,14 @@
   color: var(--accent);
   background: color-mix(in srgb, var(--accent) 12%, transparent);
 }
+.preview-body .task-num {
+  display: inline-block;
+  margin-right: 5px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+}
+
 .preview-body .task-lock svg {
   width: 13px;
   height: 13px;

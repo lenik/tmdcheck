@@ -103,7 +103,7 @@ export function listSnippet(kind: "list" | "bullets", count: number, ulMarker = 
   const ones = olStyle === "ones";
   const lines: string[] = [];
   for (let i = 1; i <= count; i += 1) {
-    lines.push(kind === "list" ? `${ones ? 1 : i}. item` : `${ul} item`);
+    lines.push(kind === "list" ? `${ones ? 1 : i}. ` : `${ul} [ ] `);
   }
   return `${lines.join("\n")}\n`;
 }

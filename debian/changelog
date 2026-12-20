@@ -1,5 +1,11 @@
 tmdcheck (0.2.2) unstable; urgency=medium
 
+  * Fix breadcrumb bar to a constant 28px height, remove placeholder
+    text from Insert numbers / Insert tasks (replacing Insert bullets)
+    and place the caret after the marker, ensure Task Order By never
+    mutates source order on Design-mode edits, and add Task -> Numbering
+    submenu (None, In source order, In sequence, Restart for each list)
+    rendering sequence numbers after task indicators in preview.
   * Preserve per-tab scroll positions across wiki-link jumps and tab
     switches, preserve scroll position after image resize/alignment,
     add image RMB alignment menu (Left/Center/Right/Default), execute

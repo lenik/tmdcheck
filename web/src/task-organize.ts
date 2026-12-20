@@ -99,54 +99,106 @@ export function organizePreviewTasks(root: HTMLElement): void {
   const order = (rt.doc.settings.task_order || rt.taskOrder || "default") as TaskOrder;
   const group = (rt.doc.settings.task_group || rt.taskGroup || "none") as TaskGroup;
   const showHeader = Boolean(rt.doc.settings.show_group_header);
-  if (order === "default" && group === "none") return;
+  const numbering = (rt.doc.settings.task_numbering || "none") as "none" | "source" | "sequence";
+  const restartPerList = Boolean(rt.doc.settings.task_numbering_restart);
 
-  const lists = [...root.querySelectorAll<HTMLElement>("ul, ol")];
-  for (const list of lists) {
-    const items = [...list.children].filter(
-      (c): c is HTMLElement => c instanceof HTMLElement && c.classList.contains("task-item"),
-    );
-    if (items.length < 2 && !(group !== "none" && showHeader)) continue;
-    if (!items.length) continue;
-
-    if (order !== "default") {
-      items.sort((a, b) => compareTasks(a, b, order));
-    }
-
-    const isTopLevel = !list.parentElement?.closest("li");
-    if (group !== "none" && isTopLevel) {
-      const buckets = new Map<string, { rank: number; label: string; items: HTMLElement[] }>();
-      for (const item of items) {
-        const g = groupKey(item, group);
-        const key = `${String(g.rank).padStart(2, "0")}:${g.label}`;
-        let bucket = buckets.get(key);
-        if (!bucket) {
-          bucket = { rank: g.rank, label: g.label, items: [] };
-          buckets.set(key, bucket);
-        }
-        bucket.items.push(item);
-      }
-      const sortedBuckets = [...buckets.values()].sort(
-        (a, b) => a.rank - b.rank || a.label.localeCompare(b.label),
+  if (order !== "default" || group !== "none") {
+    const lists = [...root.querySelectorAll<HTMLElement>("ul, ol")];
+    for (const list of lists) {
+      const items = [...list.children].filter(
+        (c): c is HTMLElement => c instanceof HTMLElement && c.classList.contains("task-item"),
       );
-      const frag = document.createDocumentFragment();
-      for (const bucket of sortedBuckets) {
-        if (showHeader) {
-          const head = document.createElement("li");
-          head.className = "task-group-head";
-          head.contentEditable = "false";
-          const span = document.createElement("span");
-          span.textContent = `${bucket.label} (${bucket.items.length})`;
-          head.append(span);
-          frag.append(head);
-        }
-        for (const item of bucket.items) frag.append(item);
+      if (items.length < 2 && !(group !== "none" && showHeader)) continue;
+      if (!items.length) continue;
+
+      if (order !== "default") {
+        items.sort((a, b) => compareTasks(a, b, order));
       }
-      list.append(frag);
-    } else if (order !== "default") {
-      const frag = document.createDocumentFragment();
-      for (const item of items) frag.append(item);
-      list.append(frag);
+
+      const isTopLevel = !list.parentElement?.closest("li");
+      if (group !== "none" && isTopLevel) {
+        const buckets = new Map<string, { rank: number; label: string; items: HTMLElement[] }>();
+        for (const item of items) {
+          const g = groupKey(item, group);
+          const key = `${String(g.rank).padStart(2, "0")}:${g.label}`;
+          let bucket = buckets.get(key);
+          if (!bucket) {
+            bucket = { rank: g.rank, label: g.label, items: [] };
+            buckets.set(key, bucket);
+          }
+          bucket.items.push(item);
+        }
+        const sortedBuckets = [...buckets.values()].sort(
+          (a, b) => a.rank - b.rank || a.label.localeCompare(b.label),
+        );
+        const frag = document.createDocumentFragment();
+        for (const bucket of sortedBuckets) {
+          if (showHeader) {
+            const head = document.createElement("li");
+            head.className = "task-group-head";
+            head.contentEditable = "false";
+            const span = document.createElement("span");
+            span.textContent = `${bucket.label} (${bucket.items.length})`;
+            head.append(span);
+            frag.append(head);
+          }
+          for (const item of bucket.items) frag.append(item);
+        }
+        list.dataset.reordered = "1";
+        list.append(frag);
+      } else if (order !== "default") {
+        const frag = document.createDocumentFragment();
+        for (const item of items) frag.append(item);
+        list.dataset.reordered = "1";
+        list.append(frag);
+      }
     }
   }
+
+  applyTaskNumbering(root, numbering, restartPerList);
+}
+
+function insertTaskNumber(li: HTMLElement, num: number): void {
+  const span = document.createElement("span");
+  span.className = "task-num";
+  span.contentEditable = "false";
+  span.textContent = `${num}.`;
+  const check = li.querySelector<HTMLElement>(":scope > .task-check, :scope > p > .task-check");
+  if (check) {
+    check.insertAdjacentElement("afterend", span);
+  } else {
+    li.prepend(span);
+  }
+}
+
+function applyTaskNumbering(
+  root: HTMLElement,
+  mode: "none" | "source" | "sequence",
+  restartPerList: boolean,
+): void {
+  root.querySelectorAll(".task-num").forEach((el) => el.remove());
+  if (mode === "none") return;
+
+  if (restartPerList) {
+    const lists = [...root.querySelectorAll<HTMLElement>("ul, ol")];
+    for (const list of lists) {
+      const items = [...list.children].filter(
+        (c): c is HTMLElement => c instanceof HTMLElement && c.classList.contains("task-item"),
+      );
+      if (!items.length) continue;
+      const ordered =
+        mode === "source"
+          ? [...items].sort((a, b) => Number(a.dataset.line || 0) - Number(b.dataset.line || 0))
+          : items;
+      ordered.forEach((li, idx) => insertTaskNumber(li, idx + 1));
+    }
+    return;
+  }
+
+  const all = [...root.querySelectorAll<HTMLElement>("li.task-item")];
+  const ordered =
+    mode === "source"
+      ? [...all].sort((a, b) => Number(a.dataset.line || 0) - Number(b.dataset.line || 0))
+      : all;
+  ordered.forEach((li, idx) => insertTaskNumber(li, idx + 1));
 }

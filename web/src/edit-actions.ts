@@ -662,15 +662,16 @@ export async function duplicateSelection(before = false): Promise<void> {
   }
 }
 
-export async function insertSnippet(text: string): Promise<void> {
+export async function insertSnippet(text: string, caretOffset?: number): Promise<void> {
   if (asMode(rt.doc.mode) === "source") {
     const selection = rt.editor.state.selection.main;
     const last = rt.editor.state.doc.lineAt(selection.to).number;
     const after = markOnLine(rt.doc.content, last) ? lineAfterItem(rt.doc.content, last) : last + 1;
     const pos = after > rt.editor.state.doc.lines ? rt.editor.state.doc.length : rt.editor.state.doc.line(after).from;
+    const anchor = caretOffset !== undefined ? pos + caretOffset : pos + text.length;
     rt.editor.dispatch({
       changes: { from: pos, insert: text.endsWith("\n") ? text : `${text}\n` },
-      selection: { anchor: pos + text.length },
+      selection: { anchor },
     });
     rt.editor.focus();
     return;
@@ -687,13 +688,38 @@ export async function insertSnippet(text: string): Promise<void> {
   applyDoc(await invoke<DocumentDto>("insert_before", { line, text: chunk, content: rt.doc.content }), true);
   const added = insertedLineCount(chunk);
   const start = line <= 0 ? Math.max(1, rt.doc.content.split("\n").length - added) : line;
-  let end = start + Math.max(added, 1) - 1;
   const parts = rt.doc.content.split("\n");
+  let firstLine = start;
+  while (firstLine < parts.length && (parts[firstLine - 1] ?? "").trim() === "") {
+    firstLine += 1;
+  }
+  let end = start + Math.max(added, 1) - 1;
   while (end > start && (parts[end - 1] ?? "").trim() === "") {
     end -= 1;
   }
-  rt.focusLine = Math.max(1, end);
+  rt.focusLine = Math.max(1, caretOffset !== undefined ? firstLine : end);
   rt.insertAfter = true;
   rt.selectedLines = [];
   paintSelection();
+  if (caretOffset !== undefined) {
+    const doc = rt.editor.state.doc;
+    const ln = doc.line(Math.max(1, Math.min(doc.lines, firstLine)));
+    const targetPos = Math.min(ln.to, ln.from + caretOffset);
+    rt.editor.dispatch({ selection: { anchor: targetPos }, scrollIntoView: true });
+    if (rt.designMode && asMode(rt.doc.mode) !== "source") {
+      const li = rt.previewEl.querySelector<HTMLElement>(`li[data-line="${firstLine}"]`);
+      if (li) {
+        rt.previewEl.focus({ preventScroll: true });
+        const host = li.querySelector<HTMLElement>(":scope > p") ?? li;
+        const range = document.createRange();
+        range.selectNodeContents(host);
+        range.collapse(false);
+        const sel = window.getSelection();
+        sel?.removeAllRanges();
+        sel?.addRange(range);
+      }
+    } else if (asMode(rt.doc.mode) === "split") {
+      rt.editor.focus();
+    }
+  }
 }

@@ -72,6 +72,7 @@ export function menuIcon(act: string): string {
     "crypto-decrypt-perm": icons.unlock,
     "task-order": icons.sort,
     "task-group": icons.group,
+    "task-numbering": icons.list,
     "mode-preview": icons.preview,
     "mode-split": icons.split,
     "mode-source": icons.source,

@@ -354,6 +354,8 @@ export function applySettings(): void {
       task_order: rt.doc.settings.task_order,
       task_group: rt.doc.settings.task_group,
       show_group_header: rt.doc.settings.show_group_header,
+      task_numbering: rt.doc.settings.task_numbering,
+      task_numbering_restart: rt.doc.settings.task_numbering_restart,
       media_dir: (form.elements.namedItem("media_dir") as HTMLInputElement).value,
       tabs: (form.elements.namedItem("tabs") as HTMLInputElement).checked,
       autosave: (form.elements.namedItem("autosave") as HTMLInputElement).checked,

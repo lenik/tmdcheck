@@ -924,6 +924,7 @@ function inlineMarkdown(node: Node): string {
   }
   if (
     node.classList.contains("task-check") ||
+    node.classList.contains("task-num") ||
     node.classList.contains("task-time") ||
     node.classList.contains("task-lock") ||
     node.classList.contains("task-exts") ||
@@ -1019,6 +1020,7 @@ function blockMarkdown(node: Node, indent = "", prefs: PreviewRenderPrefs = {}):
   if (
     !(node instanceof HTMLElement) ||
     node.classList.contains("task-check") ||
+    node.classList.contains("task-num") ||
     node.classList.contains("task-time") ||
     node.classList.contains("task-lock") ||
     node.classList.contains("task-exts")
@@ -1068,10 +1070,21 @@ function blockMarkdown(node: Node, indent = "", prefs: PreviewRenderPrefs = {}):
     const olOnes = prefs.olStyle === "ones";
     let index = Number(node.getAttribute("start") || "1");
     let out = "";
-    for (const child of node.children) {
-      if (!(child instanceof HTMLElement) || child.tagName !== "LI") {
-        continue;
-      }
+    const liChildren = [...node.children].filter(
+      (child): child is HTMLElement =>
+        child instanceof HTMLElement &&
+        child.tagName === "LI" &&
+        !child.classList.contains("task-group-head"),
+    );
+    if (node.dataset.reordered === "1") {
+      liChildren.sort((a, b) => {
+        const la = Number(a.dataset.line || 0);
+        const lb = Number(b.dataset.line || 0);
+        if (la > 0 && lb > 0) return la - lb;
+        return 0;
+      });
+    }
+    for (const child of liChildren) {
       const marker = ordered ? `${olOnes ? 1 : index}. ` : `${ulMarker} `;
       index += 1;
       const nested: HTMLElement[] = [];

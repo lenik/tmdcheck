@@ -171,6 +171,17 @@ export function menuItems(id: string): MenuItem[] {
         ],
       },
       { label: rt.t.showGroupHeader, act: "show-group-header", checked: Boolean(rt.doc.settings.show_group_header) },
+      {
+        label: rt.t.taskNumbering,
+        act: "task-numbering",
+        submenu: [
+          { label: rt.t.numberingNone, act: "task-numbering-none", checked: (rt.doc.settings.task_numbering || "none") === "none" },
+          { label: rt.t.numberingSource, act: "task-numbering-source", checked: rt.doc.settings.task_numbering === "source" },
+          { label: rt.t.numberingSequence, act: "task-numbering-sequence", checked: rt.doc.settings.task_numbering === "sequence" },
+          { label: "", act: "", sep: true },
+          { label: rt.t.numberingRestart, act: "task-numbering-restart", checked: Boolean(rt.doc.settings.task_numbering_restart) },
+        ],
+      },
       { label: "", act: "", sep: true },
       { label: rt.t.showDone, act: "show-done", checked: rt.doc.settings.show_done !== false },
       { label: rt.t.showHidden, act: "show-hidden", accel: "Ctrl+Alt+H", checked: rt.doc.settings.show_hidden !== false },
@@ -336,13 +347,14 @@ export function isSubmenuAct(act: string | undefined): boolean {
     act === "crypto-menu" ||
     act === "display-schedule" ||
     act === "task-order" ||
-    act === "task-group"
+    act === "task-group" ||
+    act === "task-numbering"
   );
 }
 
 function submenuRoot(act: string): string {
   if (act === "display-schedule") return "view";
-  if (act === "task-order" || act === "task-group" || act === "crypto-menu") return "task";
+  if (act === "task-order" || act === "task-group" || act === "task-numbering" || act === "crypto-menu") return "task";
   return "file";
 }
 
@@ -509,6 +521,20 @@ export function runMenuAct(act: string): void {
     rt.doc.settings.show_group_header = nextVal;
     paintPreview(true);
     void invoke<DocumentDto>("save_settings", { patch: { show_group_header: nextVal } }).then((next) => applyDoc(next, false));
+    return;
+  }
+  if (act === "task-numbering-none" || act === "task-numbering-source" || act === "task-numbering-sequence") {
+    const val = act.slice("task-numbering-".length);
+    rt.doc.settings.task_numbering = val;
+    paintPreview(true);
+    void invoke<DocumentDto>("save_settings", { patch: { task_numbering: val } }).then((next) => applyDoc(next, false));
+    return;
+  }
+  if (act === "task-numbering-restart") {
+    const nextVal = !rt.doc.settings.task_numbering_restart;
+    rt.doc.settings.task_numbering_restart = nextVal;
+    paintPreview(true);
+    void invoke<DocumentDto>("save_settings", { patch: { task_numbering_restart: nextVal } }).then((next) => applyDoc(next, false));
     return;
   }
   if (act.startsWith("sched-display-")) {
