@@ -1,6 +1,7 @@
 // Encrypted private task blocks using Web Crypto API (PBKDF2-SHA256 + AES-256-GCM)
+import { parseTaskSuffix, serializeTaskSuffix, type TaskField } from "./task-syntax";
 
-const ENC_TOKEN_RE = /(?:\[\s*enc\s*::\s*([A-Za-z0-9+/=_-]+)\s*\]|\\?\{enc:([A-Za-z0-9+/=_-]+)\})/;
+const ENC_TOKEN_RE = /\[\s*enc\s*::\s*([A-Za-z0-9+/=_-]+)\s*\]/;
 const PBKDF2_ITERS = 200_000;
 
 let sessionPassphrase: string | null = null;
@@ -23,10 +24,21 @@ export function getCachedDecryption(token: string): string | undefined {
   return decryptedCache.get(token);
 }
 
+export function extractEncField(fields: TaskField[]): { token: string; full: string } | null {
+  for (const f of fields) {
+    if (f.key === "enc" && /^[A-Za-z0-9+/=_-]+$/.test(f.value)) {
+      return { token: f.value, full: f.raw };
+    }
+  }
+  return null;
+}
+
 export function extractEncToken(text: string): { token: string; full: string } | null {
+  const fromFields = extractEncField(parseTaskSuffix(text).fields);
+  if (fromFields) return fromFields;
   const m = text.match(ENC_TOKEN_RE);
   if (!m) return null;
-  return { token: m[1] || m[2], full: m[0] };
+  return { token: m[1], full: m[0] };
 }
 
 function toBase64(bytes: Uint8Array): string {
@@ -97,11 +109,11 @@ export async function decryptPayload(input: string, passphrase: string): Promise
 }
 
 export async function unlockDocumentTokens(content: string, passphrase: string): Promise<number> {
-  const re = /(?:\[\s*enc\s*::\s*([A-Za-z0-9+/=_-]+)\s*\]|\\?\{enc:([A-Za-z0-9+/=_-]+)\})/g;
   const tokens = new Set<string>();
-  let m: RegExpExecArray | null;
-  while ((m = re.exec(content))) {
-    tokens.add(m[1] || m[2]);
+  for (const line of content.split("\n")) {
+    if (!TASK_PREFIX_RE.test(line)) continue;
+    const found = extractEncField(parseTaskSuffix(line).fields);
+    if (found) tokens.add(found.token);
   }
   let unlocked = 0;
   let lastErr: unknown = null;
@@ -126,20 +138,33 @@ export async function encryptTaskLine(line: string, passphrase: string): Promise
   const m = line.match(TASK_PREFIX_RE);
   if (!m) {
     const tok = await encryptPayload(line.trim(), passphrase);
-    return `${tok} {.private}`;
+    return `{.private} ${tok}`;
   }
   const [, prefix, body] = m;
-  if (ENC_TOKEN_RE.test(body)) {
+  const parsed = parseTaskSuffix(body);
+  if (extractEncField(parsed.fields)) {
     return line; // already encrypted
   }
-  const cleanBody = body.replace(/\s*\\?\{\.?(?:private|hide)\}\s*/gi, " ").trim();
-  const tok = await encryptPayload(cleanBody, passphrase);
-  return `${prefix}${tok} {.private}`;
+  const plain = parsed.text.trim();
+  const tok = await encryptPayload(plain, passphrase);
+  const mods = parsed.private ? parsed.modsRaw : [parsed.modsRaw, "{.private}"].filter(Boolean).join(" ");
+  const fields = [...parsed.fields.map((f) => f.raw), tok].join(" ");
+  return `${prefix}${serializeTaskSuffix("", mods, fields, parsed.blockId)}`;
 }
 
 export async function decryptTaskLine(line: string, passphrase: string): Promise<string> {
-  const found = extractEncToken(line);
+  const m = line.match(TASK_PREFIX_RE);
+  if (!m) {
+    const found = extractEncToken(line);
+    if (!found) return line;
+    const plain = await decryptPayload(found.token, passphrase);
+    return line.replace(found.full, plain);
+  }
+  const [, prefix, body] = m;
+  const parsed = parseTaskSuffix(body);
+  const found = extractEncField(parsed.fields);
   if (!found) return line;
   const plain = await decryptPayload(found.token, passphrase);
-  return line.replace(found.full, plain);
+  const keptFields = parsed.fields.filter((f) => f.key !== "enc").map((f) => f.raw).join(" ");
+  return `${prefix}${serializeTaskSuffix(plain, parsed.modsRaw, keptFields, parsed.blockId)}`;
 }

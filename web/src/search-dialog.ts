@@ -3,6 +3,7 @@ import { applyDoc, rememberEdit } from "./doc";
 import { setEditorSearchHighlights } from "./editor";
 import { selectLines } from "./preview-ui";
 import { parseSchedule, setScheduleOnLine, stripPrivate } from "./schedule";
+import { setPrivateOnTaskLine } from "./task-syntax";
 import { asMode, revealPreviewLine } from "./scroll-sync";
 import { rt } from "./state";
 import type { DocumentDto } from "./types";
@@ -166,8 +167,8 @@ function transformLine(line: string, c: Criteria, re: RegExp | null, replText: s
     const ch = setState === "done" ? "x" : setState === "closed" ? "-" : setState === "canceled" ? "/" : " ";
     out = out.replace(/^(\s*(?:>\s*)*(?:[-*+]|\d+[.)])\s+\[)[ xXdD\-\/](\])/, `$1${ch}$2`);
   }
-  if (setFlag === "add-private" && !stripPrivate(out).hidden) out = `${out.replace(/\s+$/, "")} {.private}`;
-  else if (setFlag === "rm-private") out = out.replace(/\s*\\?\{\.?(?:private|hide)\}/gi, "");
+  if (setFlag === "add-private") out = setPrivateOnTaskLine(out, true);
+  else if (setFlag === "rm-private") out = setPrivateOnTaskLine(out, false);
   else if (setFlag === "clear-sched") out = setScheduleOnLine(out, null);
   return out;
 }

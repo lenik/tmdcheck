@@ -1,6 +1,17 @@
+import { parseCssModifierBody } from "./task-syntax";
+
 export type MediaSize = { w: number | null; h: number | null };
 
+export type ImageExtraAttrs = {
+  classes?: string[];
+  id?: string;
+  widthRaw?: string;
+  heightRaw?: string;
+  attrs?: Record<string, string>;
+};
+
 const SIZE_RE = /^=?\s*(\d+)?\s*[xX×]\s*(\d+)?$/;
+const ALT_SIZE_RE = /^(.*?)\|\s*(?:(\d+)?\s*[xX×]\s*(\d+)?|(\d+))\s*$/;
 
 export function parseSizeToken(raw: string | null | undefined): MediaSize | null {
   const text = (raw ?? "").trim();
@@ -14,6 +25,21 @@ export function parseSizeToken(raw: string | null | undefined): MediaSize | null
   return {
     w: match[1] ? Number(match[1]) : null,
     h: match[2] ? Number(match[2]) : null,
+  };
+}
+
+export function parseAltSize(rawAlt: string): { alt: string; size: MediaSize | null } {
+  const m = rawAlt.match(ALT_SIZE_RE);
+  if (!m) return { alt: rawAlt, size: null };
+  const wStr = m[4] || m[2] || "";
+  const hStr = m[3] || "";
+  if (!wStr && !hStr) return { alt: rawAlt, size: null };
+  return {
+    alt: m[1].trimEnd(),
+    size: {
+      w: wStr ? Number(wStr) : null,
+      h: hStr ? Number(hStr) : null,
+    },
   };
 }
 
@@ -31,10 +57,36 @@ export function mdDest(path: string): string {
   return path;
 }
 
-export function imageMarkdown(alt: string, path: string, size?: MediaSize | null): string {
-  const title = sizeTitle(size ?? null);
+export function formatImageAttrBlock(size?: MediaSize | null, extra?: ImageExtraAttrs | null): string {
+  const tokens: string[] = [];
+  if (extra?.id) tokens.push(`#${extra.id}`);
+  if (extra?.classes) {
+    for (const c of extra.classes) {
+      if (c) tokens.push(`.${c}`);
+    }
+  }
+  const wVal = extra?.widthRaw || (size?.w ? String(size.w) : "");
+  const hVal = extra?.heightRaw || (size?.h ? String(size.h) : "");
+  if (wVal) tokens.push(`width=${wVal}`);
+  if (hVal) tokens.push(`height=${hVal}`);
+  if (extra?.attrs) {
+    for (const [k, v] of Object.entries(extra.attrs)) {
+      if (k === "width" || k === "height") continue;
+      tokens.push(/\s/.test(v) ? `${k}="${v}"` : `${k}=${v}`);
+    }
+  }
+  return tokens.length ? `{${tokens.join(" ")}}` : "";
+}
+
+export function imageMarkdown(
+  alt: string,
+  path: string,
+  size?: MediaSize | null,
+  extra?: ImageExtraAttrs | null,
+): string {
   const dest = mdDest(path);
-  return title ? `![${alt}](${dest} "${title}")` : `![${alt}](${dest})`;
+  const block = formatImageAttrBlock(size, extra);
+  return `![${alt}](${dest})${block}`;
 }
 
 export function mediaTag(tag: "audio" | "video", path: string, size?: MediaSize | null): string {
@@ -55,6 +107,22 @@ export function readElementSize(el: HTMLElement): MediaSize {
     w: Number.isFinite(w) && w > 0 ? Math.round(w) : null,
     h: Number.isFinite(h) && h > 0 ? Math.round(h) : null,
   };
+}
+
+export function readImageExtraAttrs(el: HTMLElement): ImageExtraAttrs {
+  const classes = (el.dataset.imgClasses || "").split(/\s+/).filter(Boolean);
+  const id = el.dataset.imgId || "";
+  const widthRaw = el.dataset.imgW || "";
+  const heightRaw = el.dataset.imgH || "";
+  let attrs: Record<string, string> | undefined;
+  if (el.dataset.imgAttrs) {
+    try {
+      attrs = JSON.parse(el.dataset.imgAttrs) as Record<string, string>;
+    } catch {
+      attrs = undefined;
+    }
+  }
+  return { classes, id, widthRaw, heightRaw, attrs };
 }
 
 export function applyElementSize(el: HTMLElement, size: MediaSize): void {
@@ -80,8 +148,29 @@ export function replaceMediaSize(content: string, src: string, size: MediaSize, 
     }
     if (kind === "image") {
       return line.replace(
-        /!\[([^\]]*)\]\((?:<([^>]+)>|([^)\s]+))(?:\s+"[^"]*")?\)/,
-        (_all, alt: string, angled: string, plain: string) => imageMarkdown(alt, angled || plain, size),
+        /!\[([^\]]*)\]\((?:<([^>]+)>|([^)\s]+))(?:\s+"[^"]*")?\)((?:[ \t]?\\?\{[^{}]+\})*)/,
+        (_all, rawAlt: string, angled: string, plain: string, rawBlocks: string) => {
+          const { alt } = parseAltSize(rawAlt);
+          const classes: string[] = [];
+          let id = "";
+          const attrs: Record<string, string> = {};
+          if (rawBlocks) {
+            const re = /\\?\{\s*([^{}]+?)\s*\}/g;
+            let bm: RegExpExecArray | null;
+            while ((bm = re.exec(rawBlocks))) {
+              const parsed = parseCssModifierBody(bm[1], { allowSizeShorthand: true });
+              if (!parsed) continue;
+              for (const c of parsed.classes) {
+                if (!classes.includes(c)) classes.push(c);
+              }
+              if (parsed.id) id = parsed.id;
+              for (const [k, v] of Object.entries(parsed.attrs)) {
+                if (k !== "width" && k !== "height") attrs[k] = v;
+              }
+            }
+          }
+          return imageMarkdown(alt, angled || plain, size, { classes, id, attrs });
+        },
       );
     }
     const tag = kind;

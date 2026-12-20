@@ -1,4 +1,5 @@
-import { parseSchedule, scheduleBounds, scheduleKind, stripPrivate } from "./schedule";
+import { parseSchedule, scheduleBounds, scheduleKind } from "./schedule";
+import { parseTaskExtensions } from "./task-ext";
 import { rt } from "./state";
 
 export type TaskOrder = "default" | "due" | "start" | "priority" | "alpha" | "state";
@@ -13,8 +14,8 @@ function rawLineText(li: HTMLElement): string {
 }
 
 function taskPriority(raw: string): number {
-  const m = raw.match(/\{\s*!(\d)\s*\}|(?:^|\s)!([1-5])(?:\s|$)|#p([1-5])\b/i);
-  if (m) return Number(m[1] || m[2] || m[3]);
+  const p = parseTaskExtensions(raw).ext.priority;
+  if (p !== null) return p;
   if (/\b(?:urgent|critical|p1)\b/i.test(raw) || /(?:^|\s)!!!(?:\s|$)/.test(raw)) return 1;
   if (/\b(?:high|p2)\b/i.test(raw) || /(?:^|\s)!!(?:\s|$)/.test(raw)) return 2;
   if (/\b(?:medium|normal|p3)\b/i.test(raw)) return 3;
@@ -28,7 +29,7 @@ function taskLabel(li: HTMLElement): string {
 }
 
 function taskBounds(raw: string): { start: number; due: number } {
-  const { schedule } = parseSchedule(stripPrivate(raw).text);
+  const { schedule } = parseSchedule(raw);
   const b = scheduleBounds(schedule);
   return {
     start: b.start ? b.start.getTime() : Number.MAX_SAFE_INTEGER,
@@ -80,7 +81,7 @@ function groupKey(li: HTMLElement, group: TaskGroup): { rank: number; label: str
     return { rank: STATE_RANK[mark] ?? 9, label: labels[mark] || mark };
   }
   if (group === "due") {
-    const { schedule } = parseSchedule(stripPrivate(raw).text);
+    const { schedule } = parseSchedule(raw);
     if (!schedule) return { rank: 99, label: rt.t.groupUnscheduled };
     const kind = scheduleKind(schedule);
     if (kind === "overdue") return { rank: 1, label: rt.t.groupOverdue };

@@ -4,6 +4,7 @@ import { applyDoc, rememberEdit } from "./doc";
 import { editorLine } from "./editor";
 import { parseIndent } from "./indent";
 import { previewToMarkdown, type TaskMark } from "./preview";
+import { parseTaskSuffix, setPrivateOnTaskLine } from "./task-syntax";
 import { commitDesignEdit, paintPreview, paintSelection, restoreDesignCaret, selectLines, taskLines } from "./preview-ui";
 import { asMode } from "./scroll-sync";
 import { rt } from "./state";
@@ -444,11 +445,8 @@ export async function togglePrivate(): Promise<void> {
     if (!markOnLine(rt.doc.content, line)) {
       continue;
     }
-    if (/\\?\{\.?(?:private|hide)\}/i.test(text)) {
-      parts[line - 1] = text.replace(/\s*\\?\{\.?(?:private|hide)\}/gi, "");
-    } else {
-      parts[line - 1] = `${text.replace(/\s+$/, "")} {.private}`;
-    }
+    const isPriv = parseTaskSuffix(text).private;
+    parts[line - 1] = setPrivateOnTaskLine(text, !isPriv);
     changed = true;
   }
   if (!changed) {

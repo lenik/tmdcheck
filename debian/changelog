@@ -40,6 +40,13 @@ tmdcheck (0.2.2) unstable; urgency=medium
     [ spent:: ], [ priority:: ], [ assignee:: ], [ tag:: ], [ enc:: ])
     while keeping {.private} and backwards-compatible parsing of legacy
     { ... } tokens.
+  * Enforce strict task suffix syntax: task text {.class} {key=val} [
+    key:: value ] ^id (parsing {} and [key::] only as task suffixes in
+    order, ^id strictly at end, hiding unrecognized [key::] fields in
+    preview while preserving round-trip).
+  * Support image sizing and CSS attributes via {width= height=},
+    {.rounded} (preferred), and [description|WxH] alt syntax, with
+    lossless Markdown serialization.
 
  -- Lenik (谢继雷) <lenik@bodz.net>  Fri, 18 Dec 2026 23:59:00 +0800
 

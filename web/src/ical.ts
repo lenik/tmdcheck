@@ -1,8 +1,9 @@
 import { invoke } from "@tauri-apps/api/core";
 import { showAlert } from "./alert";
 import { applyDoc } from "./doc";
-import { parseSchedule, serializeSchedule, stripPrivate, type Recurrence } from "./schedule";
-import { parseTaskExtensions } from "./task-ext";
+import { parseScheduleFromFields, serializeSchedule, type Recurrence } from "./schedule";
+import { parseTaskExtensionsFromFields } from "./task-ext";
+import { parseTaskSuffix } from "./task-syntax";
 import { rt } from "./state";
 import type { DocumentDto } from "./types";
 
@@ -89,11 +90,11 @@ export function exportTasksToIcs(content: string, docName = "tmdcheck"): string 
     const m = raw.match(TASK_RE);
     if (!m) continue;
     const markChar = m[2];
-    const stripped = stripPrivate(m[3]).text;
-    const { text: afterSched, schedule } = parseSchedule(stripped);
+    const suffix = parseTaskSuffix(m[3]);
+    const schedule = parseScheduleFromFields(suffix.fields);
     if (!schedule) continue;
-    const { text: summary, ext } = parseTaskExtensions(afterSched);
-    const cleanSummary = summary.trim() || `Task ${i + 1}`;
+    const ext = parseTaskExtensionsFromFields(suffix.fields);
+    const cleanSummary = suffix.text.trim() || `Task ${i + 1}`;
     const uid = `tmdcheck-${simpleHash(`${docName}:${cleanSummary.toLowerCase()}`)}@tmdcheck`;
     const status =
       markChar === "x" || markChar === "X" || markChar === "d" || markChar === "D"
@@ -225,8 +226,8 @@ export function importIcsIntoMarkdown(content: string, ics: string): { next: str
       recur: ev.recur,
     });
     const extParts: string[] = [];
-    if (ev.priority) extParts.push(`{ !${ev.priority} }`);
-    for (const tag of ev.tags) extParts.push(`{ #${tag.replace(/\s+/g, "-")} }`);
+    if (ev.priority) extParts.push(`[ priority:: ${ev.priority} ]`);
+    for (const tag of ev.tags) extParts.push(`[ tag:: ${tag.replace(/\s+/g, "-")} ]`);
     const suffix = [extParts.join(" "), schedStr].filter(Boolean).join(" ");
 
     // Match existing task line by summary for bidirectional update
@@ -234,7 +235,7 @@ export function importIcsIntoMarkdown(content: string, ics: string): { next: str
     const matchIdx = docLines.findIndex((ln) => {
       const m = ln.match(TASK_RE);
       if (!m) return false;
-      const clean = parseTaskExtensions(parseSchedule(stripPrivate(m[3]).text).text).text.trim().toLowerCase();
+      const clean = parseTaskSuffix(m[3]).text.trim().toLowerCase();
       return clean === needle;
     });
     if (matchIdx >= 0) {

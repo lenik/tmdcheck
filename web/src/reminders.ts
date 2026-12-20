@@ -1,6 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
-import { parseSchedule, scheduleBounds, scheduleKind, stripPrivate } from "./schedule";
-import { parseTaskExtensions } from "./task-ext";
+import { parseScheduleFromFields, scheduleBounds, scheduleKind } from "./schedule";
+import { parseTaskSuffix } from "./task-syntax";
 import { rt } from "./state";
 import { escHtml } from "./util/dom";
 
@@ -47,8 +47,8 @@ export function scanDueReminders(jumpToLine: (line: number) => void): void {
     if (inFence) continue;
     const m = raw.match(TASK_LINE_RE);
     if (!m) continue;
-    const stripped = stripPrivate(m[1]).text;
-    const { text: withoutSched, schedule } = parseSchedule(stripped);
+    const suffix = parseTaskSuffix(m[1]);
+    const schedule = parseScheduleFromFields(suffix.fields);
     if (!schedule) continue;
     const kind = scheduleKind(schedule, now);
     if (kind !== "due_now" && kind !== "due_soon" && kind !== "urgent") continue;
@@ -60,7 +60,7 @@ export function scanDueReminders(jumpToLine: (line: number) => void): void {
     if (notifiedKeys.has(key)) continue;
     notifiedKeys.add(key);
 
-    const cleanLabel = parseTaskExtensions(withoutSched).text.trim() || `Line ${i + 1}`;
+    const cleanLabel = suffix.text.trim() || `Line ${i + 1}`;
     const title = notifyKind === "due_now" ? "tmdcheck — Due Now" : "tmdcheck — Due Soon";
     const timeHint = schedule.endTime || schedule.startTime || schedule.endDate;
     const body = timeHint ? `${cleanLabel} (${timeHint})` : cleanLabel;

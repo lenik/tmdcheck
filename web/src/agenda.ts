@@ -1,7 +1,8 @@
 import { invoke } from "@tauri-apps/api/core";
 import { applyDoc } from "./doc";
-import { formatSchedule, parseSchedule, scheduleBounds, scheduleKind, stripPrivate, type SchedKind } from "./schedule";
-import { formatDurationMinutes, parseTaskExtensions, type TaskExtensions } from "./task-ext";
+import { formatSchedule, parseScheduleFromFields, scheduleBounds, scheduleKind, type SchedKind } from "./schedule";
+import { formatDurationMinutes, parseTaskExtensionsFromFields, type TaskExtensions } from "./task-ext";
+import { parseTaskSuffix } from "./task-syntax";
 import { rt } from "./state";
 import type { DocumentDto } from "./types";
 import { escHtml } from "./util/dom";
@@ -31,9 +32,10 @@ let stateFilter: "open" | "all" = "open";
 let textFilter = "";
 
 function enrich(raw: AgendaTaskDto): EnrichedTask {
-  const priv = stripPrivate(raw.text);
-  const { text: afterSched, schedule } = parseSchedule(priv.text);
-  const { text: cleanText, ext } = parseTaskExtensions(afterSched);
+  const suffix = parseTaskSuffix(raw.text);
+  const schedule = parseScheduleFromFields(suffix.fields);
+  const ext = parseTaskExtensionsFromFields(suffix.fields);
+  const cleanText = suffix.text;
   const kind = schedule ? scheduleKind(schedule) : "unscheduled";
   const bounds = scheduleBounds(schedule);
   return {

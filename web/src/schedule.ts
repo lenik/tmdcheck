@@ -25,6 +25,8 @@ export const SCHED_KINDS: SchedKind[] = [
   "unscheduled",
 ];
 
+import { parseTaskSuffix, setPrivateOnTaskLine, updateTaskFieldsOnLine, type TaskField } from "./task-syntax";
+
 export type Recurrence = {
   freq: "daily" | "weekly" | "monthly";
   interval: number;
@@ -45,10 +47,6 @@ export type Schedule = {
 const DATE_PART = "\\d{4}-\\d{2}-\\d{2}";
 const TIME_PART = "\\d{1,2}:\\d{2}";
 const POINT_RE = new RegExp(`^(?:(${DATE_PART})(?:\\s+(${TIME_PART}))?|(${TIME_PART}))$`);
-const BRACE_SCHED_RE = /\\?\{\s*([^}]+?)\s*\}/g;
-const FIELD_SCHED_RE = /\[\s*(started|start|due|scheduled|end|repeat|recur|every)\s*::\s*([^\]]*?)\s*\]/gi;
-const BARE_SCHED_RE =
-  /(?:^|\s)(?:(\d{4}-\d{2}-\d{2})\s+)?(?:(\d{1,2}:\d{2}))?\.\.(?:(\d{4}-\d{2}-\d{2})\s+)?(\d{1,2}:\d{2})\s*$/;
 
 const DAY_MAP: Record<string, number> = {
   sun: 0, sunday: 0,
@@ -198,151 +196,63 @@ export function nextOccurrenceDate(recur: Recurrence, timeStr: string, now = new
   return localDate(mCand);
 }
 
-function parseBraceBody(body: string): Omit<Schedule, "raw"> | null {
-  const trimmed = body.trim();
-  if (!trimmed || /^\.?(?:private|hide)$/i.test(trimmed)) {
-    return null;
-  }
-  if (/^every\b/i.test(trimmed)) {
-    return parseRecurrenceBody(trimmed);
-  }
-  if (trimmed.includes("..")) {
-    const idx = trimmed.indexOf("..");
-    const left = parsePoint(trimmed.slice(0, idx));
-    const right = parsePoint(trimmed.slice(idx + 2));
-    if (!left || !right) {
-      return null;
+const SCHED_FIELD_KEYS = new Set(["started", "start", "due", "scheduled", "end", "repeat", "recur", "every"]);
+
+export function parseScheduleFromFields(fields: TaskField[]): Schedule | null {
+  let startDate = "";
+  let startTime = "";
+  let endDate = "";
+  let endTime = "";
+  let recur: Recurrence | undefined;
+  const matchedRaw: string[] = [];
+
+  for (const f of fields) {
+    if (!SCHED_FIELD_KEYS.has(f.key)) continue;
+    const val = f.value.trim();
+    if (!val) continue;
+    if (f.key === "started" || f.key === "start") {
+      const pt = parsePoint(val);
+      if (pt && (pt.date || pt.time)) {
+        startDate = pt.date;
+        startTime = pt.time;
+        matchedRaw.push(f.raw);
+      }
+    } else if (f.key === "due" || f.key === "scheduled" || f.key === "end") {
+      const pt = parsePoint(val);
+      if (pt && (pt.date || pt.time)) {
+        endDate = pt.date;
+        endTime = pt.time;
+        matchedRaw.push(f.raw);
+      }
+    } else if (f.key === "repeat" || f.key === "recur" || f.key === "every") {
+      const body = /^every\b/i.test(val) ? val : `every ${val}`;
+      const rec = parseRecurrenceBody(body);
+      if (rec) {
+        if (!startDate) startDate = rec.startDate;
+        if (!startTime) startTime = rec.startTime;
+        if (!endDate) endDate = rec.endDate;
+        if (!endTime) endTime = rec.endTime;
+        recur = rec.recur;
+        matchedRaw.push(f.raw);
+      }
     }
-    if (!left.date && !left.time && !right.date && !right.time) {
-      return null;
-    }
-    return {
-      startDate: left.date,
-      startTime: left.time,
-      endDate: right.date,
-      endTime: right.time,
-    };
   }
-  const single = parsePoint(trimmed);
-  if (!single || (!single.date && !single.time)) {
-    return null;
-  }
+
+  if (!matchedRaw.length) return null;
   return {
-    startDate: "",
-    startTime: "",
-    endDate: single.date,
-    endTime: single.time,
+    raw: matchedRaw.join(" "),
+    startDate,
+    startTime,
+    endDate,
+    endTime,
+    recur,
   };
 }
 
 export function parseSchedule(text: string): { text: string; schedule: Schedule | null } {
-  // 1. Dataview-style inline fields: [ started:: ... ], [ due:: ... ], [ repeat:: ... ]
-  FIELD_SCHED_RE.lastIndex = 0;
-  let fMatch: RegExpExecArray | null;
-  const fieldSpans: { start: number; end: number; raw: string }[] = [];
-  let fStartDate = "";
-  let fStartTime = "";
-  let fEndDate = "";
-  let fEndTime = "";
-  let fRecur: Recurrence | undefined;
-
-  while ((fMatch = FIELD_SCHED_RE.exec(text))) {
-    const key = fMatch[1].toLowerCase();
-    const val = fMatch[2].trim();
-    if (!val) {
-      fieldSpans.push({ start: fMatch.index, end: fMatch.index + fMatch[0].length, raw: fMatch[0].trim() });
-      continue;
-    }
-    if (key === "started" || key === "start") {
-      const pt = parsePoint(val);
-      if (pt && (pt.date || pt.time)) {
-        fStartDate = pt.date;
-        fStartTime = pt.time;
-        fieldSpans.push({ start: fMatch.index, end: fMatch.index + fMatch[0].length, raw: fMatch[0].trim() });
-      }
-    } else if (key === "due" || key === "scheduled" || key === "end") {
-      const pt = parsePoint(val);
-      if (pt && (pt.date || pt.time)) {
-        fEndDate = pt.date;
-        fEndTime = pt.time;
-        fieldSpans.push({ start: fMatch.index, end: fMatch.index + fMatch[0].length, raw: fMatch[0].trim() });
-      }
-    } else if (key === "repeat" || key === "recur" || key === "every") {
-      const body = /^every\b/i.test(val) ? val : `every ${val}`;
-      const rec = parseRecurrenceBody(body);
-      if (rec) {
-        if (!fStartDate) fStartDate = rec.startDate;
-        if (!fStartTime) fStartTime = rec.startTime;
-        if (!fEndDate) fEndDate = rec.endDate;
-        if (!fEndTime) fEndTime = rec.endTime;
-        fRecur = rec.recur;
-        fieldSpans.push({ start: fMatch.index, end: fMatch.index + fMatch[0].length, raw: fMatch[0].trim() });
-      }
-    }
-  }
-  if (fieldSpans.length && (fStartDate || fStartTime || fEndDate || fEndTime || fRecur)) {
-    let out = "";
-    let cursor = 0;
-    for (const s of fieldSpans) {
-      out += text.slice(cursor, s.start);
-      cursor = s.end;
-    }
-    out += text.slice(cursor);
-    const lead = out.match(/^[ \t]*/)?.[0] ?? "";
-    const body = out.slice(lead.length).replace(/[ \t]{2,}/g, " ").trim();
-    return {
-      text: lead + body,
-      schedule: {
-        raw: fieldSpans.map((s) => s.raw).join(" "),
-        startDate: fStartDate,
-        startTime: fStartTime,
-        endDate: fEndDate,
-        endTime: fEndTime,
-        recur: fRecur,
-      },
-    };
-  }
-
-  // 2. Legacy { ... } schedule syntax
-  BRACE_SCHED_RE.lastIndex = 0;
-  let match: RegExpExecArray | null;
-  let found: { index: number; length: number; schedule: Schedule } | null = null;
-  while ((match = BRACE_SCHED_RE.exec(text))) {
-    const parsed = parseBraceBody(match[1]);
-    if (parsed) {
-      found = {
-        index: match.index,
-        length: match[0].length,
-        schedule: { raw: match[0].trim(), ...parsed },
-      };
-    }
-  }
-  if (found) {
-    const before = text.slice(0, found.index).replace(/\s+$/, "");
-    const after = text.slice(found.index + found.length).replace(/^\s+/, "");
-    return {
-      text: [before, after].filter(Boolean).join(" ").trim(),
-      schedule: found.schedule,
-    };
-  }
-  const bare = text.match(BARE_SCHED_RE);
-  if (!bare || bare.index === undefined) {
-    return { text, schedule: null };
-  }
-  const startDate = bare[1] || "";
-  const startTime = bare[2] ? padTime(bare[2]) : "";
-  const endDate = bare[3] || bare[1] || "";
-  const endTime = padTime(bare[4]);
-  return {
-    text: text.slice(0, bare.index).trimEnd(),
-    schedule: {
-      raw: bare[0].trim(),
-      startDate,
-      startTime,
-      endDate,
-      endTime,
-    },
-  };
+  const suffix = parseTaskSuffix(text);
+  const schedule = parseScheduleFromFields(suffix.fields);
+  return { text: suffix.text, schedule };
 }
 
 export function serializeRecurrence(recur: Recurrence, startTime = "", endTime = ""): string {
@@ -364,9 +274,11 @@ export function serializeRecurrence(recur: Recurrence, startTime = "", endTime =
   return `[ repeat:: every ${spec}${timePart ? ` ${timePart}` : ""} ]`;
 }
 
-export function serializeSchedule(s: Omit<Schedule, "raw">): string {
+export function serializeScheduleFields(s: Omit<Schedule, "raw">): TaskField[] {
   if (s.recur) {
-    return serializeRecurrence(s.recur, s.startTime, s.endTime);
+    const raw = serializeRecurrence(s.recur, s.startTime, s.endTime);
+    const val = raw.replace(/^\[\s*repeat\s*::\s*|\s*\]$/gi, "").trim();
+    return [{ key: "repeat", rawKey: "repeat", value: val, raw }];
   }
   const startDate = s.startDate.trim();
   const startTime = s.startTime.trim() ? padTime(s.startTime.trim()) : "";
@@ -374,20 +286,22 @@ export function serializeSchedule(s: Omit<Schedule, "raw">): string {
   const endTime = s.endTime.trim() ? padTime(s.endTime.trim()) : "";
   const left = [startDate, startTime].filter(Boolean).join(" ");
   const right = [endDate, endTime].filter(Boolean).join(" ");
-  const parts: string[] = [];
-  if (left) parts.push(`[ started:: ${left} ]`);
-  if (right) parts.push(`[ due:: ${right} ]`);
-  return parts.join(" ");
+  const out: TaskField[] = [];
+  if (left) out.push({ key: "started", rawKey: "started", value: left, raw: `[ started:: ${left} ]` });
+  if (right) out.push({ key: "due", rawKey: "due", value: right, raw: `[ due:: ${right} ]` });
+  return out;
+}
+
+export function serializeSchedule(s: Omit<Schedule, "raw">): string {
+  return serializeScheduleFields(s).map((f) => f.raw).join(" ");
 }
 
 export function setScheduleOnLine(line: string, schedule: Omit<Schedule, "raw"> | null): string {
-  const priv = stripPrivate(line);
-  const stripped = parseSchedule(priv.text).text;
-  const attr = schedule ? serializeSchedule(schedule) : "";
-  const parts = [stripped.replace(/\s+$/, "")];
-  if (attr) parts.push(attr);
-  if (priv.hidden) parts.push("{.private}");
-  return parts.join(" ");
+  return updateTaskFieldsOnLine(line, (fields) => {
+    const kept = fields.filter((f) => !SCHED_FIELD_KEYS.has(f.key));
+    if (!schedule) return kept;
+    return [...kept, ...serializeScheduleFields(schedule)];
+  });
 }
 
 function makeDate(day: string, time: string, endOfDay: boolean): Date {
@@ -529,9 +443,9 @@ export function formatSchedule(schedule: Schedule, now = new Date()): string {
 }
 
 export function stripPrivate(text: string): { text: string; hidden: boolean } {
-  const hidden = /\\?\{\.?(?:private|hide)\}/i.test(text);
+  const parsed = parseTaskSuffix(text);
   return {
-    text: text.replace(/\s*\\?\{\.?(?:private|hide)\}\s*/gi, " ").replace(/\s+/g, " ").trim(),
-    hidden,
+    text: parsed.private ? setPrivateOnTaskLine(text, false) : text,
+    hidden: parsed.private,
   };
 }
