@@ -1018,8 +1018,43 @@
 .kanban-card-meta {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 4px;
   margin-top: 6px;
+}
+.kanban-sched {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 11px;
+  line-height: 1.25;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--bg-soft, rgba(127, 127, 127, 0.12));
+  color: var(--muted);
+  white-space: nowrap;
+}
+.kanban-sched-icon {
+  display: inline-flex;
+  align-items: center;
+}
+.kanban-sched-icon svg {
+  width: 11px;
+  height: 11px;
+}
+.kanban-sched.sched-overdue,
+.kanban-sched.sched-urgent,
+.kanban-sched.sched-due_now {
+  color: #dc2626;
+  background: rgba(220, 38, 38, 0.12);
+}
+.kanban-sched.sched-due_soon {
+  color: #d97706;
+  background: rgba(217, 119, 6, 0.12);
+}
+.kanban-sched.sched-current {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
 }
 .kanban-empty {
   font-size: 12px;

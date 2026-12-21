@@ -1,4 +1,4 @@
-import { requestQuit, showAlert } from "../alert";
+import { requestQuit, showAlert, showConfirm } from "../alert";
 import { paintPreview, setPriorityForSelection } from "../preview-ui";
 import { openSearchDialog, searchNext } from "../search-dialog";
 import { invoke } from "@tauri-apps/api/core";
@@ -539,10 +539,12 @@ export function runMenuAct(act: string): void {
     return;
   }
   if (act === "revert") {
-    if (!window.confirm(rt.t.revertConfirm)) return;
-    void invoke<DocumentDto>("revert_document")
-      .then((next) => applyDoc(next, true))
-      .catch((err) => showAlert(String(err)));
+    void showConfirm(rt.t.revertConfirm, rt.t.revertFile).then((ok) => {
+      if (!ok) return;
+      void invoke<DocumentDto>("revert_document")
+        .then((next) => applyDoc(next, true))
+        .catch((err) => showAlert(String(err)));
+    });
     return;
   }
   if (act === "list-numbers") {

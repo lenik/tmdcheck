@@ -6,7 +6,7 @@ import { icons } from "./icons";
 import { previewContextItems } from "./media-ui";
 import { markGlyph } from "./preview";
 import { selectLines } from "./preview-ui";
-import { parseScheduleFromFields } from "./schedule";
+import { formatSchedule, parseScheduleFromFields, scheduleKind } from "./schedule";
 import { scrollPreviewToLine, scrollSourceToLine } from "./scroll-sync";
 import { rt } from "./state";
 import { parseTaskExtensionsFromFields, renderPriorityBadge, setPendingExtMenu } from "./task-ext";
@@ -33,6 +33,8 @@ type BoardCard = {
   assignees: string[];
   due: string;
   start: string;
+  schedLabel: string;
+  schedKind: string;
   classes: string[];
   cssStyle: string;
 };
@@ -90,6 +92,8 @@ function extractBoardCards(content: string): BoardCard[] {
     const sched = parseScheduleFromFields(suffix.fields);
     const due = sched ? [sched.endDate, sched.endTime].filter(Boolean).join(" ") : "";
     const start = sched ? [sched.startDate, sched.startTime].filter(Boolean).join(" ") : "";
+    const schedLabel = sched ? formatSchedule(sched) : "";
+    const schedKind = mark === "open" ? scheduleKind(sched) : "";
     cards.push({
       line: idx + 1,
       num,
@@ -100,6 +104,8 @@ function extractBoardCards(content: string): BoardCard[] {
       assignees: ext.assignees,
       due,
       start,
+      schedLabel,
+      schedKind,
       classes: suffix.classes,
       cssStyle: buildSafeCssStyleFromAttrs(suffix.attrs),
     });
@@ -281,6 +287,9 @@ function mountKanbanPane(pane: HTMLElement): void {
             ${col.cards
               .map((c) => {
                 const badges = [
+                  c.schedLabel
+                    ? `<span class="kanban-sched${c.schedKind ? ` sched-${c.schedKind}` : ""}" title="${escHtml(c.schedLabel)}"><span class="kanban-sched-icon" aria-hidden="true">${icons.clock}</span>${escHtml(c.schedLabel)}</span>`
+                    : "",
                   c.priority ? renderPriorityBadge(c.priority) : "",
                   ...c.assignees.map(
                     (a) =>

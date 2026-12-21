@@ -4,29 +4,79 @@ import type { DocumentDto } from "./types";
 
 type CrashDraftDto = { id: string; preview: string; bytes: number; modified: number };
 
+let pendingConfirm: ((ok: boolean) => void) | null = null;
+
+function settleConfirm(ok: boolean): void {
+  const resolve = pendingConfirm;
+  pendingConfirm = null;
+  const cancelBtn = document.querySelector<HTMLButtonElement>("#alert-cancel");
+  if (cancelBtn) cancelBtn.hidden = true;
+  if (resolve) resolve(ok);
+}
+
 export function showAlert(message: string, title?: string): void {
   const modal = document.querySelector<HTMLDivElement>("#alert-modal");
   if (!modal) {
     window.alert(message);
     return;
   }
+  settleConfirm(false);
   const titleEl = modal.querySelector<HTMLElement>("#alert-title");
   const bodyEl = modal.querySelector<HTMLElement>("#alert-body");
+  const okBtn = modal.querySelector<HTMLButtonElement>("#alert-ok");
+  const cancelBtn = modal.querySelector<HTMLButtonElement>("#alert-cancel");
   if (titleEl) {
     titleEl.textContent = title || rt.t.app;
   }
   if (bodyEl) {
     bodyEl.textContent = message;
   }
+  if (okBtn) {
+    okBtn.textContent = rt.t.closeWindow;
+  }
+  if (cancelBtn) {
+    cancelBtn.hidden = true;
+  }
   modal.hidden = false;
-  modal.querySelector<HTMLButtonElement>("#alert-ok")?.focus();
+  okBtn?.focus();
 }
 
-export function closeAlert(): void {
+export function showConfirm(message: string, title?: string): Promise<boolean> {
+  const modal = document.querySelector<HTMLDivElement>("#alert-modal");
+  if (!modal) {
+    return Promise.resolve(window.confirm(message));
+  }
+  settleConfirm(false);
+  const titleEl = modal.querySelector<HTMLElement>("#alert-title");
+  const bodyEl = modal.querySelector<HTMLElement>("#alert-body");
+  const okBtn = modal.querySelector<HTMLButtonElement>("#alert-ok");
+  const cancelBtn = modal.querySelector<HTMLButtonElement>("#alert-cancel");
+  if (titleEl) {
+    titleEl.textContent = title || rt.t.app;
+  }
+  if (bodyEl) {
+    bodyEl.textContent = message;
+  }
+  if (okBtn) {
+    okBtn.textContent = rt.t.apply;
+  }
+  if (cancelBtn) {
+    cancelBtn.textContent = rt.t.cancel;
+    cancelBtn.hidden = false;
+  }
+  modal.hidden = false;
+  cancelBtn?.focus();
+  return new Promise<boolean>((resolve) => {
+    pendingConfirm = resolve;
+  });
+}
+
+export function closeAlert(confirmed = false): void {
   const modal = document.querySelector<HTMLDivElement>("#alert-modal");
   if (modal) {
     modal.hidden = true;
   }
+  settleConfirm(confirmed);
 }
 
 export function wireAlert(): void {
@@ -36,8 +86,10 @@ export function wireAlert(): void {
   }
   modal.addEventListener("click", (event) => {
     const target = event.target as HTMLElement;
-    if (target === modal || target.id === "alert-ok") {
-      closeAlert();
+    if (target.id === "alert-ok") {
+      closeAlert(true);
+    } else if (target === modal || target.id === "alert-cancel") {
+      closeAlert(false);
     }
   });
 }

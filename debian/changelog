@@ -83,6 +83,11 @@ tmdcheck (0.2.9) UNRELEASED; urgency=medium
     task status editing, mention Ctrl+, for print styles, and highlight
     bottom-left status icons
   * Redesign app icon with bottom-aligned M-shaped checkmark motif
+  * Kanban: render schedule date badges (with overdue/urgent/current
+    styling) on task cards
+  * Revert: replace window.confirm with in-app confirmation modal
+  * App icon: refine to transparent seal-carved M-checkmark with
+    connected left stem and iOS gray metallic gradient
 
  -- Lenik (谢继雷) <lenik@bodz.net>  Mon, 21 Dec 2026 15:04:59 +0800
 

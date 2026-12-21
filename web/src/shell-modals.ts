@@ -1,10 +1,11 @@
 export const EXTRA_MODALS_HTML = `
     <div class="modal" id="alert-modal" hidden>
       <div class="dialog alert-dialog">
-        <h2 id="alert-title">tmdcheck</h2>
+        <h2 id="alert-title"></h2>
         <p id="alert-body"></p>
         <div class="dialog-actions">
-          <button type="button" id="alert-ok">OK</button>
+          <button type="button" id="alert-cancel" hidden>Cancel</button>
+          <button type="button" class="primary" id="alert-ok">OK</button>
         </div>
       </div>
     </div>
