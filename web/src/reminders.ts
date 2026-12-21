@@ -61,7 +61,7 @@ export function scanDueReminders(jumpToLine: (line: number) => void): void {
     notifiedKeys.add(key);
 
     const cleanLabel = suffix.text.trim() || `Line ${i + 1}`;
-    const title = notifyKind === "due_now" ? "tmdcheck — Due Now" : "tmdcheck — Due Soon";
+    const title = notifyKind === "due_now" ? `${rt.t.app} — Due Now` : `${rt.t.app} — Due Soon`;
     const timeHint = schedule.endTime || schedule.startTime || schedule.endDate;
     const body = timeHint ? `${cleanLabel} (${timeHint})` : cleanLabel;
     const lineNo = i + 1;

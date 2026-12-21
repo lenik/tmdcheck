@@ -119,11 +119,11 @@ function buildShareCardSvg(sum: ReturnType<typeof summarizeDoc>): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
   <rect width="${w}" height="${h}" rx="16" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
   <text x="36" y="48" font-size="22" font-weight="700" font-family="sans-serif" fill="#0f172a">${escHtml(sum.title)}</text>
-  <text x="${w - 36}" y="48" text-anchor="end" font-size="14" font-weight="600" font-family="sans-serif" fill="#475569">${sum.total > 0 ? `${sum.done}/${sum.total} (${sum.pct}%)` : "tmdcheck"}</text>
+  <text x="${w - 36}" y="48" text-anchor="end" font-size="14" font-weight="600" font-family="sans-serif" fill="#475569">${sum.total > 0 ? `${sum.done}/${sum.total} (${sum.pct}%)` : escHtml(rt.t.app)}</text>
   <rect x="36" y="66" width="568" height="10" rx="5" fill="#e2e8f0"/>
   <rect x="36" y="66" width="${barW}" height="10" rx="5" fill="#2563eb"/>
   ${rows}
-  <text x="${w - 36}" y="${h - 18}" text-anchor="end" font-size="11" font-family="sans-serif" fill="#94a3b8">Shared from tmdcheck</text>
+  <text x="${w - 36}" y="${h - 18}" text-anchor="end" font-size="11" font-family="sans-serif" fill="#94a3b8">${escHtml(rt.t.app)}</text>
 </svg>`;
 }
 
@@ -366,14 +366,14 @@ export function openShareModal(scope: ShareScope = "doc"): void {
     } else if (act === "weibo") {
       openExternalUrl(`https://service.weibo.com/share/share.php?title=${encodeURIComponent(text)}&url=${encodeURIComponent(APP_URL)}`);
     } else if (act === "qq") {
-      const title = scope === "app" ? "tmdcheck" : scope === "task" ? taskSum!.title : sum!.title;
+      const title = scope === "app" ? rt.t.app : scope === "task" ? taskSum!.title : sum!.title;
       openExternalUrl(`https://connect.qq.com/widget/shareqq/index.html?url=${encodeURIComponent(APP_URL)}&title=${encodeURIComponent(title)}&summary=${encodeURIComponent(text)}`);
     } else if (act === "line") {
       openExternalUrl(`https://social-plugins.line.me/lineit/share?url=${encodeURIComponent(APP_URL)}&text=${encodeURIComponent(text)}`);
     } else if (act === "telegram") {
       openExternalUrl(`https://t.me/share/url?url=${encodeURIComponent(APP_URL)}&text=${encodeURIComponent(text)}`);
     } else if (act === "email") {
-      const subject = scope === "app" ? "tmdcheck" : scope === "task" ? taskSum!.title : sum!.title;
+      const subject = scope === "app" ? rt.t.app : scope === "task" ? taskSum!.title : sum!.title;
       openExternalUrl(`mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text)}`);
     }
   });

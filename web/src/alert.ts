@@ -13,7 +13,7 @@ export function showAlert(message: string, title?: string): void {
   const titleEl = modal.querySelector<HTMLElement>("#alert-title");
   const bodyEl = modal.querySelector<HTMLElement>("#alert-body");
   if (titleEl) {
-    titleEl.textContent = title || "tmdcheck";
+    titleEl.textContent = title || rt.t.app;
   }
   if (bodyEl) {
     bodyEl.textContent = message;

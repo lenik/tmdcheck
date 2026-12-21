@@ -1,3 +1,4 @@
+import { closeAgendaModal, openAgendaModal } from "./agenda";
 import { onMode } from "./doc";
 import { asMode } from "./scroll-sync";
 import { rt } from "./state";
@@ -9,6 +10,7 @@ const TOUR_DONE_KEY = "tmdcheck.tourDone.v1";
 type TourStep = {
   target?: string;
   mode?: Mode;
+  openAgenda?: boolean;
   title: () => string;
   body: () => string;
 };
@@ -45,7 +47,8 @@ const STEPS: TourStep[] = [
     body: () => rt.t.tourKanbanBody,
   },
   {
-    target: '#menubar [data-menu="task"]',
+    target: "#vtab-pane",
+    openAgenda: true,
     title: () => rt.t.tourAgendaTitle,
     body: () => rt.t.tourAgendaBody,
   },
@@ -60,7 +63,7 @@ const STEPS: TourStep[] = [
     body: () => rt.t.tourPrintBody,
   },
   {
-    target: "#state",
+    target: "#status-quick",
     title: () => rt.t.tourStatusTitle,
     body: () => rt.t.tourStatusBody,
   },
@@ -75,6 +78,7 @@ let spotlightEl: HTMLDivElement | null = null;
 let cardEl: HTMLDivElement | null = null;
 let stepIdx = 0;
 let savedMode: Mode | null = null;
+let agendaOpenedByTour = false;
 
 function markTourDone(): void {
   try {
@@ -85,6 +89,10 @@ function markTourDone(): void {
 }
 
 function restoreTourMode(): void {
+  if (agendaOpenedByTour) {
+    closeAgendaModal();
+    agendaOpenedByTour = false;
+  }
   if (savedMode && asMode(rt.doc.mode) !== savedMode) {
     void onMode(savedMode);
   }
@@ -130,13 +138,23 @@ function onTourKey(event: KeyboardEvent): void {
 function renderStep(): void {
   if (!overlayEl || !spotlightEl || !cardEl) return;
   const step = STEPS[stepIdx];
+  if (step.openAgenda) {
+    if (!agendaOpenedByTour) {
+      agendaOpenedByTour = true;
+      void openAgendaModal("", "list");
+    }
+  } else if (agendaOpenedByTour) {
+    closeAgendaModal();
+    agendaOpenedByTour = false;
+  }
   if (step.mode) {
     if (!savedMode) savedMode = asMode(rt.doc.mode);
     if (asMode(rt.doc.mode) !== step.mode) {
       void onMode(step.mode);
     }
   } else if (savedMode) {
-    restoreTourMode();
+    void onMode(savedMode);
+    savedMode = null;
   }
 
   const targetEl = step.target ? document.querySelector<HTMLElement>(step.target) : null;

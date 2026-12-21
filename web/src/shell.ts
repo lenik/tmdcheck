@@ -24,7 +24,7 @@ rt.app.innerHTML = `
     <div class="topbar" id="topbar">
       <nav class="menubar" id="menubar"></nav>
       <div class="titlebar" id="titlebar" hidden>
-        <div class="titlebar-drag" data-tauri-drag-region id="title-drag">tmdcheck</div>
+        <div class="titlebar-drag" data-tauri-drag-region id="title-drag">${rt.t.app}</div>
         <button type="button" class="titlebar-share" data-act="share-app" title="${rt.t.shareApp}" aria-label="${rt.t.shareApp}">${icons.shareApp}</button>
         <button type="button" data-win="min"></button>
         <button type="button" data-win="max"></button>
@@ -112,9 +112,11 @@ rt.app.innerHTML = `
       </div>
     </div>
     <div class="status">
-      ${iconButton('data-act="locale"', icons.locale, rt.t.locale)}
-      ${iconButton('data-act="theme"', icons.theme, rt.t.theme)}
-      ${iconButton('data-act="look"', icons.look, rt.t.look)}
+      <span id="status-quick" style="display:inline-flex;align-items:center;gap:2px;">
+        ${iconButton('data-act="locale"', icons.locale, rt.t.locale)}
+        ${iconButton('data-act="theme"', icons.theme, rt.t.theme)}
+        ${iconButton('data-act="look"', icons.look, rt.t.look)}
+      </span>
       <span class="path" id="path"></span>
       <button type="button" class="rec-state" id="rec-state" hidden></button>
       <span id="cursor-pos"></span>
@@ -683,8 +685,8 @@ rt.app.innerHTML = `
     </div>
     <div class="modal" id="about" hidden>
       <div class="dialog about-dialog">
-        <img class="about-icon" src="${appIconUrl}" alt="tmdcheck" width="84" height="84" />
-        <h2 id="about-name">tmdcheck</h2>
+        <img class="about-icon" src="${appIconUrl}" alt="${rt.t.app}" width="84" height="84" />
+        <h2 id="about-name">${rt.t.app}</h2>
         <p id="about-version"></p>
         <p id="about-blurb"></p>
         <p id="about-copyright">Copyright © 2026 Lenik &lt;tmdcheck@bodz.net&gt;</p>

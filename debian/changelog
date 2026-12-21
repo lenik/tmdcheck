@@ -77,6 +77,12 @@ tmdcheck (0.2.9) UNRELEASED; urgency=medium
     card width, re-render Kanban immediately on task status changes
     (RMB/Space), and apply task order (due/start/priority/alpha/state)
     inside Kanban lanes.
+  * Localize product name across titlebar, about, alerts, share cards,
+    reminders, and tour
+  * Tour: open Agenda view on Agenda step, replace Sort/Group step with
+    task status editing, mention Ctrl+, for print styles, and highlight
+    bottom-left status icons
+  * Redesign app icon with bottom-aligned M-shaped checkmark motif
 
  -- Lenik (谢继雷) <lenik@bodz.net>  Mon, 21 Dec 2026 15:04:59 +0800
 
