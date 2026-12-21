@@ -1,4 +1,4 @@
-tmdcheck (0.2.7) UNRELEASED; urgency=medium
+tmdcheck (0.2.8) UNRELEASED; urgency=medium
 
   * Resolve demo docs by locale (including zh -> zh_CN) & translate demo
     menu filenames; add first-launch interactive Guided Tour; split
@@ -66,8 +66,13 @@ tmdcheck (0.2.7) UNRELEASED; urgency=medium
     remove color entries from Task RMB; change Kanban toggle to Lock
     source order (default off), 50% translucent drag ghost, and restrict
     drag reordering to same-lane only.
+  * Add Preview/Kanban keyboard shortcuts (C color, B background, I
+    italic, U underline); make Kanban single-click select (supporting
+    1..5, B/I/U, C, Space, full Task RMB) and double-click jump; add
+    #tag/@assignee RMB quick edit/remove, double-click -> Agenda, and
+    Ctrl+click -> Timeline in both Preview and Kanban.
 
- -- Lenik (谢继雷) <lenik@bodz.net>  Mon, 21 Dec 2026 14:21:18 +0800
+ -- Lenik (谢继雷) <lenik@bodz.net>  Mon, 21 Dec 2026 14:51:12 +0800
 
 tmdcheck (0.2.5) unstable; urgency=medium
 

@@ -201,12 +201,12 @@ export function renderExtBadges(ext: TaskExtensions, line: number): string {
   }
   for (const at of ext.assignees) {
     parts.push(
-      `<button type="button" class="task-ext task-ext-at" data-ext-filter="@${escHtml(at)}" title="Filter by @${escHtml(at)}">@${escHtml(at)}</button>`,
+      `<button type="button" class="task-ext task-ext-at" data-ext-filter="@${escHtml(at)}" data-ext-line="${line}" title="@${escHtml(at)} (dblclick: Agenda · Ctrl+click: Timeline · RMB: edit)">@${escHtml(at)}</button>`,
     );
   }
   for (const tag of ext.tags) {
     parts.push(
-      `<button type="button" class="task-ext task-ext-tag" data-ext-filter="#${escHtml(tag)}" title="Filter by #${escHtml(tag)}">#${escHtml(tag)}</button>`,
+      `<button type="button" class="task-ext task-ext-tag" data-ext-filter="#${escHtml(tag)}" data-ext-line="${line}" title="#${escHtml(tag)} (dblclick: Agenda · Ctrl+click: Timeline · RMB: edit)">#${escHtml(tag)}</button>`,
     );
   }
   if (!parts.length) return "";
@@ -268,4 +268,53 @@ export function addSpentMinutesOnLine(lineText: string, addMinutes: number): str
     fields.push({ key: "spent", rawKey: "spent", value: nextVal, raw });
     return fields;
   });
+}
+
+export function replaceExtTokenOnLine(lineText: string, oldToken: string, newToken: string | null): string {
+  const isTag = oldToken.startsWith("#");
+  const prefix = isTag ? "#" : "@";
+  const oldName = oldToken.slice(1);
+  const newName = newToken ? newToken.trim().replace(/^[#@]+/, "") : "";
+
+  const fieldKeys = isTag ? ["tag", "tags"] : ["assignee", "owner", "at"];
+  let updated = updateTaskFieldsOnLine(lineText, (fields) => {
+    const out = [];
+    for (const f of fields) {
+      if (!fieldKeys.includes(f.key)) {
+        out.push(f);
+        continue;
+      }
+      const items = f.value
+        .split(/[\s,]+/)
+        .map((s) => s.trim().replace(/^[#@]+/, ""))
+        .filter(Boolean);
+      const nextItems = items
+        .map((item) => (item.toLowerCase() === oldName.toLowerCase() ? newName : item))
+        .filter(Boolean);
+      if (nextItems.length > 0) {
+        const val = nextItems.join(", ");
+        out.push({ key: f.key, rawKey: f.rawKey, value: val, raw: formatTaskField(f.rawKey, val) });
+      }
+    }
+    return out;
+  });
+
+  const escaped = oldName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const re = new RegExp(`(^|\\s)${prefix}${escaped}(?=$|\\s|[.,;:!?)]|\\{)`, "gi");
+  if (newName) {
+    updated = updated.replace(re, `$1${prefix}${newName}`);
+  } else {
+    updated = updated.replace(re, "$1").replace(/ {2,}/g, " ").trimEnd();
+  }
+  return updated;
+}
+
+let pendingExtMenu: { line: number; token: string } | null = null;
+
+export function setPendingExtMenu(line: number, token: string): void {
+  pendingExtMenu = { line, token };
+}
+
+export function getPendingExtMenu(): { line: number; token: string } | null {
+  return pendingExtMenu;
 }

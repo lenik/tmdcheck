@@ -16,6 +16,9 @@ import {
   getActiveTimer,
   startTaskTimer,
   stopTaskTimer,
+  getPendingExtMenu,
+  replaceExtTokenOnLine,
+  setPendingExtMenu,
 } from "./task-ext";
 import { rt } from "./state";
 import type { StateStyles, DocumentDto } from "./types";
@@ -209,7 +212,9 @@ rt.previewEl.addEventListener("click", (event) => {
   if (extFilterBtn?.dataset.extFilter) {
     event.preventDefault();
     event.stopPropagation();
-    void openAgendaModal(extFilterBtn.dataset.extFilter);
+    if (event.ctrlKey || event.metaKey) {
+      void openAgendaModal(extFilterBtn.dataset.extFilter, "timeline");
+    }
     return;
   }
   const lockBtn = target?.closest<HTMLElement>(".task-lock");
@@ -317,6 +322,13 @@ rt.previewEl.addEventListener("mouseout", (event) => {
 
 rt.previewEl.addEventListener("dblclick", (event) => {
   const target = event.target as HTMLElement | null;
+  const extFilterBtn = target?.closest<HTMLElement>("[data-ext-filter]");
+  if (extFilterBtn?.dataset.extFilter) {
+    event.preventDefault();
+    event.stopPropagation();
+    void openAgendaModal(extFilterBtn.dataset.extFilter, "list");
+    return;
+  }
   const img = target?.closest<HTMLImageElement>("img");
   if (!img || img.closest(".task-check, .task-lock, .task-time-icon")) {
     return;
@@ -328,6 +340,24 @@ rt.previewEl.addEventListener("dblclick", (event) => {
 
 rt.previewEl.addEventListener("contextmenu", (event) => {
   const target = event.target as HTMLElement | null;
+  const extBadge = target?.closest<HTMLElement>("[data-ext-filter]");
+  if (extBadge?.dataset.extFilter) {
+    const token = extBadge.dataset.extFilter;
+    const ln = Number(extBadge.dataset.extLine || extBadge.closest<HTMLElement>("[data-line]")?.dataset.line || 0);
+    if (ln > 0) {
+      event.preventDefault();
+      event.stopPropagation();
+      setPendingExtMenu(ln, token);
+      showMenu(event.clientX, event.clientY, [
+        { label: rt.t.extEdit.replace("{token}", token), act: "ext-edit" },
+        { label: rt.t.extRemove.replace("{token}", token), act: "ext-remove" },
+        { label: "", act: "", sep: true },
+        { label: rt.t.extOpenAgenda, act: "ext-agenda" },
+        { label: rt.t.extOpenTimeline, act: "ext-timeline" },
+      ]);
+      return;
+    }
+  }
   const voiceClip = target?.closest<HTMLAnchorElement>("a.voice-clip");
   if (voiceClip) {
     const src = voiceClip.dataset.voiceSrc || voiceClip.getAttribute("href") || "";
@@ -976,6 +1006,32 @@ rt.menuEl.addEventListener("click", (event) => {
   }
   if (act === "edit-fg") { openColorDialog("fg"); return; }
   if (act === "edit-bg") { openColorDialog("bg"); return; }
+  if (act === "ext-edit" || act === "ext-remove" || act === "ext-agenda" || act === "ext-timeline") {
+    const pending = getPendingExtMenu();
+    if (!pending) return;
+    if (act === "ext-agenda") {
+      void openAgendaModal(pending.token, "list");
+      return;
+    }
+    if (act === "ext-timeline") {
+      void openAgendaModal(pending.token, "timeline");
+      return;
+    }
+    const lines = rt.doc.content.split("\n");
+    if (pending.line < 1 || pending.line > lines.length) return;
+    let replacement: string | null = null;
+    if (act === "ext-edit") {
+      const next = window.prompt(rt.t.extEditPrompt.replace("{token}", pending.token), pending.token.slice(1));
+      if (next === null) return;
+      replacement = next.trim();
+    }
+    const updated = replaceExtTokenOnLine(lines[pending.line - 1], pending.token, replacement);
+    if (updated !== lines[pending.line - 1]) {
+      lines[pending.line - 1] = updated;
+      void invoke<DocumentDto>("update_content", { content: lines.join("\n") }).then((doc) => applyDoc(doc, true));
+    }
+    return;
+  }
   if (
     act?.startsWith("task-prio-") ||
     ["print", "print-preview", "print-settings", "private", "edit-schedule", "share-task", "open-folder", "list-numbers", "list-bullets", "list-tasks", "row-above", "row-below", "row-delete", "col-left", "col-right", "col-delete"].includes(act || "")

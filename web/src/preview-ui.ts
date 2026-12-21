@@ -1,10 +1,12 @@
 import { invoke } from "@tauri-apps/api/core";
+import { openColorDialog } from "./color-dialog";
 import { beginRename, moveTab, paintTabs, switchTab } from "./components/tabs";
 import { applyDoc, rememberEdit } from "./doc";
 import {
   copySelection,
   deleteLine,
   duplicateSelection,
+  formatSelection,
   indentDesign,
   indentSelectedTasks,
   markLine,
@@ -415,6 +417,10 @@ export function paintSelection(): void {
   const chosen = new Set(rt.selectedLines);
   rt.previewEl.querySelectorAll<HTMLElement>(".task-item").forEach((item) => {
     item.classList.toggle("task-selected", chosen.has(Number(item.dataset.line)));
+  });
+  document.querySelectorAll<HTMLElement>(".kanban-card[data-kb-line]").forEach((card) => {
+    const ln = Number(card.dataset.kbLine || 0);
+    card.classList.toggle("selected", chosen.has(ln) || (chosen.size === 0 && ln > 0 && ln === rt.focusLine));
   });
   const active = pickCurrentPreviewBlock(rt.focusLine);
   rt.previewEl.querySelectorAll<HTMLElement>(".line-current").forEach((el) => {
@@ -923,6 +929,26 @@ export function handlePreviewKey(event: KeyboardEvent): boolean {
       if (key === "$") {
         event.preventDefault();
         openEstimateDialog(selLines);
+        return true;
+      }
+      if (key === "c" || key === "C") {
+        event.preventDefault();
+        openColorDialog("fg");
+        return true;
+      }
+      if (key === "b" || key === "B") {
+        event.preventDefault();
+        openColorDialog("bg");
+        return true;
+      }
+      if (key === "i" || key === "I") {
+        event.preventDefault();
+        formatSelection("italic");
+        return true;
+      }
+      if (key === "u" || key === "U") {
+        event.preventDefault();
+        formatSelection("underline");
         return true;
       }
     } else if (key === "d") {

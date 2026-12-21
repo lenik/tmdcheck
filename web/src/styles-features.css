@@ -1634,6 +1634,11 @@
 .kanban-card {
   position: relative;
 }
+.kanban-card.selected {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+}
 .kanban-card.dragging {
   opacity: 0.5;
 }

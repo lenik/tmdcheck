@@ -1,10 +1,14 @@
 import { invoke } from "@tauri-apps/api/core";
+import { openAgendaModal } from "./agenda";
+import { showMenu } from "./components/context-menu";
 import { applyDoc, onMode } from "./doc";
 import { icons } from "./icons";
+import { previewContextItems } from "./media-ui";
 import { markGlyph } from "./preview";
+import { selectLines } from "./preview-ui";
 import { scrollPreviewToLine, scrollSourceToLine } from "./scroll-sync";
 import { rt } from "./state";
-import { parseTaskExtensionsFromFields, renderPriorityBadge } from "./task-ext";
+import { parseTaskExtensionsFromFields, renderPriorityBadge, setPendingExtMenu } from "./task-ext";
 import {
   buildSafeCssStyleFromAttrs,
   formatTaskField,
@@ -231,8 +235,14 @@ function mountKanbanPane(pane: HTMLElement): void {
               .map((c) => {
                 const badges = [
                   c.priority ? renderPriorityBadge(c.priority) : "",
-                  ...c.assignees.map((a) => `<span class="task-ext task-ext-at">@${escHtml(a)}</span>`),
-                  ...c.tags.map((t) => `<span class="task-ext task-ext-tag">#${escHtml(t)}</span>`),
+                  ...c.assignees.map(
+                    (a) =>
+                      `<span class="task-ext task-ext-at" data-ext-filter="@${escHtml(a)}" data-ext-line="${c.line}" title="@${escHtml(a)} (dblclick: Agenda · Ctrl+click: Timeline · RMB: edit)">@${escHtml(a)}</span>`,
+                  ),
+                  ...c.tags.map(
+                    (t) =>
+                      `<span class="task-ext task-ext-tag" data-ext-filter="#${escHtml(t)}" data-ext-line="${c.line}" title="#${escHtml(t)} (dblclick: Agenda · Ctrl+click: Timeline · RMB: edit)">#${escHtml(t)}</span>`,
+                  ),
                 ]
                   .filter(Boolean)
                   .join("");
@@ -242,7 +252,10 @@ function mountKanbanPane(pane: HTMLElement): void {
                   .map((k) => escHtml(k))
                   .join(" ");
                 const styleAttr = c.cssStyle ? ` style="${escHtml(c.cssStyle)}"` : "";
-                return `<div class="kanban-card mark-${c.mark}${extraCls ? ` ${extraCls}` : ""}"${styleAttr} draggable="true" data-kb-line="${c.line}">
+                const isSelected =
+                  rt.selectedLines.includes(c.line) ||
+                  (rt.selectedLines.length === 0 && rt.focusLine === c.line);
+                return `<div class="kanban-card mark-${c.mark}${isSelected ? " selected" : ""}${extraCls ? ` ${extraCls}` : ""}"${styleAttr} draggable="true" data-kb-line="${c.line}">
                   <div class="kanban-card-text"><span class="task-check task-${c.mark}" aria-hidden="true">${markGlyph(c.mark)}</span>${numSpan}<span class="kanban-card-label">${escHtml(c.text)}</span></div>
                   ${badges ? `<div class="kanban-card-meta">${badges}</div>` : ""}
                 </div>`;
@@ -298,7 +311,38 @@ function mountKanbanPane(pane: HTMLElement): void {
         card.classList.add(place === "before" ? "drop-before" : "drop-after");
         dropTarget = { targetLine: targetLn, place };
       });
-      card.addEventListener("click", () => {
+      card.addEventListener("click", (event) => {
+        const target = event.target as HTMLElement | null;
+        const extBadge = target?.closest<HTMLElement>("[data-ext-filter]");
+        if (extBadge?.dataset.extFilter) {
+          event.preventDefault();
+          event.stopPropagation();
+          if (event.ctrlKey || event.metaKey) {
+            void openAgendaModal(extBadge.dataset.extFilter, "timeline");
+          }
+          return;
+        }
+        const ln = Number(card.dataset.kbLine || 0);
+        if (ln > 0) {
+          if (event.ctrlKey || event.metaKey) {
+            const set = new Set(rt.selectedLines);
+            if (set.has(ln)) set.delete(ln);
+            else set.add(ln);
+            selectLines([...set], ln, ln);
+          } else {
+            selectLines([ln], ln, ln);
+          }
+        }
+      });
+      card.addEventListener("dblclick", (event) => {
+        const target = event.target as HTMLElement | null;
+        const extBadge = target?.closest<HTMLElement>("[data-ext-filter]");
+        if (extBadge?.dataset.extFilter) {
+          event.preventDefault();
+          event.stopPropagation();
+          void openAgendaModal(extBadge.dataset.extFilter, "list");
+          return;
+        }
         const ln = Number(card.dataset.kbLine || 0);
         if (ln > 0) {
           void onMode("preview").then(() => {
@@ -307,6 +351,31 @@ function mountKanbanPane(pane: HTMLElement): void {
               scrollSourceToLine(ln);
             });
           });
+        }
+      });
+      card.addEventListener("contextmenu", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        const target = event.target as HTMLElement | null;
+        const ln = Number(card.dataset.kbLine || 0);
+        const extBadge = target?.closest<HTMLElement>("[data-ext-filter]");
+        if (extBadge?.dataset.extFilter && ln > 0) {
+          const token = extBadge.dataset.extFilter;
+          setPendingExtMenu(ln, token);
+          showMenu(event.clientX, event.clientY, [
+            { label: rt.t.extEdit.replace("{token}", token), act: "ext-edit" },
+            { label: rt.t.extRemove.replace("{token}", token), act: "ext-remove" },
+            { label: "", act: "", sep: true },
+            { label: rt.t.extOpenAgenda, act: "ext-agenda" },
+            { label: rt.t.extOpenTimeline, act: "ext-timeline" },
+          ]);
+          return;
+        }
+        if (ln > 0) {
+          if (!rt.selectedLines.includes(ln)) {
+            selectLines([ln], ln, ln);
+          }
+          showMenu(event.clientX, event.clientY, previewContextItems(ln, true, false));
         }
       });
     });

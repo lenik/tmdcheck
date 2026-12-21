@@ -1,3 +1,11 @@
+tmdcheck (0.2.8) UNRELEASED; urgency=medium
+
+  * 预览与看板新增快捷键盘命令：`C` 前景色、`B` 背景色（以及 `I`/`U` 修饰与 `Ctrl+B/I/U`）。
+  * 看板卡片改为单击选中（支持与预览相同的 `1..5`、`C`/`B`/`I`/`U`、`Space` 切换完成状态及完整任务右键菜单），双击才跳转至预览/源码位置。
+  * 在预览与看板中的 `#tag`、`@assignee` 徽章支持：右键菜单快速修改或移除、双击进入日程（Agenda）、`Ctrl+单击` 进入时间线（Timeline）。
+
+ -- Lenik (谢继雷) <lenik@bodz.net>  Mon, 21 Dec 2026 14:55:00 +0800
+
 tmdcheck (0.2.7) UNRELEASED; urgency=medium
 
   * 编辑器源码字体拆分为“首选字体”下拉选择（默认 PT Mono）与“字体偏好”回退列表（默认 FiraCode Light、FiraCode、Noto Sans Mono、monospace）。
