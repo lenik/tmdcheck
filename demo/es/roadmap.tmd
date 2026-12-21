@@ -1,6 +1,6 @@
-# Hoja de ruta de tmdcheck
+# Hoja de ruta de tmdcheck — Notas Diarias
 
-Hitos de desarrollo y planes futuros para **tmdcheck** — el estudio de Markdown y listas `.tmd` sin distracciones.
+Hitos de desarrollo y planes futuros para **tmdcheck — Notas Diarias** — el estudio de Markdown y listas `.tmd` sin distracciones.
 
 ## 0.1.x — Pulido y fiabilidad
 
@@ -25,26 +25,26 @@ Hitos de desarrollo y planes futuros para **tmdcheck** — el estudio de Markdow
 
 ## 0.3.x — Plantillas, vistas avanzadas y automatización
 
-- [ ] Plantillas de documentos y tareas (diario, actas, sprint) con variables { !2 } { #templates }
-- [ ] Vista Kanban / tablero agrupada por estado, prioridad o `#tag` { !1 } { #views }
-- [ ] Línea temporal / vista Gantt para tareas multi-día en el proyecto { !2 } { #schedule }
-- [ ] Filtros de búsqueda guardados y vistas virtuales inteligentes (p. ej. `@me + overdue + !1..2`) { !2 } { #search }
-- [ ] Fórmulas LaTeX (KaTeX) y diagramas Mermaid en vista previa e impresión/PDF { !3 } { #markdown }
-- [ ] Modo CLI sin interfaz (`tmdcheck export`, `tmdcheck agenda --json`, `tmdcheck check-due`) { !2 } { #cli }
+- [ ] Plantillas de documentos y tareas (diario, actas, sprint) con variables [ priority:: 2 ] [ tags:: #templates ]
+- [ ] Vista Kanban / tablero agrupada por estado, prioridad o `#tag` [ priority:: 1 ] [ tags:: #views ]
+- [ ] Línea temporal / vista Gantt para tareas multi-día en el proyecto [ priority:: 2 ] [ tags:: #schedule ]
+- [ ] Filtros de búsqueda guardados y vistas virtuales inteligentes (p. ej. `@me + overdue + !1..2`) [ priority:: 2 ] [ tags:: #search ]
+- [ ] Fórmulas LaTeX (KaTeX) y diagramas Mermaid en vista previa e impresión/PDF [ priority:: 3 ] [ tags:: #markdown ]
+- [ ] Modo CLI sin interfaz (`tmdcheck export`, `tmdcheck agenda --json`, `tmdcheck check-due`) [ priority:: 2 ] [ tags:: #cli ]
 
 ## 0.4.x — Sincronización, voz inteligente y complementos
 
-- [ ] Sincronización Git automática (pull/commit/push en segundo plano con asistente de conflictos) { !1 } { #sync }
-- [ ] Adaptadores bidireccionales para Nextcloud Tasks, Todoist y GitHub Issues { !2 } { #sync }
-- [ ] Comandos de voz y posprocesado (puntuación, extracción de tareas y resumen mediante LLM configurable) { !2 } { #voice }
-- [ ] Retroenlaces, enlaces wiki (`[[note]]`) y grafo de conocimiento local { !3 } { #notes }
+- [ ] Sincronización Git automática (pull/commit/push en segundo plano con asistente de conflictos) [ priority:: 1 ] [ tags:: #sync ]
+- [ ] Adaptadores bidireccionales para Nextcloud Tasks, Todoist y GitHub Issues [ priority:: 2 ] [ tags:: #sync ]
+- [ ] Comandos de voz y posprocesado (puntuación, extracción de tareas y resumen mediante LLM configurable) [ priority:: 2 ] [ tags:: #voice ]
+- [ ] Retroenlaces, enlaces wiki (`[[note]]`) y grafo de conocimiento local [ priority:: 3 ] [ tags:: #notes ]
 - [ ] API ligera de complementos JavaScript / WASM para atributos `{...}`, exportadores y temas [ priority:: 3 ] [ tags:: #plugins ]
 
 ## 1.0 — Ecosistema multiplataforma
 
-- [ ] Instaladores firmados para macOS (`.dmg`) y Windows (`.msi`) con atajos globales y bandeja { !1 } { #packaging }
-- [ ] Aplicación móvil complementaria sincronizada por Git / WebDAV / Syncthing { !2 } { #mobile }
-- [ ] Sincronización cifrada de extremo a extremo con derivación de clave conocimiento cero { !2 } { #security }
+- [ ] Instaladores firmados para macOS (`.dmg`) y Windows (`.msi`) con atajos globales y bandeja [ priority:: 1 ] [ tags:: #packaging ]
+- [ ] Aplicación móvil complementaria sincronizada por Git / WebDAV / Syncthing [ priority:: 2 ] [ tags:: #mobile ]
+- [ ] Sincronización cifrada de extremo a extremo con derivación de clave conocimiento cero [ priority:: 2 ] [ tags:: #security ]
 
 ## Arquitectura y empaquetado
 

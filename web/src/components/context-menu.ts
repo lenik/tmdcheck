@@ -9,7 +9,17 @@ export function hideMenu(): void {
 
 export function menuIcon(act: string): string {
   if (act.startsWith("recent-")) return icons.open;
-  if (act.startsWith("demo-")) return icons.text;
+  if (act.startsWith("demo-")) {
+    const idx = Number(act.slice(5));
+    const p = (rt.demos[idx] || "").toLowerCase();
+    if (p.includes("print")) return icons.print;
+    if (p.includes("roadmap")) return icons.kanban;
+    if (p.includes("feature")) return icons.done;
+    if (p.includes("overview")) return icons.preview;
+    if (p.includes("schedule") || p.includes("agenda")) return icons.calendar;
+    if (p.includes("graph")) return icons.graph;
+    return icons.text;
+  }
   if (act.startsWith("task-order-")) return icons.sort;
   if (act.startsWith("task-group-")) return icons.group;
   if (act.startsWith("task-numbering-")) return icons.list;

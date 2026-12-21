@@ -1,6 +1,6 @@
-# tmdcheck Funktionsdemo
+# tmdcheck — Tagesnotizen Funktionsdemo
 
-Willkommen bei **tmdcheck** — einem Todo-Markdown-Applet und Editor mit *Vorschau*-, **Geteilter** und <u>Quelltext</u>-Ansicht.
+Willkommen bei **tmdcheck — Tagesnotizen** — einem Todo-Markdown-Applet und Editor mit *Vorschau*-, **Geteilter** und <u>Quelltext</u>-Ansicht.
 
 ## 1. Aufgabenstatus und Verschachtelung
 

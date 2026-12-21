@@ -106,6 +106,15 @@ tmdcheck (0.2.10) trixie; urgency=medium
     force-directed + component-packed layout, show clean titles instead
     of filenames, scan all docs in folder for complete inbound xrefs,
     and add Xref Analyze Range + inotify auto-watch settings
+  * Demo docs: localize product name across all locales (ar, de, es, fr,
+    it, ja, ko) and migrate old { !N } / { #tag } syntax to [ priority::
+    N ] / [ tags:: #tag ]
+  * Export (PDF/HTML/ICS): preserve priority fill/repeat appearance in
+    PDF export and add Open File button + Auto open after export option
+  * Demo submenu: assign matching icons per demo document
+  * Templates: render in a responsive virtual tab with live Markdown
+    preview, localized built-in templates across all locales, and
+    working New Tab / Insert actions
 
  -- Lenik (谢继雷) <lenik@bodz.net>  Mon, 21 Dec 2026 15:50:09 +0800
 

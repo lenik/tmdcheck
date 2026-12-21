@@ -1,6 +1,6 @@
 # Demostración de impresión
 
-**tmdcheck** imprime documentos `.tmd` / `.md` mediante **WeasyPrint** y **CUPS** con perfiles por impresora, detección automática de papel térmico y **Estilos de impresión** optimizados para blanco y negro. Abre [[Print Sample]] para probar la impresión tú mismo (`Ctrl+P` / **Archivo → Vista previa de impresión**).
+**tmdcheck — Notas Diarias** imprime documentos `.tmd` / `.md` mediante **WeasyPrint** y **CUPS** con perfiles por impresora, detección automática de papel térmico y **Estilos de impresión** optimizados para blanco y negro. Abre [[Print Sample]] para probar la impresión tú mismo (`Ctrl+P` / **Archivo → Vista previa de impresión**).
 
 | Clase de impresora | Tamaño de papel (Ancho × Alto) | Color | Notas |
 | --- | --- | --- | --- |

@@ -1,6 +1,6 @@
-# Demo delle funzionalità di tmdcheck
+# Demo delle funzionalità di tmdcheck — Note Quotidiane
 
-Benvenuto in **tmdcheck** — un’applet ed editor Todo-Markdown con viste *Anteprima*, **Divisa** e <u>Sorgente</u>.
+Benvenuto in **tmdcheck — Note Quotidiane** — un’applet ed editor Todo-Markdown con viste *Anteprima*, **Divisa** e <u>Sorgente</u>.
 
 ## 1. Stati delle attività e annidamento
 

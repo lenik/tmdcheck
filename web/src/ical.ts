@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import { showAlert } from "./alert";
+import { showAlert, showExportResult } from "./alert";
 import { applyDoc } from "./doc";
 import { parseScheduleFromFields, serializeSchedule, type Recurrence } from "./schedule";
 import { parseTaskExtensionsFromFields } from "./task-ext";
@@ -272,7 +272,7 @@ export async function exportIcsDialog(): Promise<void> {
       filterName: "iCalendar (*.ics)",
       defaultName: null,
     });
-    if (saved) showAlert(`Exported iCalendar to:\n${saved}`);
+    if (saved) showExportResult("ics", saved);
   } catch (err) {
     showAlert(`iCalendar export failed:\n${String(err)}`);
   }

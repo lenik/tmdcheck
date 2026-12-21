@@ -1,4 +1,4 @@
-import { showAlert } from "./alert";
+import { showAlert, showExportResult } from "./alert";
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { paintPreview } from "./preview-ui";
@@ -113,6 +113,14 @@ export function printHtml(useTheme = rt.doc.settings.print_with_theme): string {
   if (rt.previewEl.classList.contains("hide-private")) bodyClasses.push("hide-private");
   const clone = rt.previewEl.cloneNode(true) as HTMLElement;
   clone.querySelectorAll(".fold-btn, .media-resize, .task-time [hidden]").forEach((el) => el.remove());
+  // Inline explicit clip-path for WeasyPrint compatibility on priority fill glyphs
+  clone.querySelectorAll<HTMLElement>(".prio-fill-wrap").forEach((wrap) => {
+    const clip = wrap.style.getPropertyValue("--prio-clip").trim();
+    const fgEl = wrap.querySelector<HTMLElement>(".prio-fill-fg");
+    if (fgEl && clip) {
+      fgEl.style.clipPath = `inset(${clip} 0 0 0)`;
+    }
+  });
   if (!useTheme) {
     clone.querySelectorAll<HTMLElement>(".tmd-color").forEach((el) => el.removeAttribute("style"));
   }
@@ -269,9 +277,15 @@ export function printHtml(useTheme = rt.doc.settings.print_with_theme): string {
     .task-exts { display: inline-flex; gap: 3pt; margin-left: 4pt; vertical-align: middle; }
     .task-num { display: inline-block; text-align: right; margin-right: 3pt; color: ${muted}; font-family: inherit; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
     .task-ext { display: inline-block; padding: 0.5pt 3.5pt; border-radius: 3pt; font-size: 0.78em; font-weight: 600; border: 0.6pt solid ${line}; background: ${codeBg}; color: ${fg}; }
-    .task-ext-prio.prio-1 { border-color: ${useTheme ? "#dc2626" : fg}; color: ${useTheme ? "#dc2626" : fg}; }
-    .task-ext-prio.prio-2 { border-color: ${useTheme ? "#d97706" : fg}; color: ${useTheme ? "#d97706" : fg}; }
-    .task-ext-prio.prio-3 { border-color: ${useTheme ? "#2563eb" : fg}; color: ${useTheme ? "#2563eb" : fg}; }
+    .task-ext-prio.prio-1 { border-color: ${useTheme ? "#64748b" : fg}; color: ${useTheme ? "#64748b" : fg}; }
+    .task-ext-prio.prio-2 { border-color: ${useTheme ? "#2563eb" : fg}; color: ${useTheme ? "#2563eb" : fg}; }
+    .task-ext-prio.prio-3 { border-color: ${useTheme ? "#0891b2" : fg}; color: ${useTheme ? "#0891b2" : fg}; }
+    .task-ext-prio.prio-4 { border-color: ${useTheme ? "#d97706" : fg}; color: ${useTheme ? "#d97706" : fg}; }
+    .task-ext-prio.prio-5 { border-color: ${useTheme ? "#dc2626" : fg}; color: ${useTheme ? "#dc2626" : fg}; }
+    .prio-fill-wrap { position: relative; display: inline-block; line-height: 1; font-size: 1.05em; vertical-align: middle; }
+    .prio-fill-bg { display: inline-block; opacity: 0.24; }
+    .prio-fill-fg { position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: inline-block; }
+    .prio-repeat { letter-spacing: -0.5pt; line-height: 1; }
     .task-ext-at { color: ${accent}; border-color: ${accent}; }
     .task-ext-tag { color: ${muted}; }
     .tmd-math-block { position: relative; text-align: center; margin: 8pt 0; padding: 0 2.4em; font-family: "Times New Roman", "STIX Two Math", serif; font-size: 1.08em; }
@@ -602,7 +616,7 @@ export async function exportStandaloneHtml(): Promise<void> {
       html: finalHtml,
       defaultName: null,
     });
-    if (saved) showAlert(`Exported HTML to:\n${saved}`);
+    if (saved) showExportResult("html", saved);
   } catch (err) {
     showAlert(`HTML export failed:\n${String(err)}`);
   }
@@ -616,7 +630,7 @@ export async function exportPdfDoc(): Promise<void> {
       html: themedHtml,
       defaultName: null,
     });
-    if (saved) showAlert(`Exported PDF to:\n${saved}`);
+    if (saved) showExportResult("pdf", saved);
   } catch (err) {
     showAlert(`PDF export failed:\n${String(err)}`);
   }

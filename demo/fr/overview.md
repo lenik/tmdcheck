@@ -1,6 +1,6 @@
-# Démo des fonctionnalités de tmdcheck
+# Démo des fonctionnalités de tmdcheck — Pense-bête
 
-Bienvenue dans **tmdcheck** — une applet et un éditeur Todo-Markdown avec vues *Aperçu*, **Divisée** et <u>Source</u>.
+Bienvenue dans **tmdcheck — Pense-bête** — une applet et un éditeur Todo-Markdown avec vues *Aperçu*, **Divisée** et <u>Source</u>.
 
 ## 1. États des tâches et imbrication
 

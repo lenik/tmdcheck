@@ -1,6 +1,6 @@
 # Demo effetti di stampa
 
-**tmdcheck** stampa documenti `.tmd` / `.md` tramite **WeasyPrint** e **CUPS** con profili dedicati per stampante, rilevamento automatico del supporto termico e **Stili di stampa** monocromatici. Apri [[Print Sample]] per provare tu stesso la stampa (`Ctrl+P` / **File → Anteprima di stampa**).
+**tmdcheck — Note Quotidiane** stampa documenti `.tmd` / `.md` tramite **WeasyPrint** e **CUPS** con profili dedicati per stampante, rilevamento automatico del supporto termico e **Stili di stampa** monocromatici. Apri [[Print Sample]] per provare tu stesso la stampa (`Ctrl+P` / **File → Anteprima di stampa**).
 
 | Classe stampante | Formato carta (Larghezza × Altezza) | Colore | Note |
 | --- | --- | --- | --- |

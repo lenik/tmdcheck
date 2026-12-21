@@ -71,6 +71,70 @@ export function showConfirm(message: string, title?: string): Promise<boolean> {
   });
 }
 
+export function showExportResult(format: "pdf" | "html" | "ics", savedPath: string): void {
+  const storageKey = `tmdcheck.export.autoOpen.${format}`;
+  const isAuto = (() => {
+    try {
+      return localStorage.getItem(storageKey) === "1";
+    } catch {
+      return false;
+    }
+  })();
+
+  if (isAuto) {
+    void invoke("open_external_file", { path: savedPath }).catch((err) => showAlert(String(err)));
+  }
+
+  const label = format.toUpperCase();
+  const back = document.createElement("div");
+  back.className = "modal";
+  back.innerHTML = `
+    <div class="dialog alert-dialog" role="dialog" aria-label="${rt.t.exportComplete}">
+      <h2>${rt.t.exportComplete} (${label})</h2>
+      <p style="word-break:break-all;margin:8px 0 12px;"></p>
+      <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;margin-bottom:14px;cursor:pointer;">
+        <input type="checkbox" data-exp-auto ${isAuto ? "checked" : ""} />
+        <span>${rt.t.exportAutoOpen}</span>
+      </label>
+      <div class="dialog-actions">
+        <button type="button" data-exp-close>${rt.t.closeWindow}</button>
+        <button type="button" class="primary" data-exp-open>${rt.t.exportOpenFile}</button>
+      </div>
+    </div>
+  `;
+  const p = back.querySelector("p");
+  if (p) p.textContent = savedPath;
+  document.body.append(back);
+
+  const close = () => {
+    window.removeEventListener("keydown", onKey);
+    back.remove();
+  };
+  const onKey = (ev: KeyboardEvent) => {
+    if (ev.key === "Escape") close();
+  };
+  window.addEventListener("keydown", onKey);
+
+  const autoBox = back.querySelector<HTMLInputElement>("[data-exp-auto]");
+  autoBox?.addEventListener("change", () => {
+    try {
+      localStorage.setItem(storageKey, autoBox.checked ? "1" : "0");
+    } catch {
+      // ignore storage errors
+    }
+  });
+  back.addEventListener("click", (ev) => {
+    const t = ev.target as HTMLElement;
+    if (t === back || t.closest("[data-exp-close]")) {
+      close();
+    } else if (t.closest("[data-exp-open]")) {
+      void invoke("open_external_file", { path: savedPath }).catch((err) => showAlert(String(err)));
+      close();
+    }
+  });
+  back.querySelector<HTMLButtonElement>("[data-exp-open]")?.focus();
+}
+
 export function closeAlert(confirmed = false): void {
   const modal = document.querySelector<HTMLDivElement>("#alert-modal");
   if (modal) {

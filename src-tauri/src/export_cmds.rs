@@ -53,6 +53,21 @@ fn inject_base_href(html: &str, base_url: &str) -> String {
 }
 
 #[tauri::command]
+pub(crate) fn open_external_file(path: String) -> Result<(), String> {
+    let target = path.trim();
+    if target.is_empty() {
+        return Err("empty path".into());
+    }
+    #[cfg(target_os = "macos")]
+    let status = Command::new("open").arg(target).spawn();
+    #[cfg(target_os = "windows")]
+    let status = Command::new("cmd").args(["/C", "start", "", target]).spawn();
+    #[cfg(all(unix, not(target_os = "macos")))]
+    let status = Command::new("xdg-open").arg(target).spawn();
+    status.map(|_| ()).map_err(|e| format!("open failed: {e}"))
+}
+
+#[tauri::command]
 pub(crate) async fn export_html_file(
     app: AppHandle,
     state: tauri::State<'_, AppState>,

@@ -1,6 +1,6 @@
-# Demostración de funciones de tmdcheck
+# Demostración de funciones de tmdcheck — Notas Diarias
 
-Bienvenido a **tmdcheck** — una aplicación y editor Todo-Markdown con vistas de *Vista previa*, **Dividida** y <u>Código</u>.
+Bienvenido a **tmdcheck — Notas Diarias** — una aplicación y editor Todo-Markdown con vistas de *Vista previa*, **Dividida** y <u>Código</u>.
 
 ## 1. Estados de tareas y anidamiento
 

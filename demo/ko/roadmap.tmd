@@ -1,6 +1,6 @@
-# tmdcheck 로드맵
+# 매일딱딱 (tmdcheck) 로드맵
 
-집중을 위한 Markdown 및 `.tmd` 체크리스트 스튜디오 **tmdcheck**의 개발 마일스톤과 향후 계획입니다.
+집중을 위한 Markdown 및 `.tmd` 체크리스트 스튜디오 **매일딱딱 (tmdcheck)**의 개발 마일스톤과 향후 계획입니다.
 
 ## 0.1.x — 핵심 완성도 및 안정성
 
@@ -25,26 +25,26 @@
 
 ## 0.3.x — 템플릿, 리치 뷰 및 자동화
 
-- [ ] 변수 확장을 지원하는 문서 및 작업 템플릿 (일일 기록, 회의록, 스프린트 체크리스트) { !2 } { #templates }
-- [ ] 상태, 우선순위 또는 `#tag`별 칸반 / 보드 보기 { !1 } { #views }
-- [ ] 프로젝트 디렉터리 전반의 다중 일자 일정 타임라인 / 간트 개요 { !2 } { #schedule }
-- [ ] 저장된 검색 필터 및 스마트 가상 보기 (예: `@me + overdue + !1..2`) { !2 } { #search }
-- [ ] 미리보기 및 인쇄 / PDF 내보내기에서 인라인 LaTeX 수식 (KaTeX) 및 Mermaid 다이어그램 렌더링 { !3 } { #markdown }
-- [ ] 헤드리스 CLI 자동화 모드 (`tmdcheck export`, `tmdcheck agenda --json`, `tmdcheck check-due`) { !2 } { #cli }
+- [ ] 변수 확장을 지원하는 문서 및 작업 템플릿 (일일 기록, 회의록, 스프린트 체크리스트) [ priority:: 2 ] [ tags:: #templates ]
+- [ ] 상태, 우선순위 또는 `#tag`별 칸반 / 보드 보기 [ priority:: 1 ] [ tags:: #views ]
+- [ ] 프로젝트 디렉터리 전반의 다중 일자 일정 타임라인 / 간트 개요 [ priority:: 2 ] [ tags:: #schedule ]
+- [ ] 저장된 검색 필터 및 스마트 가상 보기 (예: `@me + overdue + !1..2`) [ priority:: 2 ] [ tags:: #search ]
+- [ ] 미리보기 및 인쇄 / PDF 내보내기에서 인라인 LaTeX 수식 (KaTeX) 및 Mermaid 다이어그램 렌더링 [ priority:: 3 ] [ tags:: #markdown ]
+- [ ] 헤드리스 CLI 자동화 모드 (`tmdcheck export`, `tmdcheck agenda --json`, `tmdcheck check-due`) [ priority:: 2 ] [ tags:: #cli ]
 
 ## 0.4.x — 동기화, 지능형 음성 및 플러그인
 
-- [ ] Git 자동 동기화 (백그라운드 pull/commit/push 및 충돌 병합 도우미) { !1 } { #sync }
-- [ ] Nextcloud Tasks, Todoist, GitHub Issues 양방향 동기화 어댑터 { !2 } { #sync }
-- [ ] 음성 명령 및 후처리 모드 (설정 가능한 LLM 엔드포인트로 자동 문장부호, 작업 추출, 회의 요약) { !2 } { #voice }
-- [ ] `.tmd`/`.md` 워크스페이스 백링크, 위키 링크 (`[[note]]`) 및 로컬 지식 그래프 탐색기 { !3 } { #notes }
+- [ ] Git 자동 동기화 (백그라운드 pull/commit/push 및 충돌 병합 도우미) [ priority:: 1 ] [ tags:: #sync ]
+- [ ] Nextcloud Tasks, Todoist, GitHub Issues 양방향 동기화 어댑터 [ priority:: 2 ] [ tags:: #sync ]
+- [ ] 음성 명령 및 후처리 모드 (설정 가능한 LLM 엔드포인트로 자동 문장부호, 작업 추출, 회의 요약) [ priority:: 2 ] [ tags:: #voice ]
+- [ ] `.tmd`/`.md` 워크스페이스 백링크, 위키 링크 (`[[note]]`) 및 로컬 지식 그래프 탐색기 [ priority:: 3 ] [ tags:: #notes ]
 - [ ] 사용자 지정 `{...}` 속성, 내보내기, 테마용 경량 JavaScript / WASM 플러그인 API [ priority:: 3 ] [ tags:: #plugins ]
 
 ## 1.0 — 크로스 플랫폼 생태계
 
-- [ ] 서명된 macOS (`.dmg`) 및 Windows (`.msi`) 설치 프로그램 (네이티브 전역 단축키 및 트레이 지원) { !1 } { #packaging }
-- [ ] Git / WebDAV / Syncthing으로 동기화되는 모바일 컴패니언 뷰어/편집기 { !2 } { #mobile }
-- [ ] 영지식 키 파생 기반 종단 간 암호화 워크스페이스 동기화 { !2 } { #security }
+- [ ] 서명된 macOS (`.dmg`) 및 Windows (`.msi`) 설치 프로그램 (네이티브 전역 단축키 및 트레이 지원) [ priority:: 1 ] [ tags:: #packaging ]
+- [ ] Git / WebDAV / Syncthing으로 동기화되는 모바일 컴패니언 뷰어/편집기 [ priority:: 2 ] [ tags:: #mobile ]
+- [ ] 영지식 키 파생 기반 종단 간 암호화 워크스페이스 동기화 [ priority:: 2 ] [ tags:: #security ]
 
 ## 아키텍처 및 패키징
 

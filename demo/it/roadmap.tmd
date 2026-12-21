@@ -1,6 +1,6 @@
-# Roadmap di tmdcheck
+# Roadmap di tmdcheck — Note Quotidiane
 
-Traguardi di sviluppo e piani futuri per **tmdcheck** — lo studio Markdown e liste `.tmd` senza distrazioni.
+Traguardi di sviluppo e piani futuri per **tmdcheck — Note Quotidiane** — lo studio Markdown e liste `.tmd` senza distrazioni.
 
 ## 0.1.x — Rifinitura e affidabilità
 
@@ -25,26 +25,26 @@ Traguardi di sviluppo e piani futuri per **tmdcheck** — lo studio Markdown e l
 
 ## 0.3.x — Modelli, viste avanzate e automazione
 
-- [ ] Modelli di documenti e attività (diario, verbali, sprint) con variabili { !2 } { #templates }
-- [ ] Vista Kanban / bacheca raggruppata per stato, priorità o `#tag` { !1 } { #views }
-- [ ] Panoramica temporale / Gantt per attività multi-giorno nel progetto { !2 } { #schedule }
-- [ ] Filtri di ricerca salvati e viste virtuali intelligenti (es. `@me + overdue + !1..2`) { !2 } { #search }
-- [ ] Formule LaTeX (KaTeX) e diagrammi Mermaid in anteprima e stampa/PDF { !3 } { #markdown }
-- [ ] Modalità CLI headless (`tmdcheck export`, `tmdcheck agenda --json`, `tmdcheck check-due`) { !2 } { #cli }
+- [ ] Modelli di documenti e attività (diario, verbali, sprint) con variabili [ priority:: 2 ] [ tags:: #templates ]
+- [ ] Vista Kanban / bacheca raggruppata per stato, priorità o `#tag` [ priority:: 1 ] [ tags:: #views ]
+- [ ] Panoramica temporale / Gantt per attività multi-giorno nel progetto [ priority:: 2 ] [ tags:: #schedule ]
+- [ ] Filtri di ricerca salvati e viste virtuali intelligenti (es. `@me + overdue + !1..2`) [ priority:: 2 ] [ tags:: #search ]
+- [ ] Formule LaTeX (KaTeX) e diagrammi Mermaid in anteprima e stampa/PDF [ priority:: 3 ] [ tags:: #markdown ]
+- [ ] Modalità CLI headless (`tmdcheck export`, `tmdcheck agenda --json`, `tmdcheck check-due`) [ priority:: 2 ] [ tags:: #cli ]
 
 ## 0.4.x — Sincronizzazione, voce intelligente e plugin
 
-- [ ] Sincronizzazione Git automatica (pull/commit/push in background con assistente conflitti) { !1 } { #sync }
-- [ ] Adattatori bidirezionali per Nextcloud Tasks, Todoist e GitHub Issues { !2 } { #sync }
-- [ ] Comandi vocali e post-elaborazione (punteggiatura, estrazione attività e riepilogo via LLM configurabile) { !2 } { #voice }
-- [ ] Backlink, collegamenti wiki (`[[note]]`) e grafo della conoscenza locale { !3 } { #notes }
+- [ ] Sincronizzazione Git automatica (pull/commit/push in background con assistente conflitti) [ priority:: 1 ] [ tags:: #sync ]
+- [ ] Adattatori bidirezionali per Nextcloud Tasks, Todoist e GitHub Issues [ priority:: 2 ] [ tags:: #sync ]
+- [ ] Comandi vocali e post-elaborazione (punteggiatura, estrazione attività e riepilogo via LLM configurabile) [ priority:: 2 ] [ tags:: #voice ]
+- [ ] Backlink, collegamenti wiki (`[[note]]`) e grafo della conoscenza locale [ priority:: 3 ] [ tags:: #notes ]
 - [ ] API plugin leggera JavaScript / WASM per attributi `{...}`, esportatori e temi [ priority:: 3 ] [ tags:: #plugins ]
 
 ## 1.0 — Ecosistema multipiattaforma
 
-- [ ] Installer firmati macOS (`.dmg`) e Windows (`.msi`) con scorciatoie globali e tray { !1 } { #packaging }
-- [ ] App mobile companion sincronizzata via Git / WebDAV / Syncthing { !2 } { #mobile }
-- [ ] Sincronizzazione cifrata end-to-end a conoscenza zero { !2 } { #security }
+- [ ] Installer firmati macOS (`.dmg`) e Windows (`.msi`) con scorciatoie globali e tray [ priority:: 1 ] [ tags:: #packaging ]
+- [ ] App mobile companion sincronizzata via Git / WebDAV / Syncthing [ priority:: 2 ] [ tags:: #mobile ]
+- [ ] Sincronizzazione cifrata end-to-end a conoscenza zero [ priority:: 2 ] [ tags:: #security ]
 
 ## Architettura e pacchettizzazione
 

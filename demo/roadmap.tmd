@@ -42,9 +42,9 @@ Development milestones and future plans for **tmdcheck** — the distraction-fre
 
 ## 1.0 — Cross-Platform Ecosystem
 
-- [ ] Signed macOS (`.dmg`) and Windows (`.msi`) installers with native global shortcuts and tray integration { !1 } { #packaging }
-- [ ] Mobile companion viewer/editor syncing over Git / WebDAV / Syncthing { !2 } { #mobile }
-- [ ] End-to-end encrypted workspace sync with zero-knowledge key derivation { !2 } { #security }
+- [ ] Signed macOS (`.dmg`) and Windows (`.msi`) installers with native global shortcuts and tray integration [ priority:: 1 ] [ tags:: #packaging ]
+- [ ] Mobile companion viewer/editor syncing over Git / WebDAV / Syncthing [ priority:: 2 ] [ tags:: #mobile ]
+- [ ] End-to-end encrypted workspace sync with zero-knowledge key derivation [ priority:: 2 ] [ tags:: #security ]
 
 ## Architecture & Packaging
 

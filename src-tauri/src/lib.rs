@@ -249,6 +249,7 @@ pub fn run() {
             gravatar_avatar,
             export_html_file,
             export_pdf_file,
+            open_external_file,
             export_text_file,
             import_text_file,
             caldav_pull,

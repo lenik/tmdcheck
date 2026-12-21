@@ -1,7 +1,7 @@
 import { paintTabs } from "./components/tabs";
 import { rt } from "./state";
 
-export type VirtualTabKind = "kanban" | "graph" | "agenda" | "timeline";
+export type VirtualTabKind = "kanban" | "graph" | "agenda" | "timeline" | "templates";
 
 export type VirtualTab = {
   id: string;
