@@ -729,6 +729,8 @@ const en = {
         ["/", "Search"],
         ["d", "Delete selected task / Order by due (asc/desc/default)"],
         ["0 - 5", "Set task priority (0 clears, 1-5 sets !1-!5)"],
+        ["1 - 6 / 0", "Set H1–H6 heading on non-list text line (0 clears)"],
+        ["Alt+↑ / Alt+↓", "Swap tasks or same-level H1–H6 sections"],
         ["[", "Mark selected task open"],
         ["]", "Mark selected task closed"],
         ["'", "Toggle private on selected task"],

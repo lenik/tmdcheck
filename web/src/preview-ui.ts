@@ -10,6 +10,7 @@ import {
   indentDesign,
   convertListType,
   indentSelectedTasks,
+  setHeadingLevel,
   markLine,
   pasteBefore,
   redoEdit,
@@ -958,6 +959,10 @@ export function handlePreviewKey(event: KeyboardEvent): boolean {
     } else if (key === "d") {
       event.preventDefault();
       cycleTaskOrder("due", rt.t.orderDue);
+      return true;
+    } else if (key >= "0" && key <= "6" && rt.focusLine > 0) {
+      event.preventDefault();
+      void setHeadingLevel(Number(key));
       return true;
     }
 

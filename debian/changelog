@@ -1,3 +1,15 @@
+tmdcheck (0.2.12) trixie; urgency=medium
+
+  * i18n: complete missing translations across zh_TW, de, fr, es, it,
+    ja, ko, ar, and ru (including Open Containing Folder, search,
+    dialogs, tour, and export labels)
+  * Preview command mode: press 1-6 on non-list text lines to set H1..H6
+    (0 clears heading)
+  * Preview editing: Alt+Up/Alt+Down on H1..H6 headings swaps adjacent
+    same-level sections as whole blocks
+
+ -- Lenik (谢继雷) <lenik@bodz.net>  Mon, 21 Dec 2026 16:49:15 +0800
+
 tmdcheck (0.2.11) trixie; urgency=medium
 
   * Tour: fix .toolbar selector so task status and print steps highlight

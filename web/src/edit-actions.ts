@@ -757,7 +757,130 @@ export async function redoEdit(): Promise<void> {
   await restoreContent(next);
 }
 
+function headingLevelOf(line: string): number {
+  const m = line.match(/^\s*(#{1,6})\s+/);
+  return m ? m[1].length : 0;
+}
+
+function headingLevelsPerLine(lines: string[]): number[] {
+  let inFence = false;
+  return lines.map((raw) => {
+    const t = raw.trimStart();
+    if (t.startsWith("```") || t.startsWith("~~~")) {
+      inFence = !inFence;
+      return 0;
+    }
+    return inFence ? 0 : headingLevelOf(raw);
+  });
+}
+
+async function trySwapHeadingSection(line: number, delta: number): Promise<boolean> {
+  const bodies = rt.doc.content.split("\n");
+  const idx = line - 1;
+  if (idx < 0 || idx >= bodies.length) return false;
+  const levels = headingLevelsPerLine(bodies);
+  const lvl = levels[idx];
+  if (lvl < 1) return false;
+
+  // Find end of current section (next heading with level <= lvl)
+  let secEnd = bodies.length;
+  for (let i = idx + 1; i < bodies.length; i += 1) {
+    if (levels[i] > 0 && levels[i] <= lvl) {
+      secEnd = i;
+      break;
+    }
+  }
+
+  let newLines: string[] | null = null;
+  let newFocus = line;
+
+  if (delta < 0) {
+    // Find immediately preceding sibling heading of the same level (without crossing a parent heading < lvl)
+    let prevStart = -1;
+    for (let i = idx - 1; i >= 0; i -= 1) {
+      if (levels[i] > 0) {
+        if (levels[i] < lvl) break;
+        if (levels[i] === lvl) {
+          prevStart = i;
+          break;
+        }
+      }
+    }
+    if (prevStart < 0) return true; // already first sibling
+    newLines = [
+      ...bodies.slice(0, prevStart),
+      ...bodies.slice(idx, secEnd),
+      ...bodies.slice(prevStart, idx),
+      ...bodies.slice(secEnd),
+    ];
+    newFocus = prevStart + 1;
+  } else {
+    // Check if the immediately following section has the same level
+    if (secEnd >= bodies.length || levels[secEnd] !== lvl) return true; // already last sibling
+    let nextEnd = bodies.length;
+    for (let i = secEnd + 1; i < bodies.length; i += 1) {
+      if (levels[i] > 0 && levels[i] <= lvl) {
+        nextEnd = i;
+        break;
+      }
+    }
+    newLines = [
+      ...bodies.slice(0, idx),
+      ...bodies.slice(secEnd, nextEnd),
+      ...bodies.slice(idx, secEnd),
+      ...bodies.slice(nextEnd),
+    ];
+    newFocus = idx + (nextEnd - secEnd) + 1;
+  }
+
+  const nextContent = newLines.join("\n");
+  if (nextContent !== rt.doc.content) {
+    const updated = await invoke<DocumentDto>("update_content", { content: nextContent });
+    applyDoc(updated, true);
+  }
+  rt.focusLine = newFocus;
+  rt.selectedLines = [];
+  paintSelection();
+  restoreDesignCaret(newFocus);
+  return true;
+}
+
+export async function setHeadingLevel(level: number): Promise<void> {
+  const line = rt.focusLine;
+  if (line <= 0) return;
+  const bodies = rt.doc.content.split("\n");
+  const idx = line - 1;
+  if (idx < 0 || idx >= bodies.length) return;
+  const raw = bodies[idx] ?? "";
+  // Only apply on non-list text lines
+  if (/^\s*(?:>\s*)*(?:[-+*]|\d+[.)])\s+/.test(raw)) return;
+  const stripped = raw.replace(/^(\s*)#{1,6}\s+/, "$1");
+  const nextLine = level >= 1 && level <= 6 ? `${"#".repeat(level)} ${stripped.trimStart()}` : stripped;
+  if (nextLine === raw) return;
+  bodies[idx] = nextLine;
+  try {
+    const updated = await invoke<DocumentDto>("update_content", { content: bodies.join("\n") });
+    applyDoc(updated, true);
+    rt.focusLine = line;
+    rt.selectedLines = [];
+    paintSelection();
+  } catch (err) {
+    showAlert(String(err));
+  }
+}
+
 export async function swapSelection(delta: number): Promise<void> {
+  const focus = rt.focusLine || actionLines()[0] || 0;
+  if (focus > 0) {
+    try {
+      if (await trySwapHeadingSection(focus, delta)) {
+        return;
+      }
+    } catch (err) {
+      showAlert(String(err));
+      return;
+    }
+  }
   const lines = actionLines();
   try {
     const result = await invoke<{ doc: DocumentDto; lines: number[] }>("swap_tasks", {
