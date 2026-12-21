@@ -171,48 +171,51 @@ pub(crate) fn setup_shortcut(app: &AppHandle, shortcut: &str) {
 }
 
 pub(crate) fn quiet_tray_thaw_warning() {
-    glib::log_set_handler(
-        Some("Gdk"),
-        glib::LogLevels::LEVEL_CRITICAL | glib::LogLevels::LEVEL_WARNING,
-        false,
-        false,
-        |domain, level, message| {
-            if message.contains("gdk_window_thaw_toplevel_updates")
-                || message.contains("gdk_monitor_get_scale_factor")
-                || message.contains("gdk_window_get_origin")
-            {
-                return;
-            }
-            glib::log_default_handler(domain, level, Some(message));
-        },
-    );
-    glib::log_set_handler(
-        Some("Gtk"),
-        glib::LogLevels::LEVEL_WARNING | glib::LogLevels::LEVEL_CRITICAL,
-        false,
-        false,
-        |domain, level, message| {
-            if message.contains("Negative content")
-                || message.contains("gtk_widget_size_allocate")
-                || message.contains("Attempting to add a widget")
-            {
-                return;
-            }
-            glib::log_default_handler(domain, level, Some(message));
-        },
-    );
-    glib::log_set_handler(
-        Some("libayatana-appindicator"),
-        glib::LogLevels::LEVEL_WARNING | glib::LogLevels::LEVEL_CRITICAL,
-        false,
-        false,
-        |domain, level, message| {
-            if message.contains("deprecated") {
-                return;
-            }
-            glib::log_default_handler(domain, level, Some(message));
-        },
-    );
+    #[cfg(target_os = "linux")]
+    {
+        glib::log_set_handler(
+            Some("Gdk"),
+            glib::LogLevels::LEVEL_CRITICAL | glib::LogLevels::LEVEL_WARNING,
+            false,
+            false,
+            |domain, level, message| {
+                if message.contains("gdk_window_thaw_toplevel_updates")
+                    || message.contains("gdk_monitor_get_scale_factor")
+                    || message.contains("gdk_window_get_origin")
+                {
+                    return;
+                }
+                glib::log_default_handler(domain, level, Some(message));
+            },
+        );
+        glib::log_set_handler(
+            Some("Gtk"),
+            glib::LogLevels::LEVEL_WARNING | glib::LogLevels::LEVEL_CRITICAL,
+            false,
+            false,
+            |domain, level, message| {
+                if message.contains("Negative content")
+                    || message.contains("gtk_widget_size_allocate")
+                    || message.contains("Attempting to add a widget")
+                {
+                    return;
+                }
+                glib::log_default_handler(domain, level, Some(message));
+            },
+        );
+        glib::log_set_handler(
+            Some("libayatana-appindicator"),
+            glib::LogLevels::LEVEL_WARNING | glib::LogLevels::LEVEL_CRITICAL,
+            false,
+            false,
+            |domain, level, message| {
+                if message.contains("deprecated") {
+                    return;
+                }
+                glib::log_default_handler(domain, level, Some(message));
+            },
+        );
+    }
 }
 
 pub(crate) fn allow_microphone(win: &tauri::WebviewWindow) {

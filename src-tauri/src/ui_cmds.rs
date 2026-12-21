@@ -234,13 +234,35 @@ pub(crate) async fn save_settings(
         }
         if let Some(v) = patch.task_order {
             let trimmed = v.trim();
-            if matches!(trimmed, "default" | "due" | "start" | "priority" | "alpha" | "state") {
+            if matches!(
+                trimmed,
+                "default"
+                    | "due"
+                    | "due-desc"
+                    | "start"
+                    | "start-desc"
+                    | "priority"
+                    | "priority-desc"
+                    | "alpha"
+                    | "alpha-desc"
+                    | "state"
+                    | "state-desc"
+            ) {
                 cfg.task_order = trimmed.to_string();
             }
         }
         if let Some(v) = patch.task_group {
             let trimmed = v.trim();
-            if matches!(trimmed, "none" | "priority" | "state" | "due") {
+            if matches!(
+                trimmed,
+                "none"
+                    | "priority"
+                    | "priority-desc"
+                    | "state"
+                    | "state-desc"
+                    | "due"
+                    | "due-desc"
+            ) {
                 cfg.task_group = trimmed.to_string();
             }
         }
@@ -733,10 +755,25 @@ pub(crate) async fn save_voice_wav(
 ) -> Result<MediaSaved, String> {
     let src = PathBuf::from(&temp_path);
     let bytes = std::fs::read(&src).map_err(|e| format!("{temp_path}: {e}"))?;
+    #[cfg(target_os = "linux")]
     let stamp = glib::DateTime::now_local()
         .ok()
         .and_then(|dt| dt.format("%Y%m%d-%H%M%S").ok())
         .map(|s| s.to_string())
+        .unwrap_or_else(|| {
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_secs().to_string())
+                .unwrap_or_else(|_| "0".into())
+        });
+    #[cfg(not(target_os = "linux"))]
+    let stamp = std::process::Command::new("date")
+        .arg("+%Y%m%d-%H%M%S")
+        .output()
+        .ok()
+        .filter(|o| o.status.success())
+        .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
+        .filter(|s| !s.is_empty())
         .unwrap_or_else(|| {
             std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)

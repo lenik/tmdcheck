@@ -9,6 +9,7 @@ import { selectLines } from "./preview-ui";
 import { formatSchedule, parseScheduleFromFields, scheduleKind } from "./schedule";
 import { scrollPreviewToLine, scrollSourceToLine } from "./scroll-sync";
 import { rt } from "./state";
+import { openTaskEditorModal } from "./task-editor-dialog";
 import { parseTaskExtensionsFromFields, renderPriorityBadge, setPendingExtMenu } from "./task-ext";
 import {
   buildSafeCssStyleFromAttrs,
@@ -125,30 +126,36 @@ const STATE_RANK: Record<BoardCard["mark"], number> = {
 function sortBoardCards(cards: BoardCard[]): BoardCard[] {
   const order = rt.taskOrder || rt.doc.settings.task_order || "default";
   if (order === "default") return cards;
+  const desc = order.endsWith("-desc");
+  const base = desc ? order.slice(0, -5) : order;
+  const dir = desc ? -1 : 1;
   return [...cards].sort((a, b) => {
-    if (order === "due") {
-      if (a.due && b.due) return a.due.localeCompare(b.due) || a.line - b.line;
+    if (base === "due") {
+      if (a.due && b.due) return a.due.localeCompare(b.due) * dir || a.line - b.line;
       if (a.due) return -1;
       if (b.due) return 1;
       return a.line - b.line;
     }
-    if (order === "start") {
-      if (a.start && b.start) return a.start.localeCompare(b.start) || a.line - b.line;
+    if (base === "start") {
+      if (a.start && b.start) return a.start.localeCompare(b.start) * dir || a.line - b.line;
       if (a.start) return -1;
       if (b.start) return 1;
       return a.line - b.line;
     }
-    if (order === "priority") {
-      const pa = a.priority ?? 0;
-      const pb = b.priority ?? 0;
-      if (pa !== pb) return pb - pa;
+    if (base === "priority") {
+      const pa = a.priority ?? 99;
+      const pb = b.priority ?? 99;
+      if (pa === 99 && pb === 99) return a.line - b.line;
+      if (pa === 99) return 1;
+      if (pb === 99) return -1;
+      if (pa !== pb) return (pa - pb) * dir;
       return a.line - b.line;
     }
-    if (order === "alpha") {
-      return a.text.localeCompare(b.text) || a.line - b.line;
+    if (base === "alpha") {
+      return a.text.localeCompare(b.text) * dir || a.line - b.line;
     }
-    if (order === "state") {
-      return (STATE_RANK[a.mark] - STATE_RANK[b.mark]) || a.line - b.line;
+    if (base === "state") {
+      return (STATE_RANK[a.mark] - STATE_RANK[b.mark]) * dir || a.line - b.line;
     }
     return a.line - b.line;
   });
@@ -408,10 +415,14 @@ function mountKanbanPane(pane: HTMLElement): void {
               selectLines([ln], ln, ln);
             }
           } else if (event.ctrlKey || event.metaKey) {
-            const set = new Set(rt.selectedLines);
-            if (set.has(ln)) set.delete(ln);
-            else set.add(ln);
-            selectLines([...set], ln, ln);
+            event.preventDefault();
+            void onMode("preview").then(() => {
+              requestAnimationFrame(() => {
+                selectLines([ln], ln, ln);
+                scrollPreviewToLine(ln);
+                scrollSourceToLine(ln);
+              });
+            });
           } else {
             selectLines([ln], ln, ln);
           }
@@ -428,12 +439,7 @@ function mountKanbanPane(pane: HTMLElement): void {
         }
         const ln = Number(card.dataset.kbLine || 0);
         if (ln > 0) {
-          void onMode("preview").then(() => {
-            requestAnimationFrame(() => {
-              scrollPreviewToLine(ln);
-              scrollSourceToLine(ln);
-            });
-          });
+          openTaskEditorModal(ln, () => render());
         }
       });
       card.addEventListener("contextmenu", (event) => {

@@ -1,3 +1,18 @@
+tmdcheck (0.2.13) trixie; urgency=medium
+
+  * Sorting shortcuts (n/d/p/t & D/P/T): accept *-desc
+    task_order/task_group in save_settings so cyclic asc/desc/none
+    switching works reliably across Preview and Kanban
+  * Kanban: double-click opens the new Task Editor modal (state
+    indicator, title, B/I/U/color/bg modifiers, CodeMirror indented body
+    editor, and schedule/estimate/priority/private popups); Ctrl+click
+    jumps to document view
+  * macOS port: scope glib and gettext-rs to Linux targets with pure-
+    Rust/POSIX fallbacks so macOS builds cleanly without Homebrew
+    dependencies
+
+ -- Lenik (谢继雷) <lenik@bodz.net>  Mon, 21 Dec 2026 17:33:59 +0800
+
 tmdcheck (0.2.12) trixie; urgency=medium
 
   * i18n: complete missing translations across zh_TW, de, fr, es, it,

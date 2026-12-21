@@ -1,5 +1,6 @@
 import { parseSchedule, scheduleBounds, scheduleKind } from "./schedule";
 import { parseTaskExtensions } from "./task-ext";
+import { parseTaskSuffix } from "./task-syntax";
 import { rt } from "./state";
 
 export type TaskOrder =
@@ -42,6 +43,12 @@ function taskPriority(raw: string): number {
 }
 
 function taskLabel(li: HTMLElement): string {
+  const raw = rawLineText(li);
+  if (raw) {
+    const body = raw.replace(/^\s*(?:>\s*)*(?:[-+*]|\d+[.)])\s+\[[ xX\-/]\]\s*/, "");
+    const clean = parseTaskSuffix(body).text.trim();
+    if (clean) return clean.toLowerCase();
+  }
   const p = li.querySelector<HTMLElement>(":scope > p");
   return (p?.textContent || li.textContent || "").trim().toLowerCase();
 }

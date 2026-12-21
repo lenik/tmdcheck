@@ -97,22 +97,73 @@ pub(crate) struct Cli {
 }
 
 pub(crate) fn resolve_today_doc() -> (PathBuf, PathBuf) {
+    #[cfg(target_os = "linux")]
     let docs_dir = glib::user_special_dir(glib::UserDirectory::Documents).unwrap_or_else(|| {
         std::env::var_os("HOME")
             .map(|h| PathBuf::from(h).join("Documents"))
             .unwrap_or_else(|| PathBuf::from("."))
     });
+    #[cfg(not(target_os = "linux"))]
+    let docs_dir = std::env::var_os("HOME")
+        .or_else(|| std::env::var_os("USERPROFILE"))
+        .map(|h| PathBuf::from(h).join("Documents"))
+        .unwrap_or_else(|| PathBuf::from("."));
     let diary_root = docs_dir.join("Daily Logs");
-    let now = glib::DateTime::now_local()
-        .or_else(|_| glib::DateTime::now_utc())
-        .expect("glib DateTime");
-    let year = format!("{:04}", now.year());
-    let ym = format!("{:04}-{:02}", now.year(), now.month());
-    let ymd = format!("{:04}-{:02}-{:02}", now.year(), now.month(), now.day_of_month());
+    let (year, ym, ymd) = today_ymd();
     let dir = diary_root.join(&year).join(&ym);
     let _ = std::fs::create_dir_all(&dir);
     let path = dir.join(format!("{ymd}.tmd"));
     (diary_root, path)
+}
+
+fn today_ymd() -> (String, String, String) {
+    #[cfg(target_os = "linux")]
+    {
+        let now = glib::DateTime::now_local()
+            .or_else(|_| glib::DateTime::now_utc())
+            .expect("glib DateTime");
+        let year = format!("{:04}", now.year());
+        let ym = format!("{:04}-{:02}", now.year(), now.month());
+        let ymd = format!("{:04}-{:02}-{:02}", now.year(), now.month(), now.day_of_month());
+        return (year, ym, ymd);
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        if let Ok(out) = std::process::Command::new("date").arg("+%Y-%m-%d").output() {
+            if out.status.success() {
+                let s = String::from_utf8_lossy(&out.stdout).trim().to_string();
+                let parts: Vec<&str> = s.split('-').collect();
+                if parts.len() == 3 {
+                    return (
+                        parts[0].to_string(),
+                        format!("{}-{}", parts[0], parts[1]),
+                        s,
+                    );
+                }
+            }
+        }
+        let secs = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_secs() as i64)
+            .unwrap_or(0);
+        let days = secs.div_euclid(86_400);
+        // Civil date from days since 1970-01-01 (Howard Hinnant algorithm)
+        let z = days + 719_468;
+        let era = z.div_euclid(146_097);
+        let doe = z - era * 146_097;
+        let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+        let y = yoe + era * 400;
+        let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+        let mp = (5 * doy + 2) / 153;
+        let d = doy - (153 * mp + 2) / 5 + 1;
+        let m = if mp < 10 { mp + 3 } else { mp - 9 };
+        let y = if m <= 2 { y + 1 } else { y };
+        (
+            format!("{:04}", y),
+            format!("{:04}-{:02}", y, m),
+            format!("{:04}-{:02}-{:02}", y, m, d),
+        )
+    }
 }
 
 pub(crate) fn parse_geom(raw: &str) -> Result<(f64, Option<f64>), String> {

@@ -1,17 +1,27 @@
 // Copyright (C) 2026 Lenik <tmdcheck@bodz.net>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+#[cfg(target_os = "linux")]
 use gettextrs::{bind_textdomain_codeset, bindtextdomain, setlocale, textdomain, LocaleCategory};
+#[cfg(target_os = "linux")]
 use std::path::{Path, PathBuf};
 
 pub fn init_i18n(argv0: &str) {
-    let _ = setlocale(LocaleCategory::LcAll, "");
-    let dir = locale_dir(argv0);
-    let _ = bindtextdomain("tmdcheck", dir);
-    let _ = bind_textdomain_codeset("tmdcheck", "UTF-8");
-    let _ = textdomain("tmdcheck");
+    #[cfg(target_os = "linux")]
+    {
+        let _ = setlocale(LocaleCategory::LcAll, "");
+        let dir = locale_dir(argv0);
+        let _ = bindtextdomain("tmdcheck", dir);
+        let _ = bind_textdomain_codeset("tmdcheck", "UTF-8");
+        let _ = textdomain("tmdcheck");
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        let _ = argv0;
+    }
 }
 
+#[cfg(target_os = "linux")]
 fn locale_dir(argv0: &str) -> PathBuf {
     if let Ok(dir) = std::env::var("TMDCHECK_LOCALEDIR") {
         if !dir.is_empty() {
@@ -36,7 +46,14 @@ fn locale_dir(argv0: &str) -> PathBuf {
 }
 
 pub fn tr(msg: &str) -> String {
-    gettextrs::gettext(msg)
+    #[cfg(target_os = "linux")]
+    {
+        gettextrs::gettext(msg)
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        msg.to_string()
+    }
 }
 
 pub fn ui_locale() -> String {

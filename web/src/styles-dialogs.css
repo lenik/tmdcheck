@@ -746,3 +746,203 @@ input, textarea, .cm-editor, .cm-content, .cm-line,
   object-fit: cover;
   display: block;
 }
+
+/* Task Editor Modal (Kanban dblclick) */
+.te-card {
+  width: min(640px, 92vw);
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+}
+.te-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.te-states {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.te-state-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--border, #3a3f4b);
+  background: var(--surface-2, #1d212a);
+  color: var(--text, #e6e9ef);
+  cursor: pointer;
+  font-size: 12px;
+}
+.te-state-btn.active {
+  border-color: var(--accent, #4c8dff);
+  background: color-mix(in srgb, var(--accent, #4c8dff) 20%, transparent);
+  font-weight: 600;
+}
+.te-glyph {
+  font-size: 14px;
+  line-height: 1;
+}
+.te-close {
+  border: none;
+  background: transparent;
+  color: var(--muted, #9aa4b2);
+  font-size: 16px;
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 4px;
+}
+.te-close:hover {
+  background: var(--surface-2, #252a36);
+  color: var(--text, #fff);
+}
+.te-title-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  font-size: 15px;
+  border-radius: 6px;
+  border: 1px solid var(--border, #3a3f4b);
+  background: var(--surface-2, #1b1e26);
+  color: var(--text, #e6e9ef);
+}
+.te-fmt-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.te-fmt-btn {
+  min-width: 28px;
+  height: 28px;
+  padding: 0 7px;
+  border-radius: 5px;
+  border: 1px solid var(--border, #3a3f4b);
+  background: var(--surface-2, #1d212a);
+  color: var(--text, #e6e9ef);
+  cursor: pointer;
+  font-size: 13px;
+}
+.te-fmt-btn.active {
+  border-color: var(--accent, #4c8dff);
+  background: color-mix(in srgb, var(--accent, #4c8dff) 22%, transparent);
+}
+.te-sep {
+  width: 1px;
+  height: 18px;
+  background: var(--border, #3a3f4b);
+  margin: 0 2px;
+}
+.te-color-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px;
+  border-radius: 5px;
+  border: 1px solid var(--border, #3a3f4b);
+  background: var(--surface-2, #1d212a);
+  font-size: 12px;
+  cursor: pointer;
+}
+.te-color-pick input[type="color"] {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+}
+.te-clear-color {
+  border: none;
+  background: transparent;
+  color: var(--muted, #9aa4b2);
+  cursor: pointer;
+  font-size: 14px;
+  padding: 0 4px;
+}
+.te-clear-color:hover {
+  color: var(--text, #fff);
+}
+.te-prio-select {
+  height: 28px;
+  padding: 0 6px;
+  border-radius: 5px;
+  border: 1px solid var(--border, #3a3f4b);
+  background: var(--surface-2, #1d212a);
+  color: var(--text, #e6e9ef);
+  font-size: 12px;
+}
+.te-body-label {
+  font-size: 12px;
+  color: var(--muted, #9aa4b2);
+}
+.te-cm-host {
+  min-height: 200px;
+}
+.te-attrs-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.te-chip {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border, #3a3f4b);
+  background: var(--surface-2, #1d212a);
+  color: var(--text, #e6e9ef);
+  font-size: 12px;
+  cursor: pointer;
+}
+.te-chip.has-val {
+  border-color: var(--accent, #4c8dff);
+}
+.te-tags {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.te-tag {
+  font-size: 11px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--surface-2, #252a36);
+  color: var(--muted, #a9b3c1);
+}
+.te-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border, #3a3f4b);
+}
+.te-footer-right {
+  display: flex;
+  gap: 8px;
+}
+.te-btn-ghost {
+  padding: 6px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--border, #3a3f4b);
+  background: transparent;
+  color: var(--text, #e6e9ef);
+  cursor: pointer;
+  font-size: 13px;
+}
+.te-btn-primary {
+  padding: 6px 14px;
+  border-radius: 6px;
+  border: none;
+  background: var(--accent, #4c8dff);
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+  font-size: 13px;
+}
+

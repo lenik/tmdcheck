@@ -68,7 +68,10 @@ function cycleTaskOrder(base: "due" | "priority" | "alpha" | "state", label: str
   rt.taskOrder = next;
   rt.doc.settings.task_order = next;
   paintPreview(true);
-  const arrow = next === base ? "↑" : next === desc ? "↓" : "default";
+  if (asMode(rt.doc.mode) === "kanban") {
+    void import("./kanban").then((m) => m.renderKanbanView());
+  }
+  const arrow = next === base ? "asc ↑" : next === desc ? "desc ↓" : "none";
   flashCommandHud(`Order: ${label} (${arrow})`);
   void invoke<DocumentDto>("save_settings", { patch: { task_order: next } }).then((saved) => applyDoc(saved, false));
 }

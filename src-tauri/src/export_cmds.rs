@@ -353,9 +353,9 @@ pub(crate) fn send_desktop_notification(
     body: String,
     urgency: Option<String>,
 ) -> Result<(), String> {
-    let urg = urgency.as_deref().unwrap_or("normal");
     #[cfg(target_os = "linux")]
     {
+        let urg = urgency.as_deref().unwrap_or("normal");
         let u = match urg {
             "critical" | "low" => urg,
             _ => "normal",
@@ -367,6 +367,7 @@ pub(crate) fn send_desktop_notification(
     }
     #[cfg(target_os = "macos")]
     {
+        let _ = &urgency;
         let script = format!(
             "display notification \"{}\" with title \"{}\"",
             body.replace('"', "\\\""),
