@@ -514,7 +514,7 @@ const en = {
   tourStatusBody: "Switch language, pick a theme, or customize checkbox indicator shapes from the bottom-left bar anytime.",
   tourReadyTitle: "You are ready!",
   tourReadyBody: "Press Ctrl+K for the Command Palette, Alt+A for Project Agenda, Alt+G for Timeline, or reopen this tour from Help → Guided Tour.",
-  kbReorder: "Toggle drag-and-drop reordering",
+  kbReorder: "Lock order (source order)",
   taskPriority: "Priority",
   prio1: "1 — Lowest",
   prio2: "2 — Low",

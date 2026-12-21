@@ -1,7 +1,7 @@
 import type { Messages } from "./i18n";
 
 export const ja: Partial<Messages> = {
-  app: "tmdcheck",
+  app: "毎日ペタ (tmdcheck)",
   newFile: "新規",
   open: "開く",
   save: "保存",
@@ -580,7 +580,7 @@ export const ja: Partial<Messages> = {
   tourStatusBody: "左下のバーから言語、テーマ、チェックボックスの形状をいつでも変更できます。",
   tourReadyTitle: "準備完了！",
   tourReadyBody: "Ctrl+K でコマンドパレット、Alt+A でアジェンダ、Alt+G でタイムラインを開けます。「ヘルプ → ガイドツアー」からいつでも再表示できます。",
-  kbReorder: "ドラッグ並べ替えを切り替え",
+  kbReorder: "ソース順で固定",
   taskPriority: "優先度",
   prio1: "1 — 最低",
   prio2: "2 — 低",

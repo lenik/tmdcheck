@@ -1,5 +1,13 @@
 [Desktop Entry]
 Name=tmdcheck
+Name[ar]=tmdcheck — ملاحظات يومية
+Name[de]=tmdcheck — Tagesnotizen
+Name[es]=tmdcheck — Notas Diarias
+Name[fr]=tmdcheck — Pense-bête
+Name[it]=tmdcheck — Note Quotidiane
+Name[ja]=毎日ペタ (tmdcheck)
+Name[ko]=매일딱딱 (tmdcheck)
+Name[zh_CN]=每日贴贴
 GenericName=Todo Markdown Editor
 GenericName[ar]=محرر Todo Markdown
 GenericName[de]=Todo-Markdown-Editor
@@ -17,7 +25,7 @@ Comment[fr]=Afficher du todo-markdown et cocher des tâches en un clic
 Comment[it]=Visualizza todo-markdown e spunta le attività con un clic
 Comment[ja]=Todo Markdown を表示し、クリックでチェック項目を切り替え
 Comment[ko]=Todo Markdown을 렌더링하고 클릭으로 항목을 체크
-Comment[zh_CN]=渲染待办 Markdown，点击即可勾选
+Comment[zh_CN]=每日贴贴 (tmdcheck) — 轻量级 Markdown 每日清单、任务看板与便签标签打印工具
 Exec=tmdcheck %F
 Icon=tmdcheck
 Terminal=false

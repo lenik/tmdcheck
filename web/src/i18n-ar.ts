@@ -1,7 +1,7 @@
 import type { Messages } from "./i18n";
 
 export const ar: Partial<Messages> = {
-  app: "tmdcheck",
+  app: "tmdcheck — ملاحظات يومية",
   newFile: "جديد",
   open: "فتح",
   save: "حفظ",
@@ -580,7 +580,7 @@ export const ar: Partial<Messages> = {
   tourStatusBody: "بدّل اللغة أو السمة أو شكل خانات الاختيار في أي وقت من الشريط السفلي.",
   tourReadyTitle: "أنت جاهز!",
   tourReadyBody: "اضغط Ctrl+K للوحة الأوامر، Alt+A لجدول الأعمال، Alt+G للخط الزمني، أو أعد الجولة من قائمة المساعدة.",
-  kbReorder: "تبديل إعادة الترتيب بالسحب والإفلات",
+  kbReorder: "قفل الترتيب (ترتيب المصدر)",
   taskPriority: "الأولوية",
   priorityStyle: "نمط عرض الأولوية",
   priorityStyleFill: "رمز مملوء (مفرغ إلى ممتلئ، مثل ♥)",

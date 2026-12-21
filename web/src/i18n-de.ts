@@ -1,7 +1,7 @@
 import type { Messages } from "./i18n";
 
 export const de: Partial<Messages> = {
-  app: "tmdcheck",
+  app: "tmdcheck — Tagesnotizen",
   newFile: "Neu",
   open: "Öffnen",
   save: "Speichern",
@@ -580,7 +580,7 @@ export const de: Partial<Messages> = {
   tourStatusBody: "Wechseln Sie Sprache, Farbthema oder Kontrollkästchen-Stil jederzeit unten links.",
   tourReadyTitle: "Alles bereit!",
   tourReadyBody: "Drücken Sie Strg+K für die Befehlspalette, Alt+A für die Agenda, Alt+G für die Zeitleiste oder starten Sie die Tour erneut unter Hilfe.",
-  kbReorder: "Drag-and-Drop-Sortierung umschalten",
+  kbReorder: "Reihenfolge sperren (Quellreihenfolge)",
   taskPriority: "Priorität",
   priorityStyle: "Prioritätsanzeige",
   priorityStyleFill: "Füllsymbol (hohl bis voll, z. B. ♥)",

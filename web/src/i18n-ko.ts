@@ -1,7 +1,7 @@
 import type { Messages } from "./i18n";
 
 export const ko: Partial<Messages> = {
-  app: "tmdcheck",
+  app: "매일딱딱 (tmdcheck)",
   newFile: "새 파일",
   open: "열기",
   save: "저장",
@@ -580,7 +580,7 @@ export const ko: Partial<Messages> = {
   tourStatusBody: "왼쪽 하단에서 언어, 테마, 체크박스 모양을 언제든지 바꿀 수 있습니다.",
   tourReadyTitle: "준비 완료!",
   tourReadyBody: "Ctrl+K로 명령 팔레트, Alt+A로 일정, Alt+G로 타임라인을 여세요. 도움말 → 기능 둘러보기에서 다시 볼 수 있습니다.",
-  kbReorder: "드래그 순서 변경 전환",
+  kbReorder: "순서 잠금 (소스 순서)",
   taskPriority: "우선순위",
   priorityStyle: "우선순위 표시 스타일",
   priorityStyleFill: "채우기 기호 (빈 모양~채워진 모양, 예: ♥)",

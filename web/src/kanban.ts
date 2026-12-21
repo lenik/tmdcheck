@@ -96,7 +96,7 @@ function extractBoardCards(content: string): BoardCard[] {
 }
 
 let boardGroup: BoardGroupBy = "status";
-let reorderEnabled = false;
+let lockOrder = false;
 
 function applyColumnChangeToLine(raw: string, groupBy: BoardGroupBy, targetCol: string): string {
   if (groupBy === "status") {
@@ -162,7 +162,7 @@ function mountKanbanPane(pane: HTMLElement): void {
         <button type="button" data-kb-group="priority">${escHtml(rt.t.kbByPriority)}</button>
         <button type="button" data-kb-group="tag">${escHtml(rt.t.kbByTag)}</button>
       </div>
-      <button type="button" class="kb-reorder-btn${reorderEnabled ? " active" : ""}" data-kb-reorder="1" title="${escHtml(rt.t.kbReorder)}" aria-label="${escHtml(rt.t.kbReorder)}" aria-pressed="${reorderEnabled ? "true" : "false"}">${icons.sort}</button>
+      <button type="button" class="kb-reorder-btn${lockOrder ? " active" : ""}" data-kb-reorder="1" title="${escHtml(rt.t.kbReorder)}" aria-label="${escHtml(rt.t.kbReorder)}" aria-pressed="${lockOrder ? "true" : "false"}">${icons.sort}</button>
     </div>
     <div class="kanban-cols vtab-kanban-cols task-look-scope"></div>
   `;
@@ -171,6 +171,7 @@ function mountKanbanPane(pane: HTMLElement): void {
   const colsEl = wrap.querySelector<HTMLElement>(".kanban-cols")!;
   colsEl.dataset.look = normalizeLook(rt.doc.settings.look);
   let dragLine = 0;
+  let dragCol = "";
   let dropTarget: { targetLine: number; place: "before" | "after" } | null = null;
 
   const clearDropLines = () => {
@@ -186,8 +187,8 @@ function mountKanbanPane(pane: HTMLElement): void {
     });
     const reorderBtn = wrap.querySelector<HTMLButtonElement>("[data-kb-reorder]");
     if (reorderBtn) {
-      reorderBtn.classList.toggle("active", reorderEnabled);
-      reorderBtn.setAttribute("aria-pressed", reorderEnabled ? "true" : "false");
+      reorderBtn.classList.toggle("active", lockOrder);
+      reorderBtn.setAttribute("aria-pressed", lockOrder ? "true" : "false");
     }
     const cards = extractBoardCards(rt.doc.content);
     let columns: { id: string; title: string; cards: BoardCard[] }[] = [];
@@ -255,21 +256,38 @@ function mountKanbanPane(pane: HTMLElement): void {
     colsEl.querySelectorAll<HTMLElement>(".kanban-card").forEach((card) => {
       card.addEventListener("dragstart", (event) => {
         dragLine = Number(card.dataset.kbLine || 0);
+        dragCol = card.closest<HTMLElement>(".kanban-col")?.dataset.kbCol || "";
         dropTarget = null;
         if (event.dataTransfer) {
           event.dataTransfer.effectAllowed = "move";
           event.dataTransfer.setData("text/plain", String(dragLine));
+          const ghost = card.cloneNode(true) as HTMLElement;
+          ghost.style.position = "fixed";
+          ghost.style.top = "-9999px";
+          ghost.style.left = "-9999px";
+          ghost.style.width = `${card.offsetWidth}px`;
+          ghost.style.opacity = "0.5";
+          ghost.style.pointerEvents = "none";
+          document.body.append(ghost);
+          event.dataTransfer.setDragImage(ghost, Math.min(24, card.offsetWidth / 2), 14);
+          requestAnimationFrame(() => ghost.remove());
         }
         card.classList.add("dragging");
       });
       card.addEventListener("dragend", () => {
         card.classList.remove("dragging");
         clearDropLines();
+        dragCol = "";
         dropTarget = null;
         colsEl.querySelectorAll<HTMLElement>(".kanban-col.drag-over").forEach((el) => el.classList.remove("drag-over"));
       });
       card.addEventListener("dragover", (event) => {
-        if (!reorderEnabled) return;
+        const cardCol = card.closest<HTMLElement>(".kanban-col")?.dataset.kbCol || "";
+        if (lockOrder || cardCol !== dragCol) {
+          clearDropLines();
+          dropTarget = null;
+          return;
+        }
         const targetLn = Number(card.dataset.kbLine || 0);
         if (!targetLn || targetLn === dragLine) return;
         event.preventDefault();
@@ -303,7 +321,13 @@ function mountKanbanPane(pane: HTMLElement): void {
         event.preventDefault();
         if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
         col.classList.add("drag-over");
-        if (reorderEnabled && !(event.target as HTMLElement)?.closest(".kanban-card")) {
+        const colId = col.dataset.kbCol || "";
+        if (lockOrder || colId !== dragCol) {
+          clearDropLines();
+          dropTarget = null;
+          return;
+        }
+        if (!(event.target as HTMLElement)?.closest(".kanban-card")) {
           const colCards = col.querySelectorAll<HTMLElement>(".kanban-card");
           clearDropLines();
           if (colCards.length > 0) {
@@ -331,8 +355,10 @@ function mountKanbanPane(pane: HTMLElement): void {
         const targetCol = col.dataset.kbCol;
         const fromDt = Number(event.dataTransfer?.getData("text/plain") || 0);
         const ln = fromDt > 0 ? fromDt : dragLine;
-        const rtgt = reorderEnabled ? dropTarget ?? undefined : undefined;
+        const sameLane = Boolean(targetCol && targetCol === dragCol);
+        const rtgt = !lockOrder && sameLane ? dropTarget ?? undefined : undefined;
         dragLine = 0;
+        dragCol = "";
         dropTarget = null;
         if (ln > 0 && targetCol !== undefined) {
           void moveCard(ln, boardGroup, targetCol, rtgt)
@@ -346,7 +372,7 @@ function mountKanbanPane(pane: HTMLElement): void {
   wrap.addEventListener("click", (event) => {
     const target = event.target as HTMLElement;
     if (target.closest("[data-kb-reorder]")) {
-      reorderEnabled = !reorderEnabled;
+      lockOrder = !lockOrder;
       render();
       return;
     }

@@ -286,10 +286,12 @@ export function previewContextItems(
       ],
     });
   }
-  items.push(
-    { label: `${rt.t.colorFg}…`, act: "edit-fg" },
-    { label: `${rt.t.colorBg}…`, act: "edit-bg" },
-  );
+  if (!task) {
+    items.push(
+      { label: `${rt.t.colorFg}…`, act: "edit-fg" },
+      { label: `${rt.t.colorBg}…`, act: "edit-bg" },
+    );
+  }
   if (task) {
     items.push(
       { label: "", act: "", sep: true },

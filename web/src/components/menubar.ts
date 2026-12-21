@@ -435,12 +435,7 @@ export function showSubmenu(act: string): void {
         return `<div class="menu-sep" role="separator"></div>`;
       }
       if (item.checked !== undefined) {
-        const lead = item.checked
-          ? `<span class="menu-check">✓</span>`
-          : menuIcon(item.act)
-            ? `<span class="menu-icon">${menuIcon(item.act)}</span>`
-            : `<span class="menu-check"></span>`;
-        return `<button type="button" data-sub-act="${item.act}">${lead}<span>${escHtml(item.label)}</span></button>`;
+        return `<button type="button" data-sub-act="${item.act}"><span class="menu-check">${item.checked ? "✓" : ""}</span><span>${escHtml(item.label)}</span></button>`;
       }
       const icon =
         act === "recents" || act === "demo"
@@ -486,13 +481,9 @@ export function showAppMenu(id: string): void {
       const checked = item.checked ? " checked check-only" : "";
       const active = rt.menuIndex >= 0 && index === rt.menuIndex ? " active" : "";
       const lead =
-        item.checked === true
-          ? `<span class="menu-check">✓</span>`
-          : menuIcon(item.act)
-            ? `<span class="menu-icon">${menuIcon(item.act)}</span>`
-            : item.checked !== undefined
-              ? `<span class="menu-check"></span>`
-              : `<span class="menu-icon"></span>`;
+        item.checked !== undefined
+          ? `<span class="menu-check">${item.checked ? "✓" : ""}</span>`
+          : `<span class="menu-icon">${menuIcon(item.act)}</span>`;
       const more = item.submenu ? `<span class="accel">▸</span>` : `<span class="accel">${item.accel ?? ""}</span>`;
       const dis = item.disabled ? " disabled" : "";
       return `<button type="button" class="${(checked + active).trim()}" data-app-menu="${item.act}"${dis}>${lead}<span>${escHtml(item.label)}</span>${more}</button>`;

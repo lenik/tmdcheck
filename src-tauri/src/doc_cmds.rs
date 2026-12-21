@@ -630,22 +630,60 @@ fn match_demo_doc(path: &Path, roots: &[PathBuf]) -> Option<(PathBuf, String)> {
 
 #[tauri::command]
 pub(crate) fn open_containing_folder(state: tauri::State<'_, AppState>) -> Result<(), String> {
-    let dir = {
+    let file_path = {
         let session = state.session.lock().expect("session");
-        session
-            .tab()
-            .path
-            .as_ref()
-            .and_then(|p| p.parent().map(|d| d.to_path_buf()))
-    }
-    .or_else(|| std::env::current_dir().ok())
-    .ok_or_else(|| "No folder available".to_string())?;
+        session.tab().path.clone()
+    };
+    let dir = file_path
+        .as_ref()
+        .and_then(|p| p.parent().map(|d| d.to_path_buf()))
+        .or_else(|| std::env::current_dir().ok())
+        .ok_or_else(|| "No folder available".to_string())?;
+
     #[cfg(target_os = "macos")]
-    let status = std::process::Command::new("open").arg(&dir).spawn();
+    let status = if let Some(ref fp) = file_path {
+        std::process::Command::new("open").arg("-R").arg(fp).spawn()
+    } else {
+        std::process::Command::new("open").arg(&dir).spawn()
+    };
+
     #[cfg(target_os = "windows")]
-    let status = std::process::Command::new("explorer").arg(&dir).spawn();
+    let status = if let Some(ref fp) = file_path {
+        std::process::Command::new("explorer")
+            .arg(format!("/select,{}", fp.display()))
+            .spawn()
+    } else {
+        std::process::Command::new("explorer").arg(&dir).spawn()
+    };
+
     #[cfg(all(unix, not(target_os = "macos")))]
-    let status = std::process::Command::new("xdg-open").arg(&dir).spawn();
+    let status = {
+        let mut shown = false;
+        if let Some(ref fp) = file_path {
+            if let Ok(canon) = std::fs::canonicalize(fp) {
+                let uri = format!("file://{}", canon.display());
+                if let Ok(out) = std::process::Command::new("dbus-send")
+                    .args([
+                        "--session",
+                        "--print-reply",
+                        "--dest=org.freedesktop.FileManager1",
+                        "/org/freedesktop/FileManager1",
+                        "org.freedesktop.FileManager1.ShowItems",
+                        &format!("array:string:{uri}"),
+                        "string:",
+                    ])
+                    .output()
+                {
+                    shown = out.status.success();
+                }
+            }
+        }
+        if shown {
+            return Ok(());
+        }
+        std::process::Command::new("xdg-open").arg(&dir).spawn()
+    };
+
     status.map(|_| ()).map_err(|e| e.to_string())
 }
 

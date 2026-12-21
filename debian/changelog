@@ -60,6 +60,12 @@ tmdcheck (0.2.7) UNRELEASED; urgency=medium
     add Priority submenu, Open Containing Folder (Ctrl+Shift+O), and
     reorganized Task RMB; add Ctrl+Alt+F document share shortcut; sync
     debian/changelog-zh_CN.
+  * Reveal/select active document in Open Containing Folder; keep check-
+    only submenus icon-free; enlarge Find/Replace button icons to 16px;
+    localize app name & description (zh: 每日贴贴) across UI and .desktop;
+    remove color entries from Task RMB; change Kanban toggle to Lock
+    source order (default off), 50% translucent drag ghost, and restrict
+    drag reordering to same-lane only.
 
  -- Lenik (谢继雷) <lenik@bodz.net>  Mon, 21 Dec 2026 14:21:18 +0800
 

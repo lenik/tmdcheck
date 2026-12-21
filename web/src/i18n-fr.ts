@@ -1,7 +1,7 @@
 import type { Messages } from "./i18n";
 
 export const fr: Partial<Messages> = {
-  app: "tmdcheck",
+  app: "tmdcheck — Pense-bête",
   newFile: "Nouveau",
   open: "Ouvrir",
   save: "Enregistrer",
@@ -580,7 +580,7 @@ export const fr: Partial<Messages> = {
   tourStatusBody: "Changez la langue, le thème ou la forme des cases à cocher depuis la barre inférieure gauche.",
   tourReadyTitle: "Vous êtes prêt !",
   tourReadyBody: "Appuyez sur Ctrl+K pour la palette de commandes, Alt+A pour l'agenda, Alt+G pour la chronologie, ou relancez cette visite depuis Aide.",
-  kbReorder: "Activer le réordonnancement par glisser-déposer",
+  kbReorder: "Verrouiller l'ordre (ordre source)",
   taskPriority: "Priorité",
   priorityStyle: "Style d'affichage de la priorité",
   priorityStyleFill: "Symbole rempli (creux à plein, ex. ♥)",
