@@ -71,6 +71,8 @@ tmdcheck (0.2.8) UNRELEASED; urgency=medium
     1..5, B/I/U, C, Space, full Task RMB) and double-click jump; add
     #tag/@assignee RMB quick edit/remove, double-click -> Agenda, and
     Ctrl+click -> Timeline in both Preview and Kanban.
+  * Update Chinese About subtitle and desktop comment to '用 Markdown
+    安排任务、笔记与日程'.
 
  -- Lenik (谢继雷) <lenik@bodz.net>  Mon, 21 Dec 2026 14:51:12 +0800
 

@@ -418,7 +418,7 @@ export const zh_CN: Messages = {
   printAutoCloseIn: "{s} 秒后自动关闭…",
   help: "键盘快捷键",
   about: "关于",
-  aboutBlurb: "每日贴贴 (tmdcheck) — 轻量级 Markdown 每日清单、任务看板与便签标签打印工具。",
+  aboutBlurb: "用 Markdown 安排任务、笔记与日程",
   aboutCopyright: "版权所有 © 2026 谢继雷 <tmdcheck@bodz.net>",
   newFromTemplate: "从模板新建…",
   insertTemplate: "插入模板…",
