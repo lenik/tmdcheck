@@ -8,9 +8,13 @@ export function hideMenu(): void {
 }
 
 export function menuIcon(act: string): string {
-  if (act.startsWith("recent-")) {
-    return icons.open;
-  }
+  if (act.startsWith("recent-")) return icons.open;
+  if (act.startsWith("demo-")) return icons.text;
+  if (act.startsWith("task-order-")) return icons.sort;
+  if (act.startsWith("task-group-")) return icons.group;
+  if (act.startsWith("task-numbering-")) return icons.list;
+  if (act.startsWith("task-prio-")) return icons.sort;
+  if (act.startsWith("sched-display-")) return icons.clock;
   const map: Record<string, string> = {
     new: icons.newFile,
     open: icons.open,
@@ -66,10 +70,10 @@ export function menuIcon(act: string): string {
     "find-prev": icons.arrowUp,
     agenda: icons.calendar,
     "timeline-gantt": icons.calendar,
-    "kanban-board": icons.group,
+    "kanban-board": icons.kanban,
     "new-template": icons.newFile,
     "insert-template": icons.text,
-    "knowledge-graph": icons.navTree,
+    "knowledge-graph": icons.graph,
     "crypto-menu": icons.lock,
     "crypto-encrypt": icons.lock,
     "crypto-unlock": icons.unlock,
@@ -83,6 +87,21 @@ export function menuIcon(act: string): string {
     "mode-preview": icons.preview,
     "mode-split": icons.split,
     "mode-source": icons.source,
+    "mode-kanban": icons.kanban,
+    "mode-graph": icons.graph,
+    "task-priority": icons.sort,
+    "share-doc": icons.share,
+    "share-task": icons.share,
+    "share-app": icons.share,
+    "guided-tour": icons.help,
+    "toggle-git-blame": icons.history,
+    "toggle-menubar": icons.preview,
+    "toggle-toolbar": icons.preview,
+    "toggle-crumbs": icons.preview,
+    "show-done": icons.check,
+    "show-hidden": icons.hide,
+    "show-closed": icons.closed,
+    "show-group-header": icons.group,
     nav: icons.open,
     fullscreen: icons.fullscreen,
     autosave: icons.autosave,

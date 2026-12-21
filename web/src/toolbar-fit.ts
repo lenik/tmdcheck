@@ -21,6 +21,7 @@ const TOOLBAR_PRIORITY: readonly string[] = [
   '[data-mode="source"]',
   '[data-mode="kanban"]',
   '[data-mode="graph"]',
+  '[data-act="share-doc"]',
   '[data-act="print"]',
   '[data-act="save"]',
   '[data-act="open"]',

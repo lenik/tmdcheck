@@ -17,6 +17,7 @@ export const icons = {
   source: svg('<path d="m8 8-4 4 4 4"/><path d="m16 8 4 4-4 4"/><path d="m14 6-4 12"/>'),
   kanban: svg('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/><path d="M15 4v16"/><path d="M5.5 8h1"/><path d="M11.5 8h1"/><path d="M17.5 8h1"/><path d="M5.5 12h1"/><path d="M11.5 12h1"/>'),
   graph: svg('<circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.3 10.9 15.7 7.1"/><path d="M8.3 13.1 15.7 16.9"/><path d="M18 8.5v7"/>'),
+  share: svg('<circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.3 10.7 7.4-4.4"/><path d="m8.3 13.3 7.4 4.4"/>'),
   print: svg(
     '<path d="M7 8V4h10v4"/><rect x="5" y="8" width="14" height="8" rx="1.5"/><path d="M7 16h10v4H7z"/>',
   ),

@@ -27,6 +27,7 @@ import { showMediaMenu, toggleRecord } from "./media-ui";
 import { paintCrumbs, paintNav } from "./nav";
 import { applyZoom, paintDesign, paintMode, paintPreview, toggleDesignMode, toggleTypewriterMode } from "./preview-ui";
 import { printDoc } from "./print";
+import { openShareModal } from "./share";
 import {
   asMode,
   holdScrollSync,
@@ -136,6 +137,8 @@ export function applyChrome(): void {
   set("#opt-prio-repeat", rt.t.priorityStyleRepeat);
   labeled("#lab-priority-symbol", icons.sort, rt.t.prioritySymbol);
   tip('[data-act="set-priority"]', rt.t.taskPriority);
+  tip('[data-act="share-doc"]', rt.t.shareDoc);
+  tip('[data-act="share-app"]', rt.t.shareApp);
   // Markdown
   set("#grp-md-syntax", rt.t.grpMdSyntax);
   labeled("#lab-md-strict", icons.check, rt.t.mdStrictMode);
@@ -716,6 +719,8 @@ export function onChromeClick(event: Event): void {
   if (act === "typewriter-mode") toggleTypewriterMode();
   if (act === "immersive-asr") void toggleImmersiveAsr();
   if (act === "done" || act === "closed" || act === "canceled") void markLine(act, true);
+  if (act === "share-doc") openShareModal("doc");
+  if (act === "share-app") openShareModal("app");
   if (act === "settings") openSettings();
   if (act === "help") showHelp();
   if (act === "locale") {

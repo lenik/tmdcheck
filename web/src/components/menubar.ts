@@ -158,17 +158,18 @@ export function menuItems(id: string): MenuItem[] {
         label: rt.t.taskPriority,
         act: "task-priority",
         submenu: [
-          { label: "P1 (!1)", act: "task-prio-1" },
-          { label: "P2 (!2)", act: "task-prio-2" },
-          { label: "P3 (!3)", act: "task-prio-3" },
-          { label: "P4 (!4)", act: "task-prio-4" },
-          { label: "P5 (!5)", act: "task-prio-5" },
+          { label: rt.t.prio1, act: "task-prio-1" },
+          { label: rt.t.prio2, act: "task-prio-2" },
+          { label: rt.t.prio3, act: "task-prio-3" },
+          { label: rt.t.prio4, act: "task-prio-4" },
+          { label: rt.t.prio5, act: "task-prio-5" },
           { label: "", act: "", sep: true },
-          { label: rt.t.kbNoPriority, act: "task-prio-0" },
+          { label: rt.t.prioClear, act: "task-prio-0" },
         ],
       },
       { label: rt.t.markPrivate, act: "private", accel: "Ctrl+'" },
       { label: rt.t.editSchedule, act: "edit-schedule", accel: "Ctrl+Alt+S" },
+      { label: rt.t.shareTask, act: "share-task" },
       { label: `${rt.t.projectAgenda}…`, act: "agenda", accel: "Alt+A" },
       { label: `${rt.t.projectTimeline}…`, act: "timeline-gantt", accel: "Alt+G" },
       { label: `${rt.t.kanbanBoard}…`, act: "kanban-board", accel: "Alt+K" },
@@ -598,7 +599,9 @@ export function runMenuAct(act: string): void {
   if (act === "export-ics") void exportIcsDialog();
   if (act === "import-ics") void importIcsDialog();
   if (act === "caldav-sync") openCaldavModal();
-  if (act === "share-doc") openShareModal();
+  if (act === "share-doc") openShareModal("doc");
+  if (act === "share-task") openShareModal("task");
+  if (act === "share-app") openShareModal("app");
   if (act === "command-palette") void openCommandPalette();
   if (act === "agenda") void openAgendaModal("", "list");
   if (act === "timeline-gantt") void openAgendaModal("", "timeline");

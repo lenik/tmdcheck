@@ -25,6 +25,7 @@ rt.app.innerHTML = `
       <nav class="menubar" id="menubar"></nav>
       <div class="titlebar" id="titlebar" hidden>
         <div class="titlebar-drag" data-tauri-drag-region id="title-drag">tmdcheck</div>
+        <button type="button" class="titlebar-share" data-act="share-app" title="${rt.t.shareApp}" aria-label="${rt.t.shareApp}">${icons.share}</button>
         <button type="button" data-win="min"></button>
         <button type="button" data-win="max"></button>
         <button type="button" data-win="close"></button>
@@ -73,6 +74,9 @@ rt.app.innerHTML = `
         <div class="tool-group views">
           ${iconButton('data-mode="kanban"', icons.kanban, rt.t.kanbanBoard)}
           ${iconButton('data-mode="graph"', icons.graph, rt.t.knowledgeGraph)}
+        </div>
+        <div class="tool-group share-grp">
+          ${iconButton('data-act="share-doc"', icons.share, rt.t.shareDoc)}
         </div>
       </div>
     </div>

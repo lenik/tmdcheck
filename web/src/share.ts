@@ -1,9 +1,14 @@
 import { invoke } from "@tauri-apps/api/core";
 import { showAlert } from "./alert";
+import { actionLines } from "./edit-actions";
 import { rt } from "./state";
 import { parseTaskSuffix } from "./task-syntax";
 import { escHtml } from "./util/dom";
 import { markOnLine } from "./util/markdown";
+
+export type ShareScope = "app" | "doc" | "task";
+
+const APP_URL = "https://github.com/lenik/tmdcheck";
 
 function docTitle(): string {
   const activeTab = rt.doc.tabs.find((t) => t.id === rt.doc.tab_id);
@@ -62,6 +67,42 @@ function summarizeDoc(): {
   };
 }
 
+function summarizeTask(): {
+  title: string;
+  plain: string;
+  slack: string;
+} {
+  const lines = rt.doc.content.split("\n");
+  const picked = actionLines().filter((ln) => ln >= 1 && ln <= lines.length);
+  const targets = picked.length > 0 ? picked : [Math.max(1, Math.min(lines.length, rt.focusLine || 1))];
+  const plainRows: string[] = [];
+  const slackRows: string[] = [];
+  for (const ln of targets) {
+    const raw = lines[ln - 1] || "";
+    const mk = markOnLine(rt.doc.content, ln);
+    const body = raw.replace(/^\s*(?:>\s*)*(?:[-+*]|\d+[.)])\s+\[[ xX\-/]\]\s*/, "").trim();
+    const parsed = parseTaskSuffix(body);
+    const text = (parsed.text || body || raw).trim();
+    if (!text) continue;
+    const status = mk === "done" ? "✓" : mk === "canceled" ? "✕" : mk === "closed" ? "—" : "○";
+    const meta: string[] = [];
+    const prioField = parsed.fields.find((f) => f.key === "priority" || f.key === "p");
+    const dueField = parsed.fields.find((f) => f.key === "due" || f.key === "deadline");
+    const startField = parsed.fields.find((f) => f.key === "start");
+    if (prioField?.value) meta.push(`P${prioField.value}`);
+    if (dueField?.value) meta.push(`due ${dueField.value}`);
+    else if (startField?.value) meta.push(`start ${startField.value}`);
+    const suffix = meta.length > 0 ? ` (${meta.join(" · ")})` : "";
+    plainRows.push(`${status} ${text}${suffix}`);
+    const emoji = mk === "done" ? ":white_check_mark:" : mk === "canceled" ? ":x:" : mk === "closed" ? ":heavy_minus_sign:" : ":radio_button:";
+    slackRows.push(`> ${emoji} **${text}**${suffix}`);
+  }
+  const title = docTitle();
+  const plain = plainRows.length > 0 ? `${plainRows.join("\n")}\n— ${title}` : title;
+  const slack = slackRows.length > 0 ? `${slackRows.join("\n")}\n_${title}_` : `> ${title}`;
+  return { title, plain, slack };
+}
+
 function buildShareCardSvg(sum: ReturnType<typeof summarizeDoc>): string {
   const w = 640;
   const h = 150 + Math.max(1, sum.topTasks.length) * 30;
@@ -99,27 +140,67 @@ function openExternalUrl(url: string): void {
   });
 }
 
-export function openShareModal(): void {
+export function openShareModal(scope: ShareScope = "doc"): void {
   closeShareModal();
-  const sum = summarizeDoc();
+
+  const sum = scope === "doc" ? summarizeDoc() : null;
+  const taskSum = scope === "task" ? summarizeTask() : null;
+
+  const heading =
+    scope === "app"
+      ? rt.t.shareAppTitle
+      : scope === "task"
+        ? rt.t.shareTaskTitle
+        : rt.t.shareTitle;
+  const subtitle =
+    scope === "app"
+      ? APP_URL
+      : scope === "task"
+        ? taskSum!.title
+        : `${sum!.title}${sum!.total > 0 ? ` · ${sum!.done}/${sum!.total} (${sum!.pct}%)` : ""}`;
+  const initialText =
+    scope === "app"
+      ? rt.t.shareAppText
+      : scope === "task"
+        ? taskSum!.plain
+        : sum!.plain;
+
+  const buttonsHtml =
+    scope === "app"
+      ? `
+        <button type="button" data-share="copy-plain">${escHtml(rt.t.shareMoments)}</button>
+        <button type="button" data-share="x">X (Twitter)</button>
+        <button type="button" data-share="weibo">${escHtml(rt.t.shareWeibo)}</button>
+        <button type="button" data-share="telegram">Telegram</button>
+        <button type="button" data-share="email">${escHtml(rt.t.shareEmail)}</button>
+      `
+      : scope === "task"
+        ? `
+        <button type="button" data-share="copy-slack">${escHtml(rt.t.shareCopySlack)}</button>
+        <button type="button" data-share="copy-plain">${escHtml(rt.t.shareCopyMsg)}</button>
+        <button type="button" data-share="telegram">Telegram</button>
+        <button type="button" data-share="email">${escHtml(rt.t.shareEmail)}</button>
+        <button type="button" data-share="x">X (Twitter)</button>
+      `
+        : `
+        <button type="button" data-share="copy-plain">${escHtml(rt.t.shareCopyText)}</button>
+        <button type="button" data-share="copy-md">${escHtml(rt.t.shareCopyArticle)}</button>
+        <button type="button" data-share="save-svg">${escHtml(rt.t.shareSaveCard)}</button>
+        <button type="button" data-share="x">X (Twitter)</button>
+        <button type="button" data-share="weibo">${escHtml(rt.t.shareWeibo)}</button>
+        <button type="button" data-share="telegram">Telegram</button>
+        <button type="button" data-share="email">${escHtml(rt.t.shareEmail)}</button>
+      `;
 
   const modal = document.createElement("div");
   modal.className = "modal";
   modal.id = "share-modal";
   modal.innerHTML = `
     <div class="dialog share-dialog">
-      <h2>${escHtml(rt.t.shareTitle)}</h2>
-      <p class="muted share-stats">${escHtml(sum.title)}${sum.total > 0 ? ` · ${sum.done}/${sum.total} (${sum.pct}%)` : ""}</p>
-      <textarea class="share-text" id="share-text" rows="6">${escHtml(sum.plain)}</textarea>
-      <div class="share-grid">
-        <button type="button" data-share="copy-plain">${escHtml(rt.t.shareCopyText)}</button>
-        <button type="button" data-share="copy-md">${escHtml(rt.t.shareCopyMd)}</button>
-        <button type="button" data-share="save-svg">${escHtml(rt.t.shareSaveCard)}</button>
-        <button type="button" data-share="x">X (Twitter)</button>
-        <button type="button" data-share="weibo">${escHtml(rt.t.shareWeibo)}</button>
-        <button type="button" data-share="telegram">Telegram</button>
-        <button type="button" data-share="email">${escHtml(rt.t.shareEmail)}</button>
-      </div>
+      <h2>${escHtml(heading)}</h2>
+      <p class="muted share-stats">${escHtml(subtitle)}</p>
+      <textarea class="share-text" id="share-text" rows="6">${escHtml(initialText)}</textarea>
+      <div class="share-grid">${buttonsHtml}</div>
       <div class="dialog-actions">
         <button type="button" data-share="close">${escHtml(rt.t.closeTab)}</button>
       </div>
@@ -137,18 +218,24 @@ export function openShareModal(): void {
     }
     const act = target.closest<HTMLElement>("[data-share]")?.dataset.share;
     if (!act) return;
-    const text = ta.value.trim() || sum.plain;
+    const text = ta.value.trim() || initialText;
     if (act === "copy-plain") {
       void navigator.clipboard.writeText(text).then(() => {
         rt.stateEl.textContent = rt.t.shareCopied;
         closeShareModal();
       });
-    } else if (act === "copy-md") {
-      void navigator.clipboard.writeText(sum.markdown).then(() => {
+    } else if (act === "copy-slack" && taskSum) {
+      void navigator.clipboard.writeText(taskSum.slack).then(() => {
         rt.stateEl.textContent = rt.t.shareCopied;
         closeShareModal();
       });
-    } else if (act === "save-svg") {
+    } else if (act === "copy-md") {
+      const md = scope === "doc" ? rt.doc.content.trim() || sum!.markdown : text;
+      void navigator.clipboard.writeText(md).then(() => {
+        rt.stateEl.textContent = rt.t.shareCopied;
+        closeShareModal();
+      });
+    } else if (act === "save-svg" && sum) {
       try {
         const svg = buildShareCardSvg(sum);
         const blob = new Blob([svg], { type: "image/svg+xml;charset=utf-8" });
@@ -166,9 +253,10 @@ export function openShareModal(): void {
     } else if (act === "weibo") {
       openExternalUrl(`https://service.weibo.com/share/share.php?title=${encodeURIComponent(text)}`);
     } else if (act === "telegram") {
-      openExternalUrl(`https://t.me/share/url?url=${encodeURIComponent("https://github.com/lenik/tmdcheck")}&text=${encodeURIComponent(text)}`);
+      openExternalUrl(`https://t.me/share/url?url=${encodeURIComponent(APP_URL)}&text=${encodeURIComponent(text)}`);
     } else if (act === "email") {
-      openExternalUrl(`mailto:?subject=${encodeURIComponent(sum.title)}&body=${encodeURIComponent(text)}`);
+      const subject = scope === "app" ? "tmdcheck" : scope === "task" ? taskSum!.title : sum!.title;
+      openExternalUrl(`mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text)}`);
     }
   });
 }

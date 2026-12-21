@@ -259,6 +259,7 @@ export function previewContextItems(
       { label: `${rt.t.markAs}: ${rt.t.markCanceled}`, act: "canceled" },
       { label: rt.t.markPrivate, act: "private" },
       { label: rt.t.editSchedule, act: "edit-schedule" },
+      { label: rt.t.shareTask, act: "share-task" },
       { label: rt.t.deleteItem, act: "delete" },
       { label: "", act: "", sep: true },
       {

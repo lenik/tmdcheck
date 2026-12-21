@@ -147,8 +147,25 @@ rt.previewEl.addEventListener("click", (event) => {
     const ln = Number(prioBtn.dataset.extPrio);
     const lines = rt.doc.content.split("\n");
     if (ln >= 1 && ln <= lines.length) {
+      const pane = previewPane();
+      const paneTop = pane.scrollTop;
+      const paneLeft = pane.scrollLeft;
+      const srcTop = rt.editor.scrollDOM.scrollTop;
+      const srcLeft = rt.editor.scrollDOM.scrollLeft;
+      const restore = () => {
+        holdScrollSync();
+        pane.scrollTop = paneTop;
+        pane.scrollLeft = paneLeft;
+        rt.editor.scrollDOM.scrollTop = srcTop;
+        rt.editor.scrollDOM.scrollLeft = srcLeft;
+      };
       lines[ln - 1] = cyclePriorityOnLine(lines[ln - 1]);
-      void invoke<DocumentDto>("update_content", { content: lines.join("\n") }).then((next) => applyDoc(next, true));
+      void invoke<DocumentDto>("update_content", { content: lines.join("\n") }).then((next) => {
+        holdScrollSync();
+        applyDoc(next, true);
+        restore();
+        requestAnimationFrame(restore);
+      });
     }
     return;
   }
@@ -959,7 +976,7 @@ rt.menuEl.addEventListener("click", (event) => {
   }
   if (act === "edit-fg") { openColorDialog("fg"); return; }
   if (act === "edit-bg") { openColorDialog("bg"); return; }
-  if (["print", "print-preview", "print-settings", "private", "edit-schedule", "row-above", "row-below", "row-delete", "col-left", "col-right", "col-delete"].includes(act || "")) {
+  if (["print", "print-preview", "print-settings", "private", "edit-schedule", "share-task", "row-above", "row-below", "row-delete", "col-left", "col-right", "col-delete"].includes(act || "")) {
     runMenuAct(act!);
   }
   if (act === "new-tab") void onNew();

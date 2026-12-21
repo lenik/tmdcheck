@@ -8,6 +8,7 @@ import { applyDoc } from "./doc";
 import { insertMediaFiles, openDroppedPaths } from "./media-ui";
 import { paintStateStyles } from "./preview-ui";
 import { kindName, openPrinterPicker, paintEnabledPrinters, paintPicker } from "./print";
+import { openShareModal } from "./share";
 import {
   applySettings,
   closeSettings,
@@ -371,10 +372,16 @@ rt.titlebar.addEventListener("mousedown", (event) => {
 });
 
 rt.titlebar.addEventListener("click", (event) => {
-  const act = (event.target as HTMLElement).closest("button")?.getAttribute("data-win");
-  if (act === "min") void invoke("window_minimize");
-  if (act === "max") void invoke("window_toggle_maximize");
-  if (act === "close") {
+  const btn = (event.target as HTMLElement).closest("button");
+  if (!btn) return;
+  if (btn.getAttribute("data-act") === "share-app") {
+    openShareModal("app");
+    return;
+  }
+  const winAct = btn.getAttribute("data-win");
+  if (winAct === "min") void invoke("window_minimize");
+  if (winAct === "max") void invoke("window_toggle_maximize");
+  if (winAct === "close") {
     if (rt.doc.settings.keep_running) void invoke("hide_window");
     else void requestQuit();
   }

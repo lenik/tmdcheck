@@ -586,11 +586,8 @@ pub(crate) fn expand_doc_template(doc: Option<&Path>, template: &str) -> String 
     let (name, file, dir) = doc_parts(doc);
     template
         .replace("${name}", &name)
-        .replace("{$name}", &name)
         .replace("${file}", &file)
-        .replace("{$file}", &file)
         .replace("${dir}", &dir)
-        .replace("{$dir}", &dir)
 }
 
 pub(crate) fn media_setting(doc: Option<&Path>, media_dir: &str) -> String {
