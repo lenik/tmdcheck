@@ -115,6 +115,10 @@ tmdcheck (0.2.10) trixie; urgency=medium
   * Templates: render in a responsive virtual tab with live Markdown
     preview, localized built-in templates across all locales, and
     working New Tab / Insert actions
+  * i18n: add Traditional Chinese (zh_TW) and Russian (ru) UI
+    translations, desktop, and AppStream entries
+  * Window title: keep custom titlebar and OS window title synced with
+    current document name
 
  -- Lenik (谢继雷) <lenik@bodz.net>  Mon, 21 Dec 2026 15:50:09 +0800
 

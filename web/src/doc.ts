@@ -405,7 +405,6 @@ export function applyChrome(): void {
   set("#color-apply", rt.t.apply);
   set("#color-cancel", rt.t.cancel);
   set("#about-name", rt.t.app);
-  set("#title-drag", rt.t.app);
   set("#about-blurb", rt.t.aboutBlurb);
   set("#about-copyright", rt.t.aboutCopyright);
   set("#about-history", rt.t.versionInfo);

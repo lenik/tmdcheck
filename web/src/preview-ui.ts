@@ -327,12 +327,12 @@ export function paintStatus(): void {
   const saveBtn = document.querySelector<HTMLButtonElement>('[data-act="save"]');
   if (saveBtn) saveBtn.disabled = !rt.doc.dirty;
   paintRecordingStatus();
-  const name = rt.doc.path ? rt.doc.path.split("/").pop() || rt.t.untitled : rt.t.untitled;
+  const name = rt.doc.path ? rt.doc.path.split(/[\\/]/).pop() || rt.t.untitled : rt.t.untitled;
   const title = `${rt.doc.dirty ? "● " : ""}${name} — ${rt.t.app}`;
+  const drag = document.querySelector<HTMLElement>("#title-drag");
+  if (drag && drag.textContent !== title) drag.textContent = title;
   if (document.title !== title) {
     document.title = title;
-    const drag = document.querySelector<HTMLElement>("#title-drag");
-    if (drag) drag.textContent = title;
     void invoke("set_window_title", { title });
   }
 }

@@ -298,7 +298,7 @@ export function openSettings(page = "general"): void {
   }
   setSwitch("xref_auto_watch", Boolean(rt.doc.settings.xref_auto_watch));
   const localeSelect = form.elements.namedItem("locale") as HTMLSelectElement;
-  const knownLocales = new Set(["en", "fr", "it", "de", "es", "zh_CN", "ja", "ko", "ar"]);
+  const knownLocales = new Set(["en", "fr", "it", "de", "es", "ru", "zh_CN", "zh_TW", "ja", "ko", "ar"]);
   localeSelect.value = knownLocales.has(rt.doc.settings.locale) ? rt.doc.settings.locale : "auto";
   fillThemeSelect(form.elements.namedItem("theme") as HTMLSelectElement, rt.doc.settings.theme || "innocent");
   rt.styleDraft = structuredClone(stylesOf(rt.doc.settings));

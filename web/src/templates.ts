@@ -688,7 +688,9 @@ const TEMPLATES_AR: DocTemplate[] = [
 
 const LOCALIZED_TEMPLATES: Record<Locale, DocTemplate[]> = {
   en: TEMPLATES_EN,
+  ru: TEMPLATES_EN,
   zh_CN: TEMPLATES_ZH,
+  zh_TW: TEMPLATES_ZH,
   ja: TEMPLATES_JA,
   ko: TEMPLATES_KO,
   de: TEMPLATES_DE,

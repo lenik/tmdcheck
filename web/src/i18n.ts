@@ -5,9 +5,11 @@ import { fr } from "./i18n-fr";
 import { it } from "./i18n-it";
 import { ja } from "./i18n-ja";
 import { ko } from "./i18n-ko";
+import { ru } from "./i18n-ru";
 import { zh_CN } from "./i18n-zh";
+import { zh_TW } from "./i18n-zh-tw";
 
-export type Locale = "en" | "fr" | "it" | "de" | "es" | "zh_CN" | "ja" | "ko" | "ar";
+export type Locale = "en" | "fr" | "it" | "de" | "es" | "ru" | "zh_CN" | "zh_TW" | "ja" | "ko" | "ar";
 
 export const LOCALE_CHOICES: readonly { id: Locale; label: string; lang: string; rtl?: boolean }[] = [
   { id: "en", label: "English", lang: "en" },
@@ -15,7 +17,9 @@ export const LOCALE_CHOICES: readonly { id: Locale; label: string; lang: string;
   { id: "it", label: "Italiano", lang: "it" },
   { id: "de", label: "Deutsch", lang: "de" },
   { id: "es", label: "Español", lang: "es" },
+  { id: "ru", label: "Русский", lang: "ru" },
   { id: "zh_CN", label: "简体中文", lang: "zh-CN" },
+  { id: "zh_TW", label: "繁體中文", lang: "zh-TW" },
   { id: "ja", label: "日本語", lang: "ja" },
   { id: "ko", label: "한국어", lang: "ko" },
   { id: "ar", label: "العربية", lang: "ar", rtl: true },
@@ -761,7 +765,9 @@ const ALL_MESSAGES: Record<Locale, Partial<Messages>> = {
   it,
   de,
   es,
+  ru,
   zh_CN,
+  zh_TW,
   ja,
   ko,
   ar,
@@ -778,7 +784,9 @@ export function fmt(template: string, vars: Record<string, string | number>): st
 
 export function normalizeLocale(raw: string): Locale {
   const s = (raw || "").trim().toLowerCase().replace(/_/g, "-");
+  if (s === "zh-tw" || s === "zh-hk" || s === "zh-mo" || s.startsWith("zh-hant")) return "zh_TW";
   if (s.startsWith("zh")) return "zh_CN";
+  if (s.startsWith("ru")) return "ru";
   if (s.startsWith("fr")) return "fr";
   if (s.startsWith("it")) return "it";
   if (s.startsWith("de")) return "de";
