@@ -29,6 +29,10 @@ tmdcheck (0.2.6) UNRELEASED; urgency=medium
     placeholder, RMB submenu chevron wrapping, human-readable Priority
     labels, missing submenu icons, and add App/Document/Task share
     actions.
+  * Right-align schedule date sub-columns, add Ctrl+Shift+P print
+    preview shortcut, add Confirm before Print setting, move Priority
+    display settings to Appearance, and reuse Font Preferences dialog
+    for Editor Source Font fallback list.
 
  -- Lenik (谢继雷) <lenik@bodz.net>  Mon, 21 Dec 2026 04:00:24 +0800
 

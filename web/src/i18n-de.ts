@@ -267,6 +267,8 @@ export const de: Partial<Messages> = {
   printSettings: "Druckeinstellungen",
   printFontSize: "Standardschriftgröße",
   printTheme: "Mit Designstil drucken",
+  confirmBeforePrint: "Vor dem Drucken bestätigen",
+  confirmPrintPrompt: "Dieses Dokument an den Drucker senden?",
   enabledPrinters: "Aktivierte Drucker",
   addPrinter: "Hinzufügen",
   removePrinter: "Entfernen",

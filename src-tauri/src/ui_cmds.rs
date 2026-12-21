@@ -54,6 +54,7 @@ pub(crate) struct SettingsPatch {
     pub(crate) font_prefs: Option<FontPrefs>,
     pub(crate) print_font_size: Option<String>,
     pub(crate) print_with_theme: Option<bool>,
+    pub(crate) confirm_before_print: Option<bool>,
     pub(crate) printers: Option<Vec<PrinterRef>>,
     pub(crate) shortcut: Option<String>,
     pub(crate) single_instance: Option<bool>,
@@ -312,6 +313,7 @@ pub(crate) async fn save_settings(
             cfg.print_font_size = if trimmed.is_empty() { default_print_font_size() } else { trimmed.to_string() };
         }
         if let Some(v) = patch.print_with_theme { cfg.print_with_theme = v; }
+        if let Some(v) = patch.confirm_before_print { cfg.confirm_before_print = v; }
         if let Some(v) = patch.printers { cfg.printers = v; }
         if let Some(ref v) = patch.shortcut { cfg.shortcut = normalize_shortcut(v); }
         if let Some(v) = patch.single_instance { cfg.single_instance = v; }

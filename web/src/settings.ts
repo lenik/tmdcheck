@@ -2,7 +2,7 @@ import { showAlert } from "./alert";
 import { invoke } from "@tauri-apps/api/core";
 import { applyLocaleSetting, fillThemeSelect, persistTheme, refreshDemos, syncDemoLocale } from "./components/theme-locale";
 import { applyChrome, applyDoc } from "./doc";
-import { paintFontPrefsSummary } from "./font-prefs";
+import { paintFontPrefsSummary, paintSourceFontSummary } from "./font-prefs";
 import { markGlyph, type TaskMark } from "./preview";
 import { paintStateStyles } from "./preview-ui";
 import { paintEnabledPrinters } from "./print";
@@ -163,8 +163,11 @@ const DEFAULT_CODE_FONT = "FiraCode Light, FiraCode, Noto Sans Mono, monospace";
 
 function fillSourceFontField(form: HTMLFormElement, family: string): void {
   const input = form.elements.namedItem("source_font_family") as HTMLInputElement | null;
-  if (!input) return;
-  input.value = (family || DEFAULT_CODE_FONT).trim() || DEFAULT_CODE_FONT;
+  const val = (family || DEFAULT_CODE_FONT).trim() || DEFAULT_CODE_FONT;
+  if (input) {
+    input.value = val;
+  }
+  paintSourceFontSummary(val);
 }
 
 export function openSettings(page = "general"): void {
@@ -267,6 +270,7 @@ export function openSettings(page = "general"): void {
   (form.elements.namedItem("vad_silence_ms") as HTMLInputElement).value = String(rt.doc.settings.vad_silence_ms ?? 900);
   (form.elements.namedItem("print_font_size") as HTMLInputElement).value = rt.doc.settings.print_font_size || "8pt";
   setSwitch("print_with_theme", rt.doc.settings.print_with_theme);
+  setSwitch("confirm_before_print", Boolean(rt.doc.settings.confirm_before_print));
   const localeSelect = form.elements.namedItem("locale") as HTMLSelectElement;
   const knownLocales = new Set(["en", "fr", "it", "de", "es", "zh_CN", "ja", "ko", "ar"]);
   localeSelect.value = knownLocales.has(rt.doc.settings.locale) ? rt.doc.settings.locale : "auto";
@@ -395,6 +399,7 @@ export function applySettings(): void {
       font_prefs: rt.fontPrefsDraft,
       print_font_size: sizeCss((form.elements.namedItem("print_font_size") as HTMLInputElement).value.trim()) || "8pt",
       print_with_theme: (form.elements.namedItem("print_with_theme") as HTMLInputElement).checked,
+      confirm_before_print: (form.elements.namedItem("confirm_before_print") as HTMLInputElement).checked,
       printers: rt.printerDraft,
     },
   })

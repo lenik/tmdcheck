@@ -418,6 +418,8 @@ pub struct AppConfig {
     pub print_font_size: String,
     #[serde(default)]
     pub print_with_theme: bool,
+    #[serde(default)]
+    pub confirm_before_print: bool,
     #[serde(default = "default_printers")]
     pub printers: Vec<PrinterRef>,
     #[serde(default = "default_true")]
@@ -835,6 +837,7 @@ impl Default for AppConfig {
             font_prefs: FontPrefs::default(),
             print_font_size: default_print_font_size(),
             print_with_theme: false,
+            confirm_before_print: false,
             printers: default_printers(),
             single_instance: true,
             show_tray: true,

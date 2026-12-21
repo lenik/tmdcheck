@@ -90,7 +90,7 @@ export function menuItems(id: string): MenuItem[] {
       { label: rt.t.autosave, act: "autosave", accel: "Ctrl+Shift+A", checked: rt.doc.settings.autosave },
       { label: "", act: "", sep: true },
       { label: rt.t.print, act: "print", accel: "Ctrl+P" },
-      { label: rt.t.printPreview, act: "print-preview" },
+      { label: rt.t.printPreview, act: "print-preview", accel: "Ctrl+Shift+P" },
       {
         label: rt.t.exportSync,
         act: "export-sync",

@@ -382,6 +382,7 @@ export function applyChrome(): void {
   set("#settings-close", rt.t.closeWindow);
   labeled("#lab-print-font-size", icons.size, rt.t.printFontSize);
   labeled("#lab-print-theme", icons.print, rt.t.printTheme);
+  labeled("#lab-confirm-print", icons.print, rt.t.confirmBeforePrint);
   labeled("#lab-printers", icons.printSettings, rt.t.enabledPrinters);
   set("#printer-add", rt.t.addPrinter);
   set("#printer-remove", rt.t.removePrinter);

@@ -267,6 +267,8 @@ export const ar: Partial<Messages> = {
   printSettings: "إعدادات الطباعة",
   printFontSize: "حجم الخط الافتراضي",
   printTheme: "الطباعة بنمط السمة",
+  confirmBeforePrint: "التأكيد قبل الطباعة",
+  confirmPrintPrompt: "إرسال هذا المستند إلى الطابعة؟",
   enabledPrinters: "الطابعات المفعّلة",
   addPrinter: "إضافة",
   removePrinter: "إزالة",

@@ -446,22 +446,26 @@
 .task-time-sdate {
   display: inline-block;
   min-width: var(--sched-sdate-w, 0);
-  text-align: left;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 .task-time-stime {
   display: inline-block;
   min-width: var(--sched-stime-w, 0);
   text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 .task-time-edate {
   display: inline-block;
   min-width: var(--sched-edate-w, 0);
-  text-align: left;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 .task-time-etime {
   display: inline-block;
   min-width: var(--sched-etime-w, 0);
   text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 .task-time-sep {
   display: inline-block;

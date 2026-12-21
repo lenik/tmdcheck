@@ -267,6 +267,8 @@ export const ja: Partial<Messages> = {
   printSettings: "印刷設定",
   printFontSize: "既定のフォントサイズ",
   printTheme: "テーマスタイルで印刷",
+  confirmBeforePrint: "印刷前に確認する",
+  confirmPrintPrompt: "このドキュメントをプリンターに送信しますか？",
   enabledPrinters: "有効なプリンター",
   addPrinter: "追加",
   removePrinter: "削除",

@@ -170,7 +170,7 @@ rt.app.innerHTML = `
               <div class="setting-row inline-field"><span class="setting-label" id="lab-src-indent-size"></span><span class="inline-unit"><input class="inline-num short" type="number" name="source_indent_size" min="1" max="16" placeholder="4" /><span id="lab-src-indent-chars"></span></span></div>
               <div class="setting-row"><span class="setting-label" id="lab-src-tab-spaces"></span><button type="button" class="switch" role="switch" data-switch="source_tab_as_spaces"></button><input type="checkbox" name="source_tab_as_spaces" hidden /></div>
               <div class="style-grid">
-                <label class="stack"><span id="lab-src-font"></span><input name="source_font_family" placeholder="FiraCode Light, FiraCode, Noto Sans Mono, monospace" /></label>
+                <div class="stack"><span id="lab-src-font"></span><button type="button" class="font-prefs-btn" data-act="open-source-font-prefs" id="src-font-prefs-summary"></button><input type="hidden" name="source_font_family" /></div>
                 <label class="stack"><span id="lab-src-font-size"></span><input name="source_font_size" placeholder="14px" /></label>
               </div>
               <div class="settings-group-title" id="grp-auto-pair"></div>
@@ -187,13 +187,6 @@ rt.app.innerHTML = `
             </section>
             <section class="settings-page" data-settings-page="markdown" hidden>
               <div class="settings-group-title" id="grp-md-syntax"></div>
-              <label class="stack"><span id="lab-priority-style"></span>
-                <select name="priority_style">
-                  <option value="fill" id="opt-prio-fill"></option>
-                  <option value="repeat" id="opt-prio-repeat"></option>
-                </select>
-              </label>
-              <div class="setting-row inline-field"><span class="setting-label" id="lab-priority-symbol"></span><input class="inline-num short" type="text" name="priority_symbol" maxlength="4" placeholder="♥️" /></div>
               <div class="setting-row"><span class="setting-label" id="lab-md-strict"></span><button type="button" class="switch" role="switch" data-switch="md_strict_mode"></button><input type="checkbox" name="md_strict_mode" hidden /></div>
               <label class="stack"><span id="lab-md-heading"></span>
                 <select name="md_heading_style">
@@ -393,6 +386,13 @@ rt.app.innerHTML = `
                 </select>
               </label>
               <div class="look-sample preview-body" id="look-sample" data-look="box"></div>
+              <label class="stack"><span id="lab-priority-style"></span>
+                <select name="priority_style">
+                  <option value="fill" id="opt-prio-fill"></option>
+                  <option value="repeat" id="opt-prio-repeat"></option>
+                </select>
+              </label>
+              <div class="setting-row inline-field"><span class="setting-label" id="lab-priority-symbol"></span><input class="inline-num short" type="text" name="priority_symbol" maxlength="4" placeholder="♥️" /></div>
             </section>
             <section class="settings-page" data-settings-page="styles" data-style-scope="screen" hidden>
               <div class="style-pick">
@@ -519,6 +519,7 @@ rt.app.innerHTML = `
             <section class="settings-page" data-settings-page="print" hidden>
               <div class="setting-row inline-field"><span class="setting-label" id="lab-print-font-size"></span><input class="inline-num" name="print_font_size" placeholder="8pt" /></div>
               <div class="setting-row"><span class="setting-label" id="lab-print-theme"></span><button type="button" class="switch" role="switch" data-switch="print_with_theme"></button><input type="checkbox" name="print_with_theme" hidden /></div>
+              <div class="setting-row"><span class="setting-label" id="lab-confirm-print"></span><button type="button" class="switch" role="switch" data-switch="confirm_before_print"></button><input type="checkbox" name="confirm_before_print" hidden /></div>
               <div class="stack">
                 <span class="setting-label" id="lab-printers"></span>
                 <div class="printer-list" id="printer-enabled"></div>

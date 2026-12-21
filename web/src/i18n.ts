@@ -376,6 +376,8 @@ const en = {
   printSettings: "Print settings",
   printFontSize: "Default font size",
   printTheme: "Print with theme style",
+  confirmBeforePrint: "Confirm before print",
+  confirmPrintPrompt: "Send this document to the printer?",
   enabledPrinters: "Enabled printers",
   addPrinter: "Add",
   removePrinter: "Remove",

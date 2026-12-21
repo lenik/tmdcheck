@@ -647,10 +647,15 @@ window.addEventListener("keydown", (event) => {
   } else if (key === "s") {
     event.preventDefault();
     void onSave();
+  } else if (key === "p" && event.shiftKey && !event.altKey) {
+    event.preventDefault();
+    if (!isPrintModalOpen()) {
+      void printDoc(true);
+    }
   } else if (key === "p") {
     event.preventDefault();
     if (!isPrintModalOpen()) {
-      void printDoc();
+      void printDoc(false);
     }
   } else if (key === "o") {
     event.preventDefault();

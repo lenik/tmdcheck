@@ -511,6 +511,11 @@ export async function printDoc(preview = false): Promise<void> {
   if (isPrintModalOpen()) {
     return;
   }
+  if (!preview && rt.doc.settings.confirm_before_print) {
+    if (!window.confirm(rt.t.confirmPrintPrompt)) {
+      return;
+    }
+  }
   printInFlight = true;
   openPrintModal(preview);
   paintPreview();

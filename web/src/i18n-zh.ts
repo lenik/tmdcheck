@@ -355,6 +355,8 @@ export const zh_CN: Messages = {
   printSettings: "打印设置",
   printFontSize: "默认字号",
   printTheme: "按主题样式打印",
+  confirmBeforePrint: "打印前确认",
+  confirmPrintPrompt: "确定要将此文档发送到打印机吗？",
   enabledPrinters: "已启用的打印机",
   addPrinter: "添加",
   removePrinter: "移除",

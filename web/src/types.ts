@@ -114,6 +114,7 @@ export type SettingsDto = {
   font_prefs: FontPrefs;
   print_font_size: string;
   print_with_theme: boolean;
+  confirm_before_print?: boolean;
   printers: PrinterRef[];
   shortcut: string;
   single_instance: boolean;

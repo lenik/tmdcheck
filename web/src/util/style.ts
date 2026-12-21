@@ -49,22 +49,20 @@ export function resolveFontFamily(family: string, prefs?: FontPrefs): string {
   return `${quoteFont(trimmed)}, ${fontStackFor("sans", prefs)}`;
 }
 
-export function resolveSourceFontFamily(family: string, prefs?: FontPrefs): string {
-  const trimmed = (family || "").trim();
-  if (!trimmed) return fontStackFor("mono", prefs);
-  const lower = trimmed.toLowerCase();
-  if (lower === "sans-serif" || lower === "sans") return fontStackFor("sans", prefs);
-  if (lower === "serif") return fontStackFor("serif", prefs);
-  if (lower === "monospace" || lower === "mono") return fontStackFor("mono", prefs);
-  if (trimmed.includes(";") || trimmed.includes(",")) {
-    const parts = trimmed
-      .split(/[;,]/)
-      .map((p) => p.trim())
-      .filter(Boolean)
-      .map((p) => quoteFont(p));
-    return [...parts, fontStackFor("mono", prefs)].join(", ");
+export const DEFAULT_SOURCE_FONT_STACK = "FiraCode Light, Fira Code, Noto Sans Mono, monospace";
+
+export function resolveSourceFontFamily(family: string, _prefs?: FontPrefs): string {
+  const trimmed = (family || "").trim() || DEFAULT_SOURCE_FONT_STACK;
+  const parts = trimmed
+    .split(/[;,]/)
+    .map((p) => p.trim())
+    .filter(Boolean)
+    .map((p) => quoteFont(p));
+  if (parts.length === 0) {
+    return DEFAULT_SOURCE_FONT_STACK;
   }
-  return `${quoteFont(trimmed)}, ${fontStackFor("mono", prefs)}`;
+  const hasGeneric = parts.some((p) => /^(sans-serif|serif|monospace|system-ui|ui-sans-serif|ui-serif|ui-monospace)$/i.test(p));
+  return hasGeneric ? parts.join(", ") : [...parts, "monospace"].join(", ");
 }
 
 export function applyFontPrefsCss(prefs?: FontPrefs): void {

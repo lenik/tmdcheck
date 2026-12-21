@@ -267,6 +267,8 @@ export const ko: Partial<Messages> = {
   printSettings: "인쇄 설정",
   printFontSize: "기본 글꼴 크기",
   printTheme: "테마 스타일로 인쇄",
+  confirmBeforePrint: "인쇄 전 확인",
+  confirmPrintPrompt: "이 문서를 프린터로 전송하시겠습니까?",
   enabledPrinters: "활성화된 프린터",
   addPrinter: "추가",
   removePrinter: "제거",
