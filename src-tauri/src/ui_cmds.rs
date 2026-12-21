@@ -91,6 +91,8 @@ pub(crate) struct SettingsPatch {
     pub(crate) git_blame_inline: Option<bool>,
     pub(crate) git_blame_bubble: Option<bool>,
     pub(crate) git_blame_bubble_opacity: Option<u8>,
+    pub(crate) priority_style: Option<String>,
+    pub(crate) priority_symbol: Option<String>,
     pub(crate) media_add_dot_slash: Option<bool>,
     pub(crate) media_auto_escape_url: Option<bool>,
     pub(crate) media_insert_action: Option<String>,
@@ -375,6 +377,18 @@ pub(crate) async fn save_settings(
         if let Some(v) = patch.git_blame_inline { cfg.git_blame_inline = v; }
         if let Some(v) = patch.git_blame_bubble { cfg.git_blame_bubble = v; }
         if let Some(v) = patch.git_blame_bubble_opacity { cfg.git_blame_bubble_opacity = v.clamp(20, 100); }
+        if let Some(v) = patch.priority_style {
+            let trimmed = v.trim();
+            if matches!(trimmed, "fill" | "repeat") {
+                cfg.priority_style = trimmed.to_string();
+            }
+        }
+        if let Some(v) = patch.priority_symbol {
+            let trimmed = v.trim();
+            if !trimmed.is_empty() {
+                cfg.priority_symbol = trimmed.chars().take(4).collect();
+            }
+        }
         if let Some(v) = patch.media_add_dot_slash { cfg.media_add_dot_slash = v; }
         if let Some(v) = patch.media_auto_escape_url { cfg.media_auto_escape_url = v; }
         if let Some(v) = patch.media_insert_action { cfg.media_insert_action = normalize_media_insert_action(&v); }

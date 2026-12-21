@@ -1584,3 +1584,125 @@
   color: #fff;
   border-color: var(--accent);
 }
+
+/* Kanban reorder toggle, drop insertion line, and theme-aware lane headers */
+.kb-reorder-btn {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--text);
+  cursor: pointer;
+}
+.kb-reorder-btn.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+.kanban-card {
+  position: relative;
+}
+.kanban-card.drop-before::before,
+.kanban-card.drop-after::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--accent);
+  pointer-events: none;
+  z-index: 4;
+}
+.kanban-card.drop-before::before {
+  top: -5px;
+}
+.kanban-card.drop-after::after {
+  bottom: -5px;
+}
+
+.vtab-kanban .kanban-col-head {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+  border-radius: 7px 7px 0 0;
+  background: color-mix(in srgb, var(--accent) 10%, var(--panel));
+  color: var(--text);
+}
+.vtab-kanban .kanban-col[data-kb-col="open"] .kanban-col-head {
+  background: color-mix(in srgb, var(--accent) 16%, var(--panel));
+  border-bottom-color: color-mix(in srgb, var(--accent) 35%, var(--line));
+}
+.vtab-kanban .kanban-col[data-kb-col="done"] .kanban-col-head {
+  background: color-mix(in srgb, #16a34a 18%, var(--panel));
+  border-bottom-color: color-mix(in srgb, #16a34a 38%, var(--line));
+}
+.vtab-kanban .kanban-col[data-kb-col="closed"] .kanban-col-head {
+  background: color-mix(in srgb, var(--muted) 18%, var(--panel));
+  border-bottom-color: color-mix(in srgb, var(--muted) 38%, var(--line));
+}
+.vtab-kanban .kanban-col[data-kb-col="canceled"] .kanban-col-head {
+  background: color-mix(in srgb, #dc2626 15%, var(--panel));
+  border-bottom-color: color-mix(in srgb, #dc2626 35%, var(--line));
+}
+.vtab-kanban .kanban-col[data-kb-col="1"] .kanban-col-head {
+  background: color-mix(in srgb, #dc2626 20%, var(--panel));
+}
+.vtab-kanban .kanban-col[data-kb-col="2"] .kanban-col-head {
+  background: color-mix(in srgb, #d97706 20%, var(--panel));
+}
+.vtab-kanban .kanban-col[data-kb-col="3"] .kanban-col-head {
+  background: color-mix(in srgb, var(--accent) 18%, var(--panel));
+}
+.vtab-kanban .kanban-col[data-kb-col="4"] .kanban-col-head {
+  background: color-mix(in srgb, #0891b2 16%, var(--panel));
+}
+.vtab-kanban .kanban-col[data-kb-col="0"] .kanban-col-head,
+.vtab-kanban .kanban-col[data-kb-col="__untagged__"] .kanban-col-head {
+  background: color-mix(in srgb, var(--muted) 14%, var(--panel));
+}
+.vtab-kanban .kanban-col[data-kb-lane="1"]:not([data-kb-col="open"]):not([data-kb-col="done"]):not([data-kb-col="closed"]):not([data-kb-col="canceled"]) .kanban-col-head {
+  background: color-mix(in srgb, var(--accent) 14%, var(--panel));
+}
+.vtab-kanban .kanban-col[data-kb-lane="2"]:not([data-kb-col="open"]):not([data-kb-col="done"]):not([data-kb-col="closed"]):not([data-kb-col="canceled"]) .kanban-col-head {
+  background: color-mix(in srgb, #0d9488 15%, var(--panel));
+}
+.vtab-kanban .kanban-col[data-kb-lane="3"]:not([data-kb-col="open"]):not([data-kb-col="done"]):not([data-kb-col="closed"]):not([data-kb-col="canceled"]) .kanban-col-head {
+  background: color-mix(in srgb, #7c3aed 15%, var(--panel));
+}
+
+/* Priority fill & repeat glyphs */
+.prio-fill-wrap {
+  position: relative;
+  display: inline-block;
+  line-height: 1;
+  font-size: 1.05em;
+}
+.prio-fill-bg {
+  display: inline-block;
+  opacity: 0.24;
+  filter: grayscale(0.4);
+}
+.prio-fill-fg {
+  position: absolute;
+  inset: 0;
+  display: inline-block;
+  clip-path: inset(var(--prio-clip, 0%) 0 0 0);
+}
+.prio-repeat {
+  letter-spacing: -1px;
+  line-height: 1;
+}
+.prio-tool-glyph {
+  font-size: 15px;
+  line-height: 1;
+  color: var(--accent);
+}
+.pick-grid.priority {
+  grid-template-columns: repeat(5, 18px);
+}

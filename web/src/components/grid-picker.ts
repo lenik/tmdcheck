@@ -1,15 +1,20 @@
 import { insertSnippet } from "../edit-actions";
+import { setPriorityForSelection } from "../preview-ui";
 import { rt } from "../state";
 import type { PickKind } from "../types";
 import { listSnippet, tableSnippet } from "../util/markdown";
 import { hideMenu } from "./context-menu";
 
 export function defaultPickSize(kind: PickKind): { rows: number; cols: number } {
+  if (kind === "priority") return { rows: 1, cols: 3 };
   return kind === "table" ? { rows: 2, cols: 3 } : { rows: 1, cols: 3 };
 }
 
 export function insertPick(kind: PickKind, rows: number, cols: number): void {
-  if (kind === "table") {
+  if (kind === "priority") {
+    const prio = cols >= 1 && cols <= 5 ? cols : null;
+    void setPriorityForSelection(prio);
+  } else if (kind === "table") {
     void insertSnippet(tableSnippet(rows, cols));
   } else {
     const snippet = listSnippet(kind, cols, rt.doc.settings.md_ul_marker, rt.doc.settings.md_ol_style);
@@ -46,7 +51,11 @@ export function paintPick(rows: number, cols: number): void {
   });
   const label = rt.pickEl.querySelector(".pick-label");
   if (label) {
-    label.textContent = rt.pickKind === "table" ? `${rows} × ${cols}` : String(cols);
+    if (rt.pickKind === "priority") {
+      label.textContent = cols >= 1 && cols <= 5 ? `P${cols} (!${cols})` : rt.t.kbNoPriority;
+    } else {
+      label.textContent = rt.pickKind === "table" ? `${rows} × ${cols}` : String(cols);
+    }
   }
   const active = rt.pickEl.querySelector<HTMLElement>(`.pick-cell[data-row="${rows}"][data-col="${cols}"]`);
   if (active && rt.pickEl.contains(document.activeElement)) {
@@ -57,7 +66,7 @@ export function paintPick(rows: number, cols: number): void {
 export function showPick(anchor: HTMLElement, kind: PickKind): void {
   hideMenu();
   rt.pickKind = kind;
-  const max = 8;
+  const max = kind === "priority" ? 5 : 8;
   const cells: string[] = [];
   if (kind === "table") {
     for (let row = 1; row <= max; row += 1) {
@@ -71,7 +80,7 @@ export function showPick(anchor: HTMLElement, kind: PickKind): void {
     }
   }
   rt.pickEl.tabIndex = -1;
-  rt.pickEl.innerHTML = `<div class="pick-grid ${kind === "table" ? "table" : "list"}">${cells.join("")}</div><div class="pick-label">1</div>`;
+  rt.pickEl.innerHTML = `<div class="pick-grid ${kind === "table" ? "table" : kind === "priority" ? "priority" : "list"}">${cells.join("")}</div><div class="pick-label">1</div>`;
   placePick(anchor);
   const size = defaultPickSize(kind);
   paintPick(size.rows, size.cols);
@@ -92,7 +101,8 @@ export function pickSizeAt(x: number, y: number): { rows: number; cols: number }
   const box = cell.getBoundingClientRect();
   const stepX = Math.max(1, box.width + 3);
   const stepY = Math.max(1, box.height + 3);
-  const cols = Math.max(1, Math.min(8, Math.floor((x - rect.left) / stepX) + 1));
+  const maxCols = rt.pickKind === "priority" ? 5 : 8;
+  const cols = Math.max(1, Math.min(maxCols, Math.floor((x - rect.left) / stepX) + 1));
   const rows = rt.pickKind === "table" ? Math.max(1, Math.min(8, Math.floor((y - rect.top) / stepY) + 1)) : 1;
   return { rows, cols };
 }
@@ -118,12 +128,16 @@ export function onPickPointerDown(event: Event): void {
   }
   const btn = (event.target as HTMLElement).closest<HTMLButtonElement>("button[data-act]");
   const act = btn?.dataset.act;
-  if (!btn || (act !== "insert-list" && act !== "insert-bullets" && act !== "insert-table")) {
+  if (!btn || (act !== "insert-list" && act !== "insert-bullets" && act !== "insert-table" && act !== "set-priority")) {
     return;
   }
   event.preventDefault();
   event.stopPropagation();
-  beginPickDrag(btn, act === "insert-table" ? "table" : act === "insert-bullets" ? "bullets" : "list", event);
+  beginPickDrag(
+    btn,
+    act === "insert-table" ? "table" : act === "insert-bullets" ? "bullets" : act === "set-priority" ? "priority" : "list",
+    event,
+  );
 }
 
 export function movePickDrag(event: PointerEvent): void {

@@ -107,6 +107,26 @@ function toggleNumberingRestart(): void {
   void invoke<DocumentDto>("save_settings", { patch: { task_numbering_restart: nextVal } }).then((saved) => applyDoc(saved, false));
 }
 
+export async function setPriorityForSelection(prio: number | null): Promise<void> {
+  let targetLines: number[] = [];
+  if (
+    asMode(rt.doc.mode) === "source" ||
+    (asMode(rt.doc.mode) === "split" && Boolean(document.activeElement?.closest(".cm-editor")))
+  ) {
+    const sel = rt.editor.state.selection.main;
+    const fromLn = rt.editor.state.doc.lineAt(sel.from).number;
+    const toLn = rt.editor.state.doc.lineAt(sel.to).number;
+    for (let ln = fromLn; ln <= toLn; ln += 1) targetLines.push(ln);
+  } else if (rt.selectedLines.length > 0) {
+    targetLines = [...rt.selectedLines];
+  } else if (rt.focusLine > 0) {
+    targetLines = [rt.focusLine];
+  } else {
+    targetLines = [1];
+  }
+  await applyPriorityToLines(targetLines, prio);
+}
+
 async function applyPriorityToLines(targetLines: number[], prio: number | null): Promise<void> {
   if (!targetLines.length) return;
   const lines = rt.doc.content.split("\n");

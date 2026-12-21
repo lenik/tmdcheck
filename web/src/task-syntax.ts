@@ -227,6 +227,45 @@ export function updateTaskFieldsOnLine(
   return serializeTaskSuffix(parsed.text, parsed.modsRaw, fieldsRaw, parsed.blockId);
 }
 
+function serializeMergedMods(classes: string[], id: string, attrs: Record<string, string>): string {
+  const pieces: string[] = [];
+  for (const c of classes) pieces.push(`.${c}`);
+  if (id) pieces.push(`#${id}`);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (!v) continue;
+    pieces.push(/\s/.test(v) ? `${k}="${v}"` : `${k}=${v}`);
+  }
+  return pieces.length ? `{${pieces.join(" ")}}` : "";
+}
+
+export function toggleTaskClassOnLine(line: string, cls: string): string {
+  const parsed = parseTaskSuffix(line);
+  const lower = cls.toLowerCase();
+  const has = parsed.classes.some((c) => c.toLowerCase() === lower);
+  const nextClasses = has
+    ? parsed.classes.filter((c) => c.toLowerCase() !== lower)
+    : [...parsed.classes, cls];
+  const modsRaw = serializeMergedMods(nextClasses, parsed.cssId, parsed.attrs);
+  return serializeTaskSuffix(parsed.text, modsRaw, parsed.fieldsRaw, parsed.blockId);
+}
+
+export function setTaskAttrOnLine(
+  line: string,
+  key: "color" | "background",
+  value: string | null,
+): string {
+  const parsed = parseTaskSuffix(line);
+  const nextAttrs: Record<string, string> = { ...parsed.attrs };
+  if (key === "background") delete nextAttrs["background-color"];
+  if (value && value.trim()) {
+    nextAttrs[key] = value.trim();
+  } else {
+    delete nextAttrs[key];
+  }
+  const modsRaw = serializeMergedMods(parsed.classes, parsed.cssId, nextAttrs);
+  return serializeTaskSuffix(parsed.text, modsRaw, parsed.fieldsRaw, parsed.blockId);
+}
+
 const SAFE_CSS_STYLE_PROPS = new Set([
   "color",
   "background",

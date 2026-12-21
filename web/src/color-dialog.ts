@@ -1,6 +1,11 @@
-import { commitDesignEdit } from "./preview-ui";
+import { invoke } from "@tauri-apps/api/core";
+import { applyDoc } from "./doc";
+import { commitDesignEdit, selectLines } from "./preview-ui";
 import { asMode } from "./scroll-sync";
 import { rt } from "./state";
+import { setTaskAttrOnLine } from "./task-syntax";
+import type { DocumentDto } from "./types";
+import { markOnLine } from "./util/markdown";
 
 const SWATCHES = [
   "#000000", "#18181b", "#27272a", "#3f3f46", "#52525b", "#71717a", "#a1a1aa", "#d4d4d8", "#e4e4e7", "#f4f4f5", "#fafafa", "#ffffff",
@@ -254,12 +259,42 @@ function unwrapSpan(span: HTMLElement): void {
   parent.removeChild(span);
 }
 
+function applyTaskColorAttr(targetLines: number[], key: "color" | "background", value: string | null): boolean {
+  const taskLines = targetLines.filter((ln) => Boolean(markOnLine(rt.doc.content, ln)));
+  if (!taskLines.length) return false;
+  const lines = rt.doc.content.split("\n");
+  let changed = false;
+  for (const ln of taskLines) {
+    const idx = ln - 1;
+    if (idx < 0 || idx >= lines.length) continue;
+    const next = setTaskAttrOnLine(lines[idx], key, value);
+    if (next !== lines[idx]) {
+      lines[idx] = next;
+      changed = true;
+    }
+  }
+  if (!changed) return true;
+  void invoke<DocumentDto>("update_content", { content: lines.join("\n") }).then((saved) => {
+    applyDoc(saved, true);
+    if (asMode(rt.doc.mode) !== "source") {
+      selectLines(taskLines, taskLines[taskLines.length - 1], taskLines[0]);
+    }
+  });
+  return true;
+}
+
 function applySourceColor(value: string | null): void {
   const prop = targetKind === "bg" ? "background-color" : "color";
   const view = rt.editor;
   const doc = view.state.doc.toString();
   const sel = savedSourceSel ?? { from: view.state.selection.main.from, to: view.state.selection.main.to };
   const from = sel.from, to = sel.to;
+  if (from === to) {
+    const lineNo = view.state.doc.lineAt(from).number;
+    if (applyTaskColorAttr([lineNo], targetKind === "bg" ? "background" : "color", value)) {
+      return;
+    }
+  }
   const spanRe = /<span\s+style="([^"]*)"\s*>([\s\S]*?)<\/span>/gi;
   let m: RegExpExecArray | null;
   while ((m = spanRe.exec(doc))) {
@@ -295,6 +330,12 @@ function applySourceColor(value: string | null): void {
 }
 
 function applyPreviewColor(value: string | null): void {
+  if (!savedRange || savedRange.collapsed) {
+    const taskTargets = rt.selectedLines.length > 0 ? [...rt.selectedLines] : rt.focusLine > 0 ? [rt.focusLine] : [];
+    if (taskTargets.length > 0 && applyTaskColorAttr(taskTargets, targetKind === "bg" ? "background" : "color", value)) {
+      return;
+    }
+  }
   const prop = targetKind === "bg" ? "backgroundColor" : "color";
   if (!savedRange || !rt.previewEl.contains(savedRange.commonAncestorContainer)) return;
   const hostSpan =

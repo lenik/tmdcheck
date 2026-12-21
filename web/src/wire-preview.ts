@@ -929,6 +929,7 @@ rt.menuEl.addEventListener("click", (event) => {
     return;
   }
   if (act === "ctx-task-order" || act === "ctx-task-group") {
+    event.stopPropagation();
     const x = Math.round(menuRect.left || event.clientX);
     const y = Math.round(menuRect.top || event.clientY);
     if (act === "ctx-task-order") {

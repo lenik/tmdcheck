@@ -2,7 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { applyDoc } from "./doc";
 import { markGlyph } from "./preview";
 import { formatSchedule, parseScheduleFromFields, scheduleBounds, scheduleKind, type SchedKind } from "./schedule";
-import { formatDurationMinutes, parseTaskExtensionsFromFields, type TaskExtensions } from "./task-ext";
+import { formatDurationMinutes, parseTaskExtensionsFromFields, renderPriorityBadge, type TaskExtensions } from "./task-ext";
 import { parseTaskSuffix } from "./task-syntax";
 import { rt } from "./state";
 import type { DocumentDto } from "./types";
@@ -384,7 +384,7 @@ function renderAgenda(): void {
       const rows = b.items
         .map((t) => {
           const checked = t.mark !== "open" ? " checked" : "";
-          const prio = t.ext.priority ? `<span class="task-ext task-ext-prio prio-${t.ext.priority}">!${t.ext.priority}</span>` : "";
+          const prio = t.ext.priority ? renderPriorityBadge(t.ext.priority) : "";
           const est = t.ext.estMinutes ? `<span class="task-ext task-ext-est">${escHtml(formatDurationMinutes(t.ext.estMinutes))}</span>` : "";
           const pills = [
             prio,

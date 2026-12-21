@@ -1,5 +1,5 @@
 import { requestQuit, showAlert } from "../alert";
-import { paintPreview } from "../preview-ui";
+import { paintPreview, setPriorityForSelection } from "../preview-ui";
 import { openSearchDialog, searchNext } from "../search-dialog";
 import { invoke } from "@tauri-apps/api/core";
 import { showAbout, showHelp } from "../dialogs";
@@ -151,6 +151,19 @@ export function menuItems(id: string): MenuItem[] {
       { label: rt.t.markDone, act: "done" },
       { label: rt.t.markClosed, act: "closed" },
       { label: rt.t.markCanceled, act: "canceled" },
+      {
+        label: rt.t.taskPriority,
+        act: "task-priority",
+        submenu: [
+          { label: "P1 (!1)", act: "task-prio-1" },
+          { label: "P2 (!2)", act: "task-prio-2" },
+          { label: "P3 (!3)", act: "task-prio-3" },
+          { label: "P4 (!4)", act: "task-prio-4" },
+          { label: "P5 (!5)", act: "task-prio-5" },
+          { label: "", act: "", sep: true },
+          { label: rt.t.kbNoPriority, act: "task-prio-0" },
+        ],
+      },
       { label: rt.t.markPrivate, act: "private", accel: "Ctrl+'" },
       { label: rt.t.editSchedule, act: "edit-schedule", accel: "Ctrl+Alt+S" },
       { label: `${rt.t.projectAgenda}…`, act: "agenda", accel: "Alt+A" },
@@ -370,6 +383,7 @@ export function isSubmenuAct(act: string | undefined): boolean {
     act === "demo" ||
     act === "export-sync" ||
     act === "crypto-menu" ||
+    act === "task-priority" ||
     act === "display-schedule" ||
     act === "task-order" ||
     act === "task-group" ||
@@ -379,7 +393,7 @@ export function isSubmenuAct(act: string | undefined): boolean {
 
 function submenuRoot(act: string): string {
   if (act === "display-schedule") return "view";
-  if (act === "task-order" || act === "task-group" || act === "task-numbering" || act === "crypto-menu") return "task";
+  if (act === "task-order" || act === "task-group" || act === "task-numbering" || act === "crypto-menu" || act === "task-priority") return "task";
   return "file";
 }
 
@@ -644,6 +658,11 @@ export function runMenuAct(act: string): void {
   if (act === "find-prev") searchNext(true);
   if (act === "quit") void requestQuit();
   if (act === "done" || act === "closed" || act === "canceled") void markLine(act, true);
+  if (act.startsWith("task-prio-")) {
+    const p = Number(act.slice("task-prio-".length));
+    void setPriorityForSelection(p >= 1 && p <= 5 ? p : null);
+    return;
+  }
   if (act === "delete") void deleteLine();
   if (act === "undo") void undoEdit();
   if (act === "redo") void redoEdit();

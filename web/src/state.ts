@@ -181,6 +181,8 @@ export const rt = {
       git_blame_inline: true,
       git_blame_bubble: true,
       git_blame_bubble_opacity: 78,
+      priority_style: "fill",
+      priority_symbol: "♥️",
       media_add_dot_slash: false,
       media_auto_escape_url: true,
       media_insert_action: "copy",

@@ -1,3 +1,4 @@
+import { rt } from "./state";
 import { escHtml } from "./util/dom";
 import { formatTaskField, parseTaskSuffix, updateTaskFieldsOnLine, type TaskField } from "./task-syntax";
 
@@ -154,12 +155,32 @@ export function formatTimerClock(seconds: number): string {
   return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
 }
 
+export function renderPriorityGlyph(priority: number): string {
+  const p = Math.max(1, Math.min(5, Math.round(priority)));
+  const style = rt.doc.settings.priority_style === "repeat" ? "repeat" : "fill";
+  const sym = (rt.doc.settings.priority_symbol || "♥️").trim() || "♥️";
+  const level = 6 - p; // P1=5 (highest), P5=1 (lowest)
+  if (style === "repeat") {
+    return `<span class="prio-repeat">${escHtml(sym.repeat(level))}</span>`;
+  }
+  // Hollow (0%/20%) -> solid (100%)
+  const pct = p === 5 ? 0 : p === 4 ? 32 : p === 3 ? 56 : p === 2 ? 78 : 100;
+  return `<span class="prio-fill-wrap" style="--prio-clip:${100 - pct}%"><span class="prio-fill-bg">${escHtml(sym)}</span><span class="prio-fill-fg">${escHtml(sym)}</span></span>`;
+}
+
+export function renderPriorityBadge(priority: number, interactiveLine?: number): string {
+  const inner = renderPriorityGlyph(priority);
+  const title = `Priority P${priority} (!${priority})`;
+  if (interactiveLine !== undefined) {
+    return `<button type="button" class="task-ext task-ext-prio prio-${priority}" data-ext-prio="${interactiveLine}" title="${title} (click to cycle)">${inner}</button>`;
+  }
+  return `<span class="task-ext task-ext-prio prio-${priority}" title="${title}">${inner}</span>`;
+}
+
 export function renderExtBadges(ext: TaskExtensions, line: number): string {
   const parts: string[] = [];
   if (ext.priority !== null) {
-    parts.push(
-      `<button type="button" class="task-ext task-ext-prio prio-${ext.priority}" data-ext-prio="${line}" title="Priority P${ext.priority} (click to cycle)">!${ext.priority}</button>`,
-    );
+    parts.push(renderPriorityBadge(ext.priority, line));
   }
   if (ext.estMinutes !== null || ext.spentMinutes !== null) {
     const running = activeTimer && activeTimer.line === line;

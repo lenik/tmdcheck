@@ -1,10 +1,16 @@
 import { invoke } from "@tauri-apps/api/core";
 import { applyDoc, onMode } from "./doc";
+import { icons } from "./icons";
 import { markGlyph } from "./preview";
 import { scrollPreviewToLine, scrollSourceToLine } from "./scroll-sync";
 import { rt } from "./state";
-import { parseTaskExtensionsFromFields } from "./task-ext";
-import { formatTaskField, parseTaskSuffix, updateTaskFieldsOnLine } from "./task-syntax";
+import { parseTaskExtensionsFromFields, renderPriorityBadge } from "./task-ext";
+import {
+  buildSafeCssStyleFromAttrs,
+  formatTaskField,
+  parseTaskSuffix,
+  updateTaskFieldsOnLine,
+} from "./task-syntax";
 import type { DocumentDto } from "./types";
 import { escHtml } from "./util/dom";
 import { markOnLine } from "./util/markdown";
@@ -20,14 +26,9 @@ type BoardCard = {
   priority: number | null;
   tags: string[];
   assignees: string[];
+  classes: string[];
+  cssStyle: string;
 };
-
-function currentDocTitle(): string {
-  const activeTab = rt.doc.tabs.find((t) => t.id === rt.doc.tab_id);
-  if (activeTab?.title) return activeTab.title;
-  if (rt.doc.path) return rt.doc.path.split(/[\\/]/).pop() || rt.t.untitled;
-  return rt.t.untitled;
-}
 
 function extractBoardCards(content: string): BoardCard[] {
   const cards: BoardCard[] = [];
@@ -87,43 +88,63 @@ function extractBoardCards(content: string): BoardCard[] {
       priority: ext.priority,
       tags: ext.tags,
       assignees: ext.assignees,
+      classes: suffix.classes,
+      cssStyle: buildSafeCssStyleFromAttrs(suffix.attrs),
     });
   });
   return cards;
 }
 
 let boardGroup: BoardGroupBy = "status";
+let reorderEnabled = false;
 
-async function moveCard(line: number, groupBy: BoardGroupBy, targetCol: string): Promise<void> {
+function applyColumnChangeToLine(raw: string, groupBy: BoardGroupBy, targetCol: string): string {
   if (groupBy === "status") {
-    const mark = targetCol as BoardCard["mark"];
-    const next = await invoke<DocumentDto>("set_tasks", {
-      edits: [{ line, mark }],
-      content: rt.doc.content,
-    });
-    applyDoc(next, true);
-    return;
+    const ch = targetCol === "done" ? "x" : targetCol === "closed" ? "-" : targetCol === "canceled" ? "/" : " ";
+    return raw.replace(/^(\s*(?:>\s*)*(?:[-+*]|\d+[.)])\s+\[)[ xX\-/](\])/, `$1${ch}$2`);
   }
-  const lines = rt.doc.content.split("\n");
-  const raw = lines[line - 1];
-  if (!raw) return;
   if (groupBy === "priority") {
     const p = Number(targetCol);
-    lines[line - 1] = updateTaskFieldsOnLine(raw, (fields) => {
+    return updateTaskFieldsOnLine(raw, (fields) => {
       const kept = fields.filter((f) => f.key !== "priority" && f.key !== "p");
       if (p >= 1 && p <= 5) {
         kept.push({ key: "priority", rawKey: "priority", value: String(p), raw: formatTaskField("priority", String(p)) });
       }
       return kept;
     });
-  } else if (groupBy === "tag") {
-    lines[line - 1] = updateTaskFieldsOnLine(raw, (fields) => {
-      const kept = fields.filter((f) => f.key !== "tag" && f.key !== "tags");
-      if (targetCol !== "__untagged__") {
-        kept.push({ key: "tags", rawKey: "tags", value: `#${targetCol}`, raw: formatTaskField("tags", `#${targetCol}`) });
-      }
-      return kept;
-    });
+  }
+  return updateTaskFieldsOnLine(raw, (fields) => {
+    const kept = fields.filter((f) => f.key !== "tag" && f.key !== "tags");
+    if (targetCol !== "__untagged__") {
+      kept.push({ key: "tags", rawKey: "tags", value: `#${targetCol}`, raw: formatTaskField("tags", `#${targetCol}`) });
+    }
+    return kept;
+  });
+}
+
+async function moveCard(
+  line: number,
+  groupBy: BoardGroupBy,
+  targetCol: string,
+  reorderTarget?: { targetLine: number; place: "before" | "after" },
+): Promise<void> {
+  const lines = rt.doc.content.split("\n");
+  const srcIdx = line - 1;
+  if (srcIdx < 0 || srcIdx >= lines.length) return;
+
+  let movedLine = applyColumnChangeToLine(lines[srcIdx], groupBy, targetCol);
+  if (reorderTarget && reorderTarget.targetLine !== line) {
+    const targetIdx0 = reorderTarget.targetLine - 1;
+    if (targetIdx0 >= 0 && targetIdx0 < lines.length) {
+      lines.splice(srcIdx, 1);
+      const adjustedTarget = srcIdx < targetIdx0 ? targetIdx0 - 1 : targetIdx0;
+      const insertAt = reorderTarget.place === "after" ? adjustedTarget + 1 : adjustedTarget;
+      lines.splice(Math.max(0, Math.min(lines.length, insertAt)), 0, movedLine);
+    } else {
+      lines[srcIdx] = movedLine;
+    }
+  } else {
+    lines[srcIdx] = movedLine;
   }
   const updated = await invoke<DocumentDto>("update_content", { content: lines.join("\n") });
   applyDoc(updated, true);
@@ -133,16 +154,15 @@ function mountKanbanPane(pane: HTMLElement): void {
   pane.innerHTML = "";
   const wrap = document.createElement("div");
   wrap.className = "vtab-view vtab-kanban";
-  const docName = currentDocTitle();
   wrap.innerHTML = `
     <div class="vtab-head">
       <strong>${escHtml(rt.t.kanbanBoard)}</strong>
-      <span class="muted">${escHtml(docName)}</span>
       <div class="kanban-tabs">
         <button type="button" data-kb-group="status">${escHtml(rt.t.kbByStatus)}</button>
         <button type="button" data-kb-group="priority">${escHtml(rt.t.kbByPriority)}</button>
         <button type="button" data-kb-group="tag">${escHtml(rt.t.kbByTag)}</button>
       </div>
+      <button type="button" class="kb-reorder-btn${reorderEnabled ? " active" : ""}" data-kb-reorder="1" title="${escHtml(rt.t.kbReorder)}" aria-label="${escHtml(rt.t.kbReorder)}" aria-pressed="${reorderEnabled ? "true" : "false"}">${icons.sort}</button>
     </div>
     <div class="kanban-cols vtab-kanban-cols task-look-scope"></div>
   `;
@@ -151,12 +171,24 @@ function mountKanbanPane(pane: HTMLElement): void {
   const colsEl = wrap.querySelector<HTMLElement>(".kanban-cols")!;
   colsEl.dataset.look = normalizeLook(rt.doc.settings.look);
   let dragLine = 0;
+  let dropTarget: { targetLine: number; place: "before" | "after" } | null = null;
+
+  const clearDropLines = () => {
+    colsEl.querySelectorAll<HTMLElement>(".kanban-card.drop-before, .kanban-card.drop-after").forEach((el) => {
+      el.classList.remove("drop-before", "drop-after");
+    });
+  };
 
   const render = () => {
     colsEl.dataset.look = normalizeLook(rt.doc.settings.look);
     wrap.querySelectorAll<HTMLButtonElement>("[data-kb-group]").forEach((btn) => {
       btn.classList.toggle("active", btn.dataset.kbGroup === boardGroup);
     });
+    const reorderBtn = wrap.querySelector<HTMLButtonElement>("[data-kb-reorder]");
+    if (reorderBtn) {
+      reorderBtn.classList.toggle("active", reorderEnabled);
+      reorderBtn.setAttribute("aria-pressed", reorderEnabled ? "true" : "false");
+    }
     const cards = extractBoardCards(rt.doc.content);
     let columns: { id: string; title: string; cards: BoardCard[] }[] = [];
     if (boardGroup === "status") {
@@ -190,21 +222,26 @@ function mountKanbanPane(pane: HTMLElement): void {
 
     colsEl.innerHTML = columns
       .map(
-        (col) => `
-        <div class="kanban-col" data-kb-col="${escHtml(col.id)}">
+        (col, idx) => `
+        <div class="kanban-col" data-kb-col="${escHtml(col.id)}" data-kb-lane="${idx % 6}">
           <div class="kanban-col-head"><span>${escHtml(col.title)}</span><span class="kanban-count">${col.cards.length}</span></div>
           <div class="kanban-col-body">
             ${col.cards
               .map((c) => {
                 const badges = [
-                  c.priority ? `<span class="task-ext task-ext-prio prio-${c.priority}">!${c.priority}</span>` : "",
+                  c.priority ? renderPriorityBadge(c.priority) : "",
                   ...c.assignees.map((a) => `<span class="task-ext task-ext-at">@${escHtml(a)}</span>`),
                   ...c.tags.map((t) => `<span class="task-ext task-ext-tag">#${escHtml(t)}</span>`),
                 ]
                   .filter(Boolean)
                   .join("");
                 const numSpan = c.num ? `<span class="task-num">${escHtml(c.num)}</span>` : "";
-                return `<div class="kanban-card mark-${c.mark}" draggable="true" data-kb-line="${c.line}">
+                const extraCls = c.classes
+                  .filter((k) => /^[A-Za-z_][A-Za-z0-9_-]*$/.test(k))
+                  .map((k) => escHtml(k))
+                  .join(" ");
+                const styleAttr = c.cssStyle ? ` style="${escHtml(c.cssStyle)}"` : "";
+                return `<div class="kanban-card mark-${c.mark}${extraCls ? ` ${extraCls}` : ""}"${styleAttr} draggable="true" data-kb-line="${c.line}">
                   <div class="kanban-card-text"><span class="task-check task-${c.mark}" aria-hidden="true">${markGlyph(c.mark)}</span>${numSpan}<span class="kanban-card-label">${escHtml(c.text)}</span></div>
                   ${badges ? `<div class="kanban-card-meta">${badges}</div>` : ""}
                 </div>`;
@@ -218,6 +255,7 @@ function mountKanbanPane(pane: HTMLElement): void {
     colsEl.querySelectorAll<HTMLElement>(".kanban-card").forEach((card) => {
       card.addEventListener("dragstart", (event) => {
         dragLine = Number(card.dataset.kbLine || 0);
+        dropTarget = null;
         if (event.dataTransfer) {
           event.dataTransfer.effectAllowed = "move";
           event.dataTransfer.setData("text/plain", String(dragLine));
@@ -226,7 +264,21 @@ function mountKanbanPane(pane: HTMLElement): void {
       });
       card.addEventListener("dragend", () => {
         card.classList.remove("dragging");
+        clearDropLines();
+        dropTarget = null;
         colsEl.querySelectorAll<HTMLElement>(".kanban-col.drag-over").forEach((el) => el.classList.remove("drag-over"));
+      });
+      card.addEventListener("dragover", (event) => {
+        if (!reorderEnabled) return;
+        const targetLn = Number(card.dataset.kbLine || 0);
+        if (!targetLn || targetLn === dragLine) return;
+        event.preventDefault();
+        if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
+        const rect = card.getBoundingClientRect();
+        const place: "before" | "after" = event.clientY < rect.top + rect.height / 2 ? "before" : "after";
+        clearDropLines();
+        card.classList.add(place === "before" ? "drop-before" : "drop-after");
+        dropTarget = { targetLine: targetLn, place };
       });
       card.addEventListener("click", () => {
         const ln = Number(card.dataset.kbLine || 0);
@@ -251,6 +303,20 @@ function mountKanbanPane(pane: HTMLElement): void {
         event.preventDefault();
         if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
         col.classList.add("drag-over");
+        if (reorderEnabled && !(event.target as HTMLElement)?.closest(".kanban-card")) {
+          const colCards = col.querySelectorAll<HTMLElement>(".kanban-card");
+          clearDropLines();
+          if (colCards.length > 0) {
+            const last = colCards[colCards.length - 1];
+            const lastLn = Number(last.dataset.kbLine || 0);
+            if (lastLn && lastLn !== dragLine) {
+              last.classList.add("drop-after");
+              dropTarget = { targetLine: lastLn, place: "after" };
+            }
+          } else {
+            dropTarget = null;
+          }
+        }
       });
       col.addEventListener("dragleave", (event) => {
         const rel = event.relatedTarget as Node | null;
@@ -261,12 +327,15 @@ function mountKanbanPane(pane: HTMLElement): void {
       col.addEventListener("drop", (event) => {
         event.preventDefault();
         col.classList.remove("drag-over");
+        clearDropLines();
         const targetCol = col.dataset.kbCol;
         const fromDt = Number(event.dataTransfer?.getData("text/plain") || 0);
         const ln = fromDt > 0 ? fromDt : dragLine;
+        const rtgt = reorderEnabled ? dropTarget ?? undefined : undefined;
         dragLine = 0;
+        dropTarget = null;
         if (ln > 0 && targetCol !== undefined) {
-          void moveCard(ln, boardGroup, targetCol)
+          void moveCard(ln, boardGroup, targetCol, rtgt)
             .then(() => render())
             .catch(() => render());
         }
@@ -276,6 +345,11 @@ function mountKanbanPane(pane: HTMLElement): void {
 
   wrap.addEventListener("click", (event) => {
     const target = event.target as HTMLElement;
+    if (target.closest("[data-kb-reorder]")) {
+      reorderEnabled = !reorderEnabled;
+      render();
+      return;
+    }
     const g = target.closest<HTMLElement>("[data-kb-group]")?.dataset.kbGroup as BoardGroupBy | undefined;
     if (g) {
       boardGroup = g;

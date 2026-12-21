@@ -151,6 +151,8 @@ export type SettingsDto = {
   git_blame_inline: boolean;
   git_blame_bubble: boolean;
   git_blame_bubble_opacity: number;
+  priority_style: string;
+  priority_symbol: string;
   media_add_dot_slash: boolean;
   media_auto_escape_url: boolean;
   media_insert_action: string;
@@ -205,6 +207,6 @@ export type DirEntry = { name: string; path: string; dir: boolean };
 
 export type PlaceEntry = { id: string; path: string };
 
-export type PickKind = "list" | "bullets" | "table";
+export type PickKind = "list" | "bullets" | "table" | "priority";
 
 export type MenuItem = { label: string; act: string; accel?: string; checked?: boolean; disabled?: boolean; sep?: boolean; submenu?: MenuItem[] };

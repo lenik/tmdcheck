@@ -5,7 +5,7 @@ import { applyDoc, rememberEdit } from "./doc";
 import { editorLine } from "./editor";
 import { parseIndent } from "./indent";
 import { markGlyph, previewToMarkdown, type TaskMark } from "./preview";
-import { parseTaskSuffix, setPrivateOnTaskLine } from "./task-syntax";
+import { parseTaskSuffix, setPrivateOnTaskLine, toggleTaskClassOnLine } from "./task-syntax";
 import { commitDesignEdit, paintPreview, paintSelection, paintStatus, restoreDesignCaret, selectLines, stylesNow, taskLines } from "./preview-ui";
 import { organizePreviewTasks } from "./task-organize";
 import { asMode } from "./scroll-sync";
@@ -302,10 +302,48 @@ function toggleDesignInlineTag(kind: "bold" | "italic" | "underline"): boolean {
   return true;
 }
 
+function applyTaskFormatClass(targetLines: number[], kind: "bold" | "italic" | "underline"): boolean {
+  const taskLines = targetLines.filter((ln) => Boolean(markOnLine(rt.doc.content, ln)));
+  if (!taskLines.length) return false;
+  const lines = rt.doc.content.split("\n");
+  let changed = false;
+  for (const ln of taskLines) {
+    const idx = ln - 1;
+    if (idx < 0 || idx >= lines.length) continue;
+    const next = toggleTaskClassOnLine(lines[idx], kind);
+    if (next !== lines[idx]) {
+      lines[idx] = next;
+      changed = true;
+    }
+  }
+  if (!changed) return true;
+  void invoke<DocumentDto>("update_content", { content: lines.join("\n") }).then((saved) => {
+    applyDoc(saved, true);
+    if (asMode(rt.doc.mode) !== "source") {
+      selectLines(taskLines, taskLines[taskLines.length - 1], taskLines[0]);
+    }
+  });
+  return true;
+}
+
 export function formatSelection(kind: "bold" | "italic" | "underline"): void {
   if (asMode(rt.doc.mode) === "source" || sourceFocused()) {
+    const sel = rt.editor.state.selection.main;
+    if (sel.from === sel.to) {
+      const lineNo = rt.editor.state.doc.lineAt(sel.head).number;
+      if (applyTaskFormatClass([lineNo], kind)) {
+        return;
+      }
+    }
     wrapSource(kind);
     return;
+  }
+  const needle = previewSelectionNeedle();
+  if (!needle) {
+    const taskTargets = rt.selectedLines.length > 0 ? [...rt.selectedLines] : rt.focusLine > 0 ? [rt.focusLine] : [];
+    if (taskTargets.length > 0 && applyTaskFormatClass(taskTargets, kind)) {
+      return;
+    }
   }
   if (rt.designMode && asMode(rt.doc.mode) !== "source") {
     rt.previewEl.focus({ preventScroll: true });
@@ -328,7 +366,6 @@ export function formatSelection(kind: "bold" | "italic" | "underline"): void {
     commitDesignEdit();
     return;
   }
-  const needle = previewSelectionNeedle();
   if (needle) {
     wrapPreviewNeedle(kind, needle);
     return;

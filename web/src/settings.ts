@@ -220,6 +220,8 @@ export function openSettings(page = "general"): void {
   (form.elements.namedItem("git_blame_bubble_opacity") as HTMLInputElement).value = String(
     Math.max(20, Math.min(100, Number(s.git_blame_bubble_opacity ?? 78) || 78)),
   );
+  (form.elements.namedItem("priority_style") as HTMLSelectElement).value = s.priority_style === "repeat" ? "repeat" : "fill";
+  (form.elements.namedItem("priority_symbol") as HTMLInputElement).value = s.priority_symbol || "♥️";
   // Markdown
   setSwitch("md_strict_mode", Boolean(s.md_strict_mode));
   (form.elements.namedItem("md_heading_style") as HTMLSelectElement).value = s.md_heading_style || "atx";
@@ -330,6 +332,8 @@ export function applySettings(): void {
         20,
         Math.min(100, Number((form.elements.namedItem("git_blame_bubble_opacity") as HTMLInputElement).value) || 78),
       ),
+      priority_style: (form.elements.namedItem("priority_style") as HTMLSelectElement).value === "repeat" ? "repeat" : "fill",
+      priority_symbol: ((form.elements.namedItem("priority_symbol") as HTMLInputElement).value || "♥️").trim() || "♥️",
       media_add_dot_slash: (form.elements.namedItem("media_add_dot_slash") as HTMLInputElement).checked,
       media_auto_escape_url: (form.elements.namedItem("media_auto_escape_url") as HTMLInputElement).checked,
       media_insert_action: (form.elements.namedItem("media_insert_action") as HTMLSelectElement).value,

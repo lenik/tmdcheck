@@ -491,6 +491,10 @@ pub struct AppConfig {
     pub git_blame_bubble: bool,
     #[serde(default = "default_blame_opacity")]
     pub git_blame_bubble_opacity: u8,
+    #[serde(default = "default_priority_style")]
+    pub priority_style: String,
+    #[serde(default = "default_priority_symbol")]
+    pub priority_symbol: String,
     // Media files & insert behavior
     #[serde(default)]
     pub media_add_dot_slash: bool,
@@ -613,6 +617,14 @@ fn default_true() -> bool {
 
 fn default_blame_opacity() -> u8 {
     78
+}
+
+fn default_priority_style() -> String {
+    "fill".into()
+}
+
+fn default_priority_symbol() -> String {
+    "♥️".into()
 }
 
 fn default_indent() -> String {
@@ -856,6 +868,8 @@ impl Default for AppConfig {
             git_blame_inline: true,
             git_blame_bubble: true,
             git_blame_bubble_opacity: default_blame_opacity(),
+            priority_style: default_priority_style(),
+            priority_symbol: default_priority_symbol(),
             media_add_dot_slash: false,
             media_auto_escape_url: true,
             media_insert_action: default_media_insert_action(),

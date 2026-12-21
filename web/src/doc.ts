@@ -130,6 +130,11 @@ export function applyChrome(): void {
   labeled("#lab-git-blame-inline", icons.history, rt.t.gitBlameInline);
   labeled("#lab-git-blame-bubble", icons.history, rt.t.gitBlameBubble);
   labeled("#lab-git-blame-opacity", icons.history, rt.t.gitBlameOpacity);
+  labeled("#lab-priority-style", icons.sort, rt.t.priorityStyle);
+  set("#opt-prio-fill", rt.t.priorityStyleFill);
+  set("#opt-prio-repeat", rt.t.priorityStyleRepeat);
+  labeled("#lab-priority-symbol", icons.sort, rt.t.prioritySymbol);
+  tip('[data-act="set-priority"]', rt.t.taskPriority);
   // Markdown
   set("#grp-md-syntax", rt.t.grpMdSyntax);
   labeled("#lab-md-strict", icons.check, rt.t.mdStrictMode);
@@ -677,13 +682,16 @@ export function onChromeClick(event: Event): void {
     );
   }
   if (act === "media") rt.mediaInput.click();
-  if (act === "insert-list" || act === "insert-bullets" || act === "insert-table") {
+  if (act === "insert-list" || act === "insert-bullets" || act === "insert-table" || act === "set-priority") {
     event.stopPropagation();
     if (rt.pickIgnoreClick) {
       rt.pickIgnoreClick = false;
       return;
     }
-    showPick(btn, act === "insert-table" ? "table" : act === "insert-bullets" ? "bullets" : "list");
+    showPick(
+      btn,
+      act === "insert-table" ? "table" : act === "insert-bullets" ? "bullets" : act === "set-priority" ? "priority" : "list",
+    );
     return;
   }
   if (act === "insert-image") rt.imageInput.click();

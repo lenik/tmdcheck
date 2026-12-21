@@ -58,6 +58,7 @@ rt.app.innerHTML = `
           ${iconButton('data-act="typewriter-mode"', icons.typewriter, rt.t.typewriterNormal)}
           ${iconButton('data-act="design-mode"', icons.design, rt.t.designMode)}
           <button type="button" class="tool-pill" data-act="immersive-asr" title="${rt.t.immersiveAsr}" aria-label="${rt.t.immersiveAsr}" aria-pressed="false">${icons.speech}<span>ASR</span></button>
+          ${iconButton('data-act="set-priority"', '<span class="prio-tool-glyph">♥</span>', rt.t.taskPriority)}
         </div>
         <div class="tool-group">
           ${iconButton('data-act="done"', icons.done, rt.t.markDone)}
@@ -183,6 +184,13 @@ rt.app.innerHTML = `
               <div class="setting-row"><span class="setting-label" id="lab-git-blame-inline"></span><button type="button" class="switch" role="switch" data-switch="git_blame_inline"></button><input type="checkbox" name="git_blame_inline" hidden /></div>
               <div class="setting-row"><span class="setting-label" id="lab-git-blame-bubble"></span><button type="button" class="switch" role="switch" data-switch="git_blame_bubble"></button><input type="checkbox" name="git_blame_bubble" hidden /></div>
               <div class="setting-row inline-field"><span class="setting-label" id="lab-git-blame-opacity"></span><span class="inline-unit"><input class="inline-num short" type="number" name="git_blame_bubble_opacity" min="20" max="100" placeholder="78" /><span>%</span></span></div>
+              <label class="stack"><span id="lab-priority-style"></span>
+                <select name="priority_style">
+                  <option value="fill" id="opt-prio-fill"></option>
+                  <option value="repeat" id="opt-prio-repeat"></option>
+                </select>
+              </label>
+              <div class="setting-row inline-field"><span class="setting-label" id="lab-priority-symbol"></span><input class="inline-num short" type="text" name="priority_symbol" maxlength="4" placeholder="♥️" /></div>
             </section>
             <section class="settings-page" data-settings-page="markdown" hidden>
               <div class="settings-group-title" id="grp-md-syntax"></div>
