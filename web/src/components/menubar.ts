@@ -25,7 +25,7 @@ import { lockPrivateSession, openCryptoModal } from "../crypto-ui";
 import { isGitBlameEnabled, toggleGitBlame } from "../git-gutter";
 import { openGraphModal } from "../graph";
 import { exportIcsDialog, importIcsDialog, openCaldavModal } from "../ical";
-import { openKanbanModal } from "../kanban";
+import { openKanbanModal, renderKanbanView } from "../kanban";
 import { openShareModal } from "../share";
 import { startGuidedTour } from "../tour";
 import { openScheduleDialog } from "../schedule-dialog";
@@ -584,6 +584,7 @@ export function runMenuAct(act: string): void {
     rt.taskOrder = val;
     rt.doc.settings.task_order = val;
     paintPreview(true);
+    if (rt.doc.mode === "kanban") renderKanbanView();
     void invoke<DocumentDto>("save_settings", { patch: { task_order: val } }).then((next) => applyDoc(next, false));
     return;
   }

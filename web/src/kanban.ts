@@ -6,6 +6,7 @@ import { icons } from "./icons";
 import { previewContextItems } from "./media-ui";
 import { markGlyph } from "./preview";
 import { selectLines } from "./preview-ui";
+import { parseScheduleFromFields } from "./schedule";
 import { scrollPreviewToLine, scrollSourceToLine } from "./scroll-sync";
 import { rt } from "./state";
 import { parseTaskExtensionsFromFields, renderPriorityBadge, setPendingExtMenu } from "./task-ext";
@@ -30,6 +31,8 @@ type BoardCard = {
   priority: number | null;
   tags: string[];
   assignees: string[];
+  due: string;
+  start: string;
   classes: string[];
   cssStyle: string;
 };
@@ -84,6 +87,9 @@ function extractBoardCards(content: string): BoardCard[] {
     const body = raw.replace(/^\s*(?:>\s*)*(?:[-+*]|\d+[.)])\s+\[[ xX\-/]\]\s*/, "");
     const suffix = parseTaskSuffix(body);
     const ext = parseTaskExtensionsFromFields(suffix.fields);
+    const sched = parseScheduleFromFields(suffix.fields);
+    const due = sched ? [sched.endDate, sched.endTime].filter(Boolean).join(" ") : "";
+    const start = sched ? [sched.startDate, sched.startTime].filter(Boolean).join(" ") : "";
     cards.push({
       line: idx + 1,
       num,
@@ -92,11 +98,52 @@ function extractBoardCards(content: string): BoardCard[] {
       priority: ext.priority,
       tags: ext.tags,
       assignees: ext.assignees,
+      due,
+      start,
       classes: suffix.classes,
       cssStyle: buildSafeCssStyleFromAttrs(suffix.attrs),
     });
   });
-  return cards;
+  return sortBoardCards(cards);
+}
+
+const STATE_RANK: Record<BoardCard["mark"], number> = {
+  open: 0,
+  done: 1,
+  closed: 2,
+  canceled: 3,
+};
+
+function sortBoardCards(cards: BoardCard[]): BoardCard[] {
+  const order = rt.taskOrder || rt.doc.settings.task_order || "default";
+  if (order === "default") return cards;
+  return [...cards].sort((a, b) => {
+    if (order === "due") {
+      if (a.due && b.due) return a.due.localeCompare(b.due) || a.line - b.line;
+      if (a.due) return -1;
+      if (b.due) return 1;
+      return a.line - b.line;
+    }
+    if (order === "start") {
+      if (a.start && b.start) return a.start.localeCompare(b.start) || a.line - b.line;
+      if (a.start) return -1;
+      if (b.start) return 1;
+      return a.line - b.line;
+    }
+    if (order === "priority") {
+      const pa = a.priority ?? 0;
+      const pb = b.priority ?? 0;
+      if (pa !== pb) return pb - pa;
+      return a.line - b.line;
+    }
+    if (order === "alpha") {
+      return a.text.localeCompare(b.text) || a.line - b.line;
+    }
+    if (order === "state") {
+      return (STATE_RANK[a.mark] - STATE_RANK[b.mark]) || a.line - b.line;
+    }
+    return a.line - b.line;
+  });
 }
 
 let boardGroup: BoardGroupBy = "status";

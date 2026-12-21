@@ -2,6 +2,7 @@ import { showAlert } from "./alert";
 import { invoke } from "@tauri-apps/api/core";
 import { paintTabs } from "./components/tabs";
 import { applyDoc, rememberEdit } from "./doc";
+import { renderKanbanView } from "./kanban";
 import { editorLine } from "./editor";
 import { parseIndent } from "./indent";
 import { markGlyph, previewToMarkdown, type TaskMark } from "./preview";
@@ -588,6 +589,9 @@ async function applyTaskMarkEdits(edits: { line: number; mark: TaskMark }[]): Pr
     }
     paintStatus();
     paintTabs();
+    if (rt.doc.mode === "kanban") {
+      renderKanbanView();
+    }
   }
 
   try {

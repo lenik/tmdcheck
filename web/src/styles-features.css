@@ -1289,21 +1289,23 @@
   padding: 7px 8px;
 }
 .vtab-kanban .kanban-card-text {
-  display: flex;
-  align-items: flex-start;
-  gap: 5px;
+  display: block;
+  line-height: 1.45;
+  word-break: break-word;
+}
+.vtab-kanban .kanban-card-text .task-check {
+  display: inline-flex;
+  vertical-align: -0.18em;
+  margin-right: 5px;
 }
 .vtab-kanban .kanban-card-text .task-num,
 .task-look-scope .task-num {
-  flex: 0 0 auto;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
   font-size: 0.9em;
   margin-right: 4px;
 }
 .vtab-kanban .kanban-card-label {
-  flex: 1 1 auto;
-  min-width: 0;
   word-break: break-word;
 }
 .task-look-scope .task-check {

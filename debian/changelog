@@ -1,4 +1,4 @@
-tmdcheck (0.2.8) UNRELEASED; urgency=medium
+tmdcheck (0.2.9) UNRELEASED; urgency=medium
 
   * Resolve demo docs by locale (including zh -> zh_CN) & translate demo
     menu filenames; add first-launch interactive Guided Tour; split
@@ -73,8 +73,12 @@ tmdcheck (0.2.8) UNRELEASED; urgency=medium
     Ctrl+click -> Timeline in both Preview and Kanban.
   * Update Chinese About subtitle and desktop comment to '用 Markdown
     安排任务、笔记与日程'.
+  * Wrap Kanban task text around the inline line-1 indicator for full
+    card width, re-render Kanban immediately on task status changes
+    (RMB/Space), and apply task order (due/start/priority/alpha/state)
+    inside Kanban lanes.
 
- -- Lenik (谢继雷) <lenik@bodz.net>  Mon, 21 Dec 2026 14:51:12 +0800
+ -- Lenik (谢继雷) <lenik@bodz.net>  Mon, 21 Dec 2026 15:04:59 +0800
 
 tmdcheck (0.2.5) unstable; urgency=medium
 
