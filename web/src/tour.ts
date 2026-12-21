@@ -1,11 +1,15 @@
+import { groups } from "vibe-themes/web/browser";
 import { closeAgendaModal, openAgendaModal } from "./agenda";
 import { onMode } from "./doc";
+import { fmt } from "./i18n";
 import { asMode } from "./scroll-sync";
 import { rt } from "./state";
 import type { Mode } from "./types";
 import { escHtml } from "./util/dom";
 
 const TOUR_DONE_KEY = "tmdcheck.tourDone.v1";
+const THEME_COUNT = groups.reduce((sum, g) => sum + g.themes.length, 0);
+const LOOK_COUNT = 10;
 
 type TourStep = {
   target?: string;
@@ -65,7 +69,7 @@ const STEPS: TourStep[] = [
   {
     target: "#status-quick",
     title: () => rt.t.tourStatusTitle,
-    body: () => rt.t.tourStatusBody,
+    body: () => fmt(rt.t.tourStatusBody, { themes: THEME_COUNT, looks: LOOK_COUNT }),
   },
   {
     title: () => rt.t.tourReadyTitle,
@@ -152,7 +156,7 @@ function renderStep(): void {
     if (asMode(rt.doc.mode) !== step.mode) {
       void onMode(step.mode);
     }
-  } else if (savedMode) {
+  } else if (savedMode && !step.openAgenda) {
     void onMode(savedMode);
     savedMode = null;
   }

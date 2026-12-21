@@ -88,6 +88,12 @@ tmdcheck (0.2.9) UNRELEASED; urgency=medium
   * Revert: replace window.confirm with in-app confirmation modal
   * App icon: refine to transparent seal-carved M-checkmark with
     connected left stem and iOS gray metallic gradient
+  * Packaging: regenerate all hicolor PNG icons (16x16..256x256) and
+    icon.ico from redesigned app icon, and add zh_CN name to AppStream
+    metainfo
+  * Tour: keep Agenda view open on Agenda step, add F1 shortcuts tip,
+    clarify task list labels, show theme/look counts, and note general
+    Markdown editing
 
  -- Lenik (谢继雷) <lenik@bodz.net>  Mon, 21 Dec 2026 15:04:59 +0800
 

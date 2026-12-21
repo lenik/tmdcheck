@@ -4,6 +4,7 @@
   <metadata_license>FSFAP</metadata_license>
   <project_license>AGPL-3.0-or-later</project_license>
   <name>tmdcheck</name>
+  <name xml:lang="zh_CN">每日贴贴</name>
   <summary>Todo-markdown applet and daily Markdown editor</summary>
   <summary xml:lang="zh_CN">待办 Markdown 小组件和日常编辑器</summary>
   <description>
