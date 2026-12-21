@@ -32,6 +32,8 @@ With no FILE, reopen the last document or start empty.\n")
     println!("{}", tr("disable tabs at start"));
     print!("  -d, --project-dir DIR ");
     println!("{}", tr("file tree root"));
+    print!("  -t, --today        ");
+    println!("{}", tr("open or create today's daily log document"));
     print!("  -f, --fragment ANCHOR ");
     println!("{}", tr("jump to heading or section anchor (#header or #2.1)"));
     print!("  -h, --help         ");
@@ -94,6 +96,25 @@ pub(crate) struct Cli {
     pub(crate) fragment: Option<String>,
 }
 
+pub(crate) fn resolve_today_doc() -> (PathBuf, PathBuf) {
+    let docs_dir = glib::user_special_dir(glib::UserDirectory::Documents).unwrap_or_else(|| {
+        std::env::var_os("HOME")
+            .map(|h| PathBuf::from(h).join("Documents"))
+            .unwrap_or_else(|| PathBuf::from("."))
+    });
+    let diary_root = docs_dir.join("Daily Logs");
+    let now = glib::DateTime::now_local()
+        .or_else(|_| glib::DateTime::now_utc())
+        .expect("glib DateTime");
+    let year = format!("{:04}", now.year());
+    let ym = format!("{:04}-{:02}", now.year(), now.month());
+    let ymd = format!("{:04}-{:02}-{:02}", now.year(), now.month(), now.day_of_month());
+    let dir = diary_root.join(&year).join(&ym);
+    let _ = std::fs::create_dir_all(&dir);
+    let path = dir.join(format!("{ymd}.tmd"));
+    (diary_root, path)
+}
+
 pub(crate) fn parse_geom(raw: &str) -> Result<(f64, Option<f64>), String> {
     let text = raw.trim();
     if let Some((w, h)) = text.split_once(['x', 'X']) {
@@ -150,6 +171,7 @@ pub(crate) fn parse_cli(argv: &[String]) -> Result<Option<Cli>, i32> {
     let mut opacity = 1.0;
     let mut topmost = false;
     let mut no_tabs = false;
+    let mut today = false;
     let mut project_dir = None;
     let mut fragment = None;
     let argv0 = argv.first().map(String::as_str).unwrap_or("tmdcheck");
@@ -172,6 +194,7 @@ pub(crate) fn parse_cli(argv: &[String]) -> Result<Option<Cli>, i32> {
             "--preview" => preview = true,
             "--borderless" => borderless = true,
             "-T" | "--topmost" => topmost = true,
+            "-t" | "--today" => today = true,
             "--no-tabs" => no_tabs = true,
             "-d" | "--project-dir" => match take_value(argv, &mut i, inline, "--project-dir") {
                 Ok(v) => project_dir = Some(PathBuf::from(v)),
@@ -235,6 +258,13 @@ pub(crate) fn parse_cli(argv: &[String]) -> Result<Option<Cli>, i32> {
             }
         }
         i += 1;
+    }
+    if today && file.is_none() {
+        let (diary_root, today_path) = resolve_today_doc();
+        if project_dir.is_none() {
+            project_dir = Some(diary_root);
+        }
+        file = Some(today_path);
     }
     Ok(Some(Cli {
         file,

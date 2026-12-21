@@ -1,3 +1,17 @@
+tmdcheck (0.2.11) trixie; urgency=medium
+
+  * Tour: fix .toolbar selector so task status and print steps highlight
+    toolbar buttons accurately
+  * Kanban: fix priority lane headers (5..1 + none), show private lock
+    icon on private cards, and support Shift+click contiguous range
+    selection in lanes
+  * Window title: keep title stable while editing without toggling dirty
+    bullet prefix
+  * CLI: add -t/--today to open or create today's daily log under
+    <Documents>/Daily Logs/YYYY/YYYY-MM/YYYY-MM-DD.tmd
+
+ -- Lenik (谢继雷) <lenik@bodz.net>  Mon, 21 Dec 2026 16:16:07 +0800
+
 tmdcheck (0.2.10) trixie; urgency=medium
 
   * Resolve demo docs by locale (including zh -> zh_CN) & translate demo

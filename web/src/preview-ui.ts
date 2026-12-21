@@ -328,7 +328,7 @@ export function paintStatus(): void {
   if (saveBtn) saveBtn.disabled = !rt.doc.dirty;
   paintRecordingStatus();
   const name = rt.doc.path ? rt.doc.path.split(/[\\/]/).pop() || rt.t.untitled : rt.t.untitled;
-  const title = `${rt.doc.dirty ? "● " : ""}${name} — ${rt.t.app}`;
+  const title = `${name} — ${rt.t.app}`;
   const drag = document.querySelector<HTMLElement>("#title-drag");
   if (drag && drag.textContent !== title) drag.textContent = title;
   if (document.title !== title) {

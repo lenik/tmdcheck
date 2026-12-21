@@ -57,12 +57,12 @@ const STEPS: TourStep[] = [
     body: () => rt.t.tourAgendaBody,
   },
   {
-    target: '#toolbar [data-act="done"]',
+    target: '.toolbar [data-act="done"]',
     title: () => rt.t.tourOrganizeTitle,
     body: () => rt.t.tourOrganizeBody,
   },
   {
-    target: '#toolbar [data-act="print"]',
+    target: '.toolbar [data-act="print"]',
     title: () => rt.t.tourPrintTitle,
     body: () => rt.t.tourPrintBody,
   },

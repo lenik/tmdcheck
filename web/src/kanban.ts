@@ -35,6 +35,7 @@ type BoardCard = {
   start: string;
   schedLabel: string;
   schedKind: string;
+  private: boolean;
   classes: string[];
   cssStyle: string;
 };
@@ -106,6 +107,7 @@ function extractBoardCards(content: string): BoardCard[] {
       start,
       schedLabel,
       schedKind,
+      private: suffix.private,
       classes: suffix.classes,
       cssStyle: buildSafeCssStyleFromAttrs(suffix.attrs),
     });
@@ -258,11 +260,12 @@ function mountKanbanPane(pane: HTMLElement): void {
       ];
     } else if (boardGroup === "priority") {
       columns = [
-        { id: "1", title: "P1 (!1)", cards: cards.filter((c) => c.priority === 1) },
-        { id: "2", title: "P2 (!2)", cards: cards.filter((c) => c.priority === 2) },
-        { id: "3", title: "P3 (!3)", cards: cards.filter((c) => c.priority === 3) },
-        { id: "4", title: "P4 (!4)", cards: cards.filter((c) => c.priority === 4) },
-        { id: "0", title: rt.t.kbNoPriority, cards: cards.filter((c) => !c.priority || c.priority === 5) },
+        { id: "5", title: rt.t.prio5, cards: cards.filter((c) => c.priority === 5) },
+        { id: "4", title: rt.t.prio4, cards: cards.filter((c) => c.priority === 4) },
+        { id: "3", title: rt.t.prio3, cards: cards.filter((c) => c.priority === 3) },
+        { id: "2", title: rt.t.prio2, cards: cards.filter((c) => c.priority === 2) },
+        { id: "1", title: rt.t.prio1, cards: cards.filter((c) => c.priority === 1) },
+        { id: "0", title: rt.t.kbNoPriority, cards: cards.filter((c) => !c.priority) },
       ];
     } else {
       const tagSet = new Set<string>();
@@ -303,6 +306,9 @@ function mountKanbanPane(pane: HTMLElement): void {
                   .filter(Boolean)
                   .join("");
                 const numSpan = c.num ? `<span class="task-num">${escHtml(c.num)}</span>` : "";
+                const privSpan = c.private
+                  ? `<span class="task-lock" title="Private" aria-label="Private">${icons.lock}</span>`
+                  : "";
                 const extraCls = c.classes
                   .filter((k) => /^[A-Za-z_][A-Za-z0-9_-]*$/.test(k))
                   .map((k) => escHtml(k))
@@ -312,7 +318,7 @@ function mountKanbanPane(pane: HTMLElement): void {
                   rt.selectedLines.includes(c.line) ||
                   (rt.selectedLines.length === 0 && rt.focusLine === c.line);
                 return `<div class="kanban-card mark-${c.mark}${isSelected ? " selected" : ""}${extraCls ? ` ${extraCls}` : ""}"${styleAttr} draggable="true" data-kb-line="${c.line}">
-                  <div class="kanban-card-text"><span class="task-check task-${c.mark}" aria-hidden="true">${markGlyph(c.mark)}</span>${numSpan}<span class="kanban-card-label">${escHtml(c.text)}</span></div>
+                  <div class="kanban-card-text"><span class="task-check task-${c.mark}" aria-hidden="true">${markGlyph(c.mark)}</span>${numSpan}<span class="kanban-card-label">${escHtml(c.text)}</span>${privSpan}</div>
                   ${badges ? `<div class="kanban-card-meta">${badges}</div>` : ""}
                 </div>`;
               })
@@ -380,7 +386,28 @@ function mountKanbanPane(pane: HTMLElement): void {
         }
         const ln = Number(card.dataset.kbLine || 0);
         if (ln > 0) {
-          if (event.ctrlKey || event.metaKey) {
+          if (event.shiftKey) {
+            event.preventDefault();
+            const colEl = card.closest<HTMLElement>(".kanban-col");
+            const laneLines = colEl
+              ? [...colEl.querySelectorAll<HTMLElement>(".kanban-card[data-kb-line]")]
+                  .map((el) => Number(el.dataset.kbLine || 0))
+                  .filter((n) => n > 0)
+              : [];
+            const allLines = [...colsEl.querySelectorAll<HTMLElement>(".kanban-card[data-kb-line]")]
+              .map((el) => Number(el.dataset.kbLine || 0))
+              .filter((n) => n > 0);
+            const anchor = rt.selectAnchor || rt.focusLine;
+            const pool = laneLines.includes(anchor) ? laneLines : allLines;
+            const from = pool.indexOf(anchor);
+            const to = pool.indexOf(ln);
+            if (from >= 0 && to >= 0) {
+              const [start, end] = from < to ? [from, to] : [to, from];
+              selectLines(pool.slice(start, end + 1), ln, anchor);
+            } else {
+              selectLines([ln], ln, ln);
+            }
+          } else if (event.ctrlKey || event.metaKey) {
             const set = new Set(rt.selectedLines);
             if (set.has(ln)) set.delete(ln);
             else set.add(ln);
