@@ -1,0 +1,36 @@
+# 列印效果演示
+
+**每日貼貼** 透過 **WeasyPrint** 與 **CUPS** 列印 `.tmd` / `.md` 文件，支援按印表機型別自動匹配紙張介質、熱敏單色最佳化以及可切換的 **列印樣式**。點選開啟 [[Print Sample]] 即可親自嘗試列印示例文件（`Ctrl+P` / **檔案 → 列印預覽**）。
+
+| 印表機型別 | 紙張尺寸（寬 × 高） | 色彩支援 | 說明 |
+| --- | --- | --- | --- |
+| **ACLAS**（熱敏小票） | `58mm × 無限長`（連續捲紙，**203 DPI**） | 單色黑白（1-bit） | 連續走紙、自動高度、高對比度黑白 |
+| **XPrinter**（熱敏標籤） | `100mm × 60mm` 紙張（自動旋轉豎向，**300 DPI**） | 單色黑白（1-bit） | `labelutils` 自動旋轉豎向文件適配橫排標籤紙，不支援彩色 |
+| **通用 PostScript**（經典黑白） | `210mm × 297mm`（A4，150 DPI 演示） | 單色（關閉「應用主題」） | 類 LaTeX 排版風格，清晰數學公式與向量圖 |
+| **通用 PostScript**（應用主題） | `210mm × 297mm`（A4，150 DPI 演示） | 完整主題配色（開啟「應用主題」） | 保留主題配色、優先順序徽章與日程膠囊 |
+
+---
+
+## 1. ACLAS 熱敏小票（`58mm × 無限長`，黑白）
+
+熱敏小票機採用連續捲紙（寬 `58mm`，高度不限），僅支援純黑白輸出：
+
+![ACLAS 58mm × 無限長熱敏小票列印預覽](../printing/aclas-58mm-receipt.png){.border .center}
+
+## 2. XPrinter 熱敏標籤（`100mm × 60mm` 紙張 → 豎向成品，黑白）
+
+熱敏標籤機**不支援彩色**。`100mm × 60mm` 是標籤紙張本身的尺寸，列印時 `labelutils` 會自動旋轉豎向文件以適配橫排走紙，最終撕下的標籤成品為豎向（`60mm × 100mm`）：
+
+![XPrinter 100mm × 60mm 熱敏標籤豎向成品預覽](../printing/xprinter-100x60mm-label.png){.border .center}
+
+## 3. 通用 PostScript / A4（`210mm × 297mm`）—— 經典黑白 vs. 應用主題
+
+面向普通辦公 PostScript / PDF 印表機，可在 **設定 → 列印 → 應用主題** 中自由切換經典黑白（LaTeX 風格）與主題彩色輸出（150 DPI，標準 A4 比例）：
+
+### 經典黑白（關閉「應用主題」）
+
+![通用 PostScript A4 經典黑白列印預覽](../printing/generic-ps-monochrome.png){.border .center}
+
+### 應用主題配色（開啟「應用主題」）
+
+![通用 PostScript A4 應用主題彩色列印預覽](../printing/generic-ps-themed.png){.border .center}

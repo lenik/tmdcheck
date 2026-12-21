@@ -1,0 +1,28 @@
+# 迭代釋出檢查清單
+
+按 `Ctrl+P`（或選擇 **檔案 → 列印預覽**）即可親自測試 ACLAS 熱敏、XPrinter 標籤及通用 PostScript 列印效果！
+
+## 1. 任務與日程
+
+- [x] 完成釋出說明與變更日誌 [ priority:: 2 ] [ tag:: release ]
+- [ ] 執行 Linux / Debian CI 檢查 [ priority:: 1 ] [ due:: 2026-12-20 18:00 ]
+- [ ] 驗證熱敏與 PostScript 列印排版 [ priority:: 3 ] [ est:: 30m ]
+  - [ ] ACLAS 58mm × 無限長連續紙（203 DPI）
+  - [ ] XPrinter 100mm × 60mm 固定標籤（300 DPI）
+    - [ ] 確認固定標籤介質的自動旋轉
+- [-] 歸檔 v0.1 遷移指令碼
+- [/] 舊版 XML 匯入（已由 iCalendar `.ics` 替代）
+
+## 2. 數學公式（LaTeX → PS / PDF）
+
+尤拉恆等式 $e^{i\pi} + 1 = 0$ 與一元二次求根公式 $x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}$。
+
+$$\int_{-\infty}^{\infty} e^{-x^2}\,dx = \sqrt{\pi}$$
+
+## 3. 釋出流水線
+
+```mermaid
+flowchart LR
+  A[編寫 .tmd] --> B[渲染 HTML]
+  B --> C[熱敏 / PS 列印]
+```

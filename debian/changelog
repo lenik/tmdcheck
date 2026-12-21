@@ -9,6 +9,11 @@ tmdcheck (0.2.11) trixie; urgency=medium
     bullet prefix
   * CLI: add -t/--today to open or create today's daily log under
     <Documents>/Daily Logs/YYYY/YYYY-MM/YYYY-MM-DD.tmd
+  * Demo docs: add Traditional Chinese (demo/zh_TW/) translations
+  * Preview command mode: add ,/.//; list conversion, j/k/g/G
+    navigation, and change task numbering shortcut from N to #
+  * Tasks: prevent Tab indent from exceeding 1 level deeper than the
+    parent list item
 
  -- Lenik (谢继雷) <lenik@bodz.net>  Mon, 21 Dec 2026 16:16:07 +0800
 

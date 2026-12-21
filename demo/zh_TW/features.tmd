@@ -1,0 +1,115 @@
+# 每日貼貼 — 全功能演示文件
+
+本文件集中展示了 **每日貼貼** 支援的所有 Markdown 與 `.tmd` 擴充套件特性。
+
+---
+
+## 1. 任務狀態與多段落巢狀
+
+- [ ] 待辦任務（未完成）
+- [x] 已完成任務
+- [-] 已關閉任務（不再處理 / 擱置）
+- [/] 已取消任務
+- [ ] 包含多段說明的任務項
+
+  第二段巢狀文字會與上方任務標題左對齊，
+  並在整行寬度內自然換行，不會拆分成多欄。
+
+  - [ ] 子任務第 1 級
+    - [x] 子任務第 2 級
+
+---
+
+## 2. 嚴格任務字尾語法
+
+任務行末尾的標準順序：
+`任務文字 {.class} {key=val} [ key:: value ] ^id`
+
+- [ ] 帶私有標記、自定義樣式和元資料的任務 {.private} {color=#0a66c2} [ priority:: 1 ] [ est:: 45m ] [ spent:: 15m ] [ assignee:: alice ] [ tag:: core,ux ] [ note:: 預覽中自動隱藏 ] ^feat-full
+- [ ] 這是一段較長的任務描述，用於展示當任務文字跨越多行時，第二行及後續文字會在右側日程標籤下方自然環繞並佔滿整行寬度 [ repeat:: every wed,fri 10:00 .. 12:30 ] ^feat-wrap
+- [ ] 帶起止時間的日程任務 [ started:: 2026-12-20 09:00 ] [ due:: 2026-12-20 11:30 ] [ priority:: 2 ] ^feat-range
+- [ ] 無法識別的 `[ key:: value ]` 欄位會在預覽介面隱藏，但儲存時無損保留 [ internal_ref:: T-4092 ] [ sprint:: W51 ] ^feat-hidden
+- [ ] 行內的 {普通花括號} 與 [key:: 非字尾] 不會被解析，保持原樣顯示
+
+普通段落中的 {.class} [key:: value] ^id **不會**被解析為任務字尾。
+
+---
+
+## 3. 行內富文字與智慧標點
+
+- **粗體**、*斜體*、<u>下劃線</u>、~~刪除線~~、==高亮== 以及 `行內程式碼`
+- 上下標：H~2~O、CO~2~、E = mc^2^、2^10^ = 1024
+- 智慧引號與破折號（在 Markdown 設定中開啟）："你好" '世界' -- 短破折號 --- 長破折號
+- 彩色文字：<span style="color:#d93025">紅色強調</span> 與 <span style="background-color:#fff3b0">淺黃高亮</span>
+
+---
+
+## 4. 雙鏈（Wiki-Links）
+
+- 直接連結：[[overview]]
+- 帶別名連結：[[roadmap|路線圖]]
+- 日程示例：[[schedules|日程演示]]
+
+---
+
+## 5. 數學公式（行內與塊級）
+
+行內公式：$\alpha^2 + \beta^2 = \gamma^2$，以及 $\sum_{i=1}^n i = \frac{n(n+1)}{2}$。
+
+支援 `\\` 換行和 physics 宏包的塊級公式：
+
+$$
+\sum F^3 = 3x + 3yi \\
+\abs{x},\; \norm{\vec{v}},\; \ket{\psi}
+$$
+
+---
+
+## 6. 離線 SVG 圖表
+
+### 流程圖
+
+```mermaid
+flowchart LR
+  Draft[編寫 .tmd] --> Preview[即時分屏預覽]
+  Preview --> Schedule[日程與提醒]
+  Preview --> Export[HTML / 列印 / iCal]
+```
+
+### 時序圖
+
+```sequence
+User -> Editor: 輸入任務 [ due:: 18:00 ]
+Editor -> Preview: 渲染徽章並環繞排版
+Preview -> Storage: 原子寫入儲存
+```
+
+---
+
+## 7. 圖片尺寸與 CSS 修飾符
+
+優先使用 `{width=... height=...}` 與 `{.class}`，同時相容 Obsidian 的 `[描述|WxH]`：
+
+- 推薦寫法：`![示意圖](image.png){width=320 height=180 .rounded}`
+- 百分比寬度 + 陰影：`![橫幅](image.png){width=50% .shadow}`
+- Obsidian 風格：`![縮圖|240x120](image.png){.rounded}`
+
+---
+
+## 8. 表格、引用與程式碼塊
+
+| 功能 | 語法 | 說明 |
+| --- | --- | --- |
+| 私有標記 | `{.private}` | 可按 `Ctrl+'` 快速切換 |
+| 行內欄位 | `[ est:: 30m ]` | 位於任務末尾 `{...}` 之後 |
+| 塊 ID | `^my-id` | 必須位於任務最後 |
+| 雙鏈 | `[[檔案\|別名]]` | 自動解析 `.tmd`、`.md`、`.html`、`.txt` |
+
+> 提示：在 **原始碼檢視** 中，點選工具欄切換按鈕可在 **普通模式** 與 **打字機模式** 間切換（打字機模式會將當前行固定在螢幕中央，並將其他行淡化為 50% 透明度）。
+
+```ts
+// 程式碼塊示例
+export function greet(name: string): string {
+  return `你好，${name}！`;
+}
+```

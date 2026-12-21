@@ -395,6 +395,31 @@ export function designActionLines(): number[] {
   return [line > 0 ? line : 1];
 }
 
+function indentCols(line: string, tabWidth = 4): number {
+  let cols = 0;
+  for (const ch of line) {
+    if (ch === " ") cols += 1;
+    else if (ch === "\t") cols += tabWidth;
+    else break;
+  }
+  return cols;
+}
+
+function canIndentPastPrev(bodies: string[], idx: number, unit: string): boolean {
+  const step = Math.max(1, indentCols(unit));
+  const cur = indentCols(bodies[idx] ?? "");
+  for (let p = idx - 1; p >= 0; p -= 1) {
+    const raw = bodies[p] ?? "";
+    if (!raw.trim()) continue;
+    if (/^\s*(?:>\s*)*(?:[-+*]|\d+[.)])\s+/.test(raw)) {
+      const prev = indentCols(raw);
+      return cur < prev + step;
+    }
+    return false;
+  }
+  return false;
+}
+
 export async function indentSelectedTasks(delta: 1 | -1): Promise<void> {
   const unit = indentUnit();
   const lines = actionLines();
@@ -404,7 +429,13 @@ export async function indentSelectedTasks(delta: 1 | -1): Promise<void> {
     const idx = line - 1;
     if (idx < 0 || idx >= bodies.length) continue;
     if (/^\s*\|/.test(bodies[idx] ?? "")) continue;
-    bodies[idx] = delta > 0 ? `${unit}${bodies[idx] ?? ""}` : unindentLine(bodies[idx] ?? "", unit);
+    if (delta > 0) {
+      if (canIndentPastPrev(bodies, idx, unit)) {
+        bodies[idx] = `${unit}${bodies[idx] ?? ""}`;
+      }
+    } else {
+      bodies[idx] = unindentLine(bodies[idx] ?? "", unit);
+    }
   }
   const next = bodies.join("\n");
   if (next === rt.doc.content) return;

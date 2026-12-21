@@ -8,6 +8,7 @@ import {
   duplicateSelection,
   formatSelection,
   indentDesign,
+  convertListType,
   indentSelectedTasks,
   markLine,
   pasteBefore,
@@ -995,7 +996,55 @@ export function handlePreviewKey(event: KeyboardEvent): boolean {
       toggleGroupHeader();
       return true;
     }
-    if (key === "N") {
+    if (key === "j") {
+      event.preventDefault();
+      if (tasks.length) {
+        const curIdx = tasks.indexOf(rt.focusLine);
+        const nextIdx = curIdx <= 0 ? 0 : curIdx - 1;
+        selectLines([tasks[nextIdx]], tasks[nextIdx], tasks[nextIdx]);
+      }
+      return true;
+    }
+    if (key === "k") {
+      event.preventDefault();
+      if (tasks.length) {
+        const curIdx = tasks.indexOf(rt.focusLine);
+        const nextIdx = curIdx < 0 ? 0 : Math.min(tasks.length - 1, curIdx + 1);
+        selectLines([tasks[nextIdx]], tasks[nextIdx], tasks[nextIdx]);
+      }
+      return true;
+    }
+    if (key === "g") {
+      event.preventDefault();
+      if (tasks.length) {
+        selectLines([tasks[0]], tasks[0], tasks[0]);
+      }
+      return true;
+    }
+    if (key === "G") {
+      event.preventDefault();
+      if (tasks.length) {
+        const last = tasks[tasks.length - 1];
+        selectLines([last], last, last);
+      }
+      return true;
+    }
+    if (key === ",") {
+      event.preventDefault();
+      void convertListType("numbers");
+      return true;
+    }
+    if (key === ".") {
+      event.preventDefault();
+      void convertListType("bullets");
+      return true;
+    }
+    if (key === ";") {
+      event.preventDefault();
+      void convertListType("tasks");
+      return true;
+    }
+    if (key === "#") {
       event.preventDefault();
       cycleTaskNumbering();
       return true;
