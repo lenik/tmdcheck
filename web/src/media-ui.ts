@@ -1,6 +1,6 @@
 import { showAlert } from "./alert";
 import { invoke } from "@tauri-apps/api/core";
-import { showMenu } from "./components/context-menu";
+import { showMenu, type ContextMenuItem } from "./components/context-menu";
 import { hidePick } from "./components/grid-picker";
 import { applyDoc } from "./doc";
 import { actionLines, insertSnippet } from "./edit-actions";
@@ -250,8 +250,8 @@ export function previewContextItems(
   line: number,
   task: boolean,
   table = false,
-): { label: string; act: string; sep?: boolean }[] {
-  const items: { label: string; act: string; sep?: boolean }[] = [];
+): ContextMenuItem[] {
+  const items: ContextMenuItem[] = [];
   if (task) {
     items.push(
       { label: `${rt.t.markAs}: ${rt.t.markDone}`, act: "done" },
@@ -261,8 +261,30 @@ export function previewContextItems(
       { label: rt.t.editSchedule, act: "edit-schedule" },
       { label: rt.t.deleteItem, act: "delete" },
       { label: "", act: "", sep: true },
-      { label: `${rt.t.taskOrder} ▸`, act: "ctx-task-order" },
-      { label: `${rt.t.taskGroupBy} ▸`, act: "ctx-task-group" },
+      {
+        label: rt.t.taskOrder,
+        act: "ctx-task-order",
+        submenu: [
+          { label: rt.t.orderDefault, act: "task-order-default", checked: rt.taskOrder === "default" },
+          { label: rt.t.orderDue, act: "task-order-due", checked: rt.taskOrder === "due" },
+          { label: rt.t.orderStart, act: "task-order-start", checked: rt.taskOrder === "start" },
+          { label: rt.t.orderPriority, act: "task-order-priority", checked: rt.taskOrder === "priority" },
+          { label: rt.t.orderAlpha, act: "task-order-alpha", checked: rt.taskOrder === "alpha" },
+          { label: rt.t.orderState, act: "task-order-state", checked: rt.taskOrder === "state" },
+        ],
+      },
+      {
+        label: rt.t.taskGroupBy,
+        act: "ctx-task-group",
+        submenu: [
+          { label: rt.t.groupOff, act: "task-group-none", checked: rt.taskGroup === "none" },
+          { label: rt.t.groupPriority, act: "task-group-priority", checked: rt.taskGroup === "priority" },
+          { label: rt.t.groupState, act: "task-group-state", checked: rt.taskGroup === "state" },
+          { label: rt.t.groupDueDate, act: "task-group-due", checked: rt.taskGroup === "due" },
+          { label: "", act: "", sep: true },
+          { label: rt.t.showGroupHeader, act: "show-group-header", checked: Boolean(rt.doc.settings.show_group_header) },
+        ],
+      },
     );
   }
   if (table) {

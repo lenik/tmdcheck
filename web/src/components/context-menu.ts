@@ -114,25 +114,38 @@ export function shouldExecuteOnRightRelease(x: number, y: number): boolean {
   return Math.hypot(x - menuOpenX, y - menuOpenY) > 4 || performance.now() - menuOpenAt > 180;
 }
 
+export type ContextMenuItem = {
+  label: string;
+  act: string;
+  sep?: boolean;
+  checked?: boolean;
+  submenu?: ContextMenuItem[];
+};
+
+function renderCtxItem(item: ContextMenuItem): string {
+  if (item.sep) {
+    return `<div class="menu-sep" role="separator"></div>`;
+  }
+  if (item.submenu && item.submenu.length > 0) {
+    return `<div class="ctx-sub-wrap"><button type="button" class="ctx-sub-trigger" data-menu-sub="${item.act}"><span class="menu-icon">${menuIcon(item.act)}</span><span class="ctx-sub-label">${item.label}</span><span class="ctx-sub-arrow">▸</span></button><div class="menu ctx-sub-menu">${item.submenu.map(renderCtxItem).join("")}</div></div>`;
+  }
+  if (item.checked !== undefined) {
+    return `<button type="button" data-menu="${item.act}"><span class="menu-check">${item.checked ? "✓" : ""}</span><span>${item.label}</span></button>`;
+  }
+  return `<button type="button" data-menu="${item.act}"><span class="menu-icon">${menuIcon(item.act)}</span><span>${item.label}</span></button>`;
+}
+
 export function showMenu(
   x: number,
   y: number,
-  items: { label: string; act: string; sep?: boolean; checked?: boolean }[],
+  items: ContextMenuItem[],
 ): void {
   noteMenuOpen(x, y);
-  rt.menuEl.innerHTML = items
-    .map((item) => {
-      if (item.sep) {
-        return `<div class="menu-sep" role="separator"></div>`;
-      }
-      if (item.checked !== undefined) {
-        return `<button type="button" data-menu="${item.act}"><span class="menu-check">${item.checked ? "✓" : ""}</span><span>${item.label}</span></button>`;
-      }
-      return `<button type="button" data-menu="${item.act}"><span class="menu-icon">${menuIcon(item.act)}</span><span>${item.label}</span></button>`;
-    })
-    .join("");
-  rt.menuEl.style.maxHeight = `${Math.max(120, window.innerHeight - 16)}px`;
-  rt.menuEl.style.overflowY = "auto";
+  rt.menuEl.innerHTML = items.map(renderCtxItem).join("");
+  const hasSub = items.some((i) => i.submenu && i.submenu.length > 0);
+  rt.menuEl.style.maxHeight = hasSub ? "" : `${Math.max(120, window.innerHeight - 16)}px`;
+  rt.menuEl.style.overflow = hasSub ? "visible" : "";
+  rt.menuEl.style.overflowY = hasSub ? "visible" : "auto";
   rt.menuEl.hidden = false;
   const width = rt.menuEl.offsetWidth;
   const height = rt.menuEl.offsetHeight;

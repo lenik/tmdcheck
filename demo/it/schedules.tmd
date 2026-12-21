@@ -1,26 +1,26 @@
 # Demo degli stati di pianificazione
 
-Questo file `.tmd` mostra gli attributi di pianificazione `{ [DATE] [TIME] .. [DATE] [TIME] }` e tutte le 10 classi di stato valutate.
+Questo file `.tmd` mostra gli attributi di pianificazione `[ started:: [DATE] [TIME] ] [ due:: [DATE] [TIME] ]` e tutte le 10 classi di stato valutate.
 Fai clic su un badge di pianificazione a destra per aprire la finestra Pianificazione (con selettore 12h/24h e preset rapidi).
 
 ## Esempi di sintassi degli intervalli
 
-- [ ] Intervallo completo data e ora { 2026-12-18 14:00 .. 2026-12-18 16:00 }
-- [ ] Forma breve nello stesso giorno { 2026-12-18 09:00 .. 11:30 }
-- [ ] Solo intervallo orario (oggi) { 10:00 .. 18:00 }
-- [ ] Solo fine / scadenza { .. 2026-12-19 18:00 }
-- [ ] Solo intervallo di date { 2026-12-20 .. 2026-12-22 }
-- [ ] Solo inizio (scadenza non definita) { 2026-12-18 08:00 .. }
+- [ ] Intervallo completo data e ora [ started:: 2026-12-18 14:00 ] [ due:: 2026-12-18 16:00 ]
+- [ ] Forma breve nello stesso giorno [ started:: 2026-12-18 09:00 ] [ due:: 11:30 ]
+- [ ] Solo intervallo orario (oggi) [ started:: 10:00 ] [ due:: 18:00 ]
+- [ ] Solo fine / scadenza [ due:: 2026-12-19 18:00 ]
+- [ ] Solo intervallo di date [ started:: 2026-12-20 ] [ due:: 2026-12-22 ]
+- [ ] Solo inizio (scadenza non definita) [ started:: 2026-12-18 08:00 ]
 
 ## Riferimento delle 10 classi valutate
 
-- [ ] 1. Scaduta Overdue (`now > due + 15m`) { .. 2020-01-01 12:00 }
-- [ ] 2. In scadenza ora Due Now (`|now - due| <= 15m`) — prova il preset **Entro 15 min**
-- [ ] 3. Critica / Urgente (`<= 1h`) — prova il preset **Entro un’ora**
-- [ ] 4. In scadenza a breve Due Soon (`1h..3h`) — prova il preset **Entro 3 ore**
-- [ ] 5. In corso Current / Active (`start <= now <= due`) { 00:00 .. 23:59 }
-- [ ] 6. Oggi Today (`oggi 23:59`, `> 3h`) — prova il preset **Oggi**
-- [ ] 7. Domani Tomorrow — prova il preset **Domani**
-- [ ] 8. Questa settimana This Week (`domenica 23:59`) — prova il preset **Questa settimana**
-- [ ] 9. Prossima / Futura Upcoming / Future (`dalla prossima settimana`) { .. 2028-01-15 }
-- [ ] 10. Non pianificata Unscheduled (nessuna scadenza)
+- [ ] Scaduta Overdue (`now > due + 15m`) [ due:: 2020-01-01 12:00 ]
+- [ ] In scadenza ora Due Now (`|now - due| <= 15m`) — prova il preset **Entro 15 min**
+- [ ] Critica / Urgente (`<= 1h`) — prova il preset **Entro un’ora**
+- [ ] In scadenza a breve Due Soon (`1h..3h`) — prova il preset **Entro 3 ore**
+- [ ] In corso Current / Active (`start <= now <= due`) [ started:: 00:00 ] [ due:: 23:59 ]
+- [ ] Oggi Today (`oggi 23:59`, `> 3h`) — prova il preset **Oggi**
+- [ ] Domani Tomorrow — prova il preset **Domani**
+- [ ] Questa settimana This Week (`domenica 23:59`) — prova il preset **Questa settimana**
+- [ ] Prossima / Futura Upcoming / Future (`dalla prossima settimana`) [ due:: 2028-01-15 ]
+- [ ] Non pianificata Unscheduled (nessuna scadenza)

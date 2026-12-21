@@ -1,26 +1,26 @@
 # Schedule Status Demo
 
-This `.tmd` file demonstrates `{ [DATE] [TIME] .. [DATE] [TIME] }` schedule attributes and all 10 evaluated schedule classes.
+This `.tmd` file demonstrates `[ started:: [DATE] [TIME] ] [ due:: [DATE] [TIME] ]` schedule attributes and all 10 evaluated schedule classes.
 Click any schedule badge on the right to open the Schedule Dialog (with 12h/24h toggle and quick range presets).
 
 ## Range Syntax Examples
 
-- [ ] Full date & time range { 2026-12-18 14:00 .. 2026-12-18 16:00 }
-- [ ] Same-day shorthand { 2026-12-18 09:00 .. 11:30 }
-- [ ] Time-only range (today) { 10:00 .. 18:00 }
-- [ ] End / due only { .. 2026-12-19 18:00 }
-- [ ] Date-only range { 2026-12-20 .. 2026-12-22 }
-- [ ] Start-only (unscheduled due) { 2026-12-18 08:00 .. }
+- [ ] Full date & time range [ started:: 2026-12-18 14:00 ] [ due:: 2026-12-18 16:00 ]
+- [ ] Same-day shorthand [ started:: 2026-12-18 09:00 ] [ due:: 11:30 ]
+- [ ] Time-only range (today) [ started:: 10:00 ] [ due:: 18:00 ]
+- [ ] End / due only [ due:: 2026-12-19 18:00 ]
+- [ ] Date-only range [ started:: 2026-12-20 ] [ due:: 2026-12-22 ]
+- [ ] Start-only (unscheduled due) [ started:: 2026-12-18 08:00 ]
 
 ## Evaluated Classes Reference
 
-- [ ] 1. Overdue (`now > due + 15m`) { .. 2020-01-01 12:00 }
-- [ ] 2. Due Now (`|now - due| <= 15m`) — try preset **In 15m**
-- [ ] 3. Critical / Urgent (`<= 1h`) — try preset **In next hour**
-- [ ] 4. Due Soon (`1h..3h`) — try preset **In 3 hours**
-- [ ] 5. Current / Active (`start <= now <= due`) { 00:00 .. 23:59 }
-- [ ] 6. Today (`today 23:59`, `> 3h`) — try preset **In today**
-- [ ] 7. Tomorrow — try preset **Tomorrow**
-- [ ] 8. This Week (`Sunday 23:59`) — try preset **This week**
-- [ ] 9. Upcoming / Future (`next week+`) { .. 2028-01-15 }
-- [ ] 10. Unscheduled (no due time)
+- [ ] Overdue (`now > due + 15m`) [ due:: 2020-01-01 12:00 ]
+- [ ] Due Now (`|now - due| <= 15m`) — try preset **In 15m**
+- [ ] Critical / Urgent (`<= 1h`) — try preset **In next hour**
+- [ ] Due Soon (`1h..3h`) — try preset **In 3 hours**
+- [ ] Current / Active (`start <= now <= due`) [ started:: 00:00 ] [ due:: 23:59 ]
+- [ ] Today (`today 23:59`, `> 3h`) — try preset **In today**
+- [ ] Tomorrow — try preset **Tomorrow**
+- [ ] This Week (`Sunday 23:59`) — try preset **This week**
+- [ ] Upcoming / Future (`next week+`) [ due:: 2028-01-15 ]
+- [ ] Unscheduled (no due time)

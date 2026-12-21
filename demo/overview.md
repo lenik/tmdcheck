@@ -18,9 +18,9 @@ Welcome to **tmdcheck** — a Todo-Markdown applet & editor with *Preview*, **Sp
 
 ## 3. Scheduled Tasks (Click Any Date Range to Edit)
 
-- [ ] Past-due review (Overdue) { 2020-01-01 09:00 .. 2020-01-01 10:00 }
-- [ ] Active window example (Current / Today) { 00:00 .. 23:59 }
-- [ ] Next year milestone (Upcoming / Future) { 2027-06-01 09:00 .. 2027-06-01 17:00 }
+- [ ] Past-due review (Overdue) [ started:: 2020-01-01 09:00 ] [ due:: 2020-01-01 10:00 ]
+- [ ] Active window example (Current / Today) [ started:: 00:00 ] [ due:: 23:59 ]
+- [ ] Next year milestone (Upcoming / Future) [ started:: 2027-06-01 09:00 ] [ due:: 2027-06-01 17:00 ]
 - [ ] Unscheduled backlog item (Unscheduled)
 
 ## 4. Lists & Tables

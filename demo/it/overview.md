@@ -18,9 +18,9 @@ Benvenuto in **tmdcheck** — un’applet ed editor Todo-Markdown con viste *Ant
 
 ## 3. Attività pianificate (fai clic su un intervallo per modificarlo)
 
-- [ ] Revisione scaduta (Scaduta) { 2020-01-01 09:00 .. 2020-01-01 10:00 }
-- [ ] Esempio in corso (Attiva / Oggi) { 00:00 .. 23:59 }
-- [ ] Traguardo del prossimo anno (Prossima / Futura) { 2027-06-01 09:00 .. 2027-06-01 17:00 }
+- [ ] Revisione scaduta (Scaduta) [ started:: 2020-01-01 09:00 ] [ due:: 2020-01-01 10:00 ]
+- [ ] Esempio in corso (Attiva / Oggi) [ started:: 00:00 ] [ due:: 23:59 ]
+- [ ] Traguardo del prossimo anno (Prossima / Futura) [ started:: 2027-06-01 09:00 ] [ due:: 2027-06-01 17:00 ]
 - [ ] Voce non pianificata (Non pianificata)
 
 ## 4. Elenchi e tabelle

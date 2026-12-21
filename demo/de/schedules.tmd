@@ -1,26 +1,26 @@
 # Zeitplanstatus-Demo
 
-Diese `.tmd`-Datei demonstriert `{ [DATE] [TIME] .. [DATE] [TIME] }`-Zeitplanattribute und alle 10 ausgewerteten Zeitplanklassen.
+Diese `.tmd`-Datei demonstriert `[ started:: [DATE] [TIME] ] [ due:: [DATE] [TIME] ]`-Zeitplanattribute und alle 10 ausgewerteten Zeitplanklassen.
 Klicken Sie auf ein beliebiges Zeitplan-Badge rechts, um den Zeitplandialog (mit 12h/24h-Umschalter und Schnellvorlagen) zu öffnen.
 
 ## Beispiele für Bereichssyntax
 
-- [ ] Vollständiger Datums- und Zeitbereich { 2026-12-18 14:00 .. 2026-12-18 16:00 }
-- [ ] Kurzform am selben Tag { 2026-12-18 09:00 .. 11:30 }
-- [ ] Nur Zeitbereich (heute) { 10:00 .. 18:00 }
-- [ ] Nur Ende / Fälligkeit { .. 2026-12-19 18:00 }
-- [ ] Nur Datumsbereich { 2026-12-20 .. 2026-12-22 }
-- [ ] Nur Beginn (ohne Fälligkeit) { 2026-12-18 08:00 .. }
+- [ ] Vollständiger Datums- und Zeitbereich [ started:: 2026-12-18 14:00 ] [ due:: 2026-12-18 16:00 ]
+- [ ] Kurzform am selben Tag [ started:: 2026-12-18 09:00 ] [ due:: 11:30 ]
+- [ ] Nur Zeitbereich (heute) [ started:: 10:00 ] [ due:: 18:00 ]
+- [ ] Nur Ende / Fälligkeit [ due:: 2026-12-19 18:00 ]
+- [ ] Nur Datumsbereich [ started:: 2026-12-20 ] [ due:: 2026-12-22 ]
+- [ ] Nur Beginn (ohne Fälligkeit) [ started:: 2026-12-18 08:00 ]
 
 ## Referenz der 10 Klassen
 
-- [ ] 1. Überfällig Overdue (`now > due + 15m`) { .. 2020-01-01 12:00 }
-- [ ] 2. Jetzt fällig Due Now (`|now - due| <= 15m`) — Vorlage **In 15 Min.** ausprobieren
-- [ ] 3. Kritisch / Dringend (`<= 1h`) — Vorlage **In der nächsten Stunde** ausprobieren
-- [ ] 4. Bald fällig Due Soon (`1h..3h`) — Vorlage **In 3 Stunden** ausprobieren
-- [ ] 5. Aktiv Current / Active (`start <= now <= due`) { 00:00 .. 23:59 }
-- [ ] 6. Heute Today (`heute 23:59`, `> 3h`) — Vorlage **Heute** ausprobieren
-- [ ] 7. Morgen Tomorrow — Vorlage **Morgen** ausprobieren
-- [ ] 8. Diese Woche This Week (`Sonntag 23:59`) — Vorlage **Diese Woche** ausprobieren
-- [ ] 9. Geplant / Zukunft Upcoming / Future (`ab nächster Woche`) { .. 2028-01-15 }
-- [ ] 10. Ungeplant Unscheduled (keine Fälligkeit)
+- [ ] Überfällig Overdue (`now > due + 15m`) [ due:: 2020-01-01 12:00 ]
+- [ ] Jetzt fällig Due Now (`|now - due| <= 15m`) — Vorlage **In 15 Min.** ausprobieren
+- [ ] Kritisch / Dringend (`<= 1h`) — Vorlage **In der nächsten Stunde** ausprobieren
+- [ ] Bald fällig Due Soon (`1h..3h`) — Vorlage **In 3 Stunden** ausprobieren
+- [ ] Aktiv Current / Active (`start <= now <= due`) [ started:: 00:00 ] [ due:: 23:59 ]
+- [ ] Heute Today (`heute 23:59`, `> 3h`) — Vorlage **Heute** ausprobieren
+- [ ] Morgen Tomorrow — Vorlage **Morgen** ausprobieren
+- [ ] Diese Woche This Week (`Sonntag 23:59`) — Vorlage **Diese Woche** ausprobieren
+- [ ] Geplant / Zukunft Upcoming / Future (`ab nächster Woche`) [ due:: 2028-01-15 ]
+- [ ] Ungeplant Unscheduled (keine Fälligkeit)

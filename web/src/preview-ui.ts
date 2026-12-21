@@ -515,7 +515,8 @@ export function restoreDesignCaret(line: number): void {
 }
 
 export function applyZoom(): void {
-  rt.workspace.style.zoom = String(rt.zoom);
+  rt.workspace.style.zoom = "";
+  document.body.style.zoom = String(rt.zoom);
 }
 
 export function previewHasFocus(): boolean {

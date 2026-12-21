@@ -16,7 +16,7 @@ Jalons de développement et prochaines étapes pour **tmdcheck** — le studio M
 
 - [x] Planifications récurrentes (`{ every day 09:00 }`, `{ every mon,wed 09:00 }`, `{ every 15 10:00 }`)
 - [x] Notifications de rappel bureau avec bannières cliquables intégrées
-- [x] Badges `{...}` : priorité (`{ !1 }`–`{ !5 }`), durée estimée et chronomètre (`{ est 30m }`), responsables et étiquettes (`{ @work }`, `{ #release }`)
+- [x] Badges `{...}` : priorité (`[ priority:: 1 ]`–`[ priority:: 5 ]`), durée estimée et chronomètre (`[ est:: 30m ]`), responsables et étiquettes (`[ assignee:: @work ]`, `[ tags:: #release ]`)
 - [x] Palette de commandes rapide (`Ctrl+K`) et agenda multi-fichiers (`Ctrl+Shift+T`)
 - [x] Synchronisation CalDAV / iCalendar (`.ics`), export HTML/PDF autonome, gouttière Git diff & blame, blocs privés chiffrés AES-256-GCM
 - [x] Page dédiée Voix/ASR, bascule barre d’outils ASR immersif (VAD), et enregistrements WAV manuels avec lecture haut-parleur et suppression couplée
@@ -38,7 +38,7 @@ Jalons de développement et prochaines étapes pour **tmdcheck** — le studio M
 - [ ] Adaptateurs bidirectionnels pour Nextcloud Tasks, Todoist et GitHub Issues { !2 } { #sync }
 - [ ] Commandes vocales et post-traitement (ponctuation, extraction de tâches et résumé via LLM configurable) { !2 } { #voice }
 - [ ] Rétroliens, liens wiki (`[[note]]`) et graphe de connaissances local { !3 } { #notes }
-- [ ] API d’extensions légère JavaScript / WASM (attributs `{...}`, exportateurs, thèmes) { !3 } { #plugins }
+- [ ] API d’extensions légère JavaScript / WASM (attributs `{...}`, exportateurs, thèmes) [ priority:: 3 ] [ tags:: #plugins ]
 
 ## 1.0 — Écosystème multiplateforme
 

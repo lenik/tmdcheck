@@ -20,6 +20,11 @@ tmdcheck (0.2.6) UNRELEASED; urgency=medium
     editlog extension to .edl with dedicated CodeMirror syntax
     highlighting; add Social Share modal (copy text/Markdown, SVG share
     card, X, Weibo, Telegram, Email)
+  * Zoom whole UI (document.body); remove manual task numbering & update
+    outdated syntax across all demo docs; cycle Preview priority 1->5->1
+    without clearing; support {$file}.edl in editlog template; render
+    <span style="color:..."> with real element tokens; cascade Preview
+    task RMB Order/Group submenus on hover
 
  -- Lenik (谢继雷) <lenik@bodz.net>  Mon, 21 Dec 2026 04:00:24 +0800
 

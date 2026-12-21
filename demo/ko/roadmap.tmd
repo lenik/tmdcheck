@@ -16,7 +16,7 @@
 
 - [x] 반복 일정 (`{ every day 09:00 }`, `{ every mon,wed 09:00 }`, `{ every 15 10:00 }`)
 - [x] 데스크톱 알림 리마인더 및 클릭 가능한 앱 내 토스트
-- [x] 사용자 지정 `{...}` 확장 배지: 우선순위 (`{ !1 }`–`{ !5 }`), 예상 시간 및 실시간 타이머 (`{ est 30m }`), 담당자 및 태그 (`{ @work }`, `{ #release }`)
+- [x] 사용자 지정 `{...}` 확장 배지: 우선순위 (`[ priority:: 1 ]`–`[ priority:: 5 ]`), 예상 시간 및 실시간 타이머 (`[ est:: 30m ]`), 담당자 및 태그 (`[ assignee:: @work ]`, `[ tags:: #release ]`)
 - [x] 빠른 명령 팔레트 (`Ctrl+K`) 및 다중 파일 프로젝트 작업 일정표 (`Ctrl+Shift+T`)
 - [x] CalDAV / iCalendar (`.ics`) 양방향 동기화, 독립 HTML/PDF 내보내기, Git diff 거터 및 인라인 Blame, AES-256-GCM 암호화 `{.private}` 블록
 - [x] 전용 음성 / ASR 설정 페이지, 툴바 몰입형 VAD ASR 토글, 수동 WAV 녹음 + 인라인 스피커 재생 및 연동 삭제
@@ -38,7 +38,7 @@
 - [ ] Nextcloud Tasks, Todoist, GitHub Issues 양방향 동기화 어댑터 { !2 } { #sync }
 - [ ] 음성 명령 및 후처리 모드 (설정 가능한 LLM 엔드포인트로 자동 문장부호, 작업 추출, 회의 요약) { !2 } { #voice }
 - [ ] `.tmd`/`.md` 워크스페이스 백링크, 위키 링크 (`[[note]]`) 및 로컬 지식 그래프 탐색기 { !3 } { #notes }
-- [ ] 사용자 지정 `{...}` 속성, 내보내기, 테마용 경량 JavaScript / WASM 플러그인 API { !3 } { #plugins }
+- [ ] 사용자 지정 `{...}` 속성, 내보내기, 테마용 경량 JavaScript / WASM 플러그인 API [ priority:: 3 ] [ tags:: #plugins ]
 
 ## 1.0 — 크로스 플랫폼 생태계
 

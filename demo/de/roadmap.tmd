@@ -16,7 +16,7 @@ Entwicklungsmeilensteine und Zukunftsplanung für **tmdcheck** — das ablenkung
 
 - [x] Wiederkehrende Termine (`{ every day 09:00 }`, `{ every mon,wed 09:00 }`, `{ every 15 10:00 }`)
 - [x] Desktop-Erinnerungen mit anklickbaren In-App-Benachrichtigungen
-- [x] Benutzerdefinierte `{...}`-Badges: Priorität (`{ !1 }`–`{ !5 }`), Dauer & Live-Timer (`{ est 30m }`), Personen & Tags (`{ @work }`, `{ #release }`)
+- [x] Benutzerdefinierte `{...}`-Badges: Priorität (`[ priority:: 1 ]`–`[ priority:: 5 ]`), Dauer & Live-Timer (`[ est:: 30m ]`), Personen & Tags (`[ assignee:: @work ]`, `[ tags:: #release ]`)
 - [x] Schnellbefehlspalette (`Ctrl+K`) und dateiübergreifende Aufgaben-Agenda (`Ctrl+Shift+T`)
 - [x] CalDAV / iCalendar (`.ics`) bidirektionale Synchronisation, HTML/PDF-Export, Git-Diff-Markierungen & Inline-Blame, AES-256-GCM-verschlüsselte `{.private}`-Blöcke
 - [x] Eigene Sprach-/ASR-Einstellungen, immersiver VAD-ASR-Schalter in der Werkzeugleiste sowie manuelle WAV-Aufnahmen mit Lautsprecher-Wiedergabe & gekoppeltem Löschen
@@ -38,7 +38,7 @@ Entwicklungsmeilensteine und Zukunftsplanung für **tmdcheck** — das ablenkung
 - [ ] Bidirektionale Adapter für Nextcloud Tasks, Todoist und GitHub Issues { !2 } { #sync }
 - [ ] Sprachbefehle & Nachbearbeitung (Interpunktion, Aufgabenextraktion, Zusammenfassung per LLM) { !2 } { #voice }
 - [ ] Backlinks, Wiki-Links (`[[note]]`) und lokaler Wissensgraph für `.tmd`/`.md`-Arbeitsbereiche { !3 } { #notes }
-- [ ] Schlanke JavaScript-/WASM-Plugin-API für `{...}`-Attribute, Exporter und Themes { !3 } { #plugins }
+- [ ] Schlanke JavaScript-/WASM-Plugin-API für `{...}`-Attribute, Exporter und Themes [ priority:: 3 ] [ tags:: #plugins ]
 
 ## 1.0 — Plattformübergreifendes Ökosystem
 

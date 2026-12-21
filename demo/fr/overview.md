@@ -18,9 +18,9 @@ Bienvenue dans **tmdcheck** — une applet et un éditeur Todo-Markdown avec vue
 
 ## 3. Tâches planifiées (cliquez sur une plage horaire pour la modifier)
 
-- [ ] Revue en retard (En retard) { 2020-01-01 09:00 .. 2020-01-01 10:00 }
-- [ ] Exemple en cours (Actif / Aujourd’hui) { 00:00 .. 23:59 }
-- [ ] Jalon de l’année prochaine (À venir / Futur) { 2027-06-01 09:00 .. 2027-06-01 17:00 }
+- [ ] Revue en retard (En retard) [ started:: 2020-01-01 09:00 ] [ due:: 2020-01-01 10:00 ]
+- [ ] Exemple en cours (Actif / Aujourd’hui) [ started:: 00:00 ] [ due:: 23:59 ]
+- [ ] Jalon de l’année prochaine (À venir / Futur) [ started:: 2027-06-01 09:00 ] [ due:: 2027-06-01 17:00 ]
 - [ ] Élément non planifié (Non planifié)
 
 ## 4. Listes et tableaux

@@ -8,14 +8,14 @@ This document demonstrates all extensive Markdown and `.tmd` features supported 
 
 - [ ] Open task ready to work on
 - [x] Completed task (done)
-- [-] Closed task (won't do / deferred)
+- [x] Closed task (won't do / deferred)
 - [/] Canceled task
 - [ ] Task with multi-paragraph nested notes
 
   This continuation paragraph aligns neatly with the task label above,
   and wraps cleanly across the full width without splitting into columns.
 
-  - [ ] Nested child task level 1
+  - [ ] Nested child task level 1b
     - [x] Nested child task level 2
 
 ---
@@ -27,7 +27,7 @@ Canonical order at the end of a task line:
 
 - [ ] Private task with custom style and metadata {.private} {color=#0a66c2} [ priority:: 1 ] [ est:: 45m ] [ spent:: 15m ] [ assignee:: alice ] [ tag:: core,ux ] [ note:: hidden-in-preview ] ^feat-full
 - [ ] Long task description to demonstrate that when a task wraps onto multiple lines, the subsequent lines flow cleanly underneath the right-aligned schedule badge across the full width [ repeat:: every wed,fri 10:00 .. 12:30 ] ^feat-wrap
-- [ ] Scheduled time range task [ started:: 2026-12-20 09:00 ] [ due:: 2026-12-20 11:30 ] [ priority:: 2 ] ^feat-range
+- [ ] Scheduled time range task [ started:: 2026-12-20 09:00 ] [ due:: 2026-12-20 11:30 ] ^feat-range
 - [ ] Unrecognized `[ key:: value ]` suffix fields are hidden in preview but preserved on save [ internal_ref:: T-4092 ] [ sprint:: W51 ] ^feat-hidden
 - [ ] Mid-line {literal braces} and [key:: not-a-suffix] are left untouched as normal text
 

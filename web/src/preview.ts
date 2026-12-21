@@ -526,7 +526,7 @@ function colorSpanPlugin(md: MarkdownIt): void {
           next.push(child);
           continue;
         }
-        const pattern = /<span\s+style="([^"]+)">([\s\S]*?)<\/span>/gi;
+        const pattern = /<span\s+style=["'“”]([^"'“”]+)["'“”]\s*>([\s\S]*?)<\/span>/gi;
         let cursor = 0;
         let match: RegExpExecArray | null;
         while ((match = pattern.exec(child.content))) {
@@ -537,12 +537,12 @@ function colorSpanPlugin(md: MarkdownIt): void {
             t.content = child.content.slice(cursor, match.index);
             next.push(t);
           }
-          const open = new state.Token("html_inline", "", 0);
-          open.content = `<span class="tmd-color" style="${safeStyle}">`;
+          const open = new state.Token("color_span_open", "span", 1);
+          open.attrSet("class", "tmd-color");
+          open.attrSet("style", safeStyle);
           const inner = new state.Token("text", "", 0);
           inner.content = match[2];
-          const close = new state.Token("html_inline", "", 0);
-          close.content = "</span>";
+          const close = new state.Token("color_span_close", "span", -1);
           next.push(open, inner, close);
           cursor = match.index + match[0].length;
         }

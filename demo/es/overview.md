@@ -18,9 +18,9 @@ Bienvenido a **tmdcheck** — una aplicación y editor Todo-Markdown con vistas 
 
 ## 3. Tareas programadas (haz clic en cualquier rango para editar)
 
-- [ ] Revisión vencida (Vencida) { 2020-01-01 09:00 .. 2020-01-01 10:00 }
-- [ ] Ejemplo en curso (Actual / Hoy) { 00:00 .. 23:59 }
-- [ ] Hito del próximo año (Próxima / Futuro) { 2027-06-01 09:00 .. 2027-06-01 17:00 }
+- [ ] Revisión vencida (Vencida) [ started:: 2020-01-01 09:00 ] [ due:: 2020-01-01 10:00 ]
+- [ ] Ejemplo en curso (Actual / Hoy) [ started:: 00:00 ] [ due:: 23:59 ]
+- [ ] Hito del próximo año (Próxima / Futuro) [ started:: 2027-06-01 09:00 ] [ due:: 2027-06-01 17:00 ]
 - [ ] Elemento sin programar (Sin programar)
 
 ## 4. Listas y tablas

@@ -16,7 +16,7 @@ Development milestones and future plans for **tmdcheck** — the distraction-fre
 
 - [x] Recurring schedules (`{ every day 09:00 }`, `{ every mon,wed 09:00 }`, `{ every 15 10:00 }`)
 - [x] Desktop reminder notifications with clickable in-app toasts
-- [x] Custom `{...}` extension badges: priority (`{ !1 }`–`{ !5 }`), duration & live timer (`{ est 30m }`), assignees & tags (`{ @work }`, `{ #release }`)
+- [x] Custom `{...}` extension badges: priority (`[ priority:: 1 ]`–`[ priority:: 5 ]`), duration & live timer (`[ est:: 30m ]`), assignees & tags (`[ assignee:: @work ]`, `[ tags:: #release ]`)
 - [x] Quick command palette (`Ctrl+K`) and multi-file Project Task Agenda (`Ctrl+Shift+T`)
 - [x] CalDAV / iCalendar (`.ics`) bidirectional sync, standalone HTML/PDF export, Git diff gutter & inline blame, and AES-256-GCM encrypted `{.private}` blocks
 - [x] Dedicated Voice/ASR settings, Immersive VAD ASR toolbar toggle, and manual WAV voice clips with inline speaker playback & coupled deletion

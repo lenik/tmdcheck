@@ -18,9 +18,9 @@ Willkommen bei **tmdcheck** — einem Todo-Markdown-Applet und Editor mit *Vorsc
 
 ## 3. Geplante Aufgaben (auf einen Zeitraum klicken zum Bearbeiten)
 
-- [ ] Überfällige Prüfung (Überfällig) { 2020-01-01 09:00 .. 2020-01-01 10:00 }
-- [ ] Laufendes Beispiel (Aktiv / Heute) { 00:00 .. 23:59 }
-- [ ] Meilenstein nächstes Jahr (Geplant / Zukunft) { 2027-06-01 09:00 .. 2027-06-01 17:00 }
+- [ ] Überfällige Prüfung (Überfällig) [ started:: 2020-01-01 09:00 ] [ due:: 2020-01-01 10:00 ]
+- [ ] Laufendes Beispiel (Aktiv / Heute) [ started:: 00:00 ] [ due:: 23:59 ]
+- [ ] Meilenstein nächstes Jahr (Geplant / Zukunft) [ started:: 2027-06-01 09:00 ] [ due:: 2027-06-01 17:00 ]
 - [ ] Ungeplanter Backlog-Eintrag (Ungeplant)
 
 ## 4. Listen und Tabellen

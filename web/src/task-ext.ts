@@ -219,13 +219,9 @@ export function cyclePriorityOnLine(lineText: string): string {
     if (idx >= 0) {
       const pm = fields[idx].value.match(/^[!pP]?([1-5])$/);
       const cur = pm ? Number(pm[1]) : 1;
-      const next = cur >= 3 ? null : cur + 1;
-      if (next === null) {
-        fields.splice(idx, 1);
-      } else {
-        const raw = formatTaskField("priority", String(next));
-        fields[idx] = { key: "priority", rawKey: "priority", value: String(next), raw };
-      }
+      const next = cur >= 5 ? 1 : cur + 1;
+      const raw = formatTaskField("priority", String(next));
+      fields[idx] = { key: "priority", rawKey: "priority", value: String(next), raw };
       return fields;
     }
     const raw = formatTaskField("priority", "1");

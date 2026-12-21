@@ -16,7 +16,7 @@ Traguardi di sviluppo e piani futuri per **tmdcheck** — lo studio Markdown e l
 
 - [x] Pianificazioni ricorrenti (`{ every day 09:00 }`, `{ every mon,wed 09:00 }`, `{ every 15 10:00 }`)
 - [x] Notifiche promemoria desktop con avvisi cliccabili nell’app
-- [x] Badge `{...}`: priorità (`{ !1 }`–`{ !5 }`), durata e timer live (`{ est 30m }`), assegnatari e tag (`{ @work }`, `{ #release }`)
+- [x] Badge `{...}`: priorità (`[ priority:: 1 ]`–`[ priority:: 5 ]`), durata e timer live (`[ est:: 30m ]`), assegnatari e tag (`[ assignee:: @work ]`, `[ tags:: #release ]`)
 - [x] Tavolozza comandi rapida (`Ctrl+K`) e agenda multi-file (`Ctrl+Shift+T`)
 - [x] Sincronizzazione CalDAV / iCalendar (`.ics`), export HTML/PDF autonomo, margine Git diff & blame, blocchi `{.private}` cifrati AES-256-GCM
 - [x] Pagina dedicata Voce/ASR, interruttore ASR immersivo (VAD) e registrazioni WAV manuali con altoparlante riproducibile ed eliminazione accoppiata
@@ -38,7 +38,7 @@ Traguardi di sviluppo e piani futuri per **tmdcheck** — lo studio Markdown e l
 - [ ] Adattatori bidirezionali per Nextcloud Tasks, Todoist e GitHub Issues { !2 } { #sync }
 - [ ] Comandi vocali e post-elaborazione (punteggiatura, estrazione attività e riepilogo via LLM configurabile) { !2 } { #voice }
 - [ ] Backlink, collegamenti wiki (`[[note]]`) e grafo della conoscenza locale { !3 } { #notes }
-- [ ] API plugin leggera JavaScript / WASM per attributi `{...}`, esportatori e temi { !3 } { #plugins }
+- [ ] API plugin leggera JavaScript / WASM per attributi `{...}`, esportatori e temi [ priority:: 3 ] [ tags:: #plugins ]
 
 ## 1.0 — Ecosistema multipiattaforma
 
