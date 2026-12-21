@@ -169,6 +169,7 @@ pub fn run() {
         config: Mutex::new(cfg),
         window,
         tabs_forced_off: Mutex::new(cli.no_tabs),
+        xref_watch: Mutex::new(None),
         project_dir: cli.project_dir.clone(),
         initial_fragment: Mutex::new(cli.fragment.clone()),
     };

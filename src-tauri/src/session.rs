@@ -121,6 +121,9 @@ pub(crate) struct SettingsDto {
     pub(crate) md_indent_first_line: bool,
     pub(crate) md_visible_br: bool,
     pub(crate) md_preserve_whitespace: bool,
+    pub(crate) xref_scope: String,
+    pub(crate) xref_parent_levels: u32,
+    pub(crate) xref_auto_watch: bool,
 }
 
 #[derive(Clone, Serialize)]
@@ -319,6 +322,9 @@ impl Session {
                 md_indent_first_line: cfg.md_indent_first_line,
                 md_visible_br: cfg.md_visible_br,
                 md_preserve_whitespace: cfg.md_preserve_whitespace,
+                xref_scope: crate::config::normalize_xref_scope(&cfg.xref_scope),
+                xref_parent_levels: cfg.xref_parent_levels.clamp(1, 10),
+                xref_auto_watch: cfg.xref_auto_watch,
             },
             window: window.clone(),
             recents: cfg.recent_files.clone(),
@@ -332,6 +338,7 @@ pub(crate) struct AppState {
     pub(crate) config: Mutex<AppConfig>,
     pub(crate) window: WindowDto,
     pub(crate) tabs_forced_off: Mutex<bool>,
+    pub(crate) xref_watch: Mutex<Option<(PathBuf, FileWatch)>>,
     pub(crate) project_dir: Option<PathBuf>,
     pub(crate) initial_fragment: Mutex<Option<String>>,
 }

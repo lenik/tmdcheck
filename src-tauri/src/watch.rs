@@ -66,3 +66,51 @@ fn same_file(a: &Path, b: &Path) -> bool {
         _ => a.file_name() == b.file_name(),
     }
 }
+
+pub fn watch_dir_docs<F>(dir: &Path, mut on_change: F) -> Result<FileWatch, String>
+where
+    F: FnMut() + Send + 'static,
+{
+    let (tx, rx) = mpsc::channel::<()>();
+    let mut watcher = notify::recommended_watcher(move |res: Result<Event, notify::Error>| {
+        let Ok(event) = res else {
+            return;
+        };
+        if !matches!(
+            event.kind,
+            EventKind::Modify(_) | EventKind::Create(_) | EventKind::Remove(_) | EventKind::Any
+        ) {
+            return;
+        }
+        let hit = event.paths.iter().any(|p| {
+            matches!(
+                p.extension()
+                    .and_then(|e| e.to_str())
+                    .map(|s| s.to_ascii_lowercase())
+                    .as_deref(),
+                Some("md" | "tmd" | "markdown" | "mdown" | "mkd")
+            )
+        });
+        if hit {
+            let _ = tx.send(());
+        }
+    })
+    .map_err(|e| e.to_string())?;
+    watcher
+        .watch(dir, RecursiveMode::Recursive)
+        .map_err(|e| e.to_string())?;
+
+    thread::spawn(move || {
+        let mut last = Instant::now() - Duration::from_secs(1);
+        while rx.recv().is_ok() {
+            while rx.recv_timeout(Duration::from_millis(250)).is_ok() {}
+            if last.elapsed() < Duration::from_millis(200) {
+                continue;
+            }
+            last = Instant::now();
+            on_change();
+        }
+    });
+
+    Ok(FileWatch { _watcher: watcher })
+}

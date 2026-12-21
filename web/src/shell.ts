@@ -163,6 +163,14 @@ rt.app.innerHTML = `
               </label>
               <div class="setting-row"><span class="setting-label" id="lab-changelog"></span><button type="button" class="switch" role="switch" data-switch="changelog"></button><input type="checkbox" name="changelog" hidden /></div>
               <label class="stack"><span id="lab-changelog-file"></span><input name="changelog_file" placeholder="\${file}.edl" /></label>
+              <label class="stack"><span id="lab-xref-scope"></span>
+                <select name="xref_scope">
+                  <option value="current_dir" id="opt-xref-current"></option>
+                  <option value="parent_levels" id="opt-xref-parents"></option>
+                </select>
+              </label>
+              <div class="setting-row inline-field" id="row-xref-parent-levels"><span class="setting-label" id="lab-xref-parent-levels"></span><input class="inline-num" type="number" min="1" max="10" step="1" name="xref_parent_levels" /></div>
+              <div class="setting-row"><span class="setting-label" id="lab-xref-auto-watch"></span><button type="button" class="switch" role="switch" data-switch="xref_auto_watch"></button><input type="checkbox" name="xref_auto_watch" hidden /></div>
               <div class="setting-row shortcut-row"><span class="setting-label" id="lab-shortcut"></span><span class="shortcut-control"><kbd class="shortcut-text" data-shortcut-display="shortcut"></kbd><input type="hidden" name="shortcut" /><button type="button" class="capture-btn icon-only" data-capture-target="shortcut" id="btn-cap-shortcut"></button></span></div>
             </section>
             <section class="settings-page" data-settings-page="editor" hidden>

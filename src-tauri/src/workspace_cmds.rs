@@ -13,6 +13,7 @@ use tauri::{AppHandle, Emitter};
 #[derive(Serialize)]
 pub(crate) struct ProjectFileDto {
     pub(crate) name: String,
+    pub(crate) title: String,
     pub(crate) rel_path: String,
     pub(crate) path: String,
     pub(crate) is_doc: bool,
@@ -88,8 +89,14 @@ fn walk_project(
                 .unwrap_or(&path)
                 .to_string_lossy()
                 .replace('\\', "/");
+            let stem = path
+                .file_stem()
+                .and_then(|s| s.to_str())
+                .unwrap_or(name)
+                .to_string();
             out.push(ProjectFileDto {
                 name: name.to_string(),
+                title: stem,
                 rel_path: rel,
                 path: path.display().to_string(),
                 is_doc: is_markdown_ext(&path),
@@ -272,6 +279,19 @@ pub(crate) struct WorkspaceGraphDto {
     pub(crate) edges: Vec<WikiLinkEdgeDto>,
 }
 
+fn extract_doc_title(content: &str, fallback_stem: &str) -> String {
+    for line in content.lines() {
+        let t = line.trim();
+        if let Some(rest) = t.strip_prefix("# ") {
+            let cleaned = rest.trim().trim_end_matches('#').trim();
+            if !cleaned.is_empty() {
+                return cleaned.to_string();
+            }
+        }
+    }
+    fallback_stem.to_string()
+}
+
 fn extract_wiki_targets(content: &str) -> Vec<(usize, String)> {
     let mut out = Vec::new();
     let mut in_fence = false;
@@ -305,6 +325,34 @@ fn extract_wiki_targets(content: &str) -> Vec<(usize, String)> {
                     i += 2 + rel_end + 2;
                     continue;
                 }
+            } else if bytes[i] == b']' && i + 1 < bytes.len() && bytes[i + 1] == b'(' {
+                // Also recognize relative Markdown links to local docs: [label](target.md)
+                let is_img = line[..i].rfind('[').map(|p| p > 0 && bytes[p - 1] == b'!').unwrap_or(false);
+                if !is_img {
+                    if let Some(rel_end) = line[i + 2..].find(')') {
+                        let raw_href = line[i + 2..i + 2 + rel_end].trim();
+                        let href = raw_href
+                            .split_whitespace()
+                            .next()
+                            .unwrap_or("")
+                            .trim_matches(|c| c == '<' || c == '>')
+                            .split('#')
+                            .next()
+                            .unwrap_or("")
+                            .trim();
+                        let lower = href.to_ascii_lowercase();
+                        let is_external = lower.starts_with("http://")
+                            || lower.starts_with("https://")
+                            || lower.starts_with("mailto:")
+                            || lower.starts_with("data:")
+                            || lower.is_empty();
+                        if !is_external && is_markdown_ext(Path::new(href)) {
+                            out.push((idx + 1, href.to_string()));
+                        }
+                        i += 2 + rel_end + 1;
+                        continue;
+                    }
+                }
             }
             i += 1;
         }
@@ -312,18 +360,98 @@ fn extract_wiki_targets(content: &str) -> Vec<(usize, String)> {
     out
 }
 
+fn resolve_xref_root(state: &AppState, root: Option<String>) -> (PathBuf, bool) {
+    let (scope, parent_levels, auto_watch) = {
+        let cfg = state.config.lock().expect("config");
+        (
+            crate::config::normalize_xref_scope(&cfg.xref_scope),
+            cfg.xref_parent_levels.clamp(1, 10),
+            cfg.xref_auto_watch,
+        )
+    };
+    if let Some(r) = root {
+        let p = PathBuf::from(r.trim());
+        if p.is_dir() {
+            return (p, auto_watch);
+        }
+    }
+    let cur_dir = {
+        let session = state.session.lock().expect("session");
+        session
+            .tab()
+            .path
+            .as_deref()
+            .and_then(|p| p.parent())
+            .filter(|p| p.is_dir())
+            .map(Path::to_path_buf)
+    };
+    let mut base = cur_dir.unwrap_or_else(|| resolve_root(state, None));
+    if scope == "parent_levels" {
+        for _ in 0..parent_levels {
+            let Some(parent) = base.parent() else {
+                break;
+            };
+            // Never climb all the way to filesystem root `/`
+            if parent.parent().is_none() {
+                break;
+            }
+            base = parent.to_path_buf();
+        }
+    }
+    (base, auto_watch)
+}
+
 #[tauri::command]
 pub(crate) fn list_workspace_links(
+    app: AppHandle,
     state: tauri::State<AppState>,
     root: Option<String>,
 ) -> WorkspaceGraphDto {
-    let base = resolve_root(&state, root);
+    let (base, auto_watch) = resolve_xref_root(&state, root);
+    if auto_watch {
+        let mut slot = state.xref_watch.lock().expect("xref_watch");
+        let already = slot.as_ref().map(|(p, _)| p == &base).unwrap_or(false);
+        if !already {
+            let handle = app.clone();
+            match crate::watch::watch_dir_docs(&base, move || {
+                let _ = handle.emit("xref-changed", ());
+            }) {
+                Ok(w) => *slot = Some((base.clone(), w)),
+                Err(_) => *slot = None,
+            }
+        }
+    } else if let Ok(mut slot) = state.xref_watch.lock() {
+        *slot = None;
+    }
+
     let mut files = Vec::new();
     walk_project(&base, &base, 0, &mut files, 1500);
-    let docs: Vec<ProjectFileDto> = files.into_iter().filter(|f| f.is_doc).collect();
+    let mut docs: Vec<ProjectFileDto> = files.into_iter().filter(|f| f.is_doc).collect();
+
+    let mut open_map: HashMap<String, String> = HashMap::new();
+    {
+        let session = state.session.lock().expect("session");
+        for tab in &session.tabs {
+            if let Some(p) = &tab.path {
+                open_map.insert(p.display().to_string(), tab.content.clone());
+            }
+        }
+    }
+
+    let mut contents: Vec<String> = Vec::with_capacity(docs.len());
+    for d in &mut docs {
+        let content = if let Some(live) = open_map.get(&d.path) {
+            live.clone()
+        } else {
+            read_text(Path::new(&d.path)).unwrap_or_default()
+        };
+        d.title = extract_doc_title(&content, &d.title);
+        contents.push(content);
+    }
 
     let mut stem_map: HashMap<String, (String, String)> = HashMap::new();
     let mut name_map: HashMap<String, (String, String)> = HashMap::new();
+    let mut path_map: HashMap<String, (String, String)> = HashMap::new();
     for d in &docs {
         let p = Path::new(&d.rel_path);
         let rel_no_ext = p
@@ -338,6 +466,15 @@ pub(crate) fn list_workspace_links(
             stem_map
                 .entry(stem.to_ascii_lowercase())
                 .or_insert_with(|| (d.path.clone(), d.rel_path.clone()));
+            let normalized_space = stem.replace(['-', '_'], " ").to_ascii_lowercase();
+            stem_map
+                .entry(normalized_space)
+                .or_insert_with(|| (d.path.clone(), d.rel_path.clone()));
+        }
+        if !d.title.is_empty() {
+            stem_map
+                .entry(d.title.to_ascii_lowercase())
+                .or_insert_with(|| (d.path.clone(), d.rel_path.clone()));
         }
         name_map
             .entry(d.name.to_ascii_lowercase())
@@ -345,34 +482,36 @@ pub(crate) fn list_workspace_links(
         name_map
             .entry(d.rel_path.replace('\\', "/").to_ascii_lowercase())
             .or_insert_with(|| (d.path.clone(), d.rel_path.clone()));
-    }
-
-    let mut open_map: HashMap<String, String> = HashMap::new();
-    {
-        let session = state.session.lock().expect("session");
-        for tab in &session.tabs {
-            if let Some(p) = &tab.path {
-                open_map.insert(p.display().to_string(), tab.content.clone());
-            }
+        if let Ok(canon) = Path::new(&d.path).canonicalize() {
+            path_map.insert(
+                canon.display().to_string().to_ascii_lowercase(),
+                (d.path.clone(), d.rel_path.clone()),
+            );
         }
     }
 
     let mut edges = Vec::new();
-    for d in &docs {
-        let content = if let Some(live) = open_map.get(&d.path) {
-            live.clone()
-        } else {
-            match read_text(Path::new(&d.path)) {
-                Ok(t) => t,
-                Err(_) => continue,
+    for (d, content) in docs.iter().zip(contents.iter()) {
+        let doc_dir = Path::new(&d.path).parent().unwrap_or(&base);
+        for (line, target) in extract_wiki_targets(content) {
+            let mut resolved = None;
+            if let Ok(canon) = doc_dir.join(&target).canonicalize() {
+                resolved = path_map
+                    .get(&canon.display().to_string().to_ascii_lowercase())
+                    .cloned();
             }
-        };
-        for (line, target) in extract_wiki_targets(&content) {
-            let key = target.trim_start_matches("./").replace('\\', "/").to_ascii_lowercase();
-            let resolved = name_map
-                .get(&key)
-                .or_else(|| stem_map.get(&key))
-                .cloned();
+            if resolved.is_none() {
+                let key = target
+                    .trim_start_matches("./")
+                    .replace('\\', "/")
+                    .to_ascii_lowercase();
+                let alt_key = key.replace(['-', '_'], " ");
+                resolved = name_map
+                    .get(&key)
+                    .or_else(|| stem_map.get(&key))
+                    .or_else(|| stem_map.get(&alt_key))
+                    .cloned();
+            }
             let (to_path, to_rel) = resolved.unwrap_or_else(|| (String::new(), target.clone()));
             edges.push(WikiLinkEdgeDto {
                 from_path: d.path.clone(),

@@ -237,7 +237,9 @@ function taskPlugin(md: MarkdownIt): void {
       const blockIdAttr = meta.blockId ? ` data-block-id="${md.utils.escapeHtml(meta.blockId)}"` : "";
       const idVal = meta.cssId || (meta.blockId ? `tmd-id-${meta.blockId}` : "");
       const idAttr = idVal ? ` id="${md.utils.escapeHtml(idVal)}"` : "";
-      const styleAttr = meta.cssStyle ? ` style="${md.utils.escapeHtml(meta.cssStyle)}"` : "";
+      const styleAttr = meta.cssStyle
+        ? ` style="${md.utils.escapeHtml(meta.cssStyle)}" data-css-style="${md.utils.escapeHtml(meta.cssStyle)}"`
+        : "";
       html = html.replace(
         "<li",
         `<li draggable="true" data-line="${meta.line}" data-mark="${mark}"${idAttr}${styleAttr}${priv}${sched}${extsAttr}${encAttr}${modsAttr}${fieldsAttr}${blockIdAttr}`,

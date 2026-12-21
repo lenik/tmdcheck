@@ -266,8 +266,14 @@
   border-radius: 4px;
 }
 
-.preview-body li.task-item:hover {
+.preview-body li.task-item:hover:not(:has(.task-item:hover)) {
   background: color-mix(in srgb, var(--selected) 72%, transparent);
+  border-radius: 4px;
+}
+
+.preview-body li.task-item > ul,
+.preview-body li.task-item > ol {
+  background: var(--surface, var(--panel));
   border-radius: 4px;
 }
 

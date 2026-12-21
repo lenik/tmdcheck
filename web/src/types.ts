@@ -180,6 +180,9 @@ export type SettingsDto = {
   md_indent_first_line: boolean;
   md_visible_br: boolean;
   md_preserve_whitespace: boolean;
+  xref_scope?: string;
+  xref_parent_levels?: number;
+  xref_auto_watch?: boolean;
 };
 
 export type DocumentDto = {

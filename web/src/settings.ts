@@ -280,6 +280,23 @@ export function openSettings(page = "general"): void {
   setSwitch("print_with_theme", rt.doc.settings.print_with_theme);
   setSwitch("confirm_before_print", Boolean(rt.doc.settings.confirm_before_print));
   setSwitch("show_full_datetime", Boolean(rt.doc.settings.show_full_datetime));
+  const xrefScopeSel = form.elements.namedItem("xref_scope") as HTMLSelectElement | null;
+  const xrefLevelsRow = document.getElementById("row-xref-parent-levels");
+  const syncXrefRow = () => {
+    if (xrefLevelsRow && xrefScopeSel) {
+      xrefLevelsRow.hidden = xrefScopeSel.value !== "parent_levels";
+    }
+  };
+  if (xrefScopeSel) {
+    xrefScopeSel.value = rt.doc.settings.xref_scope === "parent_levels" ? "parent_levels" : "current_dir";
+    xrefScopeSel.onchange = syncXrefRow;
+    syncXrefRow();
+  }
+  const xrefLevelsInput = form.elements.namedItem("xref_parent_levels") as HTMLInputElement | null;
+  if (xrefLevelsInput) {
+    xrefLevelsInput.value = String(rt.doc.settings.xref_parent_levels ?? 1);
+  }
+  setSwitch("xref_auto_watch", Boolean(rt.doc.settings.xref_auto_watch));
   const localeSelect = form.elements.namedItem("locale") as HTMLSelectElement;
   const knownLocales = new Set(["en", "fr", "it", "de", "es", "zh_CN", "ja", "ko", "ar"]);
   localeSelect.value = knownLocales.has(rt.doc.settings.locale) ? rt.doc.settings.locale : "auto";
@@ -412,6 +429,9 @@ export function applySettings(): void {
       print_with_theme: (form.elements.namedItem("print_with_theme") as HTMLInputElement).checked,
       confirm_before_print: (form.elements.namedItem("confirm_before_print") as HTMLInputElement).checked,
       show_full_datetime: (form.elements.namedItem("show_full_datetime") as HTMLInputElement).checked,
+      xref_scope: (form.elements.namedItem("xref_scope") as HTMLSelectElement | null)?.value || "current_dir",
+      xref_parent_levels: Math.max(1, Math.min(10, Math.round(Number((form.elements.namedItem("xref_parent_levels") as HTMLInputElement | null)?.value) || 1))),
+      xref_auto_watch: Boolean((form.elements.namedItem("xref_auto_watch") as HTMLInputElement | null)?.checked),
       printers: rt.printerDraft,
     },
   })

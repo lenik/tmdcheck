@@ -57,12 +57,12 @@ const STEPS: TourStep[] = [
     body: () => rt.t.tourAgendaBody,
   },
   {
-    target: '[data-act="done"]',
+    target: '#toolbar [data-act="done"]',
     title: () => rt.t.tourOrganizeTitle,
     body: () => rt.t.tourOrganizeBody,
   },
   {
-    target: '[data-act="print"]',
+    target: '#toolbar [data-act="print"]',
     title: () => rt.t.tourPrintTitle,
     body: () => rt.t.tourPrintBody,
   },
@@ -139,28 +139,10 @@ function onTourKey(event: KeyboardEvent): void {
   }
 }
 
-function renderStep(): void {
-  if (!overlayEl || !spotlightEl || !cardEl) return;
-  const step = STEPS[stepIdx];
-  if (step.openAgenda) {
-    if (!agendaOpenedByTour) {
-      agendaOpenedByTour = true;
-      void openAgendaModal("", "list");
-    }
-  } else if (agendaOpenedByTour) {
-    closeAgendaModal();
-    agendaOpenedByTour = false;
-  }
-  if (step.mode) {
-    if (!savedMode) savedMode = asMode(rt.doc.mode);
-    if (asMode(rt.doc.mode) !== step.mode) {
-      void onMode(step.mode);
-    }
-  } else if (savedMode && !step.openAgenda) {
-    void onMode(savedMode);
-    savedMode = null;
-  }
+let renderSeq = 0;
 
+function positionStep(step: TourStep): void {
+  if (!overlayEl || !spotlightEl || !cardEl) return;
   const targetEl = step.target ? document.querySelector<HTMLElement>(step.target) : null;
   const rect = targetEl && !targetEl.hidden ? targetEl.getBoundingClientRect() : null;
   const hasRect = Boolean(rect && rect.width > 0 && rect.height > 0);
@@ -174,6 +156,47 @@ function renderStep(): void {
     spotlightEl.style.height = `${rect.height + pad * 2}px`;
   } else {
     spotlightEl.hidden = true;
+  }
+
+  const cw = Math.min(390, window.innerWidth - 28);
+  cardEl.style.width = `${cw}px`;
+  const ch = cardEl.offsetHeight || 168;
+  if (hasRect && rect) {
+    const left = Math.max(14, Math.min(window.innerWidth - cw - 14, rect.left + rect.width / 2 - cw / 2));
+    const below = rect.bottom + 16;
+    const above = rect.top - ch - 16;
+    const top = below + ch <= window.innerHeight - 14 ? below : Math.max(14, above);
+    cardEl.style.left = `${left}px`;
+    cardEl.style.top = `${top}px`;
+  } else {
+    cardEl.style.left = `${Math.max(14, (window.innerWidth - cw) / 2)}px`;
+    cardEl.style.top = `${Math.max(14, (window.innerHeight - ch) / 2)}px`;
+  }
+}
+
+function renderStep(): void {
+  if (!overlayEl || !spotlightEl || !cardEl) return;
+  const seq = ++renderSeq;
+  const step = STEPS[stepIdx];
+  let layoutTask: Promise<void> = Promise.resolve();
+  if (step.openAgenda) {
+    if (!agendaOpenedByTour) {
+      agendaOpenedByTour = true;
+      layoutTask = openAgendaModal("", "list");
+    }
+  } else if (agendaOpenedByTour) {
+    closeAgendaModal();
+    agendaOpenedByTour = false;
+  }
+  if (step.mode) {
+    if (!savedMode) savedMode = asMode(rt.doc.mode);
+    if (asMode(rt.doc.mode) !== step.mode) {
+      layoutTask = onMode(step.mode);
+    }
+  } else if (savedMode && !step.openAgenda) {
+    const prev = savedMode;
+    savedMode = null;
+    layoutTask = onMode(prev);
   }
 
   const isFirst = stepIdx === 0;
@@ -193,20 +216,14 @@ function renderStep(): void {
     </div>
   `;
 
-  const cw = Math.min(390, window.innerWidth - 28);
-  cardEl.style.width = `${cw}px`;
-  const ch = cardEl.offsetHeight || 168;
-  if (hasRect && rect) {
-    const left = Math.max(14, Math.min(window.innerWidth - cw - 14, rect.left + rect.width / 2 - cw / 2));
-    const below = rect.bottom + 16;
-    const above = rect.top - ch - 16;
-    const top = below + ch <= window.innerHeight - 14 ? below : Math.max(14, above);
-    cardEl.style.left = `${left}px`;
-    cardEl.style.top = `${top}px`;
-  } else {
-    cardEl.style.left = `${Math.max(14, (window.innerWidth - cw) / 2)}px`;
-    cardEl.style.top = `${Math.max(14, (window.innerHeight - ch) / 2)}px`;
-  }
+  positionStep(step);
+  void layoutTask.finally(() => {
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        if (seq === renderSeq) positionStep(step);
+      });
+    });
+  });
 }
 
 export function startGuidedTour(): void {

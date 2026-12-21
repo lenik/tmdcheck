@@ -201,10 +201,8 @@ export function applyItemStyle(el: HTMLElement, style: StateStyle, prefs?: FontP
   el.style.fontWeight = style.bold ? "700" : "";
   el.style.fontStyle = style.italic ? "italic" : "";
   el.style.color = !style.color || style.color === "theme" ? "" : style.color;
-  if (!style.background || style.background === "none") {
+  if (!style.background || style.background === "none" || style.background === "theme") {
     el.style.background = "";
-  } else if (style.background === "theme") {
-    el.style.background = themeBackColor();
   } else {
     el.style.background = style.background;
   }

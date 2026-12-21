@@ -318,6 +318,9 @@ rt.previewEl.addEventListener("mouseout", (event) => {
   }
   const mark = (item.dataset.mark ?? "open") as keyof StateStyles;
   applyItemStyle(item, stylesNow()[mark] ?? plainStyle());
+  if (item.dataset.cssStyle) {
+    item.style.cssText = `${item.style.cssText};${item.dataset.cssStyle}`;
+  }
 });
 
 rt.previewEl.addEventListener("dblclick", (event) => {

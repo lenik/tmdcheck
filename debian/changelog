@@ -1,4 +1,4 @@
-tmdcheck (0.2.9) UNRELEASED; urgency=medium
+tmdcheck (0.2.10) trixie; urgency=medium
 
   * Resolve demo docs by locale (including zh -> zh_CN) & translate demo
     menu filenames; add first-launch interactive Guided Tour; split
@@ -94,8 +94,20 @@ tmdcheck (0.2.9) UNRELEASED; urgency=medium
   * Tour: keep Agenda view open on Agenda step, add F1 shortcuts tip,
     clarify task list labels, show theme/look counts, and note general
     Markdown editing
+  * Demo docs: localize product name in zh_CN demos
+  * Tour: wait for view/toolbar layout to settle before positioning
+    spotlight on task status step
+  * Preview: fix **bold** and *italic* rendering (Tmd Sans font faces +
+    font-synthesis) and preserve per-task {color= background= .bold
+    .italic} styles
+  * Preview: fix nested task selection and hover isolation so individual
+    child tasks can be selected independently
+  * Knowledge Graph: replace ring layout with Graphviz-style layered
+    force-directed + component-packed layout, show clean titles instead
+    of filenames, scan all docs in folder for complete inbound xrefs,
+    and add Xref Analyze Range + inotify auto-watch settings
 
- -- Lenik (谢继雷) <lenik@bodz.net>  Mon, 21 Dec 2026 15:04:59 +0800
+ -- Lenik (谢继雷) <lenik@bodz.net>  Mon, 21 Dec 2026 15:50:09 +0800
 
 tmdcheck (0.2.5) unstable; urgency=medium
 

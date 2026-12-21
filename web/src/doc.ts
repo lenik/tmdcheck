@@ -137,6 +137,11 @@ export function applyChrome(): void {
   set("#opt-prio-repeat", rt.t.priorityStyleRepeat);
   labeled("#lab-priority-symbol", icons.sort, rt.t.prioritySymbol);
   labeled("#lab-show-full-datetime", icons.clock, rt.t.showFullDatetime);
+  labeled("#lab-xref-scope", icons.graph, rt.t.xrefScope);
+  set("#opt-xref-current", rt.t.xrefScopeCurrent);
+  set("#opt-xref-parents", rt.t.xrefScopeParents);
+  labeled("#lab-xref-parent-levels", icons.graph, rt.t.xrefParentLevels);
+  labeled("#lab-xref-auto-watch", icons.graph, rt.t.xrefAutoWatch);
   tip('[data-act="set-priority"]', rt.t.taskPriority);
   tip('[data-act="share-doc"]', rt.t.shareDoc);
   tip('[data-act="share-app"]', rt.t.shareApp);

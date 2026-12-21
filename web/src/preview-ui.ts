@@ -397,6 +397,9 @@ export function paintStateStyles(): void {
     if (resolved) {
       applyItemStyle(item, { ...base, ...resolved }, prefs);
     }
+    if (item.dataset.cssStyle) {
+      item.style.cssText = `${item.style.cssText};${item.dataset.cssStyle}`;
+    }
     const time = item.querySelector<HTMLElement>(".task-time");
     if (time) {
       applyItemStyle(time, styles.time ?? plainStyle(), prefs);

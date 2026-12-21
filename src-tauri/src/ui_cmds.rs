@@ -120,6 +120,9 @@ pub(crate) struct SettingsPatch {
     pub(crate) md_indent_first_line: Option<bool>,
     pub(crate) md_visible_br: Option<bool>,
     pub(crate) md_preserve_whitespace: Option<bool>,
+    pub(crate) xref_scope: Option<String>,
+    pub(crate) xref_parent_levels: Option<u32>,
+    pub(crate) xref_auto_watch: Option<bool>,
 }
 
 #[tauri::command]
@@ -425,6 +428,16 @@ pub(crate) async fn save_settings(
         if let Some(v) = patch.md_indent_first_line { cfg.md_indent_first_line = v; }
         if let Some(v) = patch.md_visible_br { cfg.md_visible_br = v; }
         if let Some(v) = patch.md_preserve_whitespace { cfg.md_preserve_whitespace = v; }
+        if let Some(v) = patch.xref_scope { cfg.xref_scope = crate::config::normalize_xref_scope(&v); }
+        if let Some(v) = patch.xref_parent_levels { cfg.xref_parent_levels = v.clamp(1, 10); }
+        if let Some(v) = patch.xref_auto_watch {
+            cfg.xref_auto_watch = v;
+            if !v {
+                if let Ok(mut w) = state.xref_watch.lock() {
+                    *w = None;
+                }
+            }
+        }
         let _ = save_config(&cfg);
         (
             patch.shortcut.is_some() && cfg.shortcut != prev_shortcut,

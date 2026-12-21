@@ -6,6 +6,27 @@
 }
 
 @font-face {
+  font-family: "Tmd Sans";
+  src: local("Noto Sans Bold");
+  font-weight: 700;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: "Tmd Sans";
+  src: local("Noto Sans Italic");
+  font-weight: 400;
+  font-style: italic;
+}
+
+@font-face {
+  font-family: "Tmd Sans";
+  src: local("Noto Sans Bold Italic");
+  font-weight: 700;
+  font-style: italic;
+}
+
+@font-face {
   font-family: "Tmd Sans Bold";
   src: local("Noto Sans Bold");
   font-weight: 700;
@@ -606,8 +627,17 @@ body.editor-fullscreen .main-col {
 .preview-body {
   font-family: "Tmd Sans", "Noto Sans", sans-serif;
   font-weight: 400;
-  font-synthesis: none;
-  font-synthesis-weight: none;
+  font-synthesis: weight style;
+}
+
+.preview-body strong,
+.preview-body b {
+  font-weight: 700;
+}
+
+.preview-body em,
+.preview-body i {
+  font-style: italic;
 }
 
 .preview-body[contenteditable="true"] {

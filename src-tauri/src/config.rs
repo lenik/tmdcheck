@@ -556,10 +556,31 @@ pub struct AppConfig {
     pub md_visible_br: bool,
     #[serde(default)]
     pub md_preserve_whitespace: bool,
+    #[serde(default = "default_xref_scope")]
+    pub xref_scope: String,
+    #[serde(default = "default_xref_parent_levels")]
+    pub xref_parent_levels: u32,
+    #[serde(default)]
+    pub xref_auto_watch: bool,
 }
 
 fn default_mode() -> String {
     "split".into()
+}
+
+pub(crate) fn default_xref_scope() -> String {
+    "current_dir".into()
+}
+
+pub(crate) fn default_xref_parent_levels() -> u32 {
+    1
+}
+
+pub(crate) fn normalize_xref_scope(raw: &str) -> String {
+    match raw.trim() {
+        "parent_levels" => "parent_levels".into(),
+        _ => "current_dir".into(),
+    }
 }
 
 fn default_shortcut() -> String {
@@ -917,6 +938,9 @@ impl Default for AppConfig {
             md_indent_first_line: false,
             md_visible_br: true,
             md_preserve_whitespace: false,
+            xref_scope: default_xref_scope(),
+            xref_parent_levels: default_xref_parent_levels(),
+            xref_auto_watch: false,
         }
     }
 }
