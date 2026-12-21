@@ -91,8 +91,8 @@ export function menuIcon(act: string): string {
     "mode-graph": icons.graph,
     "task-priority": icons.sort,
     "share-doc": icons.share,
-    "share-task": icons.share,
-    "share-app": icons.share,
+    "share-task": icons.shareTask,
+    "share-app": icons.shareApp,
     "guided-tour": icons.help,
     "toggle-git-blame": icons.history,
     "toggle-menubar": icons.preview,
@@ -160,9 +160,14 @@ export function showMenu(
   items: ContextMenuItem[],
 ): void {
   noteMenuOpen(x, y);
+  const zoom = parseFloat(document.body.style.zoom || "1") || 1;
+  const zx = x / zoom;
+  const zy = y / zoom;
+  const vw = window.innerWidth / zoom;
+  const vh = window.innerHeight / zoom;
   rt.menuEl.innerHTML = items.map(renderCtxItem).join("");
   const hasSub = items.some((i) => i.submenu && i.submenu.length > 0);
-  rt.menuEl.style.maxHeight = hasSub ? "" : `${Math.max(120, window.innerHeight - 16)}px`;
+  rt.menuEl.style.maxHeight = hasSub ? "" : `${Math.max(120, vh - 16)}px`;
   rt.menuEl.style.overflow = hasSub ? "visible" : "";
   rt.menuEl.style.overflowY = hasSub ? "visible" : "auto";
   rt.menuEl.hidden = false;
@@ -170,17 +175,41 @@ export function showMenu(
   const height = rt.menuEl.offsetHeight;
   const pad = 8;
   const left =
-    x + width <= window.innerWidth - pad
-      ? Math.max(pad, x)
-      : x - width >= pad
-        ? x - width
-        : Math.max(pad, window.innerWidth - width - pad);
+    zx + width <= vw - pad
+      ? Math.max(pad, zx)
+      : zx - width >= pad
+        ? zx - width
+        : Math.max(pad, vw - width - pad);
   const top =
-    y + height <= window.innerHeight - pad
-      ? Math.max(pad, y)
-      : y - height >= pad
-        ? y - height
-        : Math.max(pad, window.innerHeight - height - pad);
+    zy + height <= vh - pad
+      ? Math.max(pad, zy)
+      : zy - height >= pad
+        ? zy - height
+        : Math.max(pad, vh - height - pad);
   rt.menuEl.style.left = `${Math.round(left)}px`;
   rt.menuEl.style.top = `${Math.round(top)}px`;
+
+  if (hasSub) {
+    rt.menuEl.querySelectorAll<HTMLElement>(".ctx-sub-wrap").forEach((wrap) => {
+      const sub = wrap.querySelector<HTMLElement>(":scope > .ctx-sub-menu");
+      if (!sub) return;
+      const adjust = () => {
+        sub.style.left = "100%";
+        sub.style.right = "";
+        sub.style.top = "-4px";
+        sub.style.bottom = "";
+        const rect = sub.getBoundingClientRect();
+        if (rect.right > window.innerWidth - pad) {
+          sub.style.left = "auto";
+          sub.style.right = "100%";
+        }
+        if (rect.bottom > window.innerHeight - pad) {
+          sub.style.top = "auto";
+          sub.style.bottom = "-4px";
+        }
+      };
+      wrap.addEventListener("mouseenter", adjust);
+      wrap.addEventListener("focusin", adjust);
+    });
+  }
 }

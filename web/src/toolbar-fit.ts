@@ -4,7 +4,6 @@ const TOOLBAR_PRIORITY: readonly string[] = [
   '[data-mode="kanban"]',
   '[data-act="immersive-asr"]',
   '[data-act="set-priority"]',
-  '[data-act="share-doc"]',
   '[data-act="insert-image"]',
   '[data-act="insert-media"]',
   '[data-act="format-fg"]',

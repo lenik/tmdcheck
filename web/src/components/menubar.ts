@@ -91,6 +91,7 @@ export function menuItems(id: string): MenuItem[] {
       { label: "", act: "", sep: true },
       { label: rt.t.print, act: "print", accel: "Ctrl+P" },
       { label: rt.t.printPreview, act: "print-preview", accel: "Ctrl+Shift+P" },
+      { label: rt.t.shareDoc, act: "share-doc" },
       {
         label: rt.t.exportSync,
         act: "export-sync",

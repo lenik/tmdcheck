@@ -199,6 +199,15 @@ const scheduleAutoApply = () => {
 };
 
 rt.settingsForm.addEventListener("click", (event) => {
+  const preset = (event.target as HTMLElement).closest<HTMLButtonElement>("[data-prio-preset]");
+  if (preset?.dataset.prioPreset) {
+    const input = rt.settingsForm.elements.namedItem("priority_symbol") as HTMLInputElement | null;
+    if (input) {
+      input.value = preset.dataset.prioPreset;
+      applySettings();
+    }
+    return;
+  }
   const resetBtn = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-act="reset-media-post"]');
   if (resetBtn) {
     resetMediaPostFields(rt.settingsForm);

@@ -18,6 +18,8 @@ export const icons = {
   kanban: svg('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/><path d="M15 4v16"/><path d="M5.5 8h1"/><path d="M11.5 8h1"/><path d="M17.5 8h1"/><path d="M5.5 12h1"/><path d="M11.5 12h1"/>'),
   graph: svg('<circle cx="12" cy="12" r="2.4"/><circle cx="5" cy="6" r="1.8"/><circle cx="19" cy="6" r="1.8"/><circle cx="5" cy="18" r="1.8"/><circle cx="19" cy="18" r="1.8"/><path d="M6.5 7.3 10.2 10.5"/><path d="M17.5 7.3 13.8 10.5"/><path d="M6.5 16.7 10.2 13.5"/><path d="M17.5 16.7 13.8 13.5"/>'),
   share: svg('<path d="M15 5 21 11 15 17"/><path d="M21 11H11a7 7 0 0 0-7 7v1"/>'),
+  shareApp: svg('<circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.3 10.7 7.4-4.4"/><path d="m8.3 13.3 7.4 4.4"/>'),
+  shareTask: svg('<path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5 8.6 8.6 0 0 1-3.8-.9L3 21l1.9-5.7A8.5 8.5 0 1 1 21 11.5z"/>'),
   print: svg(
     '<path d="M7 8V4h10v4"/><rect x="5" y="8" width="14" height="8" rx="1.5"/><path d="M7 16h10v4H7z"/>',
   ),

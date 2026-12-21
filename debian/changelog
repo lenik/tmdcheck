@@ -42,6 +42,10 @@ tmdcheck (0.2.6) UNRELEASED; urgency=medium
   * Order and tailor Share modal channels by active locale (zh: WeChat
     Moments/Weibo/QQ, ja: X/LINE, ko: KakaoTalk/X, others:
     X/Slack/Discord/Telegram/Email).
+  * Differentiate App/Document/Task share icons, move Document share to
+    File menu, add gap to repeat priority symbols, add clickable
+    priority symbol presets, move Show full date and time after Display
+    schedule, and fix RMB menu/submenu viewport overflow.
 
  -- Lenik (谢继雷) <lenik@bodz.net>  Mon, 21 Dec 2026 04:00:24 +0800
 
