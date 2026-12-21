@@ -870,21 +870,60 @@ export function hasActiveListOrTask(): boolean {
   return false;
 }
 
+function indentWidth(prefix: string): number {
+  let w = 0;
+  for (const ch of prefix) w += ch === "\t" ? 4 : 1;
+  return w;
+}
+
 export async function convertListType(target: "numbers" | "bullets" | "tasks"): Promise<void> {
   const lines = rt.doc.content.split("\n");
   const picked = actionLines().filter((ln) => ln >= 1 && ln <= lines.length);
-  const targets =
-    picked.length > 0
-      ? picked
-      : [Math.max(1, Math.min(lines.length, rt.focusLine || 1))];
-  const sorted = [...new Set(targets)].sort((a, b) => a - b);
+  const seed = picked.length > 0 ? picked[0] : Math.max(1, Math.min(lines.length, rt.focusLine || 1));
+  const seedMatch = LIST_LINE_RE.exec(lines[seed - 1] ?? "");
+
+  const targets = new Set<number>();
+  if (seedMatch) {
+    // Expand upward and downward over the ENTIRE contiguous list at the same indent level,
+    // skipping deeper-indented nested lists and continuation lines without modifying them.
+    const baseIndent = indentWidth(seedMatch[1] ?? "");
+    targets.add(seed);
+    for (let i = seed - 1; i >= 1; i -= 1) {
+      const raw = lines[i - 1] ?? "";
+      if (!raw.trim()) break;
+      const m = LIST_LINE_RE.exec(raw);
+      if (m) {
+        const w = indentWidth(m[1] ?? "");
+        if (w < baseIndent) break;
+        if (w === baseIndent) targets.add(i);
+      } else {
+        const lead = indentWidth(/^(\s*(?:>\s*)*)/.exec(raw)?.[1] ?? "");
+        if (lead <= baseIndent) break;
+      }
+    }
+    for (let i = seed + 1; i <= lines.length; i += 1) {
+      const raw = lines[i - 1] ?? "";
+      if (!raw.trim()) break;
+      const m = LIST_LINE_RE.exec(raw);
+      if (m) {
+        const w = indentWidth(m[1] ?? "");
+        if (w < baseIndent) break;
+        if (w === baseIndent) targets.add(i);
+      } else {
+        const lead = indentWidth(/^(\s*(?:>\s*)*)/.exec(raw)?.[1] ?? "");
+        if (lead <= baseIndent) break;
+      }
+    }
+  } else {
+    for (const ln of picked.length > 0 ? picked : [seed]) {
+      targets.add(ln);
+    }
+  }
+
+  const sorted = [...targets].sort((a, b) => a - b);
   let num = 1;
   let changed = false;
-  for (let i = 0; i < sorted.length; i += 1) {
-    const ln = sorted[i];
-    if (i > 0 && ln !== sorted[i - 1] + 1) {
-      num = 1;
-    }
+  for (const ln of sorted) {
     const raw = lines[ln - 1] ?? "";
     const m = LIST_LINE_RE.exec(raw);
     if (!m) {

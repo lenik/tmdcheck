@@ -141,6 +141,7 @@ export type SettingsDto = {
   source_indent_size: number;
   source_tab_as_spaces: boolean;
   source_font_family: string;
+  source_font_fallbacks?: string[];
   source_font_size: string;
   auto_pair_brackets: boolean;
   auto_pair_markdown: boolean;

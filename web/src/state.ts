@@ -74,6 +74,7 @@ export const rt = {
   styleDraft: defaultStateStyles(),
   printStyleDraft: defaultPrintStyles(),
   fontPrefsDraft: defaultFontPrefs() as FontPrefs,
+  sourceFontFallbacksDraft: ["FiraCode Light", "FiraCode", "Noto Sans Mono", "monospace"] as string[],
   mediaPostDraft: defaultMediaPostProcess() as MediaPostProcessMap,
   mediaPostType: "image" as "image" | "video" | "audio",
   styleState: "open" as keyof StateStyles,

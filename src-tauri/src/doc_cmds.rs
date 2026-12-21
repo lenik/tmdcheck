@@ -629,6 +629,27 @@ fn match_demo_doc(path: &Path, roots: &[PathBuf]) -> Option<(PathBuf, String)> {
 }
 
 #[tauri::command]
+pub(crate) fn open_containing_folder(state: tauri::State<'_, AppState>) -> Result<(), String> {
+    let dir = {
+        let session = state.session.lock().expect("session");
+        session
+            .tab()
+            .path
+            .as_ref()
+            .and_then(|p| p.parent().map(|d| d.to_path_buf()))
+    }
+    .or_else(|| std::env::current_dir().ok())
+    .ok_or_else(|| "No folder available".to_string())?;
+    #[cfg(target_os = "macos")]
+    let status = std::process::Command::new("open").arg(&dir).spawn();
+    #[cfg(target_os = "windows")]
+    let status = std::process::Command::new("explorer").arg(&dir).spawn();
+    #[cfg(all(unix, not(target_os = "macos")))]
+    let status = std::process::Command::new("xdg-open").arg(&dir).spawn();
+    status.map(|_| ()).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
 pub(crate) fn list_demos(locale: Option<String>) -> Vec<String> {
     for dir in demo_dirs() {
         let Ok(rd) = std::fs::read_dir(&dir) else {

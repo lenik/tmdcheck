@@ -68,6 +68,7 @@ export function menuItems(id: string): MenuItem[] {
       { label: rt.t.newFile, act: "new", accel: "Ctrl+N" },
       { label: rt.t.newFromTemplate, act: "new-template" },
       { label: rt.t.open, act: "open", accel: "Ctrl+O" },
+      { label: rt.t.openFolder, act: "open-folder", accel: "Ctrl+Shift+O" },
       { label: "", act: "", sep: true },
       {
         label: rt.t.recents,
@@ -93,7 +94,7 @@ export function menuItems(id: string): MenuItem[] {
       { label: "", act: "", sep: true },
       { label: rt.t.print, act: "print", accel: "Ctrl+P" },
       { label: rt.t.printPreview, act: "print-preview", accel: "Ctrl+Shift+P" },
-      { label: rt.t.shareDoc, act: "share-doc" },
+      { label: rt.t.shareDoc, act: "share-doc", accel: "Ctrl+Alt+F" },
       {
         label: rt.t.exportSync,
         act: "export-sync",
@@ -103,8 +104,6 @@ export function menuItems(id: string): MenuItem[] {
           { label: rt.t.exportIcs, act: "export-ics" },
           { label: rt.t.importIcs, act: "import-ics" },
           { label: rt.t.caldavSync, act: "caldav-sync" },
-          { label: "", act: "", sep: true },
-          { label: rt.t.shareDoc, act: "share-doc" },
         ],
       },
       { label: "", act: "", sep: true },
@@ -436,8 +435,12 @@ export function showSubmenu(act: string): void {
         return `<div class="menu-sep" role="separator"></div>`;
       }
       if (item.checked !== undefined) {
-        const mark = item.checked ? "✓" : "";
-        return `<button type="button" data-sub-act="${item.act}"><span class="menu-check">${mark}</span><span>${escHtml(item.label)}</span></button>`;
+        const lead = item.checked
+          ? `<span class="menu-check">✓</span>`
+          : menuIcon(item.act)
+            ? `<span class="menu-icon">${menuIcon(item.act)}</span>`
+            : `<span class="menu-check"></span>`;
+        return `<button type="button" data-sub-act="${item.act}">${lead}<span>${escHtml(item.label)}</span></button>`;
       }
       const icon =
         act === "recents" || act === "demo"
@@ -482,11 +485,14 @@ export function showAppMenu(id: string): void {
       buttonIndex += 1;
       const checked = item.checked ? " checked check-only" : "";
       const active = rt.menuIndex >= 0 && index === rt.menuIndex ? " active" : "";
-      const mark = item.checked ? "✓" : "";
       const lead =
-        item.checked !== undefined
-          ? `<span class="menu-check">${mark}</span>`
-          : `<span class="menu-icon">${menuIcon(item.act)}</span>`;
+        item.checked === true
+          ? `<span class="menu-check">✓</span>`
+          : menuIcon(item.act)
+            ? `<span class="menu-icon">${menuIcon(item.act)}</span>`
+            : item.checked !== undefined
+              ? `<span class="menu-check"></span>`
+              : `<span class="menu-icon"></span>`;
       const more = item.submenu ? `<span class="accel">▸</span>` : `<span class="accel">${item.accel ?? ""}</span>`;
       const dis = item.disabled ? " disabled" : "";
       return `<button type="button" class="${(checked + active).trim()}" data-app-menu="${item.act}"${dis}>${lead}<span>${escHtml(item.label)}</span>${more}</button>`;
@@ -562,6 +568,10 @@ export function runMenuAct(act: string): void {
   }
   if (act === "new" || act === "new-tab") void onNew();
   if (act === "open") void onOpen();
+  if (act === "open-folder") {
+    void invoke("open_containing_folder").catch((err) => showAlert(String(err)));
+    return;
+  }
   if (act.startsWith("recent-")) {
     const path = rt.doc.recents?.[Number(act.slice(7))];
     if (path) {

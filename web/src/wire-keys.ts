@@ -1,5 +1,6 @@
-import { confirmCloseTab, requestQuit } from "./alert";
+import { confirmCloseTab, requestQuit, showAlert } from "./alert";
 import { closeAgendaModal, openAgendaModal } from "./agenda";
+import { openShareModal } from "./share";
 import { openGraphModal } from "./graph";
 import { openKanbanModal } from "./kanban";
 import { closeCommandPalette, openCommandPalette } from "./command-palette";
@@ -658,9 +659,15 @@ window.addEventListener("keydown", (event) => {
     if (!isPrintModalOpen()) {
       void printDoc(false);
     }
+  } else if (key === "o" && event.shiftKey && !event.altKey) {
+    event.preventDefault();
+    void invoke("open_containing_folder").catch((err) => showAlert(String(err)));
   } else if (key === "o") {
     event.preventDefault();
     void onOpen();
+  } else if (key === "f" && event.altKey && !event.shiftKey) {
+    event.preventDefault();
+    openShareModal("doc");
   } else if (!event.shiftKey && (key === "n" || key === "t")) {
     event.preventDefault();
     void onNew();

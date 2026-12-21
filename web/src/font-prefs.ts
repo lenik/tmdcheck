@@ -2,7 +2,7 @@ import { paintStateStyles } from "./preview-ui";
 import { applySettings, loadFonts, paintStyleSample } from "./settings";
 import { rt } from "./state";
 import type { FontPrefs } from "./types";
-import { applyFontPrefsCss, DEFAULT_SOURCE_FONT_STACK } from "./util/style";
+import { applyFontPrefsCss, DEFAULT_SOURCE_FONT_FALLBACKS } from "./util/style";
 
 export type FontKind = keyof FontPrefs;
 
@@ -25,24 +25,14 @@ type FontPrefsSession =
 
 let session: FontPrefsSession | null = null;
 
-function parseFontList(raw: string): string[] {
-  const parts = (raw || "")
-    .split(/[;,]/)
-    .map((s) => s.trim().replace(/^["']|["']$/g, ""))
-    .filter(Boolean);
-  return parts.length > 0 ? parts : DEFAULT_SOURCE_FONT_STACK.split(",").map((s) => s.trim());
-}
-
-export function paintSourceFontSummary(value?: string): void {
+export function paintSourceFontSummary(list?: string[]): void {
   const el = document.querySelector<HTMLElement>("#src-font-prefs-summary");
   if (!el) return;
-  const input = rt.settingsForm?.elements.namedItem("source_font_family") as HTMLInputElement | null;
-  const raw = value ?? input?.value ?? rt.doc.settings.source_font_family ?? DEFAULT_SOURCE_FONT_STACK;
-  const list = parseFontList(raw);
-  el.textContent = list.join(", ");
+  const items = list && list.length > 0 ? list : rt.sourceFontFallbacksDraft.length > 0 ? rt.sourceFontFallbacksDraft : DEFAULT_SOURCE_FONT_FALLBACKS;
+  el.textContent = items.join(", ");
   const btn = el.closest<HTMLElement>("[data-act='open-source-font-prefs']");
   if (btn) {
-    btn.title = `${rt.t.srcFontFamily} — ${rt.t.fontPrefsHint}`;
+    btn.title = `${rt.t.fontPrefs} — ${rt.t.fontPrefsHint}`;
   }
 }
 
@@ -270,20 +260,16 @@ export function wireFontPrefs(): void {
 
   document.querySelectorAll<HTMLElement>('[data-act="open-source-font-prefs"]').forEach((btn) => {
     btn.addEventListener("click", () => {
-      const input = rt.settingsForm?.elements.namedItem("source_font_family") as HTMLInputElement | null;
-      const initial = parseFontList(input?.value || rt.doc.settings.source_font_family || DEFAULT_SOURCE_FONT_STACK);
+      const initial = rt.sourceFontFallbacksDraft.length > 0 ? [...rt.sourceFontFallbacksDraft] : [...DEFAULT_SOURCE_FONT_FALLBACKS];
       openFontPrefsDialog(
         [],
         initial,
         (list) => {
-          const joined = list.length > 0 ? list.join(", ") : DEFAULT_SOURCE_FONT_STACK;
-          if (input) {
-            input.value = joined;
-          }
-          paintSourceFontSummary(joined);
+          rt.sourceFontFallbacksDraft = list.length > 0 ? [...list] : [...DEFAULT_SOURCE_FONT_FALLBACKS];
+          paintSourceFontSummary(rt.sourceFontFallbacksDraft);
           applySettings();
         },
-        rt.t.srcFontFamily,
+        rt.t.fontPrefs,
       );
     });
   });

@@ -38,7 +38,7 @@ import { setPriorityOnLine } from "./task-ext";
 import { fitToolbar } from "./toolbar-fit";
 import type { DocumentDto, StateStyles } from "./types";
 import { isTabKey } from "./util/dom";
-import { applyFontPrefsCss, applyItemStyle, fontPrefsOf, normalizeLook, plainStyle, resolveSourceFontFamily, styleIsSet, stylesOf } from "./util/style";
+import { applyFontPrefsCss, applyItemStyle, fontPrefsOf, normalizeLook, plainStyle, resolveSourceFontFamily, sourceFontFallbacksOf, styleIsSet, stylesOf } from "./util/style";
 
 let hudTimer = 0;
 function flashCommandHud(msg: string): void {
@@ -206,7 +206,7 @@ export function toggleTypewriterMode(): void {
         sourceTabSize: Math.max(1, Math.min(16, Number(s.source_tab_size) || 4)),
         sourceIndentSize: Math.max(1, Math.min(16, Number(s.source_indent_size) || 4)),
         sourceTabAsSpaces: s.source_tab_as_spaces !== false,
-        sourceFontFamily: resolveSourceFontFamily(s.source_font_family ?? "PT Mono", fontPrefsOf(s)),
+        sourceFontFamily: resolveSourceFontFamily(s.source_font_family ?? "PT Mono", sourceFontFallbacksOf(s)),
         sourceFontSize: s.source_font_size || "14px",
         autoPairBrackets: s.auto_pair_brackets !== false,
         autoPairMarkdown: s.auto_pair_markdown !== false,

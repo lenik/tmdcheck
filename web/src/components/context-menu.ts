@@ -97,6 +97,8 @@ export function menuIcon(act: string): string {
     "list-numbers": icons.list,
     "list-bullets": icons.bullets,
     "list-tasks": icons.done,
+    "open-folder": icons.open,
+    "ctx-task-prio": icons.sort,
     "guided-tour": icons.help,
     "toggle-git-blame": icons.history,
     "toggle-menubar": icons.preview,
@@ -153,7 +155,12 @@ function renderCtxItem(item: ContextMenuItem): string {
     return `<div class="ctx-sub-wrap"><button type="button" class="ctx-sub-trigger" data-menu-sub="${item.act}"><span class="menu-icon">${menuIcon(item.act)}</span><span class="ctx-sub-label">${item.label}</span><span class="ctx-sub-arrow">▸</span></button><div class="menu ctx-sub-menu">${item.submenu.map(renderCtxItem).join("")}</div></div>`;
   }
   if (item.checked !== undefined) {
-    return `<button type="button" data-menu="${item.act}"><span class="menu-check">${item.checked ? "✓" : ""}</span><span>${item.label}</span></button>`;
+    const lead = item.checked
+      ? `<span class="menu-check">✓</span>`
+      : menuIcon(item.act)
+        ? `<span class="menu-icon">${menuIcon(item.act)}</span>`
+        : `<span class="menu-check"></span>`;
+    return `<button type="button" data-menu="${item.act}">${lead}<span>${item.label}</span></button>`;
   }
   return `<button type="button" data-menu="${item.act}"><span class="menu-icon">${menuIcon(item.act)}</span><span>${item.label}</span></button>`;
 }

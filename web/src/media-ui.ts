@@ -257,9 +257,41 @@ export function previewContextItems(
       { label: `${rt.t.markAs}: ${rt.t.markDone}`, act: "done" },
       { label: `${rt.t.markAs}: ${rt.t.markClosed}`, act: "closed" },
       { label: `${rt.t.markAs}: ${rt.t.markCanceled}`, act: "canceled" },
+      {
+        label: rt.t.taskPriority,
+        act: "ctx-task-prio",
+        submenu: [
+          { label: rt.t.prio1, act: "task-prio-1" },
+          { label: rt.t.prio2, act: "task-prio-2" },
+          { label: rt.t.prio3, act: "task-prio-3" },
+          { label: rt.t.prio4, act: "task-prio-4" },
+          { label: rt.t.prio5, act: "task-prio-5" },
+          { label: "", act: "", sep: true },
+          { label: rt.t.prioClear, act: "task-prio-0" },
+        ],
+      },
       { label: rt.t.markPrivate, act: "private" },
       { label: rt.t.editSchedule, act: "edit-schedule" },
-      { label: rt.t.deleteItem, act: "delete" },
+      { label: "", act: "", sep: true },
+    );
+  }
+  if (task || isListOrTaskLine(line)) {
+    items.push({
+      label: rt.t.listMenu,
+      act: "list-type",
+      submenu: [
+        { label: rt.t.listNumbers, act: "list-numbers" },
+        { label: rt.t.listBullets, act: "list-bullets" },
+        { label: rt.t.listTasks, act: "list-tasks" },
+      ],
+    });
+  }
+  items.push(
+    { label: `${rt.t.colorFg}…`, act: "edit-fg" },
+    { label: `${rt.t.colorBg}…`, act: "edit-bg" },
+  );
+  if (task) {
+    items.push(
       { label: "", act: "", sep: true },
       {
         label: rt.t.taskOrder,
@@ -287,19 +319,9 @@ export function previewContextItems(
       },
     );
   }
-  if (task || isListOrTaskLine(line)) {
-    items.push({
-      label: rt.t.listMenu,
-      act: "list-type",
-      submenu: [
-        { label: rt.t.listNumbers, act: "list-numbers" },
-        { label: rt.t.listBullets, act: "list-bullets" },
-        { label: rt.t.listTasks, act: "list-tasks" },
-      ],
-    });
-  }
   if (table) {
     items.push(
+      { label: "", act: "", sep: true },
       { label: rt.t.rowAbove, act: "row-above" },
       { label: rt.t.rowBelow, act: "row-below" },
       { label: rt.t.rowDelete, act: "row-delete" },
@@ -311,14 +333,12 @@ export function previewContextItems(
   if (clipSrcOnLine(line) || selectionHasClip()) {
     items.push({ label: rt.t.convertText, act: "convert-text" });
   }
-  items.push(
-    { label: `${rt.t.colorFg}…`, act: "edit-fg" },
-    { label: `${rt.t.colorBg}…`, act: "edit-bg" },
-  );
   if (task) {
     items.push(
       { label: "", act: "", sep: true },
       { label: rt.t.shareTask, act: "share-task" },
+      { label: rt.t.openFolder, act: "open-folder" },
+      { label: rt.t.deleteItem, act: "delete" },
     );
   }
   return items;

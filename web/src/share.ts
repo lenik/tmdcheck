@@ -129,7 +129,16 @@ function buildShareCardSvg(sum: ReturnType<typeof summarizeDoc>): string {
 
 let shareModalEl: HTMLDivElement | null = null;
 
+function onShareKey(event: KeyboardEvent): void {
+  if (event.key === "Escape") {
+    event.preventDefault();
+    event.stopPropagation();
+    closeShareModal();
+  }
+}
+
 export function closeShareModal(): void {
+  window.removeEventListener("keydown", onShareKey, true);
   shareModalEl?.remove();
   shareModalEl = null;
 }
@@ -311,6 +320,7 @@ export function openShareModal(scope: ShareScope = "doc"): void {
   `;
   document.body.append(modal);
   shareModalEl = modal;
+  window.addEventListener("keydown", onShareKey, true);
 
   const ta = modal.querySelector<HTMLTextAreaElement>("#share-text")!;
   modal.addEventListener("click", (event) => {

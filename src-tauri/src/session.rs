@@ -85,6 +85,7 @@ pub(crate) struct SettingsDto {
     pub(crate) source_indent_size: u8,
     pub(crate) source_tab_as_spaces: bool,
     pub(crate) source_font_family: String,
+    pub(crate) source_font_fallbacks: Vec<String>,
     pub(crate) source_font_size: String,
     pub(crate) auto_pair_brackets: bool,
     pub(crate) auto_pair_markdown: bool,
@@ -278,6 +279,7 @@ impl Session {
                 source_indent_size: cfg.source_indent_size.clamp(1, 16),
                 source_tab_as_spaces: cfg.source_tab_as_spaces,
                 source_font_family: cfg.source_font_family.clone(),
+                source_font_fallbacks: cfg.source_font_fallbacks.clone(),
                 source_font_size: if cfg.source_font_size.trim().is_empty() {
                     default_source_font_size()
                 } else {

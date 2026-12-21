@@ -45,7 +45,7 @@ import { toggleImmersiveAsr } from "./speech";
 import { rt } from "./state";
 import { fitToolbar } from "./toolbar-fit";
 import type { DocumentDto, Mode } from "./types";
-import { fontPrefsOf, resolveSourceFontFamily } from "./util/style";
+import { resolveSourceFontFamily, sourceFontFallbacksOf } from "./util/style";
 
 export function applyChrome(): void {
   const tip = (sel: string, text: string) => {
@@ -466,7 +466,7 @@ export function applyDoc(next: DocumentDto, replaceEditor: boolean): void {
     sourceTabSize: Math.max(1, Math.min(16, Number(s.source_tab_size) || 4)),
     sourceIndentSize: Math.max(1, Math.min(16, Number(s.source_indent_size) || 4)),
     sourceTabAsSpaces: s.source_tab_as_spaces !== false,
-    sourceFontFamily: resolveSourceFontFamily(s.source_font_family ?? "PT Mono", fontPrefsOf(s)),
+    sourceFontFamily: resolveSourceFontFamily(s.source_font_family ?? "PT Mono", sourceFontFallbacksOf(s)),
     sourceFontSize: s.source_font_size || "14px",
     autoPairBrackets: s.auto_pair_brackets !== false,
     autoPairMarkdown: s.auto_pair_markdown !== false,

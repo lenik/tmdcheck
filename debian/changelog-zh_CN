@@ -1,3 +1,46 @@
+tmdcheck (0.2.7) UNRELEASED; urgency=medium
+
+  * 编辑器源码字体拆分为“首选字体”下拉选择（默认 PT Mono）与“字体偏好”回退列表（默认 FiraCode Light、FiraCode、Noto Sans Mono、monospace）。
+  * 修复未勾选子菜单项缺失图标的问题（未勾选时显示菜单图标，勾选时显示 ✓）。
+  * 私密（Private）图标由钥匙改为闭合挂锁图标。
+  * 工具栏中的优先级按钮独立分组；优化主菜单与任务右键菜单的顺序与分组。
+  * 分享弹窗支持按 Esc 关闭；新增 Ctrl+Alt+F 快捷分享当前文档；完整翻译查找/替换（Find/Replace）对话框。
+  * 列表类型切换改为修改同缩进层级的整个连续列表，保持嵌套子列表不变。
+  * 任务右键菜单新增「优先级」子菜单与「打开所在文件夹 (Ctrl+Shift+O)」。
+  * 同步更新中文变更日志 debian/changelog-zh_CN。
+
+ -- Lenik (谢继雷) <lenik@bodz.net>  Mon, 21 Dec 2026 14:25:00 +0800
+
+tmdcheck (0.2.6) unstable; urgency=medium
+
+  * 按当前语言自动解析示例文档（含 zh -> zh_CN）并翻译示例菜单文件名；新增首次启动交互式功能引导（Guided Tour，涵盖 ASR 语音、智能媒体优化、配色同步看板、实时切换看板、日程/时间线、排序分组编号、标签打印与左下角状态提示）。
+  * 看板视图优化：移除标题栏文件名、图标化拖拽重排开关与插入指示线、主题自适应泳道标题、渲染任务 CSS 修饰；支持整条任务 {.bold .italic .underline color= background=} 修饰（预览选中任务支持 Ctrl+B/I/U）；可配置填充/重复优先级符号（!1..5）及预设符号按钮。
+  * 新增全局 Ctrl+=/Ctrl+-/Ctrl+0 整界面缩放；默认编辑日志扩展名改为 .edl 并新增 CodeMirror 语法高亮；新增按语言自动排序渠道的应用/文档/任务分享弹窗（朋友圈、微博、QQ、LINE、KakaoTalk、X、Slack/Discord、Telegram、邮件及 SVG 卡片）。
+  * 右侧日程日期字段右对齐并新增「显示完整日期时间」设置；新增 Ctrl+Shift+P 打印预览快捷键与「打印前确认」设置；修复预览编辑任务导致源码跳滚（改为最小增量 diff）与右键菜单/子菜单视口裁切问题；修复自动保存下 Revert 不可用的问题并增加确认提示；新增列表类型切换（编号/项目符号/任务）。
+
+ -- Lenik (谢继雷) <lenik@bodz.net>  Mon, 21 Dec 2026 04:00:24 +0800
+
+tmdcheck (0.2.5) unstable; urgency=medium
+
+  * 修复虚拟标签页在 #stage 内的定位与 F11 全屏隐藏界面元素；修复看板 WebKitGTK 拖拽与知识图谱反向/正向链接列表。
+  * 新增带 Gravatar 头像缓存的 Git Blame 悬停气泡（源码与预览均支持）及透明度设置；新增视图快捷键（Alt+G 时间线、Alt+K 看板、Alt+A 日程、Ctrl+Alt+G 知识图谱），并将看板（Ctrl+4）与知识图谱（Ctrl+5）转为可切换文档视图。
+  * 完成 9 种语言的加解密弹窗翻译；程序化插入元素计入 CodeMirror 撤销历史；调整 Source (Ctrl+1) 与 Preview (Ctrl+3) 顺序。
+
+ -- Lenik (谢继雷) <lenik@bodz.net>  Sun, 20 Dec 2026 22:20:15 +0800
+
+tmdcheck (0.2.4) unstable; urgency=medium
+
+  * 支持在可关闭的响应式标签页中打开看板、反向链接与知识图谱及日程/时间线；本地化关于对话框版权信息并补全 9 种语言全部 457 条界面翻译。
+
+ -- Lenik (谢继雷) <lenik@bodz.net>  Sun, 20 Dec 2026 22:05:02 +0800
+
+tmdcheck (0.2.3) unstable; urgency=medium
+
+  * 收紧任务指示器间距，新增 [[Print Sample]] 多语言示例、可逆差异编辑日志与层级嵌套任务编号。
+  * 新增打印进度弹窗（防 Ctrl+P 双重触发、实时解析 labelutils 日志、取标签后 5 秒自动关闭）与双击预览图片弹出 iOS 风格图片画廊（缩放/平移/旋转/翻转/缩略图栏/F11 黑底全屏）。
+
+ -- Lenik (谢继雷) <lenik@bodz.net>  Sun, 20 Dec 2026 19:34:30 +0800
+
 tmdcheck (0.2.2) unstable; urgency=medium
 
   * 改进任务分组（Group by）：不折叠列表，仅按分组将同类任务排列在一起；新增“显示任务分组标题”开关（默认关闭），开启时标题向左反缩进半格且使用贴合文字宽度的短下划线而非通栏下划线。

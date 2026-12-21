@@ -475,6 +475,8 @@ pub struct AppConfig {
     pub source_tab_as_spaces: bool,
     #[serde(default = "default_source_font_family")]
     pub source_font_family: String,
+    #[serde(default = "default_source_font_fallbacks")]
+    pub source_font_fallbacks: Vec<String>,
     #[serde(default = "default_source_font_size")]
     pub source_font_size: String,
     // Editor & general behavior
@@ -743,7 +745,16 @@ fn default_source_indent_size() -> u8 {
 }
 
 pub fn default_source_font_family() -> String {
-    "FiraCode Light, FiraCode, Noto Sans Mono, monospace".into()
+    "PT Mono".into()
+}
+
+pub fn default_source_font_fallbacks() -> Vec<String> {
+    vec![
+        "FiraCode Light".into(),
+        "FiraCode".into(),
+        "Noto Sans Mono".into(),
+        "monospace".into(),
+    ]
 }
 
 pub fn default_source_font_size() -> String {
@@ -867,6 +878,7 @@ impl Default for AppConfig {
             source_indent_size: default_source_indent_size(),
             source_tab_as_spaces: true,
             source_font_family: default_source_font_family(),
+            source_font_fallbacks: default_source_font_fallbacks(),
             source_font_size: default_source_font_size(),
             auto_pair_brackets: true,
             auto_pair_markdown: true,

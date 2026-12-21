@@ -49,17 +49,30 @@ export function resolveFontFamily(family: string, prefs?: FontPrefs): string {
   return `${quoteFont(trimmed)}, ${fontStackFor("sans", prefs)}`;
 }
 
-export const DEFAULT_SOURCE_FONT_STACK = "FiraCode Light, Fira Code, Noto Sans Mono, monospace";
+export const DEFAULT_SOURCE_FONT_PRIMARY = "PT Mono";
+export const DEFAULT_SOURCE_FONT_FALLBACKS = ["FiraCode Light", "FiraCode", "Noto Sans Mono", "monospace"];
+export const DEFAULT_SOURCE_FONT_STACK = [DEFAULT_SOURCE_FONT_PRIMARY, ...DEFAULT_SOURCE_FONT_FALLBACKS].join(", ");
 
-export function resolveSourceFontFamily(family: string, _prefs?: FontPrefs): string {
-  const trimmed = (family || "").trim() || DEFAULT_SOURCE_FONT_STACK;
-  const parts = trimmed
-    .split(/[;,]/)
-    .map((p) => p.trim())
-    .filter(Boolean)
-    .map((p) => quoteFont(p));
-  if (parts.length === 0) {
-    return DEFAULT_SOURCE_FONT_STACK;
+export function sourceFontFallbacksOf(settings?: SettingsDto): string[] {
+  const raw = settings?.source_font_fallbacks;
+  if (Array.isArray(raw) && raw.length > 0) return [...raw];
+  return [...DEFAULT_SOURCE_FONT_FALLBACKS];
+}
+
+export function resolveSourceFontFamily(family: string, fallbacks?: string[] | FontPrefs): string {
+  const primary = (family || "").trim() || DEFAULT_SOURCE_FONT_PRIMARY;
+  const fb = Array.isArray(fallbacks) && fallbacks.length > 0 ? fallbacks : DEFAULT_SOURCE_FONT_FALLBACKS;
+  const rawParts = [
+    ...primary.split(/[;,]/).map((p) => p.trim()).filter(Boolean),
+    ...fb.map((p) => p.trim()).filter(Boolean),
+  ];
+  const seen = new Set<string>();
+  const parts: string[] = [];
+  for (const p of rawParts) {
+    const key = p.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    parts.push(quoteFont(p));
   }
   const hasGeneric = parts.some((p) => /^(sans-serif|serif|monospace|system-ui|ui-sans-serif|ui-serif|ui-monospace)$/i.test(p));
   return hasGeneric ? parts.join(", ") : [...parts, "monospace"].join(", ");

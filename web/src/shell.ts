@@ -59,6 +59,8 @@ rt.app.innerHTML = `
           ${iconButton('data-act="typewriter-mode"', icons.typewriter, rt.t.typewriterNormal)}
           ${iconButton('data-act="design-mode"', icons.design, rt.t.designMode)}
           <button type="button" class="tool-pill" data-act="immersive-asr" title="${rt.t.immersiveAsr}" aria-label="${rt.t.immersiveAsr}" aria-pressed="false">${icons.speech}<span>ASR</span></button>
+        </div>
+        <div class="tool-group">
           ${iconButton('data-act="set-priority"', '<span class="prio-tool-glyph">♥</span>', rt.t.taskPriority)}
         </div>
         <div class="tool-group">
@@ -167,13 +169,13 @@ rt.app.innerHTML = `
               <div class="setting-row inline-field"><span class="setting-label" id="lab-src-indent-size"></span><span class="inline-unit"><input class="inline-num short" type="number" name="source_indent_size" min="1" max="16" placeholder="4" /><span id="lab-src-indent-chars"></span></span></div>
               <div class="setting-row"><span class="setting-label" id="lab-src-tab-spaces"></span><button type="button" class="switch" role="switch" data-switch="source_tab_as_spaces"></button><input type="checkbox" name="source_tab_as_spaces" hidden /></div>
               <div class="style-grid">
+                <label class="stack"><span id="lab-src-font"></span><select name="source_font_family"></select></label>
                 <label class="stack"><span id="lab-src-font-size"></span><input name="source_font_size" placeholder="14px" /></label>
               </div>
               <button type="button" class="font-prefs-link" data-act="open-source-font-prefs">
-                <span class="font-prefs-link-title" id="lab-src-font"></span>
+                <span class="font-prefs-link-title" id="lab-src-font-prefs"></span>
                 <span class="font-prefs-link-text" id="src-font-prefs-summary"></span>
               </button>
-              <input type="hidden" name="source_font_family" />
               <div class="settings-group-title" id="grp-auto-pair"></div>
               <div class="setting-row"><span class="setting-label" id="lab-auto-pair-brackets"></span><button type="button" class="switch" role="switch" data-switch="auto_pair_brackets"></button><input type="checkbox" name="auto_pair_brackets" hidden /></div>
               <div class="setting-row"><span class="setting-label" id="lab-auto-pair-md"></span><button type="button" class="switch" role="switch" data-switch="auto_pair_markdown"></button><input type="checkbox" name="auto_pair_markdown" hidden /></div>

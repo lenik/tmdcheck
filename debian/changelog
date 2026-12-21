@@ -1,4 +1,4 @@
-tmdcheck (0.2.6) UNRELEASED; urgency=medium
+tmdcheck (0.2.7) UNRELEASED; urgency=medium
 
   * Resolve demo docs by locale (including zh -> zh_CN) & translate demo
     menu filenames; add first-launch interactive Guided Tour; split
@@ -52,8 +52,16 @@ tmdcheck (0.2.6) UNRELEASED; urgency=medium
     via minimal-diff setEditorDoc, enable Ctrl+B/I/U on selected Preview
     tasks, fix Revert with autosave + confirmation, and add List type
     switcher (Numbers/Bullets/Tasks) in RMB and Edit menu.
+  * Separate Editor primary font (PT Mono) and fallback list (FiraCode
+    Light, FiraCode, Noto Sans Mono, monospace); show icons on unchecked
+    submenu items; use padlock icon for Private; group Priority button
+    separately; add Esc close to Share modal; translate Find/Replace
+    dialog; convert whole sibling list without altering nested lists;
+    add Priority submenu, Open Containing Folder (Ctrl+Shift+O), and
+    reorganized Task RMB; add Ctrl+Alt+F document share shortcut; sync
+    debian/changelog-zh_CN.
 
- -- Lenik (谢继雷) <lenik@bodz.net>  Mon, 21 Dec 2026 04:00:24 +0800
+ -- Lenik (谢继雷) <lenik@bodz.net>  Mon, 21 Dec 2026 14:21:18 +0800
 
 tmdcheck (0.2.5) unstable; urgency=medium
 

@@ -200,9 +200,51 @@ async function applyReplace(all: boolean): Promise<void> {
   }
 }
 
+function relabelSearchDialog(): void {
+  const form = document.querySelector<HTMLFormElement>("#search-form");
+  if (!form) return;
+  const setText = (sel: string, text: string) => {
+    const el = form.querySelector<HTMLElement>(sel);
+    if (el) el.textContent = text;
+  };
+  const q = form.querySelector<HTMLInputElement>('input[name="query"]');
+  if (q) q.placeholder = rt.t.searchFindPlaceholder;
+  const r = form.querySelector<HTMLInputElement>('input[name="replace_text"]');
+  if (r) r.placeholder = rt.t.searchReplacePlaceholder;
+  const cs = form.querySelector<HTMLElement>("#btn-case-sens");
+  if (cs) cs.title = rt.t.searchMatchCase;
+  const rx = form.querySelector<HTMLElement>("#btn-use-regex");
+  if (rx) rx.title = rt.t.searchRegex;
+  setText('select[name="task_state"] option[value="any"]', rt.t.searchAnyLine);
+  setText('select[name="task_state"] option[value="task"]', rt.t.searchAnyTask);
+  setText('select[name="task_state"] option[value="open"]', rt.t.searchOpen);
+  setText('select[name="task_state"] option[value="done"]', rt.t.searchDone);
+  setText('select[name="task_state"] option[value="closed"]', rt.t.searchClosed);
+  setText('select[name="task_state"] option[value="canceled"]', rt.t.searchCanceled);
+  setText('select[name="task_flag"] option[value="any"]', rt.t.searchAnyFlag);
+  setText('select[name="task_flag"] option[value="private"]', rt.t.searchFlagPrivate);
+  setText('select[name="task_flag"] option[value="scheduled"]', rt.t.searchFlagScheduled);
+  setText('select[name="task_flag"] option[value="unscheduled"]', rt.t.searchFlagUnscheduled);
+  setText('select[name="set_state"] option[value="keep"]', rt.t.searchSetStateKeep);
+  setText('select[name="set_state"] option[value="open"]', rt.t.searchSetStateOpen);
+  setText('select[name="set_state"] option[value="done"]', rt.t.searchSetStateDone);
+  setText('select[name="set_state"] option[value="closed"]', rt.t.searchSetStateClosed);
+  setText('select[name="set_state"] option[value="canceled"]', rt.t.searchSetStateCanceled);
+  setText('select[name="set_flag"] option[value="keep"]', rt.t.searchSetFlagKeep);
+  setText('select[name="set_flag"] option[value="add-private"]', rt.t.searchSetFlagAddPriv);
+  setText('select[name="set_flag"] option[value="rm-private"]', rt.t.searchSetFlagRmPriv);
+  setText('select[name="set_flag"] option[value="clear-sched"]', rt.t.searchSetFlagClearSched);
+  setText('[data-act="search-next"] span', rt.t.findTitle);
+  setText('[data-act="search-prev"] span', rt.t.searchBackward);
+  setText('[data-act="search-replace"] span', rt.t.replaceTitle);
+  setText('[data-act="search-replace-all"] span', rt.t.searchReplaceAll);
+  setText('[data-act="search-close"] span', rt.t.closeTab);
+}
+
 export function openSearchDialog(replaceMode = false): void {
   const modal = document.querySelector<HTMLDivElement>("#search-modal");
   if (!modal) return;
+  relabelSearchDialog();
   document.querySelector<HTMLElement>("#search-title")!.textContent = replaceMode ? rt.t.replaceTitle : rt.t.findTitle;
   const replBox = document.querySelector<HTMLElement>("#search-replace-box");
   if (replBox) replBox.hidden = !replaceMode;

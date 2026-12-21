@@ -17,6 +17,7 @@ import {
   fontPrefsOf,
   normalizeLook,
   plainStyle,
+  sourceFontFallbacksOf,
   sizeCss,
   stylesOf,
   themeBackColor,
@@ -159,15 +160,22 @@ export function readMediaPostFields(form: HTMLFormElement): void {
   };
 }
 
-const DEFAULT_CODE_FONT = "FiraCode Light, FiraCode, Noto Sans Mono, monospace";
-
 function fillSourceFontField(form: HTMLFormElement, family: string): void {
-  const input = form.elements.namedItem("source_font_family") as HTMLInputElement | null;
-  const val = (family || DEFAULT_CODE_FONT).trim() || DEFAULT_CODE_FONT;
-  if (input) {
-    input.value = val;
+  const select = form.elements.namedItem("source_font_family") as HTMLSelectElement | null;
+  const val = (family || "PT Mono").trim() || "PT Mono";
+  if (select) {
+    select.innerHTML = "";
+    const choices = ["PT Mono", ...rt.fontChoices.filter((f) => f !== "PT Mono")];
+    if (!choices.includes(val)) choices.unshift(val);
+    for (const f of choices) {
+      const opt = document.createElement("option");
+      opt.value = f;
+      opt.textContent = f;
+      select.append(opt);
+    }
+    select.value = val;
   }
-  paintSourceFontSummary(val);
+  paintSourceFontSummary(rt.sourceFontFallbacksDraft);
 }
 
 export function openSettings(page = "general"): void {
@@ -279,6 +287,7 @@ export function openSettings(page = "general"): void {
   rt.styleDraft = structuredClone(stylesOf(rt.doc.settings));
   rt.printStyleDraft = structuredClone(rt.doc.settings.print_styles ?? defaultPrintStyles());
   rt.fontPrefsDraft = fontPrefsOf(rt.doc.settings);
+  rt.sourceFontFallbacksDraft = sourceFontFallbacksOf(rt.doc.settings);
   paintFontPrefsSummary();
   if (!rt.styleDraft.hover) {
     rt.styleDraft.hover = plainStyle();
@@ -319,7 +328,8 @@ export function applySettings(): void {
       source_tab_size: srcTabSize,
       source_indent_size: srcIndentSize,
       source_tab_as_spaces: srcTabAsSpaces,
-      source_font_family: (form.elements.namedItem("source_font_family") as HTMLSelectElement).value.trim(),
+      source_font_family: (form.elements.namedItem("source_font_family") as HTMLSelectElement).value.trim() || "PT Mono",
+      source_font_fallbacks: [...rt.sourceFontFallbacksDraft],
       source_font_size: sizeCss((form.elements.namedItem("source_font_size") as HTMLInputElement).value.trim()) || "14px",
       auto_pair_brackets: (form.elements.namedItem("auto_pair_brackets") as HTMLInputElement).checked,
       auto_pair_markdown: (form.elements.namedItem("auto_pair_markdown") as HTMLInputElement).checked,

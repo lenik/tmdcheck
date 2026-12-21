@@ -81,6 +81,7 @@ pub(crate) struct SettingsPatch {
     pub(crate) source_indent_size: Option<u8>,
     pub(crate) source_tab_as_spaces: Option<bool>,
     pub(crate) source_font_family: Option<String>,
+    pub(crate) source_font_fallbacks: Option<Vec<String>>,
     pub(crate) source_font_size: Option<String>,
     pub(crate) auto_pair_brackets: Option<bool>,
     pub(crate) auto_pair_markdown: Option<bool>,
@@ -361,6 +362,13 @@ pub(crate) async fn save_settings(
         }
         if let Some(v) = patch.source_font_family {
             cfg.source_font_family = v.trim().to_string();
+        }
+        if let Some(v) = patch.source_font_fallbacks {
+            cfg.source_font_fallbacks = v
+                .into_iter()
+                .map(|s| s.trim().to_string())
+                .filter(|s| !s.is_empty())
+                .collect();
         }
         if let Some(v) = patch.source_font_size {
             let trimmed = v.trim();
