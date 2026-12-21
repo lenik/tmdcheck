@@ -12,6 +12,7 @@ import {
   readImageExtraAttrs,
 } from "./media";
 import { compactEndDate, parseScheduleFromFields, scheduleKind, type Schedule } from "./schedule";
+import { rt } from "./state";
 import { extractEncField, getCachedDecryption } from "./crypto-blocks";
 import { parseTaskExtensionsFromFields, renderExtBadges, type TaskExtensions } from "./task-ext";
 import { buildSafeCssStyleFromAttrs, parseCssModifierBody, parseTaskSuffix } from "./task-syntax";
@@ -259,7 +260,7 @@ function taskPlugin(md: MarkdownIt): void {
           }
         }
         if (hasEnd) {
-          const endDate = compactEndDate(s.startDate, s.endDate);
+          const endDate = rt.doc.settings.show_full_datetime ? s.endDate : compactEndDate(s.startDate, s.endDate);
           parts.push(`<span class="task-time-edate">${md.utils.escapeHtml(endDate)}</span>`);
           parts.push(`<span class="task-time-etime">${md.utils.escapeHtml(s.endTime)}</span>`);
         }

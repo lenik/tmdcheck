@@ -502,6 +502,8 @@ pub struct AppConfig {
     pub priority_style: String,
     #[serde(default = "default_priority_symbol")]
     pub priority_symbol: String,
+    #[serde(default)]
+    pub show_full_datetime: bool,
     // Media files & insert behavior
     #[serde(default)]
     pub media_add_dot_slash: bool,
@@ -878,6 +880,7 @@ impl Default for AppConfig {
             git_blame_bubble_opacity: default_blame_opacity(),
             priority_style: default_priority_style(),
             priority_symbol: default_priority_symbol(),
+            show_full_datetime: false,
             media_add_dot_slash: false,
             media_auto_escape_url: true,
             media_insert_action: default_media_insert_action(),

@@ -71,7 +71,7 @@ export function alignScheduleColumns(root: HTMLElement): void {
       if (!hasStart && hasEnd && sharedStartDate && edate === sharedStartDate) {
         renderTimeSpans(t, edate, "", etime ? ".." : "", "", etime);
       } else {
-        const endDisp = hasEnd ? compactEndDate(sdate, edate) : "";
+        const endDisp = hasEnd ? (rt.doc.settings.show_full_datetime ? edate : compactEndDate(sdate, edate)) : "";
         renderTimeSpans(t, sdate, stime, hasStart && hasEnd ? ".." : "", endDisp, etime);
       }
     }

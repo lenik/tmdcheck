@@ -271,6 +271,7 @@ export function openSettings(page = "general"): void {
   (form.elements.namedItem("print_font_size") as HTMLInputElement).value = rt.doc.settings.print_font_size || "8pt";
   setSwitch("print_with_theme", rt.doc.settings.print_with_theme);
   setSwitch("confirm_before_print", Boolean(rt.doc.settings.confirm_before_print));
+  setSwitch("show_full_datetime", Boolean(rt.doc.settings.show_full_datetime));
   const localeSelect = form.elements.namedItem("locale") as HTMLSelectElement;
   const knownLocales = new Set(["en", "fr", "it", "de", "es", "zh_CN", "ja", "ko", "ar"]);
   localeSelect.value = knownLocales.has(rt.doc.settings.locale) ? rt.doc.settings.locale : "auto";
@@ -400,6 +401,7 @@ export function applySettings(): void {
       print_font_size: sizeCss((form.elements.namedItem("print_font_size") as HTMLInputElement).value.trim()) || "8pt",
       print_with_theme: (form.elements.namedItem("print_with_theme") as HTMLInputElement).checked,
       confirm_before_print: (form.elements.namedItem("confirm_before_print") as HTMLInputElement).checked,
+      show_full_datetime: (form.elements.namedItem("show_full_datetime") as HTMLInputElement).checked,
       printers: rt.printerDraft,
     },
   })

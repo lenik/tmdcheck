@@ -592,6 +592,7 @@ export const ja: Partial<Messages> = {
   priorityStyleFill: "塗りつぶし記号（中空〜塗りつぶし、例: ♥）",
   priorityStyleRepeat: "繰り返し記号（例: ⭐）",
   prioritySymbol: "優先度記号",
+  showFullDatetime: "完全な日時を表示",
   shareDoc: "ドキュメントを共有…",
   shareApp: "tmdcheck を共有…",
   shareTask: "タスクを共有…",

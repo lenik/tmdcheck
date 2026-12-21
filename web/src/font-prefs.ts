@@ -4,12 +4,26 @@ import { rt } from "./state";
 import type { FontPrefs } from "./types";
 import { applyFontPrefsCss, DEFAULT_SOURCE_FONT_STACK } from "./util/style";
 
-type FontKind = keyof FontPrefs;
+export type FontKind = keyof FontPrefs;
 
-let editingMode: "prefs" | "source" = "prefs";
-let editingKind: FontKind = "sans";
-let working: FontPrefs = { sans: [], serif: [], mono: [] };
-let workingSource: string[] = [];
+type FontPrefsSession =
+  | {
+      kind: "multi";
+      variants: readonly FontKind[];
+      active: FontKind;
+      working: Record<string, string[]>;
+      title: string;
+      onSave: (result: Record<string, string[]>) => void;
+    }
+  | {
+      kind: "single";
+      variants: readonly [];
+      working: string[];
+      title: string;
+      onSave: (result: string[]) => void;
+    };
+
+let session: FontPrefsSession | null = null;
 
 function parseFontList(raw: string): string[] {
   const parts = (raw || "")
@@ -20,14 +34,16 @@ function parseFontList(raw: string): string[] {
 }
 
 export function paintSourceFontSummary(value?: string): void {
-  const btn = document.querySelector<HTMLButtonElement>("#src-font-prefs-summary");
-  if (!btn) return;
-  const form = rt.settingsForm;
-  const input = form?.elements.namedItem("source_font_family") as HTMLInputElement | null;
+  const el = document.querySelector<HTMLElement>("#src-font-prefs-summary");
+  if (!el) return;
+  const input = rt.settingsForm?.elements.namedItem("source_font_family") as HTMLInputElement | null;
   const raw = value ?? input?.value ?? rt.doc.settings.source_font_family ?? DEFAULT_SOURCE_FONT_STACK;
   const list = parseFontList(raw);
-  btn.textContent = list.join(", ");
-  btn.title = `${rt.t.srcFontFamily} — ${rt.t.fontPrefsHint}`;
+  el.textContent = list.join(", ");
+  const btn = el.closest<HTMLElement>("[data-act='open-source-font-prefs']");
+  if (btn) {
+    btn.title = `${rt.t.srcFontFamily} — ${rt.t.fontPrefsHint}`;
+  }
 }
 
 export function fontPrefsSummaryText(prefs: FontPrefs = rt.fontPrefsDraft): string {
@@ -51,15 +67,21 @@ export function paintFontPrefsSummary(): void {
 
 function paintKindTabs(): void {
   const tabRow = rt.fontPrefsEl.querySelector<HTMLElement>("[data-font-kind]")?.parentElement;
+  const hasVariants = Boolean(session && session.variants.length > 0);
   if (tabRow) {
-    tabRow.hidden = editingMode === "source";
+    tabRow.hidden = !hasVariants;
   }
   const titleEl = rt.fontPrefsEl.querySelector<HTMLElement>("#font-prefs-title");
-  if (titleEl) {
-    titleEl.textContent = editingMode === "source" ? rt.t.srcFontFamily : rt.t.fontPrefs;
+  if (titleEl && session) {
+    titleEl.textContent = session.title;
   }
+  if (!session || session.kind === "single") return;
+  const active = session.active;
+  const allowed = new Set<string>(session.variants);
   rt.fontPrefsEl.querySelectorAll<HTMLButtonElement>("[data-font-kind]").forEach((btn) => {
-    btn.classList.toggle("active", btn.dataset.fontKind === editingKind);
+    const kind = btn.dataset.fontKind || "";
+    btn.hidden = !allowed.has(kind);
+    btn.classList.toggle("active", kind === active);
   });
 }
 
@@ -82,23 +104,25 @@ function paintFontPicker(): void {
 }
 
 function currentItems(): string[] {
-  return editingMode === "source" ? workingSource : working[editingKind];
+  if (!session) return [];
+  if (session.kind === "single") return session.working;
+  return session.working[session.active] ?? (session.working[session.active] = []);
 }
 
 function paintFontList(): void {
   const listEl = rt.fontPrefsEl.querySelector<HTMLDivElement>("#font-prefs-list");
-  if (!listEl) return;
+  if (!listEl || !session) return;
   const items = currentItems();
   listEl.innerHTML = "";
   if (!items.length) {
     const empty = document.createElement("div");
     empty.className = "font-prefs-empty";
     empty.textContent =
-      editingMode === "source"
+      session.kind === "single"
         ? "monospace"
-        : editingKind === "serif"
+        : session.active === "serif"
           ? "serif"
-          : editingKind === "mono"
+          : session.active === "mono"
             ? "monospace"
             : "sans-serif";
     listEl.append(empty);
@@ -153,25 +177,47 @@ function paintFontList(): void {
   });
 }
 
-export function openFontPrefsDialog(initialKind: FontKind = "sans"): void {
-  editingMode = "prefs";
-  working = {
-    sans: [...rt.fontPrefsDraft.sans],
-    serif: [...rt.fontPrefsDraft.serif],
-    mono: [...rt.fontPrefsDraft.mono],
-  };
-  editingKind = initialKind;
-  void loadFonts().then(() => paintFontPicker());
-  paintKindTabs();
-  paintFontPicker();
-  paintFontList();
-  rt.fontPrefsEl.hidden = false;
-}
-
-export function openSourceFontDialog(): void {
-  editingMode = "source";
-  const input = rt.settingsForm?.elements.namedItem("source_font_family") as HTMLInputElement | null;
-  workingSource = parseFontList(input?.value || rt.doc.settings.source_font_family || DEFAULT_SOURCE_FONT_STACK);
+export function openFontPrefsDialog(
+  variants: readonly FontKind[],
+  initial: Record<string, string[]>,
+  onSave: (result: Record<string, string[]>) => void,
+  title?: string,
+): void;
+export function openFontPrefsDialog(
+  variants: readonly [],
+  initial: string[],
+  onSave: (result: string[]) => void,
+  title?: string,
+): void;
+export function openFontPrefsDialog(
+  variants: readonly FontKind[] | readonly [],
+  initial: Record<string, string[]> | string[],
+  onSave: ((result: Record<string, string[]>) => void) | ((result: string[]) => void),
+  title = rt.t.fontPrefs,
+): void {
+  if (variants.length === 0) {
+    session = {
+      kind: "single",
+      variants: [],
+      working: [...(initial as string[])],
+      title,
+      onSave: onSave as (result: string[]) => void,
+    };
+  } else {
+    const map: Record<string, string[]> = {};
+    const src = initial as Record<string, string[]>;
+    for (const v of variants) {
+      map[v] = [...(src[v] ?? [])];
+    }
+    session = {
+      kind: "multi",
+      variants,
+      active: variants[0],
+      working: map,
+      title,
+      onSave: onSave as (result: Record<string, string[]>) => void,
+    };
+  }
   void loadFonts().then(() => paintFontPicker());
   paintKindTabs();
   paintFontPicker();
@@ -181,6 +227,7 @@ export function openSourceFontDialog(): void {
 
 export function closeFontPrefsDialog(): void {
   rt.fontPrefsEl.hidden = true;
+  session = null;
 }
 
 function addSelectedFont(): void {
@@ -200,13 +247,44 @@ function addSelectedFont(): void {
 export function wireFontPrefs(): void {
   document.querySelectorAll<HTMLElement>('[data-act="open-font-prefs"]').forEach((btn) => {
     btn.addEventListener("click", () => {
-      openFontPrefsDialog("sans");
+      openFontPrefsDialog(
+        ["sans", "serif", "mono"],
+        rt.fontPrefsDraft,
+        (result) => {
+          rt.fontPrefsDraft = {
+            sans: [...(result.sans ?? [])],
+            serif: [...(result.serif ?? [])],
+            mono: [...(result.mono ?? [])],
+          };
+          applyFontPrefsCss(rt.fontPrefsDraft);
+          paintFontPrefsSummary();
+          paintStyleSample("screen");
+          paintStyleSample("print");
+          paintStateStyles();
+          applySettings();
+        },
+        rt.t.fontPrefs,
+      );
     });
   });
 
   document.querySelectorAll<HTMLElement>('[data-act="open-source-font-prefs"]').forEach((btn) => {
     btn.addEventListener("click", () => {
-      openSourceFontDialog();
+      const input = rt.settingsForm?.elements.namedItem("source_font_family") as HTMLInputElement | null;
+      const initial = parseFontList(input?.value || rt.doc.settings.source_font_family || DEFAULT_SOURCE_FONT_STACK);
+      openFontPrefsDialog(
+        [],
+        initial,
+        (list) => {
+          const joined = list.length > 0 ? list.join(", ") : DEFAULT_SOURCE_FONT_STACK;
+          if (input) {
+            input.value = joined;
+          }
+          paintSourceFontSummary(joined);
+          applySettings();
+        },
+        rt.t.srcFontFamily,
+      );
     });
   });
 
@@ -218,9 +296,10 @@ export function wireFontPrefs(): void {
 
   rt.fontPrefsEl.querySelectorAll<HTMLButtonElement>("[data-font-kind]").forEach((btn) => {
     btn.addEventListener("click", () => {
+      if (!session || session.kind === "single") return;
       const kind = btn.dataset.fontKind as FontKind | undefined;
-      if (kind === "sans" || kind === "serif" || kind === "mono") {
-        editingKind = kind;
+      if (kind && session.variants.includes(kind)) {
+        session.active = kind;
         paintKindTabs();
         paintFontList();
       }
@@ -243,28 +322,16 @@ export function wireFontPrefs(): void {
   });
 
   rt.fontPrefsEl.querySelector('[data-act="font-prefs-ok"]')?.addEventListener("click", () => {
-    if (editingMode === "source") {
-      const joined = workingSource.length > 0 ? workingSource.join(", ") : DEFAULT_SOURCE_FONT_STACK;
-      const input = rt.settingsForm?.elements.namedItem("source_font_family") as HTMLInputElement | null;
-      if (input) {
-        input.value = joined;
+    if (!session) return;
+    if (session.kind === "single") {
+      session.onSave([...session.working]);
+    } else {
+      const out: Record<string, string[]> = {};
+      for (const v of session.variants) {
+        out[v] = [...(session.working[v] ?? [])];
       }
-      paintSourceFontSummary(joined);
-      applySettings();
-      closeFontPrefsDialog();
-      return;
+      session.onSave(out);
     }
-    rt.fontPrefsDraft = {
-      sans: [...working.sans],
-      serif: [...working.serif],
-      mono: [...working.mono],
-    };
-    applyFontPrefsCss(rt.fontPrefsDraft);
-    paintFontPrefsSummary();
-    paintStyleSample("screen");
-    paintStyleSample("print");
-    paintStateStyles();
-    applySettings();
     closeFontPrefsDialog();
   });
 }

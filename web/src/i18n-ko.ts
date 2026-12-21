@@ -586,6 +586,7 @@ export const ko: Partial<Messages> = {
   priorityStyleFill: "채우기 기호 (빈 모양~채워진 모양, 예: ♥)",
   priorityStyleRepeat: "반복 기호 (예: ⭐)",
   prioritySymbol: "우선순위 기호",
+  showFullDatetime: "전체 날짜 및 시간 표시",
   shareDoc: "문서 공유…",
   shareApp: "tmdcheck 공유…",
   shareTask: "작업 공유…",

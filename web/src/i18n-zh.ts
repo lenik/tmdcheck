@@ -460,6 +460,7 @@ export const zh_CN: Messages = {
   priorityStyleFill: "填充符号（空心到实心，如 ♥）",
   priorityStyleRepeat: "重复符号（如 ⭐）",
   prioritySymbol: "优先级符号",
+  showFullDatetime: "显示完整日期时间",
   shareDoc: "分享文档…",
   shareApp: "推荐分享 tmdcheck…",
   shareTask: "分享任务…",

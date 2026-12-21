@@ -136,6 +136,7 @@ export function applyChrome(): void {
   set("#opt-prio-fill", rt.t.priorityStyleFill);
   set("#opt-prio-repeat", rt.t.priorityStyleRepeat);
   labeled("#lab-priority-symbol", icons.sort, rt.t.prioritySymbol);
+  labeled("#lab-show-full-datetime", icons.clock, rt.t.showFullDatetime);
   tip('[data-act="set-priority"]', rt.t.taskPriority);
   tip('[data-act="share-doc"]', rt.t.shareDoc);
   tip('[data-act="share-app"]', rt.t.shareApp);

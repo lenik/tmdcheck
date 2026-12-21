@@ -36,6 +36,9 @@ tmdcheck (0.2.6) UNRELEASED; urgency=medium
   * Update Knowledge Graph and forward-arrow Share icons, move Task RMB
     Share to bottom, and move Show Group Header into Task -> Group By
     submenu.
+  * Fix Priority appearance persistence in SettingsDto, add Show full
+    date and time setting under Appearance, and unify Editor/Styles Font
+    Preferences dialog via a variants parameter.
 
  -- Lenik (谢继雷) <lenik@bodz.net>  Mon, 21 Dec 2026 04:00:24 +0800
 

@@ -170,9 +170,13 @@ rt.app.innerHTML = `
               <div class="setting-row inline-field"><span class="setting-label" id="lab-src-indent-size"></span><span class="inline-unit"><input class="inline-num short" type="number" name="source_indent_size" min="1" max="16" placeholder="4" /><span id="lab-src-indent-chars"></span></span></div>
               <div class="setting-row"><span class="setting-label" id="lab-src-tab-spaces"></span><button type="button" class="switch" role="switch" data-switch="source_tab_as_spaces"></button><input type="checkbox" name="source_tab_as_spaces" hidden /></div>
               <div class="style-grid">
-                <div class="stack"><span id="lab-src-font"></span><button type="button" class="font-prefs-btn" data-act="open-source-font-prefs" id="src-font-prefs-summary"></button><input type="hidden" name="source_font_family" /></div>
                 <label class="stack"><span id="lab-src-font-size"></span><input name="source_font_size" placeholder="14px" /></label>
               </div>
+              <button type="button" class="font-prefs-link" data-act="open-source-font-prefs">
+                <span class="font-prefs-link-title" id="lab-src-font"></span>
+                <span class="font-prefs-link-text" id="src-font-prefs-summary"></span>
+              </button>
+              <input type="hidden" name="source_font_family" />
               <div class="settings-group-title" id="grp-auto-pair"></div>
               <div class="setting-row"><span class="setting-label" id="lab-auto-pair-brackets"></span><button type="button" class="switch" role="switch" data-switch="auto_pair_brackets"></button><input type="checkbox" name="auto_pair_brackets" hidden /></div>
               <div class="setting-row"><span class="setting-label" id="lab-auto-pair-md"></span><button type="button" class="switch" role="switch" data-switch="auto_pair_markdown"></button><input type="checkbox" name="auto_pair_markdown" hidden /></div>
@@ -393,6 +397,7 @@ rt.app.innerHTML = `
                 </select>
               </label>
               <div class="setting-row inline-field"><span class="setting-label" id="lab-priority-symbol"></span><input class="inline-num short" type="text" name="priority_symbol" maxlength="4" placeholder="♥️" /></div>
+              <div class="setting-row"><span class="setting-label" id="lab-show-full-datetime"></span><button type="button" class="switch" role="switch" data-switch="show_full_datetime"></button><input type="checkbox" name="show_full_datetime" hidden /></div>
             </section>
             <section class="settings-page" data-settings-page="styles" data-style-scope="screen" hidden>
               <div class="style-pick">

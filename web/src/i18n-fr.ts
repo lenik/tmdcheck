@@ -586,6 +586,7 @@ export const fr: Partial<Messages> = {
   priorityStyleFill: "Symbole rempli (creux à plein, ex. ♥)",
   priorityStyleRepeat: "Symbole répété (ex. ⭐)",
   prioritySymbol: "Symbole de priorité",
+  showFullDatetime: "Afficher la date et l'heure complètes",
   shareDoc: "Partager le document…",
   shareApp: "Partager tmdcheck…",
   shareTask: "Partager la tâche…",

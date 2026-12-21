@@ -586,6 +586,7 @@ export const es: Partial<Messages> = {
   priorityStyleFill: "Símbolo de relleno (hueco a sólido, ej. ♥)",
   priorityStyleRepeat: "Símbolo repetido (ej. ⭐)",
   prioritySymbol: "Símbolo de prioridad",
+  showFullDatetime: "Mostrar fecha y hora completas",
   shareDoc: "Compartir documento…",
   shareApp: "Compartir tmdcheck…",
   shareTask: "Compartir tarea…",

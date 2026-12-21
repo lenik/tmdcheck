@@ -586,6 +586,7 @@ export const ar: Partial<Messages> = {
   priorityStyleFill: "رمز مملوء (مفرغ إلى ممتلئ، مثل ♥)",
   priorityStyleRepeat: "رمز مكرر (مثل ⭐)",
   prioritySymbol: "رمز الأولوية",
+  showFullDatetime: "إظهار التاريخ والوقت بالكامل",
   shareDoc: "مشاركة المستند…",
   shareApp: "مشاركة tmdcheck…",
   shareTask: "مشاركة المهمة…",

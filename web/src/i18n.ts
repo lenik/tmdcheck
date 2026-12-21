@@ -481,6 +481,7 @@ const en = {
   priorityStyleFill: "Fill symbol (hollow to solid, e.g. ♥)",
   priorityStyleRepeat: "Repeat symbol (e.g. ⭐)",
   prioritySymbol: "Priority symbol",
+  showFullDatetime: "Show full date and time",
   shareDoc: "Share Document…",
   shareApp: "Share tmdcheck…",
   shareTask: "Share Task…",

@@ -94,6 +94,7 @@ pub(crate) struct SettingsPatch {
     pub(crate) git_blame_bubble_opacity: Option<u8>,
     pub(crate) priority_style: Option<String>,
     pub(crate) priority_symbol: Option<String>,
+    pub(crate) show_full_datetime: Option<bool>,
     pub(crate) media_add_dot_slash: Option<bool>,
     pub(crate) media_auto_escape_url: Option<bool>,
     pub(crate) media_insert_action: Option<String>,
@@ -391,6 +392,7 @@ pub(crate) async fn save_settings(
                 cfg.priority_symbol = trimmed.chars().take(4).collect();
             }
         }
+        if let Some(v) = patch.show_full_datetime { cfg.show_full_datetime = v; }
         if let Some(v) = patch.media_add_dot_slash { cfg.media_add_dot_slash = v; }
         if let Some(v) = patch.media_auto_escape_url { cfg.media_auto_escape_url = v; }
         if let Some(v) = patch.media_insert_action { cfg.media_insert_action = normalize_media_insert_action(&v); }
