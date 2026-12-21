@@ -976,7 +976,7 @@ rt.menuEl.addEventListener("click", (event) => {
   }
   if (act === "edit-fg") { openColorDialog("fg"); return; }
   if (act === "edit-bg") { openColorDialog("bg"); return; }
-  if (["print", "print-preview", "print-settings", "private", "edit-schedule", "share-task", "row-above", "row-below", "row-delete", "col-left", "col-right", "col-delete"].includes(act || "")) {
+  if (["print", "print-preview", "print-settings", "private", "edit-schedule", "share-task", "list-numbers", "list-bullets", "list-tasks", "row-above", "row-below", "row-delete", "col-left", "col-right", "col-delete"].includes(act || "")) {
     runMenuAct(act!);
   }
   if (act === "new-tab") void onNew();

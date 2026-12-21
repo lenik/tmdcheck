@@ -528,8 +528,9 @@ window.addEventListener("keydown", (event) => {
     return;
   }
   if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && ["b", "i", "u"].includes(event.key.toLowerCase())) {
-    const inSource = asMode(rt.doc.mode) === "source" || sourceFocused();
-    if (inSource) {
+    const active = document.activeElement as HTMLElement | null;
+    const inField = active && (active.tagName === "INPUT" || active.tagName === "TEXTAREA");
+    if (!inField && rt.settingsEl.hidden && !rt.openMenu) {
       event.preventDefault();
       const key = event.key.toLowerCase();
       formatSelection(key === "b" ? "bold" : key === "i" ? "italic" : "underline");
