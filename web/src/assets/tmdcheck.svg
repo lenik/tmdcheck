@@ -6,8 +6,8 @@
       <stop offset="100%" stop-color="#3a3a3c"/>
     </linearGradient>
   </defs>
-  <!-- Continuous left stem + sharp chiseled M-checkmark with lifted tail -->
-  <path d="M10 52V22L29 46.8L56 12" fill="none" stroke="url(#iosGray)" stroke-width="6.5" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="16"/>
+  <!-- Continuous low left stem + prominent sweeping checkmark -->
+  <path d="M10 52V33L28 46.8L56 11" fill="none" stroke="url(#iosGray)" stroke-width="6.5" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="16"/>
   <!-- Right short vertical stem, bottom-aligned at y=52 -->
   <path d="M52 33V52" fill="none" stroke="url(#iosGray)" stroke-width="6.5" stroke-linecap="butt"/>
 </svg>
