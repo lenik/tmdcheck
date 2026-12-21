@@ -1,10 +1,14 @@
+import { onMode } from "./doc";
+import { asMode } from "./scroll-sync";
 import { rt } from "./state";
+import type { Mode } from "./types";
 import { escHtml } from "./util/dom";
 
 const TOUR_DONE_KEY = "tmdcheck.tourDone.v1";
 
 type TourStep = {
   target?: string;
+  mode?: Mode;
   title: () => string;
   body: () => string;
 };
@@ -20,22 +24,43 @@ const STEPS: TourStep[] = [
     body: () => rt.t.tourModesBody,
   },
   {
-    target: ".tool-group.views",
-    title: () => rt.t.tourViewsTitle,
-    body: () => rt.t.tourViewsBody,
+    target: '[data-act="immersive-asr"]',
+    title: () => rt.t.tourAsrTitle,
+    body: () => rt.t.tourAsrBody,
+  },
+  {
+    target: '[data-act="insert-media"]',
+    title: () => rt.t.tourMediaTitle,
+    body: () => rt.t.tourMediaBody,
+  },
+  {
+    target: '[data-act="format-fg"]',
+    title: () => rt.t.tourColorTitle,
+    body: () => rt.t.tourColorBody,
+  },
+  {
+    target: '[data-mode="kanban"]',
+    mode: "kanban",
+    title: () => rt.t.tourKanbanTitle,
+    body: () => rt.t.tourKanbanBody,
+  },
+  {
+    target: '#menubar [data-menu="task"]',
+    title: () => rt.t.tourAgendaTitle,
+    body: () => rt.t.tourAgendaBody,
   },
   {
     target: '[data-act="done"]',
-    title: () => rt.t.tourTasksTitle,
-    body: () => rt.t.tourTasksBody,
+    title: () => rt.t.tourOrganizeTitle,
+    body: () => rt.t.tourOrganizeBody,
   },
   {
-    target: '[data-act="insert-list"]',
-    title: () => rt.t.tourInsertTitle,
-    body: () => rt.t.tourInsertBody,
+    target: '[data-act="print"]',
+    title: () => rt.t.tourPrintTitle,
+    body: () => rt.t.tourPrintBody,
   },
   {
-    target: ".status",
+    target: "#state",
     title: () => rt.t.tourStatusTitle,
     body: () => rt.t.tourStatusBody,
   },
@@ -49,6 +74,7 @@ let overlayEl: HTMLDivElement | null = null;
 let spotlightEl: HTMLDivElement | null = null;
 let cardEl: HTMLDivElement | null = null;
 let stepIdx = 0;
+let savedMode: Mode | null = null;
 
 function markTourDone(): void {
   try {
@@ -58,8 +84,16 @@ function markTourDone(): void {
   }
 }
 
+function restoreTourMode(): void {
+  if (savedMode && asMode(rt.doc.mode) !== savedMode) {
+    void onMode(savedMode);
+  }
+  savedMode = null;
+}
+
 export function closeGuidedTour(markDone = true): void {
   if (markDone) markTourDone();
+  restoreTourMode();
   window.removeEventListener("keydown", onTourKey, true);
   window.removeEventListener("resize", renderStep);
   overlayEl?.remove();
@@ -96,6 +130,15 @@ function onTourKey(event: KeyboardEvent): void {
 function renderStep(): void {
   if (!overlayEl || !spotlightEl || !cardEl) return;
   const step = STEPS[stepIdx];
+  if (step.mode) {
+    if (!savedMode) savedMode = asMode(rt.doc.mode);
+    if (asMode(rt.doc.mode) !== step.mode) {
+      void onMode(step.mode);
+    }
+  } else if (savedMode) {
+    restoreTourMode();
+  }
+
   const targetEl = step.target ? document.querySelector<HTMLElement>(step.target) : null;
   const rect = targetEl && !targetEl.hidden ? targetEl.getBoundingClientRect() : null;
   const hasRect = Boolean(rect && rect.width > 0 && rect.height > 0);
@@ -128,8 +171,7 @@ function renderStep(): void {
     </div>
   `;
 
-  // Position card near target or centered
-  const cw = Math.min(380, window.innerWidth - 28);
+  const cw = Math.min(390, window.innerWidth - 28);
   cardEl.style.width = `${cw}px`;
   const ch = cardEl.offsetHeight || 168;
   if (hasRect && rect) {

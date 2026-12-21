@@ -647,7 +647,21 @@ pub(crate) fn list_demos(locale: Option<String>) -> Vec<String> {
             .filter_map(|p| p.file_name().map(|n| n.to_string_lossy().into_owned()))
             .collect();
         if !names.is_empty() {
-            names.sort();
+            const ORDER: &[&str] = &[
+                "overview.md",
+                "features.tmd",
+                "schedules.tmd",
+                "roadmap.tmd",
+                "printing.tmd",
+                "print sample.tmd",
+            ];
+            names.sort_by(|a, b| {
+                let al = a.to_ascii_lowercase();
+                let bl = b.to_ascii_lowercase();
+                let ai = ORDER.iter().position(|&x| x == al).unwrap_or(usize::MAX);
+                let bi = ORDER.iter().position(|&x| x == bl).unwrap_or(usize::MAX);
+                ai.cmp(&bi).then_with(|| al.cmp(&bl))
+            });
             return names
                 .into_iter()
                 .map(|name| {

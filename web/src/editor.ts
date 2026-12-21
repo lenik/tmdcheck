@@ -532,8 +532,33 @@ export function setEditorDoc(view: EditorView, doc: string, resetHistory = false
   const head = Math.max(0, Math.min(selection.head, max));
   const top = view.scrollDOM.scrollTop;
   const left = view.scrollDOM.scrollLeft;
+
+  let changes: { from: number; to: number; insert: string } | undefined;
+  if (current !== doc) {
+    if (resetHistory) {
+      changes = { from: 0, to: current.length, insert: doc };
+    } else {
+      let start = 0;
+      const minLen = Math.min(current.length, doc.length);
+      while (start < minLen && current.charCodeAt(start) === doc.charCodeAt(start)) {
+        start += 1;
+      }
+      let endCur = current.length;
+      let endDoc = doc.length;
+      while (
+        endCur > start &&
+        endDoc > start &&
+        current.charCodeAt(endCur - 1) === doc.charCodeAt(endDoc - 1)
+      ) {
+        endCur -= 1;
+        endDoc -= 1;
+      }
+      changes = { from: start, to: endCur, insert: doc.slice(start, endDoc) };
+    }
+  }
+
   view.dispatch({
-    changes: current === doc ? undefined : { from: 0, to: current.length, insert: doc },
+    changes,
     selection: { anchor, head },
     scrollIntoView: false,
     annotations: recordHistory ? undefined : Transaction.addToHistory.of(false),
@@ -541,6 +566,12 @@ export function setEditorDoc(view: EditorView, doc: string, resetHistory = false
   });
   view.scrollDOM.scrollTop = top;
   view.scrollDOM.scrollLeft = left;
+  if (!resetHistory) {
+    requestAnimationFrame(() => {
+      view.scrollDOM.scrollTop = top;
+      view.scrollDOM.scrollLeft = left;
+    });
+  }
 }
 
 export function setEditorIndent(view: EditorView, tabSize: number, tabAsSpaces: boolean, indentSize: number): void {

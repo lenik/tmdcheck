@@ -46,6 +46,12 @@ tmdcheck (0.2.6) UNRELEASED; urgency=medium
     File menu, add gap to repeat priority symbols, add clickable
     priority symbol presets, move Show full date and time after Display
     schedule, and fix RMB menu/submenu viewport overflow.
+  * Expand Guided Tour (ASR, smart media, Kanban color sync + live
+    switch, Agenda, sort/group/number, label printing, bottom-left
+    status), order demo docs logically, eliminate Source scroll jumps
+    via minimal-diff setEditorDoc, enable Ctrl+B/I/U on selected Preview
+    tasks, fix Revert with autosave + confirmation, and add List type
+    switcher (Numbers/Bullets/Tasks) in RMB and Edit menu.
 
  -- Lenik (谢继雷) <lenik@bodz.net>  Mon, 21 Dec 2026 04:00:24 +0800
 

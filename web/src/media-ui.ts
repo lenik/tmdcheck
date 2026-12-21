@@ -3,7 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { showMenu, type ContextMenuItem } from "./components/context-menu";
 import { hidePick } from "./components/grid-picker";
 import { applyDoc } from "./doc";
-import { actionLines, insertSnippet } from "./edit-actions";
+import { actionLines, insertSnippet, isListOrTaskLine } from "./edit-actions";
 import { paintRecordingStatus, paintStatus } from "./preview-ui";
 import { insertTranscript } from "./speech";
 import { rt } from "./state";
@@ -286,6 +286,17 @@ export function previewContextItems(
         ],
       },
     );
+  }
+  if (task || isListOrTaskLine(line)) {
+    items.push({
+      label: rt.t.listMenu,
+      act: "list-type",
+      submenu: [
+        { label: rt.t.listNumbers, act: "list-numbers" },
+        { label: rt.t.listBullets, act: "list-bullets" },
+        { label: rt.t.listTasks, act: "list-tasks" },
+      ],
+    });
   }
   if (table) {
     items.push(

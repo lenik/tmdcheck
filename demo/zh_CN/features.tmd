@@ -25,7 +25,7 @@
 任务行末尾的标准顺序：
 `任务文本 {.class} {key=val} [ key:: value ] ^id`
 
-- [ ] 带私有标记、自定义样式和元数据的任务 {.private} {color=#0a66c2} [ priority:: 1 ] [ est:: 45m ] [ spent:: 15m ] [ assignee:: alice ] [ tag:: core,ux ] [ note:: 预览中自动隐藏 ] ^feat-full
+- [ ] 带私有标记、自定义样式和元数据的任务 {.private} {color=#0a66c2} [ est:: 45m ] [ spent:: 15m ] [ assignee:: alice ] [ tag:: core,ux ] [ note:: 预览中自动隐藏 ] ^feat-full
 - [ ] 这是一段较长的任务描述，用于展示当任务文本跨越多行时，第二行及后续文字会在右侧日程标签下方自然环绕并占满整行宽度 [ repeat:: every wed,fri 10:00 .. 12:30 ] ^feat-wrap
 - [ ] 带起止时间的日程任务 [ started:: 2026-12-20 09:00 ] [ due:: 2026-12-20 11:30 ] [ priority:: 2 ] ^feat-range
 - [ ] 无法识别的 `[ key:: value ]` 字段会在预览界面隐藏，但保存时无损保留 [ internal_ref:: T-4092 ] [ sprint:: W51 ] ^feat-hidden

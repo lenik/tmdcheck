@@ -13,6 +13,8 @@ import {
   redoEdit,
   togglePrivate,
   undoEdit,
+  convertListType,
+  hasActiveListOrTask,
 } from "../edit-actions";
 import { convertSelection, showMediaMenu, toggleRecord, toolAnchor } from "../media-ui";
 import { fileIcon, navChildren, toggleNav } from "../nav";
@@ -86,7 +88,7 @@ export function menuItems(id: string): MenuItem[] {
       { label: "", act: "", sep: true },
       { label: rt.t.save, act: "save", accel: "Ctrl+S", disabled: !rt.doc.dirty },
       { label: rt.t.saveAs, act: "saveas", accel: "Ctrl+Shift+S" },
-      { label: rt.t.revertFile, act: "revert", disabled: !rt.doc.dirty },
+      { label: rt.t.revertFile, act: "revert", disabled: !(rt.doc.can_revert ?? rt.doc.dirty) },
       { label: rt.t.autosave, act: "autosave", accel: "Ctrl+Shift+A", checked: rt.doc.settings.autosave },
       { label: "", act: "", sep: true },
       { label: rt.t.print, act: "print", accel: "Ctrl+P" },
@@ -131,6 +133,20 @@ export function menuItems(id: string): MenuItem[] {
       { label: rt.t.paste, act: "paste", accel: "Ctrl+V" },
       { label: "", act: "", sep: true },
       { label: rt.t.deleteItem, act: "delete", accel: "Ctrl+D" },
+      ...(hasActiveListOrTask()
+        ? [
+            { label: "", act: "", sep: true },
+            {
+              label: rt.t.listMenu,
+              act: "list-type",
+              submenu: [
+                { label: rt.t.listNumbers, act: "list-numbers" },
+                { label: rt.t.listBullets, act: "list-bullets" },
+                { label: rt.t.listTasks, act: "list-tasks" },
+              ],
+            },
+          ]
+        : []),
       { label: "", act: "", sep: true },
       { label: rt.t.settings, act: "settings", accel: "Ctrl+," },
     ];
@@ -526,9 +542,22 @@ export function runMenuAct(act: string): void {
     return;
   }
   if (act === "revert") {
+    if (!window.confirm(rt.t.revertConfirm)) return;
     void invoke<DocumentDto>("revert_document")
       .then((next) => applyDoc(next, true))
       .catch((err) => showAlert(String(err)));
+    return;
+  }
+  if (act === "list-numbers") {
+    void convertListType("numbers");
+    return;
+  }
+  if (act === "list-bullets") {
+    void convertListType("bullets");
+    return;
+  }
+  if (act === "list-tasks") {
+    void convertListType("tasks");
     return;
   }
   if (act === "new" || act === "new-tab") void onNew();

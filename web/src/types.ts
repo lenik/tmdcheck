@@ -185,6 +185,7 @@ export type DocumentDto = {
   path: string | null;
   content: string;
   dirty: boolean;
+  can_revert?: boolean;
   save_count: number;
   mode: string;
   tab_id: number;

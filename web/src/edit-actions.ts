@@ -851,3 +851,75 @@ export async function insertSnippet(text: string, caretOffset?: number): Promise
     }
   }
 }
+
+const LIST_LINE_RE = /^(\s*(?:>\s*)*)(?:([-+*])|(\d+)([.)]))\s+(?:\[([ xX\-/])\]\s+)?(.*)$/;
+
+export function isListOrTaskLine(lineNo: number): boolean {
+  const lines = rt.doc.content.split("\n");
+  if (lineNo < 1 || lineNo > lines.length) return false;
+  return LIST_LINE_RE.test(lines[lineNo - 1] ?? "");
+}
+
+export function hasActiveListOrTask(): boolean {
+  if (rt.selectedLines.some((ln) => isListOrTaskLine(ln))) return true;
+  if (isListOrTaskLine(rt.focusLine)) return true;
+  if (rt.editor) {
+    const ln = rt.editor.state.doc.lineAt(rt.editor.state.selection.main.head).number;
+    if (isListOrTaskLine(ln)) return true;
+  }
+  return false;
+}
+
+export async function convertListType(target: "numbers" | "bullets" | "tasks"): Promise<void> {
+  const lines = rt.doc.content.split("\n");
+  const picked = actionLines().filter((ln) => ln >= 1 && ln <= lines.length);
+  const targets =
+    picked.length > 0
+      ? picked
+      : [Math.max(1, Math.min(lines.length, rt.focusLine || 1))];
+  const sorted = [...new Set(targets)].sort((a, b) => a - b);
+  let num = 1;
+  let changed = false;
+  for (let i = 0; i < sorted.length; i += 1) {
+    const ln = sorted[i];
+    if (i > 0 && ln !== sorted[i - 1] + 1) {
+      num = 1;
+    }
+    const raw = lines[ln - 1] ?? "";
+    const m = LIST_LINE_RE.exec(raw);
+    if (!m) {
+      const indent = /^(\s*)/.exec(raw)?.[1] ?? "";
+      const body = raw.slice(indent.length);
+      if (!body.trim()) continue;
+      if (target === "numbers") {
+        lines[ln - 1] = `${indent}${num}. ${body}`;
+        num += 1;
+      } else if (target === "bullets") {
+        lines[ln - 1] = `${indent}- ${body}`;
+      } else {
+        lines[ln - 1] = `${indent}- [ ] ${body}`;
+      }
+      changed = true;
+      continue;
+    }
+    const prefix = m[1] ?? "";
+    const body = m[6] ?? "";
+    let next = raw;
+    if (target === "numbers") {
+      next = `${prefix}${num}. ${body}`;
+      num += 1;
+    } else if (target === "bullets") {
+      next = `${prefix}- ${body}`;
+    } else {
+      const box = m[5] ?? " ";
+      next = `${prefix}- [${box}] ${body}`;
+    }
+    if (next !== raw) {
+      lines[ln - 1] = next;
+      changed = true;
+    }
+  }
+  if (!changed) return;
+  const doc = await invoke<DocumentDto>("update_content", { content: lines.join("\n") });
+  applyDoc(doc, true);
+}
