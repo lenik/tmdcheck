@@ -159,12 +159,11 @@ export function renderPriorityGlyph(priority: number): string {
   const p = Math.max(1, Math.min(5, Math.round(priority)));
   const style = rt.doc.settings.priority_style === "repeat" ? "repeat" : "fill";
   const sym = (rt.doc.settings.priority_symbol || "♥️").trim() || "♥️";
-  const level = 6 - p; // P1=5 (highest), P5=1 (lowest)
   if (style === "repeat") {
-    return `<span class="prio-repeat">${escHtml(sym.repeat(level))}</span>`;
+    return `<span class="prio-repeat">${escHtml(sym.repeat(p))}</span>`;
   }
-  // Hollow (0%/20%) -> solid (100%)
-  const pct = p === 5 ? 0 : p === 4 ? 32 : p === 3 ? 56 : p === 2 ? 78 : 100;
+  // 1: hollow (0%), 2: 1/4 (25%), 3: 1/2 (50%), 4: 3/4 (75%), 5: solid (100%)
+  const pct = (p - 1) * 25;
   return `<span class="prio-fill-wrap" style="--prio-clip:${100 - pct}%"><span class="prio-fill-bg">${escHtml(sym)}</span><span class="prio-fill-fg">${escHtml(sym)}</span></span>`;
 }
 

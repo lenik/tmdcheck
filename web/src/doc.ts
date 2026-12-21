@@ -30,6 +30,7 @@ import { printDoc } from "./print";
 import {
   asMode,
   holdScrollSync,
+  isMarkdownDoc,
   previewLineAtTop,
   previewPane,
   scrollPreviewToLine,
@@ -577,6 +578,9 @@ export async function onSaveAs(): Promise<void> {
 }
 
 export async function onMode(mode: Mode): Promise<void> {
+  if (!isMarkdownDoc(rt.doc.path) && mode !== "source") {
+    return;
+  }
   deactivateVirtualTab();
   const prev = asMode(rt.doc.mode);
   const fromSource = prev === "source" || (prev === "split" && Boolean(document.activeElement?.closest(".cm-editor")));

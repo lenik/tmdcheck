@@ -159,15 +159,12 @@ export function readMediaPostFields(form: HTMLFormElement): void {
   };
 }
 
+const DEFAULT_CODE_FONT = "FiraCode Light, FiraCode, Noto Sans Mono, monospace";
+
 function fillSourceFontField(form: HTMLFormElement, family: string): void {
-  const select = form.elements.namedItem("source_font_family") as HTMLSelectElement | null;
-  if (!select) return;
-  const val = (family ?? "PT Mono").trim();
-  if (val && !["sans-serif", "serif", "monospace"].includes(val) && !rt.fontChoices.includes(val)) {
-    rt.fontChoices = [...rt.fontChoices, val].sort();
-  }
-  fillFontSelect(select);
-  select.value = val;
+  const input = form.elements.namedItem("source_font_family") as HTMLInputElement | null;
+  if (!input) return;
+  input.value = (family || DEFAULT_CODE_FONT).trim() || DEFAULT_CODE_FONT;
 }
 
 export function openSettings(page = "general"): void {

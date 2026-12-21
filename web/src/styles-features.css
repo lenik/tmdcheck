@@ -55,24 +55,26 @@
 .task-ext:hover {
   border-color: var(--accent);
 }
+.task-ext-prio {
+  border: none;
+  background: transparent;
+  padding: 0 2px;
+  border-radius: 4px;
+}
 .task-ext-prio.prio-1 {
-  background: color-mix(in srgb, #dc2626 16%, var(--panel));
-  border-color: #dc2626;
-  color: #dc2626;
+  color: var(--muted);
 }
 .task-ext-prio.prio-2 {
-  background: color-mix(in srgb, #d97706 16%, var(--panel));
-  border-color: #d97706;
-  color: #d97706;
-}
-.task-ext-prio.prio-3 {
-  background: color-mix(in srgb, #2563eb 15%, var(--panel));
-  border-color: #2563eb;
   color: #2563eb;
 }
-.task-ext-prio.prio-4,
+.task-ext-prio.prio-3 {
+  color: #d97706;
+}
+.task-ext-prio.prio-4 {
+  color: #ea580c;
+}
 .task-ext-prio.prio-5 {
-  color: var(--muted);
+  color: #dc2626;
 }
 .task-ext-est.running {
   background: color-mix(in srgb, #16a34a 18%, var(--panel));

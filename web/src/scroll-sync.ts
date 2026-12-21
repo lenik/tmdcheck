@@ -14,6 +14,11 @@ export function asMode(value: string): Mode {
   return "preview";
 }
 
+export function isMarkdownDoc(path: string | null): boolean {
+  if (!path) return true;
+  return /\.(md|tmd|markdown|mdown|mkd)$/i.test(path);
+}
+
 export function holdScrollSync(): void {
   rt.syncingScroll = true;
   window.clearTimeout(rt.syncScrollTimer);

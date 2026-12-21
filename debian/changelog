@@ -10,6 +10,12 @@ tmdcheck (0.2.6) UNRELEASED; urgency=medium
     .italic .underline color= background=}; configurable fill/repeat
     Priority symbols (!1..5), Task->Priority submenu & toolbar Priority
     picker; fix Preview task RMB Sort/Group submenu expansion
+  * Restrict view switching to Markdown (.md/.tmd) & untitled docs; fix
+    task text wrapping so #tag/@assignee badges don't squeeze text;
+    borderless priority fill symbol (1=hollow, 2=1/4, 3=1/2, 4=3/4,
+    5=solid); move Priority settings under Markdown page; simplify
+    Editor code font to a single list defaulting to FiraCode Light,
+    FiraCode, Noto Sans Mono, monospace
 
  -- Lenik (谢继雷) <lenik@bodz.net>  Mon, 21 Dec 2026 04:00:24 +0800
 

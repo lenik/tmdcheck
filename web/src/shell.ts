@@ -166,13 +166,9 @@ rt.app.innerHTML = `
               <div class="setting-row inline-field"><span class="setting-label" id="lab-src-indent-size"></span><span class="inline-unit"><input class="inline-num short" type="number" name="source_indent_size" min="1" max="16" placeholder="4" /><span id="lab-src-indent-chars"></span></span></div>
               <div class="setting-row"><span class="setting-label" id="lab-src-tab-spaces"></span><button type="button" class="switch" role="switch" data-switch="source_tab_as_spaces"></button><input type="checkbox" name="source_tab_as_spaces" hidden /></div>
               <div class="style-grid">
-                <label class="stack"><span id="lab-src-font"></span><select name="source_font_family"></select></label>
+                <label class="stack"><span id="lab-src-font"></span><input name="source_font_family" placeholder="FiraCode Light, FiraCode, Noto Sans Mono, monospace" /></label>
                 <label class="stack"><span id="lab-src-font-size"></span><input name="source_font_size" placeholder="14px" /></label>
               </div>
-              <button type="button" class="font-prefs-link" data-act="open-font-prefs">
-                <span class="font-prefs-link-title" id="lab-src-font-prefs"></span>
-                <span class="font-prefs-link-text" data-font-prefs-summary></span>
-              </button>
               <div class="settings-group-title" id="grp-auto-pair"></div>
               <div class="setting-row"><span class="setting-label" id="lab-auto-pair-brackets"></span><button type="button" class="switch" role="switch" data-switch="auto_pair_brackets"></button><input type="checkbox" name="auto_pair_brackets" hidden /></div>
               <div class="setting-row"><span class="setting-label" id="lab-auto-pair-md"></span><button type="button" class="switch" role="switch" data-switch="auto_pair_markdown"></button><input type="checkbox" name="auto_pair_markdown" hidden /></div>
@@ -184,6 +180,9 @@ rt.app.innerHTML = `
               <div class="setting-row"><span class="setting-label" id="lab-git-blame-inline"></span><button type="button" class="switch" role="switch" data-switch="git_blame_inline"></button><input type="checkbox" name="git_blame_inline" hidden /></div>
               <div class="setting-row"><span class="setting-label" id="lab-git-blame-bubble"></span><button type="button" class="switch" role="switch" data-switch="git_blame_bubble"></button><input type="checkbox" name="git_blame_bubble" hidden /></div>
               <div class="setting-row inline-field"><span class="setting-label" id="lab-git-blame-opacity"></span><span class="inline-unit"><input class="inline-num short" type="number" name="git_blame_bubble_opacity" min="20" max="100" placeholder="78" /><span>%</span></span></div>
+            </section>
+            <section class="settings-page" data-settings-page="markdown" hidden>
+              <div class="settings-group-title" id="grp-md-syntax"></div>
               <label class="stack"><span id="lab-priority-style"></span>
                 <select name="priority_style">
                   <option value="fill" id="opt-prio-fill"></option>
@@ -191,9 +190,6 @@ rt.app.innerHTML = `
                 </select>
               </label>
               <div class="setting-row inline-field"><span class="setting-label" id="lab-priority-symbol"></span><input class="inline-num short" type="text" name="priority_symbol" maxlength="4" placeholder="♥️" /></div>
-            </section>
-            <section class="settings-page" data-settings-page="markdown" hidden>
-              <div class="settings-group-title" id="grp-md-syntax"></div>
               <div class="setting-row"><span class="setting-label" id="lab-md-strict"></span><button type="button" class="switch" role="switch" data-switch="md_strict_mode"></button><input type="checkbox" name="md_strict_mode" hidden /></div>
               <label class="stack"><span id="lab-md-heading"></span>
                 <select name="md_heading_style">

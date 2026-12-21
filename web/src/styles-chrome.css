@@ -283,7 +283,11 @@
 }
 
 .preview-body li.task-item {
-  display: flow-root;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 6px;
+  row-gap: 2px;
   position: relative;
   padding-left: var(--task-check-indent, 1.22em);
   margin-top: var(--task-spacing, 4px);
@@ -303,6 +307,9 @@
 }
 
 .preview-body li.task-item > p:first-of-type {
+  order: 1;
+  flex: 1 1 220px;
+  min-width: 0;
   margin: 0;
   overflow-wrap: anywhere;
   word-break: break-word;
@@ -315,30 +322,34 @@
 .preview-body li.task-item > .tmd-math-block,
 .preview-body li.task-item > .tmd-diagram,
 .preview-body li.task-item > hr {
-  clear: both;
+  order: 10;
+  flex: 1 0 100%;
+  min-width: 0;
   margin: 0.35em 0 0;
   overflow-wrap: anywhere;
   word-break: break-word;
 }
 
 .preview-body li.task-item > .task-time {
-  float: right;
-  margin-left: 10px;
+  order: 3;
+  margin-left: auto;
 }
 
 .preview-body li.task-item > .task-lock {
-  float: right;
-  margin: 0.2em 0 0 4px;
+  order: 4;
+  margin: 0.2em 0 0 2px;
 }
 
 .preview-body li.task-item > .task-exts {
-  float: right;
-  margin-left: 6px;
+  order: 2;
+  flex: 0 1 auto;
+  margin-left: 0;
 }
 
 .preview-body li.task-item > ul,
 .preview-body li.task-item > ol {
-  clear: both;
+  order: 11;
+  flex: 1 0 100%;
   margin: 0;
   margin-left: calc(-1 * var(--task-check-indent, calc(1.4em + 3px)));
   padding-left: var(--task-indent);

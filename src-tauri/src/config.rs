@@ -234,7 +234,12 @@ fn default_serif_fonts() -> Vec<String> {
 }
 
 fn default_mono_fonts() -> Vec<String> {
-    vec!["DejaVu Sans Mono".into(), "Noto Sans Mono".into()]
+    vec![
+        "FiraCode Light".into(),
+        "FiraCode".into(),
+        "Noto Sans Mono".into(),
+        "monospace".into(),
+    ]
 }
 
 impl Default for FontPrefs {
@@ -734,7 +739,7 @@ fn default_source_indent_size() -> u8 {
 }
 
 pub fn default_source_font_family() -> String {
-    "PT Mono".into()
+    "FiraCode Light, FiraCode, Noto Sans Mono, monospace".into()
 }
 
 pub fn default_source_font_size() -> String {

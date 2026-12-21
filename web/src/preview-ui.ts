@@ -24,7 +24,7 @@ import { alignScheduleColumns, decorateFoldsAndAnchors } from "./preview-enhance
 import { organizePreviewTasks, type TaskGroup, type TaskOrder } from "./task-organize";
 import { countTasks, decoratePreviewMedia, previewToMarkdown, renderPreview, type PreviewRenderPrefs } from "./preview";
 import { resolveSchedStyle, SCHED_KINDS } from "./schedule";
-import { asMode, holdScrollSync, previewPane, revealPreviewLine } from "./scroll-sync";
+import { asMode, holdScrollSync, isMarkdownDoc, previewPane, revealPreviewLine } from "./scroll-sync";
 import { openSearchDialog } from "./search-dialog";
 import {
   pickCurrentPreviewBlock,
@@ -148,11 +148,14 @@ async function applyPriorityToLines(targetLines: number[], prio: number | null):
 }
 
 export function paintMode(): void {
-  const mode = asMode(rt.doc.mode);
+  const isMd = isMarkdownDoc(rt.doc.path);
+  const mode = isMd ? asMode(rt.doc.mode) : "source";
   rt.workspace.className = `workspace ${mode} ${rt.designMode ? "design" : "run"}`;
   rt.workspace.classList.toggle("with-tabs", rt.doc.tabs_enabled);
   document.querySelectorAll<HTMLButtonElement>("[data-mode]").forEach((btn) => {
-    btn.classList.toggle("active", btn.dataset.mode === mode);
+    const m = btn.dataset.mode;
+    btn.disabled = !isMd && m !== "source";
+    btn.classList.toggle("active", m === mode);
   });
   paintDesign();
 }
