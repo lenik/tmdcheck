@@ -19,8 +19,14 @@ _tmdcheck()
 			;;
 	esac
 
+	if [[ $cword -eq 1 && $cur != -* ]]; then
+		COMPREPLY=($(compgen -W 'agenda check-due export' -- "$cur"))
+		_filedir '@(tmd|md|markdown|mdown|mkd|txt)'
+		return
+	fi
+
 	if [[ $cur == -* ]]; then
-		COMPREPLY=($(compgen -W '--preview --geom --placement --borderless --opacity -T --topmost --no-tabs -d --project-dir -f --fragment -h --help --version' -- "$cur"))
+		COMPREPLY=($(compgen -W '--preview --geom --placement --borderless --opacity -T --topmost --no-tabs -d --project-dir -t --today -f --fragment -h --help --version' -- "$cur"))
 		return
 	fi
 

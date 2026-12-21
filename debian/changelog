@@ -14,6 +14,8 @@ tmdcheck (0.2.11) trixie; urgency=medium
     navigation, and change task numbering shortcut from N to #
   * Tasks: prevent Tab indent from exceeding 1 level deeper than the
     parent list item
+  * Completion: add -t/--today and headless subcommands (agenda, check-
+    due, export) to tmdcheck.bash
 
  -- Lenik (谢继雷) <lenik@bodz.net>  Mon, 21 Dec 2026 16:16:07 +0800
 
