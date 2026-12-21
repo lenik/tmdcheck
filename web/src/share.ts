@@ -140,6 +140,134 @@ function openExternalUrl(url: string): void {
   });
 }
 
+function localeFamily(): "zh" | "ja" | "ko" | "other" {
+  const loc = (rt.doc.settings.locale || navigator.language || "en").toLowerCase();
+  if (loc.startsWith("zh")) return "zh";
+  if (loc.startsWith("ja")) return "ja";
+  if (loc.startsWith("ko")) return "ko";
+  return "other";
+}
+
+function buildShareButtons(scope: ShareScope): string {
+  const loc = localeFamily();
+  const btn = (id: string, label: string) =>
+    `<button type="button" data-share="${id}">${escHtml(label)}</button>`;
+
+  if (scope === "app") {
+    if (loc === "zh") {
+      return [
+        btn("copy-plain", rt.t.shareMoments),
+        btn("weibo", rt.t.shareWeibo),
+        btn("qq", "QQ"),
+        btn("x", "X (Twitter)"),
+        btn("telegram", "Telegram"),
+        btn("email", rt.t.shareEmail),
+      ].join("");
+    }
+    if (loc === "ja") {
+      return [
+        btn("x", "X (Twitter)"),
+        btn("line", "LINE"),
+        btn("copy-plain", rt.t.shareMoments),
+        btn("telegram", "Telegram"),
+        btn("email", rt.t.shareEmail),
+      ].join("");
+    }
+    if (loc === "ko") {
+      return [
+        btn("copy-plain", `KakaoTalk (${rt.t.shareMoments})`),
+        btn("x", "X (Twitter)"),
+        btn("telegram", "Telegram"),
+        btn("email", rt.t.shareEmail),
+      ].join("");
+    }
+    return [
+      btn("x", "X (Twitter)"),
+      btn("telegram", "Telegram"),
+      btn("email", rt.t.shareEmail),
+      btn("copy-plain", rt.t.shareMoments),
+    ].join("");
+  }
+
+  if (scope === "task") {
+    if (loc === "zh") {
+      return [
+        btn("copy-plain", rt.t.shareCopyMsg),
+        btn("copy-slack", rt.t.shareCopySlack),
+        btn("qq", "QQ"),
+        btn("weibo", rt.t.shareWeibo),
+        btn("telegram", "Telegram"),
+        btn("email", rt.t.shareEmail),
+      ].join("");
+    }
+    if (loc === "ja") {
+      return [
+        btn("copy-slack", rt.t.shareCopySlack),
+        btn("copy-plain", rt.t.shareCopyMsg),
+        btn("line", "LINE"),
+        btn("x", "X (Twitter)"),
+        btn("telegram", "Telegram"),
+        btn("email", rt.t.shareEmail),
+      ].join("");
+    }
+    if (loc === "ko") {
+      return [
+        btn("copy-slack", rt.t.shareCopySlack),
+        btn("copy-plain", `KakaoTalk / ${rt.t.shareCopyMsg}`),
+        btn("x", "X (Twitter)"),
+        btn("telegram", "Telegram"),
+        btn("email", rt.t.shareEmail),
+      ].join("");
+    }
+    return [
+      btn("copy-slack", rt.t.shareCopySlack),
+      btn("copy-plain", rt.t.shareCopyMsg),
+      btn("telegram", "Telegram"),
+      btn("email", rt.t.shareEmail),
+      btn("x", "X (Twitter)"),
+    ].join("");
+  }
+
+  // scope === "doc"
+  const common = [
+    btn("copy-plain", rt.t.shareCopyText),
+    btn("copy-md", rt.t.shareCopyArticle),
+    btn("save-svg", rt.t.shareSaveCard),
+  ];
+  if (loc === "zh") {
+    return [
+      ...common,
+      btn("weibo", rt.t.shareWeibo),
+      btn("qq", "QQ"),
+      btn("x", "X (Twitter)"),
+      btn("email", rt.t.shareEmail),
+    ].join("");
+  }
+  if (loc === "ja") {
+    return [
+      ...common,
+      btn("x", "X (Twitter)"),
+      btn("line", "LINE"),
+      btn("telegram", "Telegram"),
+      btn("email", rt.t.shareEmail),
+    ].join("");
+  }
+  if (loc === "ko") {
+    return [
+      ...common,
+      btn("x", "X (Twitter)"),
+      btn("telegram", "Telegram"),
+      btn("email", rt.t.shareEmail),
+    ].join("");
+  }
+  return [
+    ...common,
+    btn("x", "X (Twitter)"),
+    btn("telegram", "Telegram"),
+    btn("email", rt.t.shareEmail),
+  ].join("");
+}
+
 export function openShareModal(scope: ShareScope = "doc"): void {
   closeShareModal();
 
@@ -165,32 +293,7 @@ export function openShareModal(scope: ShareScope = "doc"): void {
         ? taskSum!.plain
         : sum!.plain;
 
-  const buttonsHtml =
-    scope === "app"
-      ? `
-        <button type="button" data-share="copy-plain">${escHtml(rt.t.shareMoments)}</button>
-        <button type="button" data-share="x">X (Twitter)</button>
-        <button type="button" data-share="weibo">${escHtml(rt.t.shareWeibo)}</button>
-        <button type="button" data-share="telegram">Telegram</button>
-        <button type="button" data-share="email">${escHtml(rt.t.shareEmail)}</button>
-      `
-      : scope === "task"
-        ? `
-        <button type="button" data-share="copy-slack">${escHtml(rt.t.shareCopySlack)}</button>
-        <button type="button" data-share="copy-plain">${escHtml(rt.t.shareCopyMsg)}</button>
-        <button type="button" data-share="telegram">Telegram</button>
-        <button type="button" data-share="email">${escHtml(rt.t.shareEmail)}</button>
-        <button type="button" data-share="x">X (Twitter)</button>
-      `
-        : `
-        <button type="button" data-share="copy-plain">${escHtml(rt.t.shareCopyText)}</button>
-        <button type="button" data-share="copy-md">${escHtml(rt.t.shareCopyArticle)}</button>
-        <button type="button" data-share="save-svg">${escHtml(rt.t.shareSaveCard)}</button>
-        <button type="button" data-share="x">X (Twitter)</button>
-        <button type="button" data-share="weibo">${escHtml(rt.t.shareWeibo)}</button>
-        <button type="button" data-share="telegram">Telegram</button>
-        <button type="button" data-share="email">${escHtml(rt.t.shareEmail)}</button>
-      `;
+  const buttonsHtml = buildShareButtons(scope);
 
   const modal = document.createElement("div");
   modal.className = "modal";
@@ -251,7 +354,12 @@ export function openShareModal(scope: ShareScope = "doc"): void {
     } else if (act === "x") {
       openExternalUrl(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}`);
     } else if (act === "weibo") {
-      openExternalUrl(`https://service.weibo.com/share/share.php?title=${encodeURIComponent(text)}`);
+      openExternalUrl(`https://service.weibo.com/share/share.php?title=${encodeURIComponent(text)}&url=${encodeURIComponent(APP_URL)}`);
+    } else if (act === "qq") {
+      const title = scope === "app" ? "tmdcheck" : scope === "task" ? taskSum!.title : sum!.title;
+      openExternalUrl(`https://connect.qq.com/widget/shareqq/index.html?url=${encodeURIComponent(APP_URL)}&title=${encodeURIComponent(title)}&summary=${encodeURIComponent(text)}`);
+    } else if (act === "line") {
+      openExternalUrl(`https://social-plugins.line.me/lineit/share?url=${encodeURIComponent(APP_URL)}&text=${encodeURIComponent(text)}`);
     } else if (act === "telegram") {
       openExternalUrl(`https://t.me/share/url?url=${encodeURIComponent(APP_URL)}&text=${encodeURIComponent(text)}`);
     } else if (act === "email") {

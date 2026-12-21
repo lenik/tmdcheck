@@ -39,6 +39,9 @@ tmdcheck (0.2.6) UNRELEASED; urgency=medium
   * Fix Priority appearance persistence in SettingsDto, add Show full
     date and time setting under Appearance, and unify Editor/Styles Font
     Preferences dialog via a variants parameter.
+  * Order and tailor Share modal channels by active locale (zh: WeChat
+    Moments/Weibo/QQ, ja: X/LINE, ko: KakaoTalk/X, others:
+    X/Slack/Discord/Telegram/Email).
 
  -- Lenik (谢继雷) <lenik@bodz.net>  Mon, 21 Dec 2026 04:00:24 +0800
 
