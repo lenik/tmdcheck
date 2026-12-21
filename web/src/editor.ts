@@ -13,6 +13,7 @@ import {
   type ViewUpdate,
 } from "@codemirror/view";
 import { tags } from "@lezer/highlight";
+import { edlHighlightPlugin } from "./edl-highlight";
 import { gitGutterExtensions } from "./git-gutter";
 
 const COLOR_SPAN_RE = /<span\s+style="([^"]+)">([\s\S]*?)<\/span>/gi;
@@ -489,6 +490,7 @@ export function createEditor(
       extensions: [
         lineNumbers(),
         ...gitGutterExtensions(),
+        edlHighlightPlugin,
         highlightActiveLine(),
         historyConf.of(history()),
         markdown(),

@@ -327,7 +327,7 @@ pub(crate) async fn save_settings(
         if let Some(v) = patch.keep_running { cfg.keep_running = v; }
         if let Some(v) = patch.changelog { cfg.changelog = v; }
         if let Some(v) = patch.changelog_file {
-            cfg.changelog_file = if v.trim().is_empty() { "${file}.log".into() } else { v };
+            cfg.changelog_file = if v.trim().is_empty() { "${file}.edl".into() } else { v };
         }
         if let Some(v) = patch.look { cfg.look = normalize_look(&v); }
         if let Some(v) = patch.speech_toggle { cfg.speech_toggle = normalize_speech_key(&v, "F3"); }

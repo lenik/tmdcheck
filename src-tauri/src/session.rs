@@ -598,7 +598,7 @@ pub(crate) fn media_setting(doc: Option<&Path>, media_dir: &str) -> String {
 
 pub(crate) fn changelog_path(doc: Option<&Path>, template: &str) -> PathBuf {
     let raw = template.trim();
-    let expanded = expand_doc_template(doc, if raw.is_empty() { "${file}.log" } else { raw });
+    let expanded = expand_doc_template(doc, if raw.is_empty() { "${file}.edl" } else { raw });
     let path = PathBuf::from(&expanded);
     if path.is_absolute() {
         return path;

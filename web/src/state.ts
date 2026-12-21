@@ -155,7 +155,7 @@ export const rt = {
       md_extensions: true,
       keep_running: false,
       changelog: false,
-      changelog_file: "${file}.log",
+      changelog_file: "${file}.edl",
       look: "box",
       speech_toggle: "F3",
       speech_ptt: "F4",

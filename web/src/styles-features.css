@@ -1708,3 +1708,86 @@
 .pick-grid.priority {
   grid-template-columns: repeat(5, 18px);
 }
+
+/* .edl editlog syntax highlighting */
+.cm-edl-ts {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.cm-edl-op {
+  color: var(--accent);
+  font-weight: 700;
+}
+.cm-edl-op-add {
+  color: #16a34a;
+  font-weight: 700;
+}
+.cm-edl-op-del {
+  color: #dc2626;
+  font-weight: 700;
+}
+.cm-edl-op-done {
+  color: #0d9488;
+  font-weight: 700;
+}
+.cm-edl-line {
+  color: #d97706;
+  font-weight: 600;
+}
+.cm-edl-mark {
+  color: var(--accent);
+  font-weight: 700;
+}
+.cm-edl-arrow {
+  color: var(--muted);
+}
+.cm-edl-add-line {
+  background: color-mix(in srgb, #16a34a 10%, transparent);
+}
+.cm-edl-del-line {
+  background: color-mix(in srgb, #dc2626 10%, transparent);
+}
+.cm-edl-comment-line {
+  color: var(--muted);
+  font-style: italic;
+}
+
+/* Social share modal */
+.share-dialog {
+  width: min(500px, 92vw);
+}
+.share-stats {
+  margin: 0 0 8px;
+  font-size: 12px;
+}
+.share-text {
+  width: 100%;
+  box-sizing: border-box;
+  margin-bottom: 12px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 13px;
+  resize: vertical;
+}
+.share-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.share-grid button {
+  padding: 7px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--text);
+  cursor: pointer;
+  font-size: 12px;
+}
+.share-grid button:hover {
+  border-color: var(--accent);
+}

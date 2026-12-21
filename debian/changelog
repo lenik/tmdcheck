@@ -16,6 +16,10 @@ tmdcheck (0.2.6) UNRELEASED; urgency=medium
     5=solid); move Priority settings under Markdown page; simplify
     Editor code font to a single list defaulting to FiraCode Light,
     FiraCode, Noto Sans Mono, monospace
+  * Add global Ctrl+=/Ctrl+-/Ctrl+0 zoom shortcuts; change default
+    editlog extension to .edl with dedicated CodeMirror syntax
+    highlighting; add Social Share modal (copy text/Markdown, SVG share
+    card, X, Weibo, Telegram, Email)
 
  -- Lenik (谢继雷) <lenik@bodz.net>  Mon, 21 Dec 2026 04:00:24 +0800
 

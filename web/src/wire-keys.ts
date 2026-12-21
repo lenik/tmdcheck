@@ -37,6 +37,7 @@ import {
 import { toggleRecord } from "./media-ui";
 import { toggleNav } from "./nav";
 import {
+  applyZoom,
   commitDesignEdit,
   handlePreviewKey,
   moveTableCell,
@@ -708,6 +709,18 @@ window.addEventListener("keydown", (event) => {
   } else if (key === "5") {
     event.preventDefault();
     void onMode("graph");
+  } else if (event.key === "=" || event.key === "+") {
+    event.preventDefault();
+    rt.zoom = Math.min(2.4, Math.round((rt.zoom + 0.1) * 10) / 10);
+    applyZoom();
+  } else if (event.key === "-" || event.key === "_") {
+    event.preventDefault();
+    rt.zoom = Math.max(0.6, Math.round((rt.zoom - 0.1) * 10) / 10);
+    applyZoom();
+  } else if (event.key === "0") {
+    event.preventDefault();
+    rt.zoom = 1;
+    applyZoom();
   } else if (key === "l") {
     event.preventDefault();
     toggleNav();

@@ -197,7 +197,7 @@ export function openSettings(page = "general"): void {
   setSwitch("md_extensions", s.md_extensions !== false);
   setSwitch("keep_running", Boolean(s.keep_running));
   setSwitch("changelog", Boolean(s.changelog));
-  (form.elements.namedItem("changelog_file") as HTMLInputElement).value = s.changelog_file || "${file}.log";
+  (form.elements.namedItem("changelog_file") as HTMLInputElement).value = s.changelog_file || "${file}.edl";
   // General extras
   setSwitch("spell_check", Boolean(s.spell_check));
   (form.elements.namedItem("line_ending") as HTMLSelectElement).value = s.line_ending === "crlf" ? "crlf" : "lf";

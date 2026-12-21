@@ -24,6 +24,7 @@ import { isGitBlameEnabled, toggleGitBlame } from "../git-gutter";
 import { openGraphModal } from "../graph";
 import { exportIcsDialog, importIcsDialog, openCaldavModal } from "../ical";
 import { openKanbanModal } from "../kanban";
+import { openShareModal } from "../share";
 import { startGuidedTour } from "../tour";
 import { openScheduleDialog } from "../schedule-dialog";
 import { openSettings } from "../settings";
@@ -99,6 +100,8 @@ export function menuItems(id: string): MenuItem[] {
           { label: rt.t.exportIcs, act: "export-ics" },
           { label: rt.t.importIcs, act: "import-ics" },
           { label: rt.t.caldavSync, act: "caldav-sync" },
+          { label: "", act: "", sep: true },
+          { label: rt.t.shareDoc, act: "share-doc" },
         ],
       },
       { label: "", act: "", sep: true },
@@ -595,6 +598,7 @@ export function runMenuAct(act: string): void {
   if (act === "export-ics") void exportIcsDialog();
   if (act === "import-ics") void importIcsDialog();
   if (act === "caldav-sync") openCaldavModal();
+  if (act === "share-doc") openShareModal();
   if (act === "command-palette") void openCommandPalette();
   if (act === "agenda") void openAgendaModal("", "list");
   if (act === "timeline-gantt") void openAgendaModal("", "timeline");

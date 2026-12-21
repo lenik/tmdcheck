@@ -700,7 +700,7 @@ fn default_theme() -> String {
 }
 
 fn default_changelog() -> String {
-    "${file}.log".into()
+    "${file}.edl".into()
 }
 
 pub fn default_printers() -> Vec<PrinterRef> {
