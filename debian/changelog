@@ -33,6 +33,9 @@ tmdcheck (0.2.6) UNRELEASED; urgency=medium
     preview shortcut, add Confirm before Print setting, move Priority
     display settings to Appearance, and reuse Font Preferences dialog
     for Editor Source Font fallback list.
+  * Update Knowledge Graph and forward-arrow Share icons, move Task RMB
+    Share to bottom, and move Show Group Header into Task -> Group By
+    submenu.
 
  -- Lenik (谢继雷) <lenik@bodz.net>  Mon, 21 Dec 2026 04:00:24 +0800
 

@@ -259,7 +259,6 @@ export function previewContextItems(
       { label: `${rt.t.markAs}: ${rt.t.markCanceled}`, act: "canceled" },
       { label: rt.t.markPrivate, act: "private" },
       { label: rt.t.editSchedule, act: "edit-schedule" },
-      { label: rt.t.shareTask, act: "share-task" },
       { label: rt.t.deleteItem, act: "delete" },
       { label: "", act: "", sep: true },
       {
@@ -305,6 +304,12 @@ export function previewContextItems(
     { label: `${rt.t.colorFg}…`, act: "edit-fg" },
     { label: `${rt.t.colorBg}…`, act: "edit-bg" },
   );
+  if (task) {
+    items.push(
+      { label: "", act: "", sep: true },
+      { label: rt.t.shareTask, act: "share-task" },
+    );
+  }
   return items;
 }
 

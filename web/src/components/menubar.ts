@@ -205,9 +205,10 @@ export function menuItems(id: string): MenuItem[] {
           { label: rt.t.groupPriority, act: "task-group-priority", checked: rt.taskGroup === "priority" },
           { label: rt.t.groupState, act: "task-group-state", checked: rt.taskGroup === "state" },
           { label: rt.t.groupDueDate, act: "task-group-due", checked: rt.taskGroup === "due" },
+          { label: "", act: "", sep: true },
+          { label: rt.t.showGroupHeader, act: "show-group-header", checked: Boolean(rt.doc.settings.show_group_header) },
         ],
       },
-      { label: rt.t.showGroupHeader, act: "show-group-header", checked: Boolean(rt.doc.settings.show_group_header) },
       {
         label: rt.t.taskNumbering,
         act: "task-numbering",
