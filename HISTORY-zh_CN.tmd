@@ -3,6 +3,9 @@
 
 # 版本历史
 
+- [x] ![Lenik (谢继雷)](https://www.gravatar.com/avatar/b9cff3115cb2075bfd4f7d0e453e2fd5?s=64&d=identicon) v1.0.0 {.release .urgency-medium} [ assignee:: lenik ] [ fullname:: Lenik (谢继雷) ] [ email:: lenik@bodz.net ] [ priority:: 3 ] [ completion:: 2026-12-25 23:07 ] [ tags:: trixie ]
+  - [x] **开启 1.0 系列**：在未发布的 0.3.0 功能集之后进入 1.0。
+
 - [x] ![Lenik (谢继雷)](https://www.gravatar.com/avatar/b9cff3115cb2075bfd4f7d0e453e2fd5?s=64&d=identicon) v0.3.0 {.release .urgency-medium} [ assignee:: lenik ] [ fullname:: Lenik (谢继雷) ] [ email:: lenik@bodz.net ] [ priority:: 3 ] [ completion:: 2026-12-25 22:10 ] [ tags:: trixie ]
   - [x] **内部文档 AST 建模（doc-ast.ts）**：新增无损块级 Markdown AST 解析器、前缀/后缀 AST 差异引擎，按 AST diff 仅重渲染变更块并按需更新大纲视图模型；预览/设计模式回写源码时使用最小增量文本 diff 更新 CodeMirror，大幅减少重绘开销。
   - [x] **侧边栏大纲对齐**：当某一标题层级使用了章节图标时，为同层级未配图标的标题保留等宽图标占位并统一编号列宽，使该层级所有标题文字严格左对齐。

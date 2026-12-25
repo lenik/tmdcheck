@@ -1,3 +1,9 @@
+tmdcheck (1.0.0) trixie; urgency=medium
+
+  * Open the 1.0 series after the unreleased 0.3.0 feature set.
+
+ -- Lenik (谢继雷) <lenik@bodz.net>  Fri, 25 Dec 2026 23:07:23 +0800
+
 tmdcheck (0.3.0) trixie; urgency=medium
 
   * Internal AST document modeling (doc-ast.ts): lossless block-level

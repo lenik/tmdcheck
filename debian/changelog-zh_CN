@@ -1,3 +1,9 @@
+tmdcheck (1.0.0) trixie; urgency=medium
+
+  * 开启 1.0 系列：在未发布的 0.3.0 功能集之后进入 1.0。
+
+ -- Lenik (谢继雷) <lenik@bodz.net>  Fri, 25 Dec 2026 23:07:23 +0800
+
 tmdcheck (0.3.0) trixie; urgency=medium
 
   * 内部文档 AST 建模（doc-ast.ts）：新增无损块级 Markdown AST 解析器、前缀/后缀 AST 差异引擎，按 AST diff 仅重渲染变更块并按需更新大纲视图模型；预览/设计模式回写源码时使用最小增量文本 diff 更新 CodeMirror，大幅减少重绘开销。
