@@ -2,7 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { showAlert, showExportResult } from "./alert";
 import { applyDoc } from "./doc";
 import { parseScheduleFromFields, serializeSchedule, type Recurrence } from "./schedule";
-import { parseTaskExtensionsFromFields } from "./task-ext";
+import { assigneeLabel, parseTaskExtensionsFromSuffix } from "./task-ext";
 import { parseTaskSuffix } from "./task-syntax";
 import { rt } from "./state";
 import type { DocumentDto } from "./types";
@@ -93,8 +93,9 @@ export function exportTasksToIcs(content: string, docName = "tmdcheck"): string 
     const suffix = parseTaskSuffix(m[3]);
     const schedule = parseScheduleFromFields(suffix.fields);
     if (!schedule) continue;
-    const ext = parseTaskExtensionsFromFields(suffix.fields);
-    const cleanSummary = suffix.text.trim() || `Task ${i + 1}`;
+    const people = parseTaskExtensionsFromSuffix(suffix.text, suffix.fields);
+    const ext = people.ext;
+    const cleanSummary = people.text.trim() || `Task ${i + 1}`;
     const uid = `tmdcheck-${simpleHash(`${docName}:${cleanSummary.toLowerCase()}`)}@tmdcheck`;
     const status =
       markChar === "x" || markChar === "X" || markChar === "d" || markChar === "D"
@@ -112,9 +113,13 @@ export function exportTasksToIcs(content: string, docName = "tmdcheck"): string 
     ];
     if (schedule.startDate) {
       vtodo.push(`DTSTART${formatIcsDateTime(schedule.startDate, schedule.startTime)}`);
+    } else if (schedule.scheduledDate) {
+      vtodo.push(`DTSTART${formatIcsDateTime(schedule.scheduledDate, schedule.scheduledTime)}`);
     }
     if (schedule.endDate) {
       vtodo.push(`DUE${formatIcsDateTime(schedule.endDate, schedule.endTime)}`);
+    } else if (schedule.scheduledDate) {
+      vtodo.push(`DUE${formatIcsDateTime(schedule.scheduledDate, schedule.scheduledTime)}`);
     }
     if (schedule.recur) {
       vtodo.push(`RRULE:${recurToRrule(schedule.recur)}`);
@@ -127,7 +132,20 @@ export function exportTasksToIcs(content: string, docName = "tmdcheck"): string 
       vtodo.push(`CATEGORIES:${ext.tags.map(escIcs).join(",")}`);
     }
     const notes: string[] = [];
-    if (ext.assignees.length) notes.push(`Assignees: ${ext.assignees.map((a) => `@${a}`).join(" ")}`);
+    if (ext.assigneeInfo.length) {
+      notes.push(
+        `Assignees: ${ext.assigneeInfo
+          .map((a) => {
+            const bits = [assigneeLabel(a.name)];
+            if (a.fullname) bits.push(a.fullname);
+            if (a.email) bits.push(a.email);
+            return bits.join(" ");
+          })
+          .join("; ")}`,
+      );
+    } else if (ext.assignees.length) {
+      notes.push(`Assignees: ${ext.assignees.map((a) => assigneeLabel(a)).join(" ")}`);
+    }
     if (ext.estRaw) notes.push(`Estimate: ${ext.estRaw}`);
     if (notes.length) {
       vtodo.push(`DESCRIPTION:${escIcs(notes.join(" | "))}`);

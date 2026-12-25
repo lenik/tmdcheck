@@ -1,3 +1,5 @@
+<!-- tmd: mode=preview; sidebar=outline; outline_numbering=true -->
+
 # Feuille de route tmdcheck — Pense-bête
 
 Jalons de développement et prochaines étapes pour **tmdcheck — Pense-bête** — le studio Markdown et listes `.tmd` sans distraction.
@@ -16,7 +18,7 @@ Jalons de développement et prochaines étapes pour **tmdcheck — Pense-bête**
 
 - [x] Planifications récurrentes (`{ every day 09:00 }`, `{ every mon,wed 09:00 }`, `{ every 15 10:00 }`)
 - [x] Notifications de rappel bureau avec bannières cliquables intégrées
-- [x] Badges `{...}` : priorité (`[ priority:: 1 ]`–`[ priority:: 5 ]`), durée estimée et chronomètre (`[ est:: 30m ]`), responsables et étiquettes (`[ assignee:: @work ]`, `[ tags:: #release ]`)
+- [x] Badges `{...}` : priorité (`[ priority:: 1 ]`–`[ priority:: 5 ]`), durée estimée et chronomètre (`[ est:: 30m ]`), responsables et étiquettes (`[ assignee:: work ]`, `[ tags:: release ]`)
 - [x] Palette de commandes rapide (`Ctrl+K`) et agenda multi-fichiers (`Ctrl+Shift+T`)
 - [x] Synchronisation CalDAV / iCalendar (`.ics`), export HTML/PDF autonome, gouttière Git diff & blame, blocs privés chiffrés AES-256-GCM
 - [x] Page dédiée Voix/ASR, bascule barre d’outils ASR immersif (VAD), et enregistrements WAV manuels avec lecture haut-parleur et suppression couplée
@@ -25,26 +27,26 @@ Jalons de développement et prochaines étapes pour **tmdcheck — Pense-bête**
 
 ## 0.3.x — Modèles, vues riches et automatisation
 
-- [ ] Modèles de documents et tâches (journal, compte-rendu, sprint) avec variables [ priority:: 2 ] [ tags:: #templates ]
-- [ ] Vue Kanban / tableau regroupée par statut, priorité ou `#tag` [ priority:: 1 ] [ tags:: #views ]
-- [ ] Vue chronologique / Gantt multi-jours pour un répertoire projet [ priority:: 2 ] [ tags:: #schedule ]
-- [ ] Filtres de recherche enregistrés et vues virtuelles intelligentes (ex. `@me + overdue + !1..2`) [ priority:: 2 ] [ tags:: #search ]
-- [ ] Formules LaTeX (KaTeX) et diagrammes Mermaid en aperçu et export PDF/impression [ priority:: 3 ] [ tags:: #markdown ]
-- [ ] Mode CLI automatisé (`tmdcheck export`, `tmdcheck agenda --json`, `tmdcheck check-due`) [ priority:: 2 ] [ tags:: #cli ]
+- [ ] Modèles de documents et tâches (journal, compte-rendu, sprint) avec variables [ priority:: 2 ] [ tags:: templates ]
+- [ ] Vue Kanban / tableau regroupée par statut, priorité ou `#tag` [ priority:: 1 ] [ tags:: views ]
+- [ ] Vue chronologique / Gantt multi-jours pour un répertoire projet [ priority:: 2 ] [ tags:: schedule ]
+- [ ] Filtres de recherche enregistrés et vues virtuelles intelligentes (ex. `@me + overdue + !1..2`) [ priority:: 2 ] [ tags:: search ]
+- [ ] Formules LaTeX (KaTeX) et diagrammes Mermaid en aperçu et export PDF/impression [ priority:: 3 ] [ tags:: markdown ]
+- [ ] Mode CLI automatisé (`tmdcheck export`, `tmdcheck agenda --json`, `tmdcheck check-due`) [ priority:: 2 ] [ tags:: cli ]
 
 ## 0.4.x — Synchronisation, voix intelligente et extensions
 
-- [ ] Synchronisation Git automatique (pull/commit/push en arrière-plan et aide aux conflits) [ priority:: 1 ] [ tags:: #sync ]
-- [ ] Adaptateurs bidirectionnels pour Nextcloud Tasks, Todoist et GitHub Issues [ priority:: 2 ] [ tags:: #sync ]
-- [ ] Commandes vocales et post-traitement (ponctuation, extraction de tâches et résumé via LLM configurable) [ priority:: 2 ] [ tags:: #voice ]
-- [ ] Rétroliens, liens wiki (`[[note]]`) et graphe de connaissances local [ priority:: 3 ] [ tags:: #notes ]
-- [ ] API d’extensions légère JavaScript / WASM (attributs `{...}`, exportateurs, thèmes) [ priority:: 3 ] [ tags:: #plugins ]
+- [ ] Synchronisation Git automatique (pull/commit/push en arrière-plan et aide aux conflits) [ priority:: 1 ] [ tags:: sync ]
+- [ ] Adaptateurs bidirectionnels pour Nextcloud Tasks, Todoist et GitHub Issues [ priority:: 2 ] [ tags:: sync ]
+- [ ] Commandes vocales et post-traitement (ponctuation, extraction de tâches et résumé via LLM configurable) [ priority:: 2 ] [ tags:: voice ]
+- [ ] Rétroliens, liens wiki (`[[note]]`) et graphe de connaissances local [ priority:: 3 ] [ tags:: notes ]
+- [ ] API d’extensions légère JavaScript / WASM (attributs `{...}`, exportateurs, thèmes) [ priority:: 3 ] [ tags:: plugins ]
 
 ## 1.0 — Écosystème multiplateforme
 
-- [ ] Installateurs signés macOS (`.dmg`) et Windows (`.msi`) avec raccourcis globaux et zone de notification [ priority:: 1 ] [ tags:: #packaging ]
-- [ ] Compagnon mobile synchronisé via Git / WebDAV / Syncthing [ priority:: 2 ] [ tags:: #mobile ]
-- [ ] Synchronisation chiffrée de bout en bout à connaissance nulle [ priority:: 2 ] [ tags:: #security ]
+- [ ] Installateurs signés macOS (`.dmg`) et Windows (`.msi`) avec raccourcis globaux et zone de notification [ priority:: 1 ] [ tags:: packaging ]
+- [ ] Compagnon mobile synchronisé via Git / WebDAV / Syncthing [ priority:: 2 ] [ tags:: mobile ]
+- [ ] Synchronisation chiffrée de bout en bout à connaissance nulle [ priority:: 2 ] [ tags:: security ]
 
 ## Architecture et empaquetage
 

@@ -34,9 +34,13 @@ function renderTimeSpans(
   const recur = timeEl.dataset.recur
     ? `<span class="task-time-recur" title="Repeats ${escHtml(timeEl.dataset.recur)}">↻ ${escHtml(timeEl.dataset.recur)}</span>`
     : "";
+  const lifeHtml = [...timeEl.querySelectorAll<HTMLElement>(".task-time-life")]
+    .map((el) => el.outerHTML)
+    .join("");
   timeEl.innerHTML =
     iconHtml +
     recur +
+    lifeHtml +
     `<span class="task-time-sdate">${escHtml(sdate)}</span>` +
     `<span class="task-time-stime">${escHtml(stime)}</span>` +
     `<span class="task-time-sep">${escHtml(sep)}</span>` +

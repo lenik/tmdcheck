@@ -1,3 +1,5 @@
+<!-- tmd: mode=preview; sidebar=outline; outline_numbering=true -->
+
 # عرض توضيحي لميزات ملاحظات يومية (tmdcheck)
 
 مرحبًا بك في **ملاحظات يومية (tmdcheck)** — أداة ومحرر Todo-Markdown لسطح المكتب مع طرق عرض *المعاينة* و**المقسّمة** و<u>المصدر</u>.

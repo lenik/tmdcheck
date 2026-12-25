@@ -1,3 +1,5 @@
+<!-- tmd: mode=preview; sidebar=outline; outline_numbering=true -->
+
 # 毎日ペタ (tmdcheck) 機能デモ
 
 **毎日ペタ (tmdcheck)** へようこそ — *プレビュー*、**分割**、<u>ソース</u> の3つのビューを備えた Todo-Markdown デスクトップアプレット兼エディタです。

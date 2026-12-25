@@ -1,3 +1,5 @@
+<!-- tmd: mode=preview; sidebar=outline; outline_numbering=true -->
+
 # tmdcheck — Tagesnotizen Funktionsdemo
 
 Willkommen bei **tmdcheck — Tagesnotizen** — einem Todo-Markdown-Applet und Editor mit *Vorschau*-, **Geteilter** und <u>Quelltext</u>-Ansicht.

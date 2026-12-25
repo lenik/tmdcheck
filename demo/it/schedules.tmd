@@ -1,3 +1,5 @@
+<!-- tmd: mode=preview; sidebar=outline; outline_numbering=true -->
+
 # Demo degli stati di pianificazione
 
 Questo file `.tmd` mostra gli attributi di pianificazione `[ started:: [DATE] [TIME] ] [ due:: [DATE] [TIME] ]` e tutte le 10 classi di stato valutate.

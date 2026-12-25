@@ -1,3 +1,5 @@
+<!-- tmd: mode=preview; sidebar=outline; outline_numbering=true -->
+
 # tmdcheck Roadmap
 
 Development milestones and future plans for **tmdcheck** — the distraction-free Markdown & `.tmd` checklist studio.
@@ -16,7 +18,7 @@ Development milestones and future plans for **tmdcheck** — the distraction-fre
 
 - [x] Recurring schedules (`{ every day 09:00 }`, `{ every mon,wed 09:00 }`, `{ every 15 10:00 }`)
 - [x] Desktop reminder notifications with clickable in-app toasts
-- [x] Custom `{...}` extension badges: priority (`[ priority:: 1 ]`–`[ priority:: 5 ]`), duration & live timer (`[ est:: 30m ]`), assignees & tags (`[ assignee:: @work ]`, `[ tags:: #release ]`)
+- [x] Custom `{...}` extension badges: priority (`[ priority:: 1 ]`–`[ priority:: 5 ]`), duration & live timer (`[ est:: 30m ]`), assignees & tags (`[ assignee:: work ]`, `[ tags:: release ]`)
 - [x] Quick command palette (`Ctrl+K`) and multi-file Project Task Agenda (`Ctrl+Shift+T`)
 - [x] CalDAV / iCalendar (`.ics`) bidirectional sync, standalone HTML/PDF export, Git diff gutter & inline blame, and AES-256-GCM encrypted `{.private}` blocks
 - [x] Dedicated Voice/ASR settings, Immersive VAD ASR toolbar toggle, and manual WAV voice clips with inline speaker playback & coupled deletion
@@ -25,26 +27,26 @@ Development milestones and future plans for **tmdcheck** — the distraction-fre
 
 ## 0.3.x — Templates, Rich Views & Automation
 
-- [x] Document & task templates (daily journal, meeting minutes, sprint checklist) with variable expansion [ priority:: 2 ] [ tags:: #templates ]
-- [x] Kanban / board projection view grouped by status, priority, or `#tag` alongside Preview / Split / Source [ priority:: 1 ] [ tags:: #views ]
-- [x] Timeline / Gantt overview for multi-day scheduled tasks across a project directory [ priority:: 2 ] [ tags:: #schedule ]
-- [x] Saved search filters & smart virtual views (e.g. `@me + overdue + !1..2`) [ priority:: 2 ] [ tags:: #search ]
-- [x] Inline LaTeX math and offline SVG Mermaid / Flowchart / Sequence diagram rendering in Preview & Print/PDF export [ priority:: 3 ] [ tags:: #markdown ]
-- [x] CLI headless automation mode (`tmdcheck export`, `tmdcheck agenda --json`, `tmdcheck check-due`) [ priority:: 2 ] [ tags:: #cli ]
+- [x] Document & task templates (daily journal, meeting minutes, sprint checklist) with variable expansion [ priority:: 2 ] [ tags:: templates ]
+- [x] Kanban / board projection view grouped by status, priority, or `#tag` alongside Preview / Split / Source [ priority:: 1 ] [ tags:: views ]
+- [x] Timeline / Gantt overview for multi-day scheduled tasks across a project directory [ priority:: 2 ] [ tags:: schedule ]
+- [x] Saved search filters & smart virtual views (e.g. `@me + overdue + !1..2`) [ priority:: 2 ] [ tags:: search ]
+- [x] Inline LaTeX math and offline SVG Mermaid / Flowchart / Sequence diagram rendering in Preview & Print/PDF export [ priority:: 3 ] [ tags:: markdown ]
+- [x] CLI headless automation mode (`tmdcheck export`, `tmdcheck agenda --json`, `tmdcheck check-due`) [ priority:: 2 ] [ tags:: cli ]
 
 ## 0.4.x — Sync, Voice Intelligence & Plugins
 
-- [ ] Git auto-sync (background pull/commit/push with conflict merge assistant) [ priority:: 1 ] [ tags:: #sync ]
-- [ ] Two-way sync adapters for Nextcloud Tasks, Todoist, and GitHub Issues [ priority:: 2 ] [ tags:: #sync ]
-- [ ] Voice command & post-processing mode (auto-punctuation, task extraction, and meeting summary via configurable LLM endpoint) [ priority:: 2 ] [ tags:: #voice ]
-- [x] Backlinks, wiki-links (`[[note]]`), and local knowledge graph explorer for `.tmd`/`.md` workspaces [ priority:: 3 ] [ tags:: #notes ]
-- [ ] Lightweight JavaScript/WASM plugin API for custom `{...}` attributes, exporters, and themes [ priority:: 3 ] [ tags:: #plugins ]
+- [ ] Git auto-sync (background pull/commit/push with conflict merge assistant) [ priority:: 1 ] [ tags:: sync ]
+- [ ] Two-way sync adapters for Nextcloud Tasks, Todoist, and GitHub Issues [ priority:: 2 ] [ tags:: sync ]
+- [ ] Voice command & post-processing mode (auto-punctuation, task extraction, and meeting summary via configurable LLM endpoint) [ priority:: 2 ] [ tags:: voice ]
+- [x] Backlinks, wiki-links (`[[note]]`), and local knowledge graph explorer for `.tmd`/`.md` workspaces [ priority:: 3 ] [ tags:: notes ]
+- [ ] Lightweight JavaScript/WASM plugin API for custom `{...}` attributes, exporters, and themes [ priority:: 3 ] [ tags:: plugins ]
 
 ## 1.0 — Cross-Platform Ecosystem
 
-- [ ] Signed macOS (`.dmg`) and Windows (`.msi`) installers with native global shortcuts and tray integration [ priority:: 1 ] [ tags:: #packaging ]
-- [ ] Mobile companion viewer/editor syncing over Git / WebDAV / Syncthing [ priority:: 2 ] [ tags:: #mobile ]
-- [ ] End-to-end encrypted workspace sync with zero-knowledge key derivation [ priority:: 2 ] [ tags:: #security ]
+- [ ] Signed macOS (`.dmg`) and Windows (`.msi`) installers with native global shortcuts and tray integration [ priority:: 1 ] [ tags:: packaging ]
+- [ ] Mobile companion viewer/editor syncing over Git / WebDAV / Syncthing [ priority:: 2 ] [ tags:: mobile ]
+- [ ] End-to-end encrypted workspace sync with zero-knowledge key derivation [ priority:: 2 ] [ tags:: security ]
 
 ## Architecture & Packaging
 

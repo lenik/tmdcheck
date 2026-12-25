@@ -1,3 +1,5 @@
+<!-- tmd: mode=preview; sidebar=outline; outline_numbering=true -->
+
 # Demo delle funzionalità di tmdcheck — Note Quotidiane
 
 Benvenuto in **tmdcheck — Note Quotidiane** — un’applet ed editor Todo-Markdown con viste *Anteprima*, **Divisa** e <u>Sorgente</u>.

@@ -1,3 +1,5 @@
+<!-- tmd: mode=preview; sidebar=outline; outline_numbering=true -->
+
 # 일정 상태 데모
 
 이 `.tmd` 파일은 `[ started:: [DATE] [TIME] ] [ due:: [DATE] [TIME] ]` 일정 속성과 평가되는 10가지 일정 클래스를 모두 보여 줍니다.

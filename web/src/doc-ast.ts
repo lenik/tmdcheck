@@ -1,3 +1,5 @@
+import { parseTaskSuffix } from "./task-syntax";
+
 export type AstBlockKind =
   | "heading"
   | "list"
@@ -15,6 +17,11 @@ export type AstHeadingInfo = {
   iconSrc?: string;
 };
 
+export type AstOutlineInfo = AstHeadingInfo & {
+  kind: "heading" | "task";
+  indent?: number;
+};
+
 export type AstBlock = {
   kind: AstBlockKind;
   startLine: number; // 1-based inclusive
@@ -29,6 +36,7 @@ export type DocAst = {
   source: string;
   blocks: AstBlock[];
   headings: AstHeadingInfo[];
+  outline: AstOutlineInfo[];
   headingsHash: number;
 };
 
@@ -136,7 +144,7 @@ function makeBlock(
  */
 export function parseDocAst(source: string): DocAst {
   if (!source) {
-    return { source: "", blocks: [], headings: [], headingsHash: 0 };
+    return { source: "", blocks: [], headings: [], outline: [], headingsHash: 0 };
   }
   const lines = source.split("\n");
   const blocks: AstBlock[] = [];
@@ -276,7 +284,105 @@ export function parseDocAst(source: string): DocAst {
     i += 1;
   }
 
-  return { source, blocks, headings, headingsHash };
+  const outline = collectOutlineItems(lines, headings);
+  for (const item of outline) {
+    if (item.kind === "task") {
+      headingsHash = fnv1a(`task|${item.level}|${item.line}|${item.iconSrc || ""}|${item.text}`, headingsHash);
+    }
+  }
+
+  return { source, blocks, headings, outline, headingsHash };
+}
+
+const TASK_BODY_RE = /^\s*(?:>\s*)*(?:[-+*]|\d+[.)])\s+\[[ xX\-/]\]\s*(.*)$/;
+
+function leadingIndentWidth(line: string): number {
+  let n = 0;
+  for (const ch of line) {
+    if (ch === " ") n += 1;
+    else if (ch === "\t") n += 2;
+    else if (ch === ">") n += 1;
+    else break;
+  }
+  return n;
+}
+
+function isParentTaskAt(tasks: { line: number; indent: number }[], index: number, headingLines: Set<number>): boolean {
+  const cur = tasks[index];
+  for (let j = index + 1; j < tasks.length; j += 1) {
+    const next = tasks[j];
+    let crossedHeading = false;
+    for (const hl of headingLines) {
+      if (hl > cur.line && hl < next.line) {
+        crossedHeading = true;
+        break;
+      }
+    }
+    if (crossedHeading) break;
+    if (next.indent <= cur.indent) break;
+    if (next.indent > cur.indent) return true;
+  }
+  return false;
+}
+
+function collectOutlineItems(lines: string[], headings: AstHeadingInfo[]): AstOutlineInfo[] {
+  const headingLines = new Set(headings.map((h) => h.line));
+  const tasks: { line: number; indent: number; raw: string }[] = [];
+  let fence: { ch: string; len: number } | null = null;
+  for (let i = 0; i < lines.length; i += 1) {
+    const line = lines[i];
+    const fenceOpen = FENCE_RE.exec(line);
+    if (fence) {
+      const closeRe = new RegExp(`^\\s*${fence.ch === "`" ? "`" : "~"}{${fence.len},}\\s*$`);
+      if (closeRe.test(line)) fence = null;
+      continue;
+    }
+    if (fenceOpen) {
+      fence = { ch: fenceOpen[1][0], len: fenceOpen[1].length };
+      continue;
+    }
+    if (!TASK_LINE_RE.test(line)) continue;
+    const body = TASK_BODY_RE.exec(line);
+    tasks.push({ line: i + 1, indent: leadingIndentWidth(line), raw: body?.[1] ?? "" });
+  }
+
+  const parentTasks: AstOutlineInfo[] = [];
+  for (let i = 0; i < tasks.length; i += 1) {
+    if (!isParentTaskAt(tasks, i, headingLines)) continue;
+    const suffix = parseTaskSuffix(tasks[i].raw);
+    const { iconSrc, text } = extractHeadingIcon(suffix.text);
+    parentTasks.push({
+      kind: "task",
+      level: 1,
+      text: cleanHeadingTitle(text),
+      line: tasks[i].line,
+      iconSrc,
+      indent: tasks[i].indent,
+    });
+  }
+
+  const merged: AstOutlineInfo[] = [
+    ...headings.map((h) => ({ ...h, kind: "heading" as const })),
+    ...parentTasks,
+  ].sort((a, b) => a.line - b.line || (a.kind === "heading" ? -1 : 1));
+
+  let headingLevel = 0;
+  const taskStack: { indent: number; level: number }[] = [];
+  for (const item of merged) {
+    if (item.kind === "heading") {
+      headingLevel = item.level;
+      taskStack.length = 0;
+      continue;
+    }
+    const indent = item.indent ?? 0;
+    while (taskStack.length > 0 && taskStack[taskStack.length - 1].indent >= indent) {
+      taskStack.pop();
+    }
+    const parent = taskStack[taskStack.length - 1];
+    item.level = parent ? parent.level + 1 : headingLevel + 1;
+    taskStack.push({ indent, level: item.level });
+  }
+  return merged;
 }
 
 /**

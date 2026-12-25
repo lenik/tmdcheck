@@ -81,16 +81,19 @@ rt.app.innerHTML = `
         <div class="nav-tree" id="nav-tree-body"></div>
         <div class="nav-tools">
           <div class="nav-modes">
+            <button type="button" data-nav-mode="places" id="nav-places"></button>
             <button type="button" data-nav-mode="tree" id="nav-tree"></button>
             <button type="button" data-nav-mode="folder" id="nav-folder"></button>
-            <button type="button" data-nav-mode="places" id="nav-places"></button>
             <button type="button" data-nav-mode="outline" id="nav-outline"></button>
           </div>
           <div class="nav-actions">
             <button type="button" data-nav-compact id="nav-compact"></button>
             <button type="button" data-nav-wrap id="nav-wrap"></button>
+            <button type="button" data-nav-numbering id="nav-numbering"></button>
             <button type="button" data-nav-show-title id="nav-show-title"></button>
             <button type="button" data-nav-hidden id="nav-hidden"></button>
+            <button type="button" data-nav-icloud-add id="nav-icloud-add"></button>
+            <button type="button" data-nav-icloud-remove id="nav-icloud-remove"></button>
             <button type="button" data-nav-refresh id="nav-refresh"></button>
           </div>
         </div>
@@ -141,13 +144,12 @@ rt.app.innerHTML = `
         <div class="settings-layout">
           <nav class="settings-nav" id="settings-nav">
             <button type="button" data-settings-page="general" id="tab-general"></button>
+            <button type="button" data-settings-page="appearance" id="tab-appearance"></button>
             <button type="button" data-settings-page="editor" id="tab-editor"></button>
             <button type="button" data-settings-page="markdown" id="tab-markdown"></button>
             <button type="button" data-settings-page="media" id="tab-media"></button>
-            <button type="button" data-settings-page="appearance" id="tab-appearance"></button>
             <button type="button" data-settings-page="voice" id="tab-voice"></button>
             <button type="button" data-settings-page="styles" id="tab-styles"></button>
-            <button type="button" data-settings-page="print-styles" id="tab-print-styles"></button>
             <button type="button" data-settings-page="print" id="tab-print"></button>
           </nav>
           <div class="settings-pages">
@@ -178,8 +180,92 @@ rt.app.innerHTML = `
               </label>
               <div class="setting-row inline-field" id="row-xref-parent-levels"><span class="setting-label" id="lab-xref-parent-levels"></span><input class="inline-num" type="number" min="1" max="10" step="1" name="xref_parent_levels" /></div>
               <div class="setting-row"><span class="setting-label" id="lab-xref-auto-watch"></span><button type="button" class="switch" role="switch" data-switch="xref_auto_watch"></button><input type="checkbox" name="xref_auto_watch" hidden /></div>
-              <div class="setting-row shortcut-row"><span class="setting-label" id="lab-shortcut"></span><span class="shortcut-control"><kbd class="shortcut-text" data-shortcut-display="shortcut"></kbd><input type="hidden" name="shortcut" /><button type="button" class="capture-btn icon-only" data-capture-target="shortcut" id="btn-cap-shortcut"></button></span></div>
+              <div class="settings-group-title" id="grp-proxy"></div>
+              <div class="setting-row"><span class="setting-label" id="lab-proxy-enabled"></span><button type="button" class="switch" role="switch" data-switch="proxy_enabled"></button><input type="checkbox" name="proxy_enabled" hidden /></div>
+              <label class="stack" id="row-proxy-kind"><span id="lab-proxy-kind"></span>
+                <select name="proxy_kind">
+                  <option value="http" id="opt-proxy-http"></option>
+                  <option value="https" id="opt-proxy-https"></option>
+                  <option value="socks5" id="opt-proxy-socks5"></option>
+                  <option value="pac" id="opt-proxy-pac"></option>
+                </select>
+              </label>
+              <label class="stack" id="row-proxy-url"><span id="lab-proxy-url"></span><input name="proxy_url" placeholder="127.0.0.1:8118" /></label>
+              <label class="stack" id="row-proxy-pac-url"><span id="lab-proxy-pac-url"></span><input name="proxy_pac_url" placeholder="http://wpad.example/proxy.pac" /></label>
+              <label class="stack" id="row-proxy-rule"><span id="lab-proxy-rule"></span>
+                <select name="proxy_rule">
+                  <option value="global" id="opt-proxy-rule-global"></option>
+                  <option value="gfwlist" id="opt-proxy-rule-gfwlist"></option>
+                  <option value="bypass_lan_china" id="opt-proxy-rule-bypass"></option>
+                  <option value="china" id="opt-proxy-rule-china"></option>
+                </select>
+              </label>
+              <input type="hidden" name="shortcut" />
               <div class="debug-info" id="debug-settings-info" hidden></div>
+            </section>
+            <section class="settings-page" data-settings-page="appearance" hidden>
+              <label class="stack"><span id="lab-locale"></span>
+                <select name="locale">
+                  <option value="auto"></option>
+                  <option value="en">English</option>
+                  <option value="fr">Français</option>
+                  <option value="it">Italiano</option>
+                  <option value="de">Deutsch</option>
+                  <option value="es">Español</option>
+                  <option value="ru">Русский</option>
+                  <option value="zh_CN">简体中文</option>
+                  <option value="zh_TW">繁體中文</option>
+                  <option value="ja">日本語</option>
+                  <option value="ko">한국어</option>
+                  <option value="ar">العربية</option>
+                </select>
+              </label>
+              <label class="stack"><span id="lab-theme"></span><select name="theme"></select></label>
+              <div class="setting-row inline-field"><span class="setting-label" id="lab-indent"></span><input class="inline-num" name="indent" placeholder="4em / 4ch" /></div>
+              <label class="stack"><span id="lab-margin"></span><input name="body_margin" placeholder="16px 22px 32px" /></label>
+              <div class="setting-row inline-field"><span class="setting-label" id="lab-line-height"></span><input class="inline-num" name="line_height" placeholder="1em / 120%" /></div>
+              <div class="setting-row inline-field"><span class="setting-label" id="lab-task-spacing"></span><input class="inline-num" name="task_spacing" placeholder="4px / 25%" /></div>
+              <div class="setting-row inline-field"><span class="setting-label" id="lab-outline-icon-scale"></span><input class="inline-num" type="number" step="0.1" min="0.2" max="4" name="outline_icon_scale" placeholder="1.0" /></div>
+              <div class="setting-row inline-field"><span class="setting-label" id="lab-preview-section-icon-scale"></span><input class="inline-num" type="number" step="0.1" min="0.2" max="4" name="preview_section_icon_scale" placeholder="1.0" /></div>
+              <label class="stack"><span id="lab-sched-display"></span>
+                <select name="schedule_display">
+                  <option value="right"></option>
+                  <option value="above"></option>
+                  <option value="below"></option>
+                  <option value="left"></option>
+                  <option value="hide"></option>
+                </select>
+              </label>
+              <label class="stack"><span id="lab-lifecycle-display"></span>
+                <select name="lifecycle_display">
+                  <option value="none"></option>
+                  <option value="schedule"></option>
+                  <option value="all"></option>
+                </select>
+              </label>
+              <div class="setting-row"><span class="setting-label" id="lab-show-full-datetime"></span><button type="button" class="switch" role="switch" data-switch="show_full_datetime"></button><input type="checkbox" name="show_full_datetime" hidden /></div>
+              <label class="stack"><span id="lab-look"></span>
+                <select name="look">
+                  <option value="box"></option>
+                  <option value="round"></option>
+                  <option value="diamond"></option>
+                  <option value="plain"></option>
+                  <option value="badge"></option>
+                  <option value="square"></option>
+                  <option value="pill"></option>
+                  <option value="check"></option>
+                  <option value="ring"></option>
+                  <option value="flag"></option>
+                </select>
+              </label>
+              <div class="look-sample preview-body" id="look-sample" data-look="box"></div>
+              <label class="stack"><span id="lab-priority-style"></span>
+                <select name="priority_style">
+                  <option value="fill" id="opt-prio-fill"></option>
+                  <option value="repeat" id="opt-prio-repeat"></option>
+                </select>
+              </label>
+              <div class="setting-row inline-field"><span class="setting-label" id="lab-priority-symbol"></span><span class="inline-unit"><span class="prio-presets"><button type="button" data-prio-preset="♥️">♥️</button><button type="button" data-prio-preset="⭐">⭐</button><button type="button" data-prio-preset="🔥">🔥</button><button type="button" data-prio-preset="⚡">⚡</button><button type="button" data-prio-preset="●">●</button></span><input class="inline-num short" type="text" name="priority_symbol" maxlength="4" placeholder="♥️" /></span></div>
             </section>
             <section class="settings-page" data-settings-page="editor" hidden>
               <div class="settings-group-title" id="grp-source-view"></div>
@@ -364,63 +450,6 @@ rt.app.innerHTML = `
               <div class="setting-row inline-field"><span class="setting-label" id="lab-vad-threshold"></span><input class="inline-num" type="number" name="vad_threshold" min="0.001" max="0.5" step="0.001" placeholder="0.015" /></div>
               <div class="setting-row inline-field"><span class="setting-label" id="lab-vad-silence"></span><input class="inline-num" type="number" name="vad_silence_ms" min="200" max="5000" step="50" placeholder="900" /></div>
             </section>
-            <section class="settings-page" data-settings-page="appearance" hidden>
-              <label class="stack"><span id="lab-locale"></span>
-                <select name="locale">
-                  <option value="auto"></option>
-                  <option value="en">English</option>
-                  <option value="fr">Français</option>
-                  <option value="it">Italiano</option>
-                  <option value="de">Deutsch</option>
-                  <option value="es">Español</option>
-                  <option value="ru">Русский</option>
-                  <option value="zh_CN">简体中文</option>
-                  <option value="zh_TW">繁體中文</option>
-                  <option value="ja">日本語</option>
-                  <option value="ko">한국어</option>
-                  <option value="ar">العربية</option>
-                </select>
-              </label>
-              <label class="stack"><span id="lab-theme"></span><select name="theme"></select></label>
-              <div class="setting-row inline-field"><span class="setting-label" id="lab-indent"></span><input class="inline-num" name="indent" placeholder="4em / 4ch" /></div>
-              <label class="stack"><span id="lab-margin"></span><input name="body_margin" placeholder="16px 22px 32px" /></label>
-              <div class="setting-row inline-field"><span class="setting-label" id="lab-line-height"></span><input class="inline-num" name="line_height" placeholder="1em / 120%" /></div>
-              <div class="setting-row inline-field"><span class="setting-label" id="lab-task-spacing"></span><input class="inline-num" name="task_spacing" placeholder="4px / 25%" /></div>
-              <div class="setting-row inline-field"><span class="setting-label" id="lab-outline-icon-scale"></span><input class="inline-num" type="number" step="0.1" min="0.2" max="4" name="outline_icon_scale" placeholder="1.0" /></div>
-              <div class="setting-row inline-field"><span class="setting-label" id="lab-preview-section-icon-scale"></span><input class="inline-num" type="number" step="0.1" min="0.2" max="4" name="preview_section_icon_scale" placeholder="1.0" /></div>
-              <label class="stack"><span id="lab-sched-display"></span>
-                <select name="schedule_display">
-                  <option value="right"></option>
-                  <option value="above"></option>
-                  <option value="below"></option>
-                  <option value="left"></option>
-                  <option value="hide"></option>
-                </select>
-              </label>
-              <div class="setting-row"><span class="setting-label" id="lab-show-full-datetime"></span><button type="button" class="switch" role="switch" data-switch="show_full_datetime"></button><input type="checkbox" name="show_full_datetime" hidden /></div>
-              <label class="stack"><span id="lab-look"></span>
-                <select name="look">
-                  <option value="box"></option>
-                  <option value="round"></option>
-                  <option value="diamond"></option>
-                  <option value="plain"></option>
-                  <option value="badge"></option>
-                  <option value="square"></option>
-                  <option value="pill"></option>
-                  <option value="check"></option>
-                  <option value="ring"></option>
-                  <option value="flag"></option>
-                </select>
-              </label>
-              <div class="look-sample preview-body" id="look-sample" data-look="box"></div>
-              <label class="stack"><span id="lab-priority-style"></span>
-                <select name="priority_style">
-                  <option value="fill" id="opt-prio-fill"></option>
-                  <option value="repeat" id="opt-prio-repeat"></option>
-                </select>
-              </label>
-              <div class="setting-row inline-field"><span class="setting-label" id="lab-priority-symbol"></span><span class="inline-unit"><span class="prio-presets"><button type="button" data-prio-preset="♥️">♥️</button><button type="button" data-prio-preset="⭐">⭐</button><button type="button" data-prio-preset="🔥">🔥</button><button type="button" data-prio-preset="⚡">⚡</button><button type="button" data-prio-preset="●">●</button></span><input class="inline-num short" type="text" name="priority_symbol" maxlength="4" placeholder="♥️" /></span></div>
-            </section>
             <section class="settings-page" data-settings-page="styles" data-style-scope="screen" hidden>
               <div class="style-pick">
                 <select name="style_state" id="style-state">
@@ -482,7 +511,9 @@ rt.app.innerHTML = `
                 <button type="button" data-style-reset="one" id="style-reset"></button>
               </div>
             </section>
-            <section class="settings-page" data-settings-page="print-styles" data-style-scope="print" hidden>
+            <section class="settings-page" data-settings-page="print" data-style-scope="print" hidden>
+              <div class="settings-group-title" id="grp-print-styles"></div>
+
               <div class="style-pick">
                 <select name="print_style_state" id="print-style-state">
                   <optgroup id="print-style-group-class" label="Class">
@@ -542,8 +573,7 @@ rt.app.innerHTML = `
               <div class="dialog-actions start">
                 <button type="button" data-style-reset="one" id="print-style-reset"></button>
               </div>
-            </section>
-            <section class="settings-page" data-settings-page="print" hidden>
+                          <div class="settings-group-title" id="grp-print-device"></div>
               <div class="setting-row inline-field"><span class="setting-label" id="lab-print-font-size"></span><input class="inline-num" name="print_font_size" placeholder="8pt" /></div>
               <div class="setting-row"><span class="setting-label" id="lab-print-theme"></span><button type="button" class="switch" role="switch" data-switch="print_with_theme"></button><input type="checkbox" name="print_with_theme" hidden /></div>
               <div class="setting-row"><span class="setting-label" id="lab-confirm-print"></span><button type="button" class="switch" role="switch" data-switch="confirm_before_print"></button><input type="checkbox" name="confirm_before_print" hidden /></div>

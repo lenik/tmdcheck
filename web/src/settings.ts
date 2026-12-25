@@ -45,6 +45,19 @@ export function showSettingsPage(page: string): void {
   });
 }
 
+export function syncProxyConditionalRows(form: HTMLFormElement): void {
+  const enabled = Boolean((form.elements.namedItem("proxy_enabled") as HTMLInputElement | null)?.checked);
+  const kind = (form.elements.namedItem("proxy_kind") as HTMLSelectElement | null)?.value || "http";
+  const show = (id: string, visible: boolean) => {
+    const el = document.getElementById(id);
+    if (el) el.hidden = !visible;
+  };
+  show("row-proxy-kind", enabled);
+  show("row-proxy-url", enabled && kind !== "pac");
+  show("row-proxy-pac-url", enabled && kind === "pac");
+  show("row-proxy-rule", enabled && kind !== "pac");
+}
+
 export function syncMediaConditionalRows(form: HTMLFormElement): void {
   const action = (form.elements.namedItem("media_insert_action") as HTMLSelectElement | null)?.value || "copy";
   const copyRow = document.getElementById("row-media-copy-to");
@@ -198,6 +211,7 @@ export function openSettings(page = "general"): void {
   (form.elements.namedItem("outline_icon_scale") as HTMLInputElement).value = String(s.outline_icon_scale ?? 1.0);
   (form.elements.namedItem("preview_section_icon_scale") as HTMLInputElement).value = String(s.preview_section_icon_scale ?? 1.0);
   (form.elements.namedItem("schedule_display") as HTMLSelectElement).value = s.schedule_display || "right";
+  (form.elements.namedItem("lifecycle_display") as HTMLSelectElement).value = s.lifecycle_display || "schedule";
   const lookSelect = form.elements.namedItem("look") as HTMLSelectElement;
   lookSelect.value = normalizeLook(s.look);
   paintLookSample(lookSelect.value);
@@ -231,6 +245,14 @@ export function openSettings(page = "general"): void {
   // General extras
   setSwitch("spell_check", Boolean(s.spell_check));
   (form.elements.namedItem("line_ending") as HTMLSelectElement).value = s.line_ending === "crlf" ? "crlf" : "lf";
+  setSwitch("proxy_enabled", Boolean(s.proxy_enabled));
+  (form.elements.namedItem("proxy_kind") as HTMLSelectElement).value = s.proxy_kind === "https" || s.proxy_kind === "socks5" || s.proxy_kind === "pac" ? s.proxy_kind : "http";
+  (form.elements.namedItem("proxy_url") as HTMLInputElement).value = s.proxy_url || "";
+  (form.elements.namedItem("proxy_pac_url") as HTMLInputElement).value = s.proxy_pac_url || "";
+  const rule = s.proxy_rule || "global";
+  (form.elements.namedItem("proxy_rule") as HTMLSelectElement).value =
+    rule === "gfwlist" || rule === "bypass_lan_china" || rule === "china" ? rule : "global";
+  syncProxyConditionalRows(form);
   // Editor / Source View
   (form.elements.namedItem("source_tab_size") as HTMLInputElement).value = String(s.source_tab_size || 4);
   (form.elements.namedItem("source_indent_size") as HTMLInputElement).value = String(s.source_indent_size || 4);
@@ -278,15 +300,14 @@ export function openSettings(page = "general"): void {
   rt.mediaPostDraft = structuredClone(s.media_post_process ?? defaultMediaPostProcess());
   rt.mediaPostType = "image";
   fillMediaPostFields(form);
-  const shortcutVal = rt.doc.settings.shortcut || "Win+Shift+T";
-  const speechToggleVal = rt.doc.settings.speech_toggle || "F3";
-  const speechPttVal = rt.doc.settings.speech_ptt || "F4";
-  const speechAsrVal = rt.doc.settings.speech_asr || "F6";
+  const shortcutVal = rt.doc.settings.shortcut ?? "Win+Shift+T";
+  const speechToggleVal = rt.doc.settings.speech_toggle ?? "F3";
+  const speechPttVal = rt.doc.settings.speech_ptt ?? "F4";
+  const speechAsrVal = rt.doc.settings.speech_asr ?? "F6";
   (form.elements.namedItem("shortcut") as HTMLInputElement).value = shortcutVal;
   (form.elements.namedItem("speech_toggle") as HTMLInputElement).value = speechToggleVal;
   (form.elements.namedItem("speech_ptt") as HTMLInputElement).value = speechPttVal;
   (form.elements.namedItem("speech_asr") as HTMLInputElement).value = speechAsrVal;
-  syncShortcutDisplay("shortcut", shortcutVal);
   syncShortcutDisplay("speech_toggle", speechToggleVal);
   syncShortcutDisplay("speech_ptt", speechPttVal);
   syncShortcutDisplay("speech_asr", speechAsrVal);
@@ -354,6 +375,7 @@ export function applySettings(): void {
   readStyleFields(form, "print");
   readMediaPostFields(form);
   syncMediaConditionalRows(form);
+  syncProxyConditionalRows(form);
   const srcTabSize = Math.max(1, Math.min(16, Math.round(Number((form.elements.namedItem("source_tab_size") as HTMLInputElement).value) || 4)));
   const srcIndentSize = Math.max(1, Math.min(16, Math.round(Number((form.elements.namedItem("source_indent_size") as HTMLInputElement).value) || 4)));
   const srcTabAsSpaces = (form.elements.namedItem("source_tab_as_spaces") as HTMLInputElement).checked;
@@ -414,6 +436,7 @@ export function applySettings(): void {
       outline_icon_scale: Math.max(0.2, Math.min(4.0, Number((form.elements.namedItem("outline_icon_scale") as HTMLInputElement).value) || 1.0)),
       preview_section_icon_scale: Math.max(0.2, Math.min(4.0, Number((form.elements.namedItem("preview_section_icon_scale") as HTMLInputElement).value) || 1.0)),
       schedule_display: (form.elements.namedItem("schedule_display") as HTMLSelectElement).value,
+      lifecycle_display: (form.elements.namedItem("lifecycle_display") as HTMLSelectElement).value,
       look: normalizeLook((form.elements.namedItem("look") as HTMLSelectElement).value),
       show_done: rt.doc.settings.show_done,
       show_closed: rt.doc.settings.show_closed,
@@ -424,6 +447,7 @@ export function applySettings(): void {
       task_numbering: rt.doc.settings.task_numbering,
       task_numbering_restart: rt.doc.settings.task_numbering_restart,
       task_numbering_reversed: rt.doc.settings.task_numbering_reversed,
+      task_numbering_prefixed: rt.doc.settings.task_numbering_prefixed !== false,
       media_dir: (form.elements.namedItem("media_dir") as HTMLInputElement).value,
       tabs: (form.elements.namedItem("tabs") as HTMLInputElement).checked,
       remember_view_state: (form.elements.namedItem("remember_view_state") as HTMLInputElement).checked,
@@ -458,6 +482,11 @@ export function applySettings(): void {
       xref_scope: (form.elements.namedItem("xref_scope") as HTMLSelectElement | null)?.value || "current_dir",
       xref_parent_levels: Math.max(1, Math.min(10, Math.round(Number((form.elements.namedItem("xref_parent_levels") as HTMLInputElement | null)?.value) || 1))),
       xref_auto_watch: Boolean((form.elements.namedItem("xref_auto_watch") as HTMLInputElement | null)?.checked),
+      proxy_enabled: Boolean((form.elements.namedItem("proxy_enabled") as HTMLInputElement | null)?.checked),
+      proxy_kind: (form.elements.namedItem("proxy_kind") as HTMLSelectElement | null)?.value || "http",
+      proxy_url: ((form.elements.namedItem("proxy_url") as HTMLInputElement | null)?.value || "").trim(),
+      proxy_pac_url: ((form.elements.namedItem("proxy_pac_url") as HTMLInputElement | null)?.value || "").trim(),
+      proxy_rule: (form.elements.namedItem("proxy_rule") as HTMLSelectElement | null)?.value || "global",
       printers: rt.printerDraft,
     },
   })

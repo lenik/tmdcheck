@@ -1,3 +1,5 @@
+<!-- tmd: mode=preview; sidebar=outline; outline_numbering=true -->
+
 # 매일딱딱 (tmdcheck) 기능 데모
 
 **매일딱딱 (tmdcheck)**에 오신 것을 환영합니다 — *미리보기*, **분할**, <u>소스</u> 보기를 제공하는 Todo-Markdown 데스크톱 애플릿 및 편집기입니다.

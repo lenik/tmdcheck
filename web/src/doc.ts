@@ -24,7 +24,7 @@ import { refreshGitBlame, refreshGitDiff, wirePreviewGitBlame } from "./git-gutt
 import { localeInfo } from "./i18n";
 import { icons } from "./icons";
 import { showMediaMenu, toggleRecord } from "./media-ui";
-import { paintCrumbs, paintNav } from "./nav";
+import { paintCrumbs, paintNav, userOutlineNumbering } from "./nav";
 import { applyZoom, paintDesign, paintMode, paintPreview, paintStatus, toggleDesignMode, toggleTypewriterMode } from "./preview-ui";
 import { printDoc } from "./print";
 import { openShareModal } from "./share";
@@ -100,7 +100,6 @@ export function applyChrome(): void {
   set("#tab-appearance", rt.t.settingsAppearance);
   set("#tab-voice", rt.t.settingsVoice);
   set("#tab-styles", rt.t.settingsStyles);
-  set("#tab-print-styles", rt.t.settingsPrintStyles);
   set("#tab-print", rt.t.printSettings);
   const labeled = (sel: string, icon: string, text: string) => {
     const el = document.querySelector<HTMLElement>(sel);
@@ -143,6 +142,22 @@ export function applyChrome(): void {
   set("#opt-xref-parents", rt.t.xrefScopeParents);
   labeled("#lab-xref-parent-levels", icons.graph, rt.t.xrefParentLevels);
   labeled("#lab-xref-auto-watch", icons.graph, rt.t.xrefAutoWatch);
+  set("#grp-proxy", rt.t.settingsProxy);
+  labeled("#lab-proxy-enabled", icons.graph, rt.t.proxyUse);
+  set("#lab-proxy-kind", rt.t.proxyKind);
+  set("#opt-proxy-http", rt.t.proxyHttp);
+  set("#opt-proxy-https", rt.t.proxyHttps);
+  set("#opt-proxy-socks5", rt.t.proxySocks5);
+  set("#opt-proxy-pac", rt.t.proxyPac);
+  set("#lab-proxy-url", rt.t.proxyUrl);
+  set("#lab-proxy-pac-url", rt.t.proxyPacUrl);
+  set("#lab-proxy-rule", rt.t.proxyRule);
+  set("#opt-proxy-rule-global", rt.t.proxyRuleGlobal);
+  set("#opt-proxy-rule-gfwlist", rt.t.proxyRuleGfwlist);
+  set("#opt-proxy-rule-bypass", rt.t.proxyRuleBypass);
+  set("#opt-proxy-rule-china", rt.t.proxyRuleChina);
+  set("#grp-print-styles", rt.t.settingsPrintStyles);
+  set("#grp-print-device", rt.t.printSettings);
   tip('[data-act="set-priority"]', rt.t.taskPriority);
   tip('[data-act="share-doc"]', rt.t.shareDoc);
   tip('[data-act="share-app"]', rt.t.shareApp);
@@ -214,6 +229,10 @@ export function applyChrome(): void {
   labeled("#lab-outline-icon-scale", icons.navOutline, rt.t.outlineIconScale);
   labeled("#lab-preview-section-icon-scale", icons.image, rt.t.previewSectionIconScale);
   labeled("#lab-sched-display", icons.clock, rt.t.displaySchedule);
+  labeled("#lab-lifecycle-display", icons.clock, rt.t.lifecycleDisplay);
+  set('select[name="lifecycle_display"] option[value="none"]', rt.t.lifecycleNone);
+  set('select[name="lifecycle_display"] option[value="schedule"]', rt.t.lifecycleSchedule);
+  set('select[name="lifecycle_display"] option[value="all"]', rt.t.lifecycleAll);
   set('select[name="schedule_display"] option[value="right"]', rt.t.schedDisplayRight);
   set('select[name="schedule_display"] option[value="above"]', rt.t.schedDisplayAbove);
   set('select[name="schedule_display"] option[value="below"]', rt.t.schedDisplayBelow);
@@ -232,7 +251,6 @@ export function applyChrome(): void {
   labeled("#lab-keep", icons.tabs, rt.t.keepRunning);
   labeled("#lab-changelog", icons.history, rt.t.changelog);
   labeled("#lab-changelog-file", icons.history, rt.t.changelogFile);
-  labeled("#lab-shortcut", icons.help, rt.t.activateShortcut);
   labeled("#lab-speech-toggle", icons.speech, rt.t.speechToggle);
   labeled("#lab-speech-ptt", icons.record, rt.t.speechPtt);
   labeled("#lab-speech-asr", icons.speech, rt.t.speechAsr);
@@ -309,7 +327,6 @@ export function applyChrome(): void {
       el.setAttribute("aria-label", rt.t.captureKey);
     }
   };
-  capIcon("#btn-cap-shortcut");
   capIcon("#btn-cap-speech-toggle");
   capIcon("#btn-cap-speech-ptt");
   capIcon("#btn-cap-speech-asr");
@@ -555,6 +572,11 @@ export function applyDoc(
       if (typeof next.settings.file_sidebar_compact === "boolean") {
         rt.navCompact[fsb] = next.settings.file_sidebar_compact;
       }
+    }
+    if (typeof next.settings.file_outline_numbering === "boolean") {
+      rt.navOutlineNumbering = next.settings.file_outline_numbering;
+    } else {
+      rt.navOutlineNumbering = userOutlineNumbering();
     }
     const fm = next.settings.file_mode;
     if (fm && fm !== next.mode) {

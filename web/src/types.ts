@@ -98,10 +98,17 @@ export type SettingsDto = {
   task_numbering: string;
   task_numbering_restart: boolean;
   task_numbering_reversed: boolean;
+  task_numbering_prefixed?: boolean;
+  task_order_levels?: Record<string, string>;
+  task_group_levels?: Record<string, string>;
+  task_numbering_levels?: Record<string, string>;
+  task_numbering_restart_levels?: Record<string, boolean>;
+  task_numbering_reversed_levels?: Record<string, boolean>;
   remember_view_state: boolean;
   file_mode?: string | null;
   file_sidebar?: string | null;
   file_sidebar_compact?: boolean | null;
+  file_outline_numbering?: boolean | null;
   file_css?: string | null;
   indent: string;
   tab_size: string;
@@ -111,6 +118,7 @@ export type SettingsDto = {
   body_margin: string;
   line_height: string;
   schedule_display: string;
+  lifecycle_display: string;
   task_spacing: string;
   outline_icon_scale?: number;
   preview_section_icon_scale?: number;
@@ -193,6 +201,11 @@ export type SettingsDto = {
   xref_scope?: string;
   xref_parent_levels?: number;
   xref_auto_watch?: boolean;
+  proxy_enabled?: boolean;
+  proxy_kind?: string;
+  proxy_url?: string;
+  proxy_pac_url?: string;
+  proxy_rule?: string;
 };
 
 export type DocumentDto = {
@@ -229,6 +242,8 @@ export type ThemeSwitcher = ReturnType<typeof createThemeSwitcher>;
 export type DirEntry = { name: string; path: string; dir: boolean };
 
 export type PlaceEntry = { id: string; path: string };
+
+export type IcloudAccount = { id: string; name: string; path: string; apple_id?: string; china?: boolean };
 
 export type PickKind = "list" | "bullets" | "tasks" | "table" | "priority";
 

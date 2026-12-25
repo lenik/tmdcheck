@@ -1,13 +1,14 @@
 import { invoke } from "@tauri-apps/api/core";
 import { applyDoc } from "./doc";
 import { markGlyph } from "./preview";
-import { formatSchedule, parseScheduleFromFields, scheduleBounds, scheduleKind, type SchedKind } from "./schedule";
-import { formatDurationMinutes, parseTaskExtensionsFromFields, renderPriorityBadge, type TaskExtensions } from "./task-ext";
+import { formatLifecycle, normalizeLifecycleDisplay, parseScheduleFromFields, scheduleBounds, scheduleKind, type SchedKind } from "./schedule";
+import { assigneeLabel, assigneeTitle, formatDurationMinutes, parseTaskExtensionsFromSuffix, renderPriorityBadge, tagLabel, type TaskExtensions } from "./task-ext";
 import { parseTaskSuffix } from "./task-syntax";
 import { rt } from "./state";
 import type { DocumentDto } from "./types";
 import { escHtml } from "./util/dom";
 import { normalizeLook } from "./util/style";
+import { displayTaskNumber, taskNumberingForLevel, taskRestartForLevel } from "./task-levels";
 import { closeVirtualTab, deactivateVirtualTab, openVirtualTab } from "./vtabs";
 
 type TaskMark = "open" | "done" | "closed" | "canceled";
@@ -66,14 +67,16 @@ let textFilter = "";
 function enrich(raw: AgendaTaskDto): EnrichedTask {
   const suffix = parseTaskSuffix(raw.text);
   const schedule = parseScheduleFromFields(suffix.fields);
-  const ext = parseTaskExtensionsFromFields(suffix.fields);
-  const cleanText = suffix.text;
+  const people = parseTaskExtensionsFromSuffix(suffix.text, suffix.fields);
+  const ext = people.ext;
+  const cleanText = people.text;
   const kind = schedule ? scheduleKind(schedule) : "unscheduled";
   const bounds = scheduleBounds(schedule);
+  const lifeMode = normalizeLifecycleDisplay(rt.doc.settings.lifecycle_display);
   return {
     ...raw,
     cleanText: cleanText || raw.text,
-    schedLabel: schedule ? formatSchedule(schedule) : "",
+    schedLabel: schedule && lifeMode !== "none" ? formatLifecycle(schedule, lifeMode) : "",
     schedKind: kind,
     startMs: bounds.start ? bounds.start.getTime() : null,
     dueMs: bounds.due ? bounds.due.getTime() : Number.MAX_SAFE_INTEGER,
@@ -150,10 +153,9 @@ function urgencyBucket(kind: SchedKind): { rank: number; label: string } {
 }
 
 function taskNumFor(t: EnrichedTask): string {
-  const mode = rt.doc.settings.task_numbering || "none";
-  if (mode === "none") return "";
-  const restart = Boolean(rt.doc.settings.task_numbering_restart);
-  return (restart ? t.num_restart : t.num_cont) || "";
+  if (taskNumberingForLevel(1) === "none") return "";
+  const restart = taskRestartForLevel(1);
+  return displayTaskNumber((restart ? t.num_restart : t.num_cont) || "");
 }
 
 function asMark(m: string): TaskMark {
@@ -265,11 +267,11 @@ function renderAgenda(): void {
     }
     t.ext.assignees.forEach((a) => {
       const v = a.trim();
-      if (v) ats.add(`@${v}`);
+      if (v) ats.add(assigneeLabel(v));
     });
     t.ext.tags.forEach((g) => {
       const v = g.trim();
-      if (v) tags.add(`#${v}`);
+      if (v) tags.add(tagLabel(v));
     });
   }
   const estStr = totalEst > 0 ? ` · ${formatDurationMinutes(totalEst)}` : "";
@@ -365,10 +367,10 @@ function renderAgenda(): void {
       addTo(p, p < 99 ? `P${p}` : rt.t.kbNoPriority, t);
     } else if (groupMode === "assignee") {
       if (!t.ext.assignees.length) addTo(99, "-", t);
-      else t.ext.assignees.forEach((a) => addTo(1, `@${a}`, t));
+      else t.ext.assignees.forEach((a) => addTo(1, assigneeLabel(a), t));
     } else {
       if (!t.ext.tags.length) addTo(99, rt.t.kbUntagged, t);
-      else t.ext.tags.forEach((g) => addTo(1, `#${g}`, t));
+      else t.ext.tags.forEach((g) => addTo(1, tagLabel(g), t));
     }
   }
 
@@ -389,8 +391,11 @@ function renderAgenda(): void {
           const pills = [
             prio,
             est,
-            ...t.ext.assignees.map((a) => `<span class="task-ext task-ext-at">@${escHtml(a)}</span>`),
-            ...t.ext.tags.map((g) => `<span class="task-ext task-ext-tag">#${escHtml(g)}</span>`),
+            ...t.ext.assignees.map((a) => {
+              const info = t.ext.assigneeInfo.find((x) => x.name === a) || { name: a, fullname: "", email: "" };
+              return `<span class="task-ext task-ext-at" title="${escHtml(assigneeTitle(info))}">${escHtml(assigneeLabel(a))}</span>`;
+            }),
+            ...t.ext.tags.map((g) => `<span class="task-ext task-ext-tag">${escHtml(tagLabel(g))}</span>`),
           ].join("");
           const sched = t.schedLabel ? `<span class="agenda-sched sched-${t.schedKind}">${escHtml(t.schedLabel)}</span>` : "";
           const mk = asMark(t.mark);

@@ -1,3 +1,5 @@
+<!-- tmd: mode=preview; sidebar=outline; outline_numbering=true -->
+
 # Demostración de funciones de tmdcheck — Notas Diarias
 
 Bienvenido a **tmdcheck — Notas Diarias** — una aplicación y editor Todo-Markdown con vistas de *Vista previa*, **Dividida** y <u>Código</u>.

@@ -1,3 +1,5 @@
+<!-- tmd: mode=preview -->
+
 # Druckvorschau-Demo
 
 **tmdcheck — Tagesnotizen** druckt `.tmd`- / `.md`-Dokumente über **WeasyPrint** und **CUPS** mit druckerspezifischen Profilen, automatischer Thermomedien-Erkennung und monochrom-optimierten **Druckstilen**. Öffnen Sie [[Print Sample]], um den Druck selbst auszuprobieren (`Ctrl+P` / **Datei → Druckvorschau**).

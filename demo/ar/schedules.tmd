@@ -1,3 +1,5 @@
+<!-- tmd: mode=preview; sidebar=outline; outline_numbering=true -->
+
 # عرض توضيحي لحالات الجدول الزمني
 
 يعرض ملف `.tmd` هذا سمات الجدول الزمني `[ started:: [DATE] [TIME] ] [ due:: [DATE] [TIME] ]` وجميع فئات الحالة الـ 10 المُقيَّمة.

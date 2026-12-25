@@ -16,12 +16,15 @@ export function menuIcon(act: string): string {
     const p = (rt.demos[idx] || "").toLowerCase();
     if (p.includes("print")) return icons.print;
     if (p.includes("roadmap")) return icons.kanban;
-    if (p.includes("feature")) return icons.done;
+    if (p.includes("feature") || p.includes("reference")) return icons.done;
     if (p.includes("overview")) return icons.preview;
     if (p.includes("schedule") || p.includes("agenda")) return icons.calendar;
     if (p.includes("graph")) return icons.graph;
     return icons.text;
   }
+  if (act.startsWith("nav-outline-max")) return icons.navMaxLevels;
+  if (act.startsWith("nav-outline-expand")) return icons.navExpandTo;
+  if (act.startsWith("nav-outline-collapse")) return icons.navCollapseTo;
   if (act.startsWith("task-order-")) return icons.sort;
   if (act.startsWith("task-group-")) return icons.group;
   if (act.startsWith("task-numbering-")) return icons.list;
@@ -117,6 +120,12 @@ export function menuIcon(act: string): string {
     "ext-timeline": icons.calendar,
     "guided-tour": icons.help,
     "toggle-git-blame": icons.history,
+    "nav-compact": icons.navCompact,
+    "nav-outline-wrap": icons.navWrap,
+    "nav-outline-numbering": icons.navNumbering,
+    "nav-outline-max": icons.navMaxLevels,
+    "nav-outline-expand": icons.navExpandTo,
+    "nav-outline-collapse": icons.navCollapseTo,
     "toggle-menubar": icons.preview,
     "toggle-toolbar": icons.preview,
     "toggle-crumbs": icons.preview,

@@ -1,3 +1,5 @@
+<!-- tmd: mode=preview; sidebar=outline; outline_numbering=true -->
+
 # 日程狀態演示
 
 本 `.tmd` 文件用於展示 `[ started:: [DATE] [TIME] ] [ due:: [DATE] [TIME] ]` 日程屬性語法以及全部 10 種計算出的日程狀態類別。

@@ -922,6 +922,8 @@ function renderFullPreviewDom(
     blocks.length > 0 &&
     rt.taskOrder === "default" &&
     rt.taskGroup === "none" &&
+    !Object.values(rt.doc.settings.task_order_levels || {}).some((v) => v !== "default") &&
+    !Object.values(rt.doc.settings.task_group_levels || {}).some((v) => v !== "none") &&
     !REF_DEF_RE.test(ast.source);
 
   if (canTrackBlocks) {
@@ -975,6 +977,14 @@ export function paintPreview(force = false): void {
     num: rt.doc.settings.task_numbering || "source",
     numRestart: Boolean(rt.doc.settings.task_numbering_restart),
     numReversed: Boolean(rt.doc.settings.task_numbering_reversed),
+    numPrefixed: rt.doc.settings.task_numbering_prefixed !== false,
+    orderLevels: rt.doc.settings.task_order_levels || {},
+    groupLevels: rt.doc.settings.task_group_levels || {},
+    numberingLevels: rt.doc.settings.task_numbering_levels || {},
+    restartLevels: rt.doc.settings.task_numbering_restart_levels || {},
+    reversedLevels: rt.doc.settings.task_numbering_reversed_levels || {},
+    prioStyle: rt.doc.settings.priority_style || "fill",
+    prioSymbol: rt.doc.settings.priority_symbol || "♥️",
   });
 
   const nextAst = getDocAst(rt.doc.content);
@@ -987,6 +997,8 @@ export function paintPreview(force = false): void {
     nextBlocks.length > 0 &&
     rt.taskOrder === "default" &&
     rt.taskGroup === "none" &&
+    !Object.values(rt.doc.settings.task_order_levels || {}).some((v) => v !== "default") &&
+    !Object.values(rt.doc.settings.task_group_levels || {}).some((v) => v !== "none") &&
     !REF_DEF_RE.test(nextAst.source) &&
     !REF_DEF_RE.test(rt.renderedAst.source);
 
@@ -1067,7 +1079,8 @@ export function paintPreview(force = false): void {
   rt.previewEl.classList.toggle("preserve-ws", Boolean(rt.doc.settings.md_preserve_whitespace));
   rt.previewEl.spellcheck = Boolean(rt.doc.settings.spell_check);
   rt.previewEl.dataset.look = normalizeLook(rt.doc.settings.look);
-  rt.previewEl.dataset.schedDisplay = rt.doc.settings.schedule_display || "right";
+  rt.previewEl.dataset.schedDisplay =
+    (rt.doc.settings.lifecycle_display || "schedule") === "none" ? "hide" : rt.doc.settings.schedule_display || "right";
   rt.previewEl.style.lineHeight = lineHeightCss(rt.doc.settings.line_height || "");
   rt.previewEl.style.tabSize = String(rt.doc.settings.tab_size || "4").trim() || "4";
   rt.previewEl.style.setProperty("--task-spacing", taskSpacingCss(rt.doc.settings.task_spacing || "4px"));
@@ -1172,7 +1185,7 @@ export function previewNavActive(event: KeyboardEvent): boolean {
     return false;
   }
   const target = event.target as HTMLElement | null;
-  if (target?.closest(".cm-editor, input, textarea, select")) {
+  if (target?.closest(".cm-editor, input, textarea, select, #nav")) {
     return false;
   }
   if (rt.designMode) {

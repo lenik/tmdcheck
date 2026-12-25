@@ -60,8 +60,8 @@ const TEMPLATES_EN: DocTemplate[] = [
 
 ## Action Items
 
-- [ ] Share meeting summary [ assignee:: @me ] [ due:: {{date}} 18:00 ]
-- [ ] Follow up on open blockers [ priority:: 4 ] [ tags:: #meeting ]
+- [ ] Share meeting summary [ assignee:: me ] [ due:: {{date}} 18:00 ]
+- [ ] Follow up on open blockers [ priority:: 4 ] [ tags:: meeting ]
 `,
   },
   {
@@ -76,10 +76,10 @@ const TEMPLATES_EN: DocTemplate[] = [
 
 ## Backlog & Tasks
 
-- [ ] Design & spec review [ priority:: 4 ] [ est:: 1h ] [ tags:: #sprint ]
-- [ ] Core implementation [ priority:: 5 ] [ est:: 4h ] [ tags:: #sprint ]
-- [ ] Automated tests & QA pass [ priority:: 3 ] [ est:: 2h ] [ tags:: #qa ]
-- [ ] Changelog & release notes [ priority:: 2 ] [ est:: 30m ] [ tags:: #release ]
+- [ ] Design & spec review [ priority:: 4 ] [ est:: 1h ] [ tags:: sprint ]
+- [ ] Core implementation [ priority:: 5 ] [ est:: 4h ] [ tags:: sprint ]
+- [ ] Automated tests & QA pass [ priority:: 3 ] [ est:: 2h ] [ tags:: qa ]
+- [ ] Changelog & release notes [ priority:: 2 ] [ est:: 30m ] [ tags:: release ]
 `,
   },
   {
@@ -124,9 +124,9 @@ flowchart LR
 
 ## Milestones
 
-- [ ] Prototype & validation [ priority:: 4 ] [ est:: 2d ] [ tags:: #rfc ]
-- [ ] Implementation & tests [ priority:: 5 ] [ est:: 3d ] [ tags:: #rfc ]
-- [ ] Documentation & rollout [ priority:: 3 ] [ est:: 1d ] [ tags:: #docs ]
+- [ ] Prototype & validation [ priority:: 4 ] [ est:: 2d ] [ tags:: rfc ]
+- [ ] Implementation & tests [ priority:: 5 ] [ est:: 3d ] [ tags:: rfc ]
+- [ ] Documentation & rollout [ priority:: 3 ] [ est:: 1d ] [ tags:: docs ]
 `,
   },
 ];
@@ -175,8 +175,8 @@ const TEMPLATES_ZH: DocTemplate[] = [
 
 ## 行动项
 
-- [ ] 整理并发送会议纪要 [ assignee:: @me ] [ due:: {{date}} 18:00 ]
-- [ ] 跟进阻塞问题 [ priority:: 4 ] [ tags:: #meeting ]
+- [ ] 整理并发送会议纪要 [ assignee:: me ] [ due:: {{date}} 18:00 ]
+- [ ] 跟进阻塞问题 [ priority:: 4 ] [ tags:: meeting ]
 `,
   },
   {
@@ -191,10 +191,10 @@ const TEMPLATES_ZH: DocTemplate[] = [
 
 ## 研发与交付任务
 
-- [ ] 方案设计与评审 [ priority:: 4 ] [ est:: 1h ] [ tags:: #sprint ]
-- [ ] 核心功能开发 [ priority:: 5 ] [ est:: 4h ] [ tags:: #sprint ]
-- [ ] 自动化测试与 QA 回归 [ priority:: 3 ] [ est:: 2h ] [ tags:: #qa ]
-- [ ] 更新变更日志与发布说明 [ priority:: 2 ] [ est:: 30m ] [ tags:: #release ]
+- [ ] 方案设计与评审 [ priority:: 4 ] [ est:: 1h ] [ tags:: sprint ]
+- [ ] 核心功能开发 [ priority:: 5 ] [ est:: 4h ] [ tags:: sprint ]
+- [ ] 自动化测试与 QA 回归 [ priority:: 3 ] [ est:: 2h ] [ tags:: qa ]
+- [ ] 更新变更日志与发布说明 [ priority:: 2 ] [ est:: 30m ] [ tags:: release ]
 `,
   },
   {
@@ -239,9 +239,9 @@ flowchart LR
 
 ## 里程碑
 
-- [ ] 原型设计与可行性验证 [ priority:: 4 ] [ est:: 2d ] [ tags:: #rfc ]
-- [ ] 核心实现与单元测试 [ priority:: 5 ] [ est:: 3d ] [ tags:: #rfc ]
-- [ ] 文档完善与灰度上线 [ priority:: 3 ] [ est:: 1d ] [ tags:: #docs ]
+- [ ] 原型设计与可行性验证 [ priority:: 4 ] [ est:: 2d ] [ tags:: rfc ]
+- [ ] 核心实现与单元测试 [ priority:: 5 ] [ est:: 3d ] [ tags:: rfc ]
+- [ ] 文档完善与灰度上线 [ priority:: 3 ] [ est:: 1d ] [ tags:: docs ]
 `,
   },
 ];
@@ -290,8 +290,8 @@ const TEMPLATES_JA: DocTemplate[] = [
 
 ## アクションアイテム
 
-- [ ] 議事録を共有する [ assignee:: @me ] [ due:: {{date}} 18:00 ]
-- [ ] 課題をフォローアップする [ priority:: 4 ] [ tags:: #meeting ]
+- [ ] 議事録を共有する [ assignee:: me ] [ due:: {{date}} 18:00 ]
+- [ ] 課題をフォローアップする [ priority:: 4 ] [ tags:: meeting ]
 `,
   },
   {
@@ -306,10 +306,10 @@ const TEMPLATES_JA: DocTemplate[] = [
 
 ## タスク一覧
 
-- [ ] 設計・仕様レビュー [ priority:: 4 ] [ est:: 1h ] [ tags:: #sprint ]
-- [ ] コア実装 [ priority:: 5 ] [ est:: 4h ] [ tags:: #sprint ]
-- [ ] テスト＆QA 確認 [ priority:: 3 ] [ est:: 2h ] [ tags:: #qa ]
-- [ ] 変更履歴＆リリースノート作成 [ priority:: 2 ] [ est:: 30m ] [ tags:: #release ]
+- [ ] 設計・仕様レビュー [ priority:: 4 ] [ est:: 1h ] [ tags:: sprint ]
+- [ ] コア実装 [ priority:: 5 ] [ est:: 4h ] [ tags:: sprint ]
+- [ ] テスト＆QA 確認 [ priority:: 3 ] [ est:: 2h ] [ tags:: qa ]
+- [ ] 変更履歴＆リリースノート作成 [ priority:: 2 ] [ est:: 30m ] [ tags:: release ]
 `,
   },
   {
@@ -354,9 +354,9 @@ flowchart LR
 
 ## マイルストーン
 
-- [ ] プロトタイプ検証 [ priority:: 4 ] [ est:: 2d ] [ tags:: #rfc ]
-- [ ] 実装とテスト [ priority:: 5 ] [ est:: 3d ] [ tags:: #rfc ]
-- [ ] ドキュメント整備と展開 [ priority:: 3 ] [ est:: 1d ] [ tags:: #docs ]
+- [ ] プロトタイプ検証 [ priority:: 4 ] [ est:: 2d ] [ tags:: rfc ]
+- [ ] 実装とテスト [ priority:: 5 ] [ est:: 3d ] [ tags:: rfc ]
+- [ ] ドキュメント整備と展開 [ priority:: 3 ] [ est:: 1d ] [ tags:: docs ]
 `,
   },
 ];
@@ -405,8 +405,8 @@ const TEMPLATES_KO: DocTemplate[] = [
 
 ## 실행 항목
 
-- [ ] 회의 요약 공유 [ assignee:: @me ] [ due:: {{date}} 18:00 ]
-- [ ] 이슈 및 블로커 팔로업 [ priority:: 4 ] [ tags:: #meeting ]
+- [ ] 회의 요약 공유 [ assignee:: me ] [ due:: {{date}} 18:00 ]
+- [ ] 이슈 및 블로커 팔로업 [ priority:: 4 ] [ tags:: meeting ]
 `,
   },
   {
@@ -421,10 +421,10 @@ const TEMPLATES_KO: DocTemplate[] = [
 
 ## 작업 목록
 
-- [ ] 설계 및 스펙 리뷰 [ priority:: 4 ] [ est:: 1h ] [ tags:: #sprint ]
-- [ ] 핵심 기능 구현 [ priority:: 5 ] [ est:: 4h ] [ tags:: #sprint ]
-- [ ] 자동화 테스트 및 QA [ priority:: 3 ] [ est:: 2h ] [ tags:: #qa ]
-- [ ] 변경 로그 및 릴리스 노트 작성 [ priority:: 2 ] [ est:: 30m ] [ tags:: #release ]
+- [ ] 설계 및 스펙 리뷰 [ priority:: 4 ] [ est:: 1h ] [ tags:: sprint ]
+- [ ] 핵심 기능 구현 [ priority:: 5 ] [ est:: 4h ] [ tags:: sprint ]
+- [ ] 자동화 테스트 및 QA [ priority:: 3 ] [ est:: 2h ] [ tags:: qa ]
+- [ ] 변경 로그 및 릴리스 노트 작성 [ priority:: 2 ] [ est:: 30m ] [ tags:: release ]
 `,
   },
   {
@@ -469,9 +469,9 @@ flowchart LR
 
 ## 마일스톤
 
-- [ ] 프로토타입 및 검증 [ priority:: 4 ] [ est:: 2d ] [ tags:: #rfc ]
-- [ ] 구현 및 테스트 [ priority:: 5 ] [ est:: 3d ] [ tags:: #rfc ]
-- [ ] 문서화 및 배포 [ priority:: 3 ] [ est:: 1d ] [ tags:: #docs ]
+- [ ] 프로토타입 및 검증 [ priority:: 4 ] [ est:: 2d ] [ tags:: rfc ]
+- [ ] 구현 및 테스트 [ priority:: 5 ] [ est:: 3d ] [ tags:: rfc ]
+- [ ] 문서화 및 배포 [ priority:: 3 ] [ est:: 1d ] [ tags:: docs ]
 `,
   },
 ];
@@ -511,8 +511,8 @@ const TEMPLATES_DE: DocTemplate[] = [
 
 ## Aufgaben
 
-- [ ] Protokoll teilen [ assignee:: @me ] [ due:: {{date}} 18:00 ]
-- [ ] Offene Punkte klären [ priority:: 4 ] [ tags:: #meeting ]
+- [ ] Protokoll teilen [ assignee:: me ] [ due:: {{date}} 18:00 ]
+- [ ] Offene Punkte klären [ priority:: 4 ] [ tags:: meeting ]
 `,
   },
   ...TEMPLATES_EN.slice(2),
@@ -553,8 +553,8 @@ const TEMPLATES_FR: DocTemplate[] = [
 
 ## Actions
 
-- [ ] Partager le compte-rendu [ assignee:: @me ] [ due:: {{date}} 18:00 ]
-- [ ] Lever les blocages [ priority:: 4 ] [ tags:: #meeting ]
+- [ ] Partager le compte-rendu [ assignee:: me ] [ due:: {{date}} 18:00 ]
+- [ ] Lever les blocages [ priority:: 4 ] [ tags:: meeting ]
 `,
   },
   ...TEMPLATES_EN.slice(2),
@@ -595,8 +595,8 @@ const TEMPLATES_ES: DocTemplate[] = [
 
 ## Acciones
 
-- [ ] Compartir resumen [ assignee:: @me ] [ due:: {{date}} 18:00 ]
-- [ ] Dar seguimiento a bloqueos [ priority:: 4 ] [ tags:: #meeting ]
+- [ ] Compartir resumen [ assignee:: me ] [ due:: {{date}} 18:00 ]
+- [ ] Dar seguimiento a bloqueos [ priority:: 4 ] [ tags:: meeting ]
 `,
   },
   ...TEMPLATES_EN.slice(2),
@@ -637,8 +637,8 @@ const TEMPLATES_IT: DocTemplate[] = [
 
 ## Azioni
 
-- [ ] Condividere il verbale [ assignee:: @me ] [ due:: {{date}} 18:00 ]
-- [ ] Gestire i blocchi aperti [ priority:: 4 ] [ tags:: #meeting ]
+- [ ] Condividere il verbale [ assignee:: me ] [ due:: {{date}} 18:00 ]
+- [ ] Gestire i blocchi aperti [ priority:: 4 ] [ tags:: meeting ]
 `,
   },
   ...TEMPLATES_EN.slice(2),
@@ -679,8 +679,8 @@ const TEMPLATES_AR: DocTemplate[] = [
 
 ## بنود التنفيذ
 
-- [ ] مشاركة ملخص الاجتماع [ assignee:: @me ] [ due:: {{date}} 18:00 ]
-- [ ] متابعة العوائق المفتوحة [ priority:: 4 ] [ tags:: #meeting ]
+- [ ] مشاركة ملخص الاجتماع [ assignee:: me ] [ due:: {{date}} 18:00 ]
+- [ ] متابعة العوائق المفتوحة [ priority:: 4 ] [ tags:: meeting ]
 `,
   },
   ...TEMPLATES_EN.slice(2),

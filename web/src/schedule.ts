@@ -35,14 +35,39 @@ export type Recurrence = {
   label: string;
 };
 
+export type Stamp = {
+  date: string;
+  time: string;
+};
+
+export type LifecycleKind = "created" | "start" | "started" | "scheduled" | "due" | "completion" | "cancelled";
+
+export type Lifecycle = {
+  raw: string;
+  created: Stamp | null;
+  start: Stamp | null;
+  scheduled: Stamp | null;
+  due: Stamp | null;
+  completion: Stamp | null;
+  cancelled: Stamp | null;
+  recur?: Recurrence;
+};
+
 export type Schedule = {
   raw: string;
   startDate: string;
   startTime: string;
   endDate: string;
   endTime: string;
+  scheduledDate: string;
+  scheduledTime: string;
+  created: Stamp | null;
+  completion: Stamp | null;
+  cancelled: Stamp | null;
   recur?: Recurrence;
 };
+
+export type LifecycleDisplay = "none" | "schedule" | "all";
 
 const DATE_PART = "\\d{4}-\\d{2}-\\d{2}";
 const TIME_PART = "\\d{1,2}:\\d{2}";
@@ -86,7 +111,7 @@ function parsePoint(raw: string): { date: string; time: string } | null {
   return { date: m[1] || "", time: m[2] ? padTime(m[2]) : "" };
 }
 
-function parseRecurrenceBody(body: string): Omit<Schedule, "raw"> | null {
+function parseRecurrenceBody(body: string): SchedulePlan | null {
   const m = body.trim().match(/^every\s+(.+)$/i);
   if (!m) return null;
   let rest = m[1].trim();
@@ -197,56 +222,177 @@ export function nextOccurrenceDate(recur: Recurrence, timeStr: string, now = new
 }
 
 const SCHED_FIELD_KEYS = new Set(["started", "start", "due", "scheduled", "end", "repeat", "recur", "every"]);
+const LIFE_TYPE_ALIASES: Record<string, "created" | "start" | "scheduled" | "due" | "completion" | "cancelled"> = {
+  created: "created",
+  start: "start",
+  started: "start",
+  scheduled: "scheduled",
+  due: "due",
+  completion: "completion",
+  completed: "completion",
+  cancelled: "cancelled",
+  canceled: "cancelled",
+};
 
-export function parseScheduleFromFields(fields: TaskField[]): Schedule | null {
-  let startDate = "";
-  let startTime = "";
-  let endDate = "";
-  let endTime = "";
-  let recur: Recurrence | undefined;
+function stampFromPoint(pt: { date: string; time: string } | null): Stamp | null {
+  if (!pt || (!pt.date && !pt.time)) return null;
+  return { date: pt.date, time: pt.time };
+}
+
+function parseTypeValue(val: string): { kind: keyof typeof LIFE_TYPE_ALIASES | string; stamp: Stamp | null } | null {
+  const m = val.trim().match(/^([A-Za-z]+)(?:\s+(.+))?$/);
+  if (!m) return null;
+  const kind = LIFE_TYPE_ALIASES[m[1].toLowerCase()];
+  if (!kind) return null;
+  const stamp = m[2] ? stampFromPoint(parsePoint(m[2])) : null;
+  return { kind, stamp };
+}
+
+export function parseLifecycleFromFields(fields: TaskField[]): Lifecycle | null {
+  const life: Lifecycle = {
+    raw: "",
+    created: null,
+    start: null,
+    scheduled: null,
+    due: null,
+    completion: null,
+    cancelled: null,
+  };
   const matchedRaw: string[] = [];
 
   for (const f of fields) {
-    if (!SCHED_FIELD_KEYS.has(f.key)) continue;
     const val = f.value.trim();
+    if (f.key === "type") {
+      const parsed = parseTypeValue(val);
+      if (!parsed) continue;
+      matchedRaw.push(f.raw);
+      if (parsed.stamp) {
+        if (parsed.kind === "created") life.created = parsed.stamp;
+        else if (parsed.kind === "start") life.start = parsed.stamp;
+        else if (parsed.kind === "scheduled") life.scheduled = parsed.stamp;
+        else if (parsed.kind === "due") life.due = parsed.stamp;
+        else if (parsed.kind === "completion") life.completion = parsed.stamp;
+        else if (parsed.kind === "cancelled") life.cancelled = parsed.stamp;
+      }
+      continue;
+    }
     if (!val) continue;
-    if (f.key === "started" || f.key === "start") {
-      const pt = parsePoint(val);
-      if (pt && (pt.date || pt.time)) {
-        startDate = pt.date;
-        startTime = pt.time;
+    if (f.key === "created") {
+      const st = stampFromPoint(parsePoint(val));
+      if (st) {
+        life.created = st;
         matchedRaw.push(f.raw);
       }
-    } else if (f.key === "due" || f.key === "scheduled" || f.key === "end") {
-      const pt = parsePoint(val);
-      if (pt && (pt.date || pt.time)) {
-        endDate = pt.date;
-        endTime = pt.time;
+    } else if (f.key === "started" || f.key === "start") {
+      const st = stampFromPoint(parsePoint(val));
+      if (st) {
+        life.start = st;
+        matchedRaw.push(f.raw);
+      }
+    } else if (f.key === "scheduled") {
+      const st = stampFromPoint(parsePoint(val));
+      if (st) {
+        life.scheduled = st;
+        matchedRaw.push(f.raw);
+      }
+    } else if (f.key === "due" || f.key === "end") {
+      const st = stampFromPoint(parsePoint(val));
+      if (st) {
+        life.due = st;
+        matchedRaw.push(f.raw);
+      }
+    } else if (f.key === "completion" || f.key === "completed") {
+      const st = stampFromPoint(parsePoint(val));
+      if (st) {
+        life.completion = st;
+        matchedRaw.push(f.raw);
+      }
+    } else if (f.key === "cancelled" || f.key === "canceled") {
+      const st = stampFromPoint(parsePoint(val));
+      if (st) {
+        life.cancelled = st;
         matchedRaw.push(f.raw);
       }
     } else if (f.key === "repeat" || f.key === "recur" || f.key === "every") {
       const body = /^every\b/i.test(val) ? val : `every ${val}`;
       const rec = parseRecurrenceBody(body);
       if (rec) {
-        if (!startDate) startDate = rec.startDate;
-        if (!startTime) startTime = rec.startTime;
-        if (!endDate) endDate = rec.endDate;
-        if (!endTime) endTime = rec.endTime;
-        recur = rec.recur;
+        if (!life.start && (rec.startDate || rec.startTime)) {
+          life.start = { date: rec.startDate, time: rec.startTime };
+        }
+        if (!life.due && (rec.endDate || rec.endTime)) {
+          life.due = { date: rec.endDate, time: rec.endTime };
+        }
+        life.recur = rec.recur;
         matchedRaw.push(f.raw);
       }
     }
   }
 
   if (!matchedRaw.length) return null;
+  life.raw = matchedRaw.join(" ");
+  return life;
+}
+
+export function isLifecycleScheduled(life: Lifecycle | null): boolean {
+  if (!life) return false;
+  return Boolean(life.start || life.scheduled || life.due || life.recur);
+}
+
+export function lifecycleToSchedule(life: Lifecycle | null): Schedule | null {
+  if (!life) return null;
+  const hasPlan = Boolean(life.start || life.scheduled || life.due || life.recur);
+  if (!hasPlan && !life.created && !life.completion && !life.cancelled) return null;
   return {
-    raw: matchedRaw.join(" "),
-    startDate,
-    startTime,
-    endDate,
-    endTime,
-    recur,
+    raw: life.raw,
+    startDate: life.start?.date || "",
+    startTime: life.start?.time || "",
+    scheduledDate: life.scheduled?.date || "",
+    scheduledTime: life.scheduled?.time || "",
+    endDate: life.due?.date || "",
+    endTime: life.due?.time || "",
+    created: life.created,
+    completion: life.completion,
+    cancelled: life.cancelled,
+    recur: life.recur,
   };
+}
+
+export function parseScheduleFromFields(fields: TaskField[]): Schedule | null {
+  return lifecycleToSchedule(parseLifecycleFromFields(fields));
+}
+
+export function normalizeLifecycleDisplay(raw: string | undefined): LifecycleDisplay {
+  const v = (raw || "").trim().toLowerCase();
+  if (v === "none" || v === "hide") return "none";
+  if (v === "all" || v === "show-all" || v === "show_all") return "all";
+  return "schedule";
+}
+
+function stampText(st: Stamp | null): string {
+  if (!st) return "";
+  return [st.date, st.time].filter(Boolean).join(" ");
+}
+
+export function formatLifecycle(schedule: Schedule, mode: LifecycleDisplay, now = new Date()): string {
+  if (mode === "none") return "";
+  const bits: string[] = [];
+  const scheduled = Boolean(
+    schedule.startDate || schedule.startTime || schedule.scheduledDate || schedule.scheduledTime || schedule.endDate || schedule.endTime || schedule.recur,
+  );
+  const showAuto = mode === "all" || (mode === "schedule" && scheduled);
+  if (showAuto && schedule.created) bits.push(`+${stampText(schedule.created)}`);
+  if (schedule.completion && !showAuto) bits.push(`✓${stampText(schedule.completion)}`);
+  if ((schedule.scheduledDate || schedule.scheduledTime) && (schedule.endDate || schedule.endTime)) {
+    bits.push(`~${stampText({ date: schedule.scheduledDate, time: schedule.scheduledTime })}`);
+  }
+  const plan = formatSchedule(schedule, now);
+  if (plan && (schedule.startDate || schedule.startTime || schedule.endDate || schedule.endTime || schedule.scheduledDate || schedule.scheduledTime || schedule.recur)) {
+    bits.push(plan);
+  }
+  if (showAuto && schedule.completion) bits.push(`✓${stampText(schedule.completion)}`);
+  if (showAuto && schedule.cancelled) bits.push(`/${stampText(schedule.cancelled)}`);
+  return bits.filter(Boolean).join(" ");
 }
 
 export function parseSchedule(text: string): { text: string; schedule: Schedule | null } {
@@ -274,7 +420,15 @@ export function serializeRecurrence(recur: Recurrence, startTime = "", endTime =
   return `[ repeat:: every ${spec}${timePart ? ` ${timePart}` : ""} ]`;
 }
 
-export function serializeScheduleFields(s: Omit<Schedule, "raw">): TaskField[] {
+export type SchedulePlan = {
+  startDate: string;
+  startTime: string;
+  endDate: string;
+  endTime: string;
+  recur?: Recurrence;
+};
+
+export function serializeScheduleFields(s: SchedulePlan): TaskField[] {
   if (s.recur) {
     const raw = serializeRecurrence(s.recur, s.startTime, s.endTime);
     const val = raw.replace(/^\[\s*repeat\s*::\s*|\s*\]$/gi, "").trim();
@@ -292,16 +446,61 @@ export function serializeScheduleFields(s: Omit<Schedule, "raw">): TaskField[] {
   return out;
 }
 
-export function serializeSchedule(s: Omit<Schedule, "raw">): string {
+export function serializeSchedule(s: SchedulePlan): string {
   return serializeScheduleFields(s).map((f) => f.raw).join(" ");
 }
 
-export function setScheduleOnLine(line: string, schedule: Omit<Schedule, "raw"> | null): string {
+export function setScheduleOnLine(line: string, schedule: SchedulePlan | null): string {
   return updateTaskFieldsOnLine(line, (fields) => {
-    const kept = fields.filter((f) => !SCHED_FIELD_KEYS.has(f.key));
+    const kept = fields.filter((f) => !SCHED_FIELD_KEYS.has(f.key) && f.key !== "type");
     if (!schedule) return kept;
     return [...kept, ...serializeScheduleFields(schedule)];
   });
+}
+
+export function nowLifecycleStamp(now = new Date()): string {
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  const hh = String(now.getHours()).padStart(2, "0");
+  const mm = String(now.getMinutes()).padStart(2, "0");
+  return `${y}-${m}-${d} ${hh}:${mm}`;
+}
+
+export function stampLifecycleOnLine(line: string, mark?: string): string {
+  const nextMark = mark ?? (line.match(/\[[ xX\-/]\]/)?.[0]?.[1] ?? " ");
+  return updateTaskFieldsOnLine(line, (fields) => {
+    const kept = [...fields];
+    const has = (keys: string[]) => kept.some((f) => keys.includes(f.key) && f.value.trim());
+    const drop = (keys: string[]) => {
+      for (let i = kept.length - 1; i >= 0; i -= 1) {
+        if (keys.includes(kept[i].key)) kept.splice(i, 1);
+      }
+    };
+    const add = (key: string, value: string) => {
+      kept.push({ key, rawKey: key, value, raw: `[ ${key}:: ${value} ]` });
+    };
+    if (!has(["created"])) add("created", nowLifecycleStamp());
+    const done = nextMark === "x" || nextMark === "X";
+    const canceled = nextMark === "/";
+    if (done) {
+      drop(["cancelled", "canceled"]);
+      if (!has(["completion", "completed"])) add("completion", nowLifecycleStamp());
+    } else if (canceled) {
+      drop(["completion", "completed"]);
+      if (!has(["cancelled", "canceled"])) add("cancelled", nowLifecycleStamp());
+    } else if (nextMark === " " || nextMark === "") {
+      drop(["completion", "completed", "cancelled", "canceled"]);
+    }
+    return kept;
+  });
+}
+
+export function stampCreatedOnTaskLines(text: string): string {
+  return text
+    .split("\n")
+    .map((line) => (/^\s*(?:>\s*)*(?:[-+*]|\d+[.)])\s+\[[ xX\-/]\]/.test(line) ? stampLifecycleOnLine(line) : line))
+    .join("\n");
 }
 
 function makeDate(day: string, time: string, endOfDay: boolean): Date {
@@ -327,12 +526,14 @@ export function scheduleBounds(schedule: Schedule | null, now = new Date()): { s
   }
   const today = localDate(now);
   const hasStart = Boolean(schedule.startDate || schedule.startTime);
-  const hasEnd = Boolean(schedule.endDate || schedule.endTime);
+  const dueDate = schedule.endDate || schedule.scheduledDate;
+  const dueTime = schedule.endTime || schedule.scheduledTime;
+  const hasEnd = Boolean(dueDate || dueTime);
   const start = hasStart
-    ? makeDate(schedule.startDate || schedule.endDate || today, schedule.startTime, false)
+    ? makeDate(schedule.startDate || dueDate || today, schedule.startTime, false)
     : null;
   const due = hasEnd
-    ? makeDate(schedule.endDate || schedule.startDate || today, schedule.endTime, true)
+    ? makeDate(dueDate || schedule.startDate || today, dueTime, true)
     : null;
   return { start, due };
 }
@@ -424,12 +625,14 @@ export function formatSchedule(schedule: Schedule, now = new Date()): string {
   }
   const today = localDate(now);
   const startDate = schedule.startDate && schedule.startDate !== today ? schedule.startDate : "";
+  const rawEndDate = schedule.endDate || schedule.scheduledDate;
+  const rawEndTime = schedule.endTime || schedule.scheduledTime;
   const endDate =
-    schedule.endDate && schedule.endDate !== today
-      ? compactEndDate(schedule.startDate, schedule.endDate)
+    rawEndDate && rawEndDate !== today
+      ? compactEndDate(schedule.startDate, rawEndDate)
       : "";
   const left = [startDate, schedule.startTime].filter(Boolean).join(" ");
-  const right = [endDate, schedule.endTime].filter(Boolean).join(" ");
+  const right = [endDate, rawEndTime].filter(Boolean).join(" ");
   if (left && right) {
     return `${left} .. ${right}`;
   }

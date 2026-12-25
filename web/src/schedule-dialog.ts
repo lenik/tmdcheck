@@ -242,7 +242,19 @@ function writeDialogSchedule(s: { startDate: string; startTime: string; endDate:
 export function paintSchedulePreview(): void {
   const val = readDialogSchedule();
   const attr = serializeSchedule(val);
-  const kind = scheduleKind(attr ? { raw: attr, ...val } : null);
+  const kind = scheduleKind(
+    attr
+      ? {
+          raw: attr,
+          ...val,
+          scheduledDate: "",
+          scheduledTime: "",
+          created: null,
+          completion: null,
+          cancelled: null,
+        }
+      : null,
+  );
   const rawEl = document.querySelector<HTMLElement>("#schedule-preview-raw");
   const statusEl = document.querySelector<HTMLElement>("#schedule-preview-status");
   if (rawEl) rawEl.textContent = attr || "—";

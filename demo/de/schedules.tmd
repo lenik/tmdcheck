@@ -1,3 +1,5 @@
+<!-- tmd: mode=preview; sidebar=outline; outline_numbering=true -->
+
 # Zeitplanstatus-Demo
 
 Diese `.tmd`-Datei demonstriert `[ started:: [DATE] [TIME] ] [ due:: [DATE] [TIME] ]`-Zeitplanattribute und alle 10 ausgewerteten Zeitplanklassen.

@@ -1,3 +1,5 @@
+<!-- tmd: mode=preview; sidebar=outline; outline_numbering=true -->
+
 # Schedule Status Demo
 
 This `.tmd` file demonstrates `[ started:: [DATE] [TIME] ] [ due:: [DATE] [TIME] ]` schedule attributes and all 10 evaluated schedule classes.

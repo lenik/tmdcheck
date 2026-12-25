@@ -55,11 +55,13 @@ import { closeScheduleDialog, openScheduleDialog } from "./schedule-dialog";
 import { asMode } from "./scroll-sync";
 import { closeFontPrefsDialog } from "./font-prefs";
 import { closeSettings, openSettings } from "./settings";
+import { wireKeybindingOverrides } from "./keybindings";
 import { closeShortcutCapture } from "./shortcut-capture";
 import { startSpeech, stopSpeech, toggleImmersiveAsr } from "./speech";
 import { isTabKey, shortcutMatches } from "./util/dom";
 
 export function wireKeys(): void {
+wireKeybindingOverrides();
 
 window.addEventListener(
   "keydown",
@@ -543,7 +545,7 @@ window.addEventListener("keydown", (event) => {
       return;
     }
   }
-  if (shortcutMatches(event, rt.doc.settings.speech_toggle || "F3") && !event.repeat) {
+  if (rt.doc.settings.speech_toggle && shortcutMatches(event, rt.doc.settings.speech_toggle) && !event.repeat) {
     event.preventDefault();
     if (rt.speechHold === "toggle") {
       void stopSpeech();
@@ -552,7 +554,7 @@ window.addEventListener("keydown", (event) => {
     }
     return;
   }
-  if (shortcutMatches(event, rt.doc.settings.speech_ptt || "F4") && !event.repeat) {
+  if (rt.doc.settings.speech_ptt && shortcutMatches(event, rt.doc.settings.speech_ptt) && !event.repeat) {
     event.preventDefault();
     if (!rt.speechHold) {
       void startSpeech("ptt");
@@ -653,6 +655,9 @@ window.addEventListener("keydown", (event) => {
   if (event.key === "Delete" && !(event.target instanceof HTMLElement && event.target.closest(".cm-editor"))) {
     const target = event.target as HTMLElement | null;
     if (rt.designMode && asMode(rt.doc.mode) !== "source" && (rt.previewEl.contains(document.activeElement) || target?.closest("#preview, .preview-pane"))) {
+      return;
+    }
+    if (target?.closest("#nav") || rt.navEl.contains(document.activeElement)) {
       return;
     }
     event.preventDefault();

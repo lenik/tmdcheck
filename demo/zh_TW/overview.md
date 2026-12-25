@@ -1,3 +1,5 @@
+<!-- tmd: mode=preview; sidebar=outline; outline_numbering=true -->
+
 # 每日貼貼 功能演示
 
 歡迎使用 **每日貼貼** —— 一款集 *預覽*、**分欄** 與 <u>原始碼</u> 檢視於一體的 Todo-Markdown 桌面小元件與日常編輯器。

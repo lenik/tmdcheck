@@ -216,6 +216,9 @@
   place-items: center;
   background: color-mix(in srgb, var(--text) 28%, transparent);
 }
+#shortcut-capture {
+  z-index: 50;
+}
 
 .capture-box {
   margin: 12px 0;

@@ -1,3 +1,5 @@
+<!-- tmd: mode=preview; sidebar=outline; outline_numbering=true -->
+
 # Roadmap di tmdcheck — Note Quotidiane
 
 Traguardi di sviluppo e piani futuri per **tmdcheck — Note Quotidiane** — lo studio Markdown e liste `.tmd` senza distrazioni.
@@ -16,7 +18,7 @@ Traguardi di sviluppo e piani futuri per **tmdcheck — Note Quotidiane** — lo
 
 - [x] Pianificazioni ricorrenti (`{ every day 09:00 }`, `{ every mon,wed 09:00 }`, `{ every 15 10:00 }`)
 - [x] Notifiche promemoria desktop con avvisi cliccabili nell’app
-- [x] Badge `{...}`: priorità (`[ priority:: 1 ]`–`[ priority:: 5 ]`), durata e timer live (`[ est:: 30m ]`), assegnatari e tag (`[ assignee:: @work ]`, `[ tags:: #release ]`)
+- [x] Badge `{...}`: priorità (`[ priority:: 1 ]`–`[ priority:: 5 ]`), durata e timer live (`[ est:: 30m ]`), assegnatari e tag (`[ assignee:: work ]`, `[ tags:: release ]`)
 - [x] Tavolozza comandi rapida (`Ctrl+K`) e agenda multi-file (`Ctrl+Shift+T`)
 - [x] Sincronizzazione CalDAV / iCalendar (`.ics`), export HTML/PDF autonomo, margine Git diff & blame, blocchi `{.private}` cifrati AES-256-GCM
 - [x] Pagina dedicata Voce/ASR, interruttore ASR immersivo (VAD) e registrazioni WAV manuali con altoparlante riproducibile ed eliminazione accoppiata
@@ -25,26 +27,26 @@ Traguardi di sviluppo e piani futuri per **tmdcheck — Note Quotidiane** — lo
 
 ## 0.3.x — Modelli, viste avanzate e automazione
 
-- [ ] Modelli di documenti e attività (diario, verbali, sprint) con variabili [ priority:: 2 ] [ tags:: #templates ]
-- [ ] Vista Kanban / bacheca raggruppata per stato, priorità o `#tag` [ priority:: 1 ] [ tags:: #views ]
-- [ ] Panoramica temporale / Gantt per attività multi-giorno nel progetto [ priority:: 2 ] [ tags:: #schedule ]
-- [ ] Filtri di ricerca salvati e viste virtuali intelligenti (es. `@me + overdue + !1..2`) [ priority:: 2 ] [ tags:: #search ]
-- [ ] Formule LaTeX (KaTeX) e diagrammi Mermaid in anteprima e stampa/PDF [ priority:: 3 ] [ tags:: #markdown ]
-- [ ] Modalità CLI headless (`tmdcheck export`, `tmdcheck agenda --json`, `tmdcheck check-due`) [ priority:: 2 ] [ tags:: #cli ]
+- [ ] Modelli di documenti e attività (diario, verbali, sprint) con variabili [ priority:: 2 ] [ tags:: templates ]
+- [ ] Vista Kanban / bacheca raggruppata per stato, priorità o `#tag` [ priority:: 1 ] [ tags:: views ]
+- [ ] Panoramica temporale / Gantt per attività multi-giorno nel progetto [ priority:: 2 ] [ tags:: schedule ]
+- [ ] Filtri di ricerca salvati e viste virtuali intelligenti (es. `@me + overdue + !1..2`) [ priority:: 2 ] [ tags:: search ]
+- [ ] Formule LaTeX (KaTeX) e diagrammi Mermaid in anteprima e stampa/PDF [ priority:: 3 ] [ tags:: markdown ]
+- [ ] Modalità CLI headless (`tmdcheck export`, `tmdcheck agenda --json`, `tmdcheck check-due`) [ priority:: 2 ] [ tags:: cli ]
 
 ## 0.4.x — Sincronizzazione, voce intelligente e plugin
 
-- [ ] Sincronizzazione Git automatica (pull/commit/push in background con assistente conflitti) [ priority:: 1 ] [ tags:: #sync ]
-- [ ] Adattatori bidirezionali per Nextcloud Tasks, Todoist e GitHub Issues [ priority:: 2 ] [ tags:: #sync ]
-- [ ] Comandi vocali e post-elaborazione (punteggiatura, estrazione attività e riepilogo via LLM configurabile) [ priority:: 2 ] [ tags:: #voice ]
-- [ ] Backlink, collegamenti wiki (`[[note]]`) e grafo della conoscenza locale [ priority:: 3 ] [ tags:: #notes ]
-- [ ] API plugin leggera JavaScript / WASM per attributi `{...}`, esportatori e temi [ priority:: 3 ] [ tags:: #plugins ]
+- [ ] Sincronizzazione Git automatica (pull/commit/push in background con assistente conflitti) [ priority:: 1 ] [ tags:: sync ]
+- [ ] Adattatori bidirezionali per Nextcloud Tasks, Todoist e GitHub Issues [ priority:: 2 ] [ tags:: sync ]
+- [ ] Comandi vocali e post-elaborazione (punteggiatura, estrazione attività e riepilogo via LLM configurabile) [ priority:: 2 ] [ tags:: voice ]
+- [ ] Backlink, collegamenti wiki (`[[note]]`) e grafo della conoscenza locale [ priority:: 3 ] [ tags:: notes ]
+- [ ] API plugin leggera JavaScript / WASM per attributi `{...}`, esportatori e temi [ priority:: 3 ] [ tags:: plugins ]
 
 ## 1.0 — Ecosistema multipiattaforma
 
-- [ ] Installer firmati macOS (`.dmg`) e Windows (`.msi`) con scorciatoie globali e tray [ priority:: 1 ] [ tags:: #packaging ]
-- [ ] App mobile companion sincronizzata via Git / WebDAV / Syncthing [ priority:: 2 ] [ tags:: #mobile ]
-- [ ] Sincronizzazione cifrata end-to-end a conoscenza zero [ priority:: 2 ] [ tags:: #security ]
+- [ ] Installer firmati macOS (`.dmg`) e Windows (`.msi`) con scorciatoie globali e tray [ priority:: 1 ] [ tags:: packaging ]
+- [ ] App mobile companion sincronizzata via Git / WebDAV / Syncthing [ priority:: 2 ] [ tags:: mobile ]
+- [ ] Sincronizzazione cifrata end-to-end a conoscenza zero [ priority:: 2 ] [ tags:: security ]
 
 ## Architettura e pacchettizzazione
 

@@ -2,15 +2,50 @@ import { rt } from "./state";
 import { escHtml } from "./util/dom";
 import { formatTaskField, parseTaskSuffix, updateTaskFieldsOnLine, type TaskField } from "./task-syntax";
 
+export type AssigneeInfo = {
+  name: string; // without leading @
+  fullname: string;
+  email: string;
+};
+
 export type TaskExtensions = {
   priority: number | null; // 1..5
   estMinutes: number | null;
   estRaw: string;
   spentMinutes: number | null;
   assignees: string[]; // without leading @
+  assigneeInfo: AssigneeInfo[];
   tags: string[]; // without leading #
   rawTokens: string[]; // original `[ key:: value ]` tokens
 };
+
+export function emptyTaskExtensions(): TaskExtensions {
+  return {
+    priority: null,
+    estMinutes: null,
+    estRaw: "",
+    spentMinutes: null,
+    assignees: [],
+    assigneeInfo: [],
+    tags: [],
+    rawTokens: [],
+  };
+}
+
+export function assigneeLabel(name: string): string {
+  return `@${name.replace(/^@+/, "")}`;
+}
+
+export function tagLabel(tag: string): string {
+  return `#${tag.replace(/^#+/, "")}`;
+}
+
+export function assigneeTitle(info: AssigneeInfo): string {
+  const bits = [assigneeLabel(info.name)];
+  if (info.fullname) bits.unshift(info.fullname);
+  if (info.email) bits.push(info.email);
+  return bits.join(" · ");
+}
 
 export function parseDurationMinutes(raw: string): number | null {
   const s = raw.trim().toLowerCase();
@@ -33,15 +68,8 @@ export function formatDurationMinutes(mins: number): string {
 }
 
 export function parseTaskExtensionsFromFields(fields: TaskField[]): TaskExtensions {
-  const ext: TaskExtensions = {
-    priority: null,
-    estMinutes: null,
-    estRaw: "",
-    spentMinutes: null,
-    assignees: [],
-    tags: [],
-    rawTokens: [],
-  };
+  const ext = emptyTaskExtensions();
+  let lastAssignee: AssigneeInfo | null = null;
 
   for (const f of fields) {
     const val = f.value.trim();
@@ -82,16 +110,29 @@ export function parseTaskExtensionsFromFields(fields: TaskField[]): TaskExtensio
           recognized = true;
         }
       }
-    } else if (f.key === "assignee" || f.key === "assignees") {
-      const names = val.split(/[,\s]+/).map((s) => s.replace(/^@/, "").trim()).filter(Boolean);
+    } else if (f.key === "assignee" || f.key === "assignees" || f.key === "owner" || f.key === "at") {
+      const names = val.split(/[,\s]+/).map((s) => s.replace(/^@+/, "").trim()).filter(Boolean);
       if (names.length) {
         for (const n of names) {
-          if (!ext.assignees.includes(n)) ext.assignees.push(n);
+          if (!ext.assignees.includes(n)) {
+            ext.assignees.push(n);
+            const info = { name: n, fullname: "", email: "" };
+            ext.assigneeInfo.push(info);
+            lastAssignee = info;
+          } else {
+            lastAssignee = ext.assigneeInfo.find((a) => a.name === n) || lastAssignee;
+          }
         }
         recognized = true;
       }
+    } else if (f.key === "fullname" || f.key === "full_name" || f.key === "full-name") {
+      if (lastAssignee && val) lastAssignee.fullname = val;
+      recognized = Boolean(val);
+    } else if (f.key === "email" || f.key === "mail") {
+      if (lastAssignee && val) lastAssignee.email = val;
+      recognized = Boolean(val);
     } else if (f.key === "tag" || f.key === "tags") {
-      const tags = val.split(/[,\s]+/).map((s) => s.replace(/^#/, "").trim()).filter(Boolean);
+      const tags = splitTagList(val);
       if (tags.length) {
         for (const tg of tags) {
           if (!ext.tags.includes(tg)) ext.tags.push(tg);
@@ -107,16 +148,51 @@ export function parseTaskExtensionsFromFields(fields: TaskField[]): TaskExtensio
   return ext;
 }
 
+export function splitTagList(val: string): string[] {
+  const raw = val.trim();
+  if (!raw) return [];
+  const parts = raw.includes(",") ? raw.split(",") : raw.split(/\s+/);
+  return parts.map((s) => s.replace(/^#+/, "").trim()).filter(Boolean);
+}
+
+export function formatTagList(tags: string[]): string {
+  return tags.map((t) => t.replace(/^#+/, "").trim()).filter(Boolean).join(", ");
+}
+
+const INLINE_ASSIGNEE_RE = /(^|[^\w@./-])@([A-Za-z0-9][A-Za-z0-9._-]*)/g;
+const INLINE_TAG_RE = /(^|[^\w#./-])#([A-Za-z_][A-Za-z0-9._-]*)/g;
+
+function pushAssignee(ext: TaskExtensions, name: string): void {
+  if (!name || ext.assignees.includes(name)) return;
+  ext.assignees.push(name);
+  ext.assigneeInfo.push({ name, fullname: "", email: "" });
+}
+
+export function applyInlinePeople(text: string, ext: TaskExtensions): { text: string; ext: TaskExtensions } {
+  let next = text;
+  next = next.replace(INLINE_ASSIGNEE_RE, (_m, lead: string, name: string) => {
+    pushAssignee(ext, name);
+    return lead;
+  });
+  next = next.replace(INLINE_TAG_RE, (_m, lead: string, tag: string) => {
+    if (!ext.tags.includes(tag)) ext.tags.push(tag);
+    return lead;
+  });
+  return { text: next.replace(/[ \t]{2,}/g, " ").replace(/[ \t]+$/g, ""), ext };
+}
+
+export function parseTaskExtensionsFromSuffix(text: string, fields: TaskField[]): { text: string; ext: TaskExtensions } {
+  return applyInlinePeople(text, parseTaskExtensionsFromFields(fields));
+}
+
 export function parseTaskExtensions(text: string): { text: string; ext: TaskExtensions } {
   const suffix = parseTaskSuffix(text);
-  return {
-    text: suffix.text,
-    ext: parseTaskExtensionsFromFields(suffix.fields),
-  };
+  return parseTaskExtensionsFromSuffix(suffix.text, suffix.fields);
 }
 
 export function stripExtTokensFromInlineText(text: string): string {
-  return parseTaskSuffix(text).text;
+  const suffix = parseTaskSuffix(text);
+  return applyInlinePeople(suffix.text, parseTaskExtensionsFromFields(suffix.fields)).text;
 }
 
 // Active time-tracking timer state (one active timer at a time)
@@ -200,13 +276,18 @@ export function renderExtBadges(ext: TaskExtensions, line: number): string {
     );
   }
   for (const at of ext.assignees) {
+    const info = ext.assigneeInfo.find((a) => a.name === at) || { name: at, fullname: "", email: "" };
+    const label = assigneeLabel(at);
+    const tip = `${assigneeTitle(info)} (dblclick: Agenda · Ctrl+click: Timeline · RMB: edit)`;
+    const emailAttr = info.email ? ` data-assignee-email="${escHtml(info.email)}"` : "";
     parts.push(
-      `<button type="button" class="task-ext task-ext-at" data-ext-filter="@${escHtml(at)}" data-ext-line="${line}" title="@${escHtml(at)} (dblclick: Agenda · Ctrl+click: Timeline · RMB: edit)">@${escHtml(at)}</button>`,
+      `<button type="button" class="task-ext task-ext-at" data-ext-filter="${escHtml(label)}" data-ext-line="${line}"${emailAttr} title="${escHtml(tip)}">${escHtml(label)}</button>`,
     );
   }
   for (const tag of ext.tags) {
+    const label = tagLabel(tag);
     parts.push(
-      `<button type="button" class="task-ext task-ext-tag" data-ext-filter="#${escHtml(tag)}" data-ext-line="${line}" title="#${escHtml(tag)} (dblclick: Agenda · Ctrl+click: Timeline · RMB: edit)">#${escHtml(tag)}</button>`,
+      `<button type="button" class="task-ext task-ext-tag" data-ext-filter="${escHtml(label)}" data-ext-line="${line}" title="${escHtml(label)} (dblclick: Agenda · Ctrl+click: Timeline · RMB: edit)">${escHtml(label)}</button>`,
     );
   }
   if (!parts.length) return "";

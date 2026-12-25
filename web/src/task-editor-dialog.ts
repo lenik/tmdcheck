@@ -13,7 +13,7 @@ import { formatSchedule, parseScheduleFromFields } from "./schedule";
 import { openScheduleDialog } from "./schedule-dialog";
 import { scrollPreviewToLine, scrollSourceToLine } from "./scroll-sync";
 import { rt } from "./state";
-import { parseTaskExtensionsFromFields } from "./task-ext";
+import { assigneeLabel, assigneeTitle, parseTaskExtensionsFromSuffix, tagLabel } from "./task-ext";
 import {
   formatTaskField,
   parseTaskSuffix,
@@ -255,7 +255,7 @@ function refreshAttrChips(): void {
   const rest = m ? m[4] : raw;
   const parsed = parseTaskSuffix(rest);
   const sched = parseScheduleFromFields(parsed.fields);
-  const ext = parseTaskExtensionsFromFields(parsed.fields);
+  const ext = parseTaskExtensionsFromSuffix(parsed.text, parsed.fields).ext;
 
   const schedBtn = modalEl.querySelector<HTMLButtonElement>("[data-te-sched]");
   if (schedBtn) {
@@ -275,8 +275,11 @@ function refreshAttrChips(): void {
   const tagsEl = modalEl.querySelector<HTMLElement>("[data-te-tags]");
   if (tagsEl) {
     const badges: string[] = [];
-    for (const t of ext.tags) badges.push(`<span class="te-tag">#${escHtml(t)}</span>`);
-    for (const a of ext.assignees) badges.push(`<span class="te-tag">@${escHtml(a)}</span>`);
+    for (const t of ext.tags) badges.push(`<span class="te-tag">${escHtml(tagLabel(t))}</span>`);
+    for (const a of ext.assignees) {
+      const info = ext.assigneeInfo.find((x) => x.name === a) || { name: a, fullname: "", email: "" };
+      badges.push(`<span class="te-tag" title="${escHtml(assigneeTitle(info))}">${escHtml(assigneeLabel(a))}</span>`);
+    }
     tagsEl.innerHTML = badges.join("");
   }
 }
@@ -301,7 +304,7 @@ export function openTaskEditorModal(line: number, onSaved?: () => void): void {
   activeOnSaved = onSaved ?? null;
   activeMark = charToMark(m[2]);
   const parsed = parseTaskSuffix(m[4]);
-  const ext = parseTaskExtensionsFromFields(parsed.fields);
+  const ext = parseTaskExtensionsFromSuffix(parsed.text, parsed.fields).ext;
   activeBold = parsed.classes.some((c) => c.toLowerCase() === "bold");
   activeItalic = parsed.classes.some((c) => c.toLowerCase() === "italic");
   activeUnderline = parsed.classes.some((c) => c.toLowerCase() === "underline");

@@ -95,7 +95,7 @@ function collectTaskTags(): PaletteItem[] {
   for (let i = 0; i < lines.length; i += 1) {
     const line = lines[i];
     if (!/^\s*(?:>\s*)*(?:[-*+]|\d+[.)])\s+\[[ xXdD\-\/]\]/.test(line)) continue;
-    if (!/\[\s*(?:priority|p|est|spent|assignee|assignees|tag|tags)\s*::/i.test(line)) continue;
+    if (!/\[\s*(?:priority|p|est|spent|assignee|assignees|fullname|email|tag|tags|created|completion|cancelled|scheduled|type)\s*::/i.test(line) && !/(?:^|\s)[@#][A-Za-z_]/.test(line)) continue;
     const lineNo = i + 1;
     out.push({
       kind: "tag",

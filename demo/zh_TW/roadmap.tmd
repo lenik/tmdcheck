@@ -1,3 +1,5 @@
+<!-- tmd: mode=preview; sidebar=outline; outline_numbering=true -->
+
 # 每日貼貼 路線圖
 
 **每日貼貼**（專注無干擾的 Markdown 與 `.tmd` 任務清單工作室）的開發里程碑與未來規劃。
@@ -16,7 +18,7 @@
 
 - [x] 迴圈日程（`{ every day 09:00 }`、`{ every mon,wed 09:00 }`、`{ every 15 10:00 }`）
 - [x] 桌面到期提醒通知與應用內可點選提示卡片
-- [x] 自定義 `{...}` 擴充套件徽章：優先順序（`[ priority:: 1 ]`–`[ priority:: 5 ]`）、預估工時與即時計時器（`[ est:: 30m ]`）、負責人與標籤（`[ assignee:: @work ]`、`[ tags:: #release ]`）
+- [x] 自定義 `{...}` 擴充套件徽章：優先順序（`[ priority:: 1 ]`–`[ priority:: 5 ]`）、預估工時與即時計時器（`[ est:: 30m ]`）、負責人與標籤（`[ assignee:: work ]`、`[ tags:: release ]`）
 - [x] 快速命令面板（`Ctrl+K`）與跨檔案專案任務日程聚合檢視（`Ctrl+Shift+T`）
 - [x] CalDAV / iCalendar (`.ics`) 雙向同步、獨立 HTML/PDF 匯出、原始碼 Git 差異邊欄與行內 Blame、AES-256-GCM 加密 `{.private}` 任務塊
 - [x] 獨立「語音」設定頁、工具欄沉浸式 VAD 自動轉文字開關，以及手動錄音儲存 WAV + 行內喇叭播放與刪除聯動
@@ -25,26 +27,26 @@
 
 ## 0.3.x — 模板、多維檢視與自動化
 
-- [x] 文件與任務模板（日報、會議紀要、迭代清單），支援變數展開 [ priority:: 2 ] [ tags:: #templates ]
-- [x] 在預覽 / 分屏 / 原始碼之外新增看板（Kanban）檢視，支援按狀態、優先順序或 `#tag` 分組 [ priority:: 1 ] [ tags:: #views ]
-- [x] 專案目錄跨多日日程任務的時間軸 / 甘特圖總覽 [ priority:: 2 ] [ tags:: #schedule ]
-- [x] 已儲存搜尋篩選器與智慧虛擬檢視（如 `@me + overdue + !1..2`） [ priority:: 2 ] [ tags:: #search ]
-- [x] 預覽與列印 / PDF 匯出支援行內 LaTeX 數學公式與離線 SVG 圖表（Mermaid / 流程圖 / 時序圖）渲染 [ priority:: 3 ] [ tags:: #markdown ]
-- [x][ priority:: 2 ][ priority:: 2 ] 命令列無頭自動化模式（`tmdcheck export`、`tmdcheck agenda --json`、`tmdcheck check-due`） [ priority:: 2 ] [ tags:: #cli ]
+- [x] 文件與任務模板（日報、會議紀要、迭代清單），支援變數展開 [ priority:: 2 ] [ tags:: templates ]
+- [x] 在預覽 / 分屏 / 原始碼之外新增看板（Kanban）檢視，支援按狀態、優先順序或 `#tag` 分組 [ priority:: 1 ] [ tags:: views ]
+- [x] 專案目錄跨多日日程任務的時間軸 / 甘特圖總覽 [ priority:: 2 ] [ tags:: schedule ]
+- [x] 已儲存搜尋篩選器與智慧虛擬檢視（如 `@me + overdue + !1..2`） [ priority:: 2 ] [ tags:: search ]
+- [x] 預覽與列印 / PDF 匯出支援行內 LaTeX 數學公式與離線 SVG 圖表（Mermaid / 流程圖 / 時序圖）渲染 [ priority:: 3 ] [ tags:: markdown ]
+- [x][ priority:: 2 ][ priority:: 2 ] 命令列無頭自動化模式（`tmdcheck export`、`tmdcheck agenda --json`、`tmdcheck check-due`） [ priority:: 2 ] [ tags:: cli ]
 
 ## 0.4.x — 同步、智慧語音與外掛
 
-- [ ] Git 自動同步（後臺拉取 / 提交 / 推送及衝突合併助手） [ priority:: 1 ] [ tags:: #sync ]
-- [ ] Nextcloud Tasks、Todoist 與 GitHub Issues 雙向同步介面卡 [ priority:: 2 ] [ tags:: #sync ]
-- [ ] 語音指令與智慧後處理模式（透過可配置 LLM 介面實現自動標點、任務提取與會議總結） [ priority:: 2 ] [ tags:: #voice ]
-- [x] `.tmd`/`.md` 工作區反向連結、雙鏈（`[[note]]`）與本地知識圖譜瀏覽 [ priority:: 3 ] [ tags:: #notes ]
-- [ ] 輕量級 JavaScript / WASM 外掛 API，支援自定義 `{...}` 屬性、匯出器與主題 [ priority:: 3 ] [ tags:: #plugins ]
+- [ ] Git 自動同步（後臺拉取 / 提交 / 推送及衝突合併助手） [ priority:: 1 ] [ tags:: sync ]
+- [ ] Nextcloud Tasks、Todoist 與 GitHub Issues 雙向同步介面卡 [ priority:: 2 ] [ tags:: sync ]
+- [ ] 語音指令與智慧後處理模式（透過可配置 LLM 介面實現自動標點、任務提取與會議總結） [ priority:: 2 ] [ tags:: voice ]
+- [x] `.tmd`/`.md` 工作區反向連結、雙鏈（`[[note]]`）與本地知識圖譜瀏覽 [ priority:: 3 ] [ tags:: notes ]
+- [ ] 輕量級 JavaScript / WASM 外掛 API，支援自定義 `{...}` 屬性、匯出器與主題 [ priority:: 3 ] [ tags:: plugins ]
 
 ## 1.0 — 跨平臺生態
 
-- [ ] 帶簽名的 macOS（`.dmg`）與 Windows（`.msi`）安裝包，支援原生全域性快捷鍵與托盤整合 [ priority:: 1 ] [ tags:: #packaging ]
-- [ ] 移動端伴侶檢視 / 編輯器，支援透過 Git / WebDAV / Syncthing 同步 [ priority:: 2 ] [ tags:: #mobile ]
-- [ ] 端到端加密工作區同步（零知識金鑰派生） [ priority:: 2 ] [ tags:: #security ]
+- [ ] 帶簽名的 macOS（`.dmg`）與 Windows（`.msi`）安裝包，支援原生全域性快捷鍵與托盤整合 [ priority:: 1 ] [ tags:: packaging ]
+- [ ] 移動端伴侶檢視 / 編輯器，支援透過 Git / WebDAV / Syncthing 同步 [ priority:: 2 ] [ tags:: mobile ]
+- [ ] 端到端加密工作區同步（零知識金鑰派生） [ priority:: 2 ] [ tags:: security ]
 
 ## 架構與打包
 

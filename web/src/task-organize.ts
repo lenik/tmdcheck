@@ -2,6 +2,16 @@ import { parseSchedule, scheduleBounds, scheduleKind } from "./schedule";
 import { parseTaskExtensions } from "./task-ext";
 import { parseTaskSuffix } from "./task-syntax";
 import { rt } from "./state";
+import {
+  anyTaskNumberingEnabled,
+  taskGroupForLevel,
+  taskListLevel,
+  taskNumberingForLevel,
+  taskNumberingPrefixed,
+  taskOrderForLevel,
+  taskRestartForLevel,
+  taskReversedForLevel,
+} from "./task-levels";
 
 export type TaskOrder =
   | "default"
@@ -140,16 +150,22 @@ function groupKey(li: HTMLElement, group: TaskGroup): { rank: number; label: str
 }
 
 export function organizePreviewTasks(root: HTMLElement): void {
-  const order = (rt.doc.settings.task_order || rt.taskOrder || "default") as TaskOrder;
-  const group = (rt.doc.settings.task_group || rt.taskGroup || "none") as TaskGroup;
   const showHeader = Boolean(rt.doc.settings.show_group_header);
-  const numbering = (rt.doc.settings.task_numbering || "source") as "none" | "source" | "sequence";
-  const restartPerList = Boolean(rt.doc.settings.task_numbering_restart);
-  const reversed = Boolean(rt.doc.settings.task_numbering_reversed);
+  const lists = [...root.querySelectorAll<HTMLElement>("ul, ol")];
+  let anyOrganize = false;
+  for (const list of lists) {
+    const level = taskListLevel(list);
+    if (taskOrderForLevel(level) !== "default" || taskGroupForLevel(level) !== "none") {
+      anyOrganize = true;
+      break;
+    }
+  }
 
-  if (order !== "default" || group !== "none") {
-    const lists = [...root.querySelectorAll<HTMLElement>("ul, ol")];
+  if (anyOrganize) {
     for (const list of lists) {
+      const level = taskListLevel(list);
+      const order = taskOrderForLevel(level) as TaskOrder;
+      const group = taskGroupForLevel(level) as TaskGroup;
       const items = [...list.children].filter(
         (c): c is HTMLElement => c instanceof HTMLElement && c.classList.contains("task-item"),
       );
@@ -160,8 +176,7 @@ export function organizePreviewTasks(root: HTMLElement): void {
         items.sort((a, b) => compareTasks(a, b, order));
       }
 
-      const isTopLevel = !list.parentElement?.closest("li");
-      if (group !== "none" && isTopLevel) {
+      if (group !== "none") {
         const buckets = new Map<string, { rank: number; label: string; items: HTMLElement[] }>();
         for (const item of items) {
           const g = groupKey(item, group);
@@ -204,17 +219,18 @@ export function organizePreviewTasks(root: HTMLElement): void {
     }
   }
 
-  applyTaskNumbering(root, numbering, restartPerList, reversed);
-  applyOrderedListReversed(root, reversed);
+  applyTaskNumbering(root);
+  applyOrderedListReversed(root);
 }
 
-function applyOrderedListReversed(root: HTMLElement, reversed: boolean): void {
+function applyOrderedListReversed(root: HTMLElement): void {
   root.querySelectorAll<HTMLOListElement>("ol").forEach((ol) => {
     // Only apply HTML <ol reversed> to ordinary ordered lists (task lists use .task-num)
     const hasDirectTask = [...ol.children].some(
       (c) => c instanceof HTMLElement && c.tagName === "LI" && c.classList.contains("task-item"),
     );
     if (hasDirectTask) return;
+    const reversed = taskReversedForLevel(taskListLevel(ol));
     if (ol.dataset.origStart === undefined) {
       ol.dataset.origStart = ol.getAttribute("start") ?? "";
     }
@@ -271,13 +287,10 @@ function insertTaskNumber(li: HTMLElement, label: string, widthCh: number): void
   }
 }
 
-function numberTaskList(
-  list: HTMLElement,
-  mode: "source" | "sequence",
-  prefix: string,
-  startNum: number,
-  reversed: boolean,
-): number {
+function numberTaskList(list: HTMLElement, prefix: string, startNum: number, level: number): number {
+  const mode = taskNumberingForLevel(level);
+  const reversed = taskReversedForLevel(level);
+  const prefixed = taskNumberingPrefixed();
   const directLis = [...list.children].filter(
     (c): c is HTMLElement => c instanceof HTMLElement && c.tagName === "LI",
   );
@@ -297,7 +310,12 @@ function numberTaskList(
     taskRank.set(li, rank);
   });
   const widthCh = count
-    ? Math.max(...orderedTasks.map((li) => `${prefix}${taskRank.get(li) ?? baseStart}.`.length))
+    ? Math.max(
+        ...orderedTasks.map((li) => {
+          const rank = taskRank.get(li) ?? baseStart;
+          return `${prefixed ? prefix : ""}${rank}.`.length;
+        }),
+      )
     : 0;
 
   for (const li of directLis) {
@@ -307,15 +325,18 @@ function numberTaskList(
     const rank = taskRank.get(li);
     if (rank !== undefined) {
       const numStr = `${prefix}${rank}`;
-      insertTaskNumber(li, `${numStr}.`, widthCh);
+      if (mode !== "none") {
+        insertTaskNumber(li, `${prefixed ? numStr : String(rank)}.`, widthCh);
+      }
+      const childPrefix = prefixed && mode !== "none" ? `${numStr}.` : "";
       for (const childList of childLists) {
-        numberTaskList(childList, mode, `${numStr}.`, 1, reversed);
+        numberTaskList(childList, childPrefix, 1, level + 1);
       }
     } else {
       // Nested task sublists under a non-task list item always start at 1
       // (or their explicit <ol start>) and must not advance the outer/root task counter.
       for (const childList of childLists) {
-        numberTaskList(childList, mode, "", 1, reversed);
+        numberTaskList(childList, "", 1, level);
       }
     }
   }
@@ -323,21 +344,18 @@ function numberTaskList(
   return baseStart + count;
 }
 
-function applyTaskNumbering(
-  root: HTMLElement,
-  mode: "none" | "source" | "sequence",
-  restartPerList: boolean,
-  reversed: boolean,
-): void {
+function applyTaskNumbering(root: HTMLElement): void {
   root.querySelectorAll(".task-num").forEach((el) => el.remove());
   root.querySelectorAll<HTMLElement>("li.task-item").forEach((li) => li.style.removeProperty("--task-num-w"));
-  if (mode === "none") return;
+  if (!anyTaskNumberingEnabled()) return;
 
   // Root lists are those not nested inside another <li>
   const rootLists = [...root.querySelectorAll<HTMLElement>("ul, ol")].filter(
     (list) => !list.parentElement?.closest("li") && Boolean(list.querySelector("li.task-item")),
   );
 
+  const reversed = taskReversedForLevel(1);
+  const restartPerList = taskRestartForLevel(1);
   if (reversed && !restartPerList) {
     let remaining = 0;
     for (const list of rootLists) {
@@ -348,11 +366,11 @@ function applyTaskNumbering(
     for (const list of rootLists) {
       const olStart = explicitOlStart(list);
       if (olStart !== null) {
-        numberTaskList(list, mode, "", olStart, true);
+        numberTaskList(list, "", olStart, 1);
       } else {
         const count = directTaskCount(list);
         const start = Math.max(1, remaining - count + 1);
-        numberTaskList(list, mode, "", start, true);
+        numberTaskList(list, "", start, 1);
         remaining -= count;
       }
     }
@@ -362,6 +380,6 @@ function applyTaskNumbering(
   let nextRoot = 1;
   for (const list of rootLists) {
     const start = restartPerList ? 1 : nextRoot;
-    nextRoot = numberTaskList(list, mode, "", start, reversed);
+    nextRoot = numberTaskList(list, "", start, 1);
   }
 }

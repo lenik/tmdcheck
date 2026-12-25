@@ -1,3 +1,5 @@
+<!-- tmd: mode=preview; sidebar=outline; outline_numbering=true -->
+
 # tmdcheck — Tagesnotizen Roadmap
 
 Entwicklungsmeilensteine und Zukunftsplanung für **tmdcheck — Tagesnotizen** — das ablenkungsfreie Markdown- & `.tmd`-Checklisten-Studio.
@@ -16,7 +18,7 @@ Entwicklungsmeilensteine und Zukunftsplanung für **tmdcheck — Tagesnotizen** 
 
 - [x] Wiederkehrende Termine (`{ every day 09:00 }`, `{ every mon,wed 09:00 }`, `{ every 15 10:00 }`)
 - [x] Desktop-Erinnerungen mit anklickbaren In-App-Benachrichtigungen
-- [x] Benutzerdefinierte `{...}`-Badges: Priorität (`[ priority:: 1 ]`–`[ priority:: 5 ]`), Dauer & Live-Timer (`[ est:: 30m ]`), Personen & Tags (`[ assignee:: @work ]`, `[ tags:: #release ]`)
+- [x] Benutzerdefinierte `{...}`-Badges: Priorität (`[ priority:: 1 ]`–`[ priority:: 5 ]`), Dauer & Live-Timer (`[ est:: 30m ]`), Personen & Tags (`[ assignee:: work ]`, `[ tags:: release ]`)
 - [x] Schnellbefehlspalette (`Ctrl+K`) und dateiübergreifende Aufgaben-Agenda (`Ctrl+Shift+T`)
 - [x] CalDAV / iCalendar (`.ics`) bidirektionale Synchronisation, HTML/PDF-Export, Git-Diff-Markierungen & Inline-Blame, AES-256-GCM-verschlüsselte `{.private}`-Blöcke
 - [x] Eigene Sprach-/ASR-Einstellungen, immersiver VAD-ASR-Schalter in der Werkzeugleiste sowie manuelle WAV-Aufnahmen mit Lautsprecher-Wiedergabe & gekoppeltem Löschen
@@ -25,26 +27,26 @@ Entwicklungsmeilensteine und Zukunftsplanung für **tmdcheck — Tagesnotizen** 
 
 ## 0.3.x — Vorlagen, erweiterte Ansichten & Automatisierung
 
-- [ ] Dokument- und Aufgabenvorlagen (Tagesjournal, Protokoll, Sprint) mit Variablen [ priority:: 2 ] [ tags:: #templates ]
-- [ ] Kanban-/Board-Ansicht gruppiert nach Status, Priorität oder `#tag` [ priority:: 1 ] [ tags:: #views ]
-- [ ] Zeitstrahl-/Gantt-Übersicht für mehrtägige Projekttermine [ priority:: 2 ] [ tags:: #schedule ]
-- [ ] Gespeicherte Suchfilter & intelligente virtuelle Ansichten (z. B. `@me + overdue + !1..2`) [ priority:: 2 ] [ tags:: #search ]
-- [ ] Inline-LaTeX-Mathematik (KaTeX) und Mermaid-Diagramme in Vorschau & Druck/PDF [ priority:: 3 ] [ tags:: #markdown ]
-- [ ] Headless-CLI-Automatisierung (`tmdcheck export`, `tmdcheck agenda --json`, `tmdcheck check-due`) [ priority:: 2 ] [ tags:: #cli ]
+- [ ] Dokument- und Aufgabenvorlagen (Tagesjournal, Protokoll, Sprint) mit Variablen [ priority:: 2 ] [ tags:: templates ]
+- [ ] Kanban-/Board-Ansicht gruppiert nach Status, Priorität oder `#tag` [ priority:: 1 ] [ tags:: views ]
+- [ ] Zeitstrahl-/Gantt-Übersicht für mehrtägige Projekttermine [ priority:: 2 ] [ tags:: schedule ]
+- [ ] Gespeicherte Suchfilter & intelligente virtuelle Ansichten (z. B. `@me + overdue + !1..2`) [ priority:: 2 ] [ tags:: search ]
+- [ ] Inline-LaTeX-Mathematik (KaTeX) und Mermaid-Diagramme in Vorschau & Druck/PDF [ priority:: 3 ] [ tags:: markdown ]
+- [ ] Headless-CLI-Automatisierung (`tmdcheck export`, `tmdcheck agenda --json`, `tmdcheck check-due`) [ priority:: 2 ] [ tags:: cli ]
 
 ## 0.4.x — Synchronisation, Sprachintelligenz & Plugins
 
-- [ ] Automatische Git-Synchronisation (Pull/Commit/Push im Hintergrund mit Konflikthilfe) [ priority:: 1 ] [ tags:: #sync ]
-- [ ] Bidirektionale Adapter für Nextcloud Tasks, Todoist und GitHub Issues [ priority:: 2 ] [ tags:: #sync ]
-- [ ] Sprachbefehle & Nachbearbeitung (Interpunktion, Aufgabenextraktion, Zusammenfassung per LLM) [ priority:: 2 ] [ tags:: #voice ]
-- [ ] Backlinks, Wiki-Links (`[[note]]`) und lokaler Wissensgraph für `.tmd`/`.md`-Arbeitsbereiche [ priority:: 3 ] [ tags:: #notes ]
-- [ ] Schlanke JavaScript-/WASM-Plugin-API für `{...}`-Attribute, Exporter und Themes [ priority:: 3 ] [ tags:: #plugins ]
+- [ ] Automatische Git-Synchronisation (Pull/Commit/Push im Hintergrund mit Konflikthilfe) [ priority:: 1 ] [ tags:: sync ]
+- [ ] Bidirektionale Adapter für Nextcloud Tasks, Todoist und GitHub Issues [ priority:: 2 ] [ tags:: sync ]
+- [ ] Sprachbefehle & Nachbearbeitung (Interpunktion, Aufgabenextraktion, Zusammenfassung per LLM) [ priority:: 2 ] [ tags:: voice ]
+- [ ] Backlinks, Wiki-Links (`[[note]]`) und lokaler Wissensgraph für `.tmd`/`.md`-Arbeitsbereiche [ priority:: 3 ] [ tags:: notes ]
+- [ ] Schlanke JavaScript-/WASM-Plugin-API für `{...}`-Attribute, Exporter und Themes [ priority:: 3 ] [ tags:: plugins ]
 
 ## 1.0 — Plattformübergreifendes Ökosystem
 
-- [ ] Signierte macOS- (`.dmg`) und Windows- (`.msi`) Installer mit globalen Kürzeln & Tray [ priority:: 1 ] [ tags:: #packaging ]
-- [ ] Mobiler Begleiter mit Synchronisation über Git / WebDAV / Syncthing [ priority:: 2 ] [ tags:: #mobile ]
-- [ ] Ende-zu-Ende-verschlüsselte Arbeitsbereich-Synchronisation (Zero-Knowledge) [ priority:: 2 ] [ tags:: #security ]
+- [ ] Signierte macOS- (`.dmg`) und Windows- (`.msi`) Installer mit globalen Kürzeln & Tray [ priority:: 1 ] [ tags:: packaging ]
+- [ ] Mobiler Begleiter mit Synchronisation über Git / WebDAV / Syncthing [ priority:: 2 ] [ tags:: mobile ]
+- [ ] Ende-zu-Ende-verschlüsselte Arbeitsbereich-Synchronisation (Zero-Knowledge) [ priority:: 2 ] [ tags:: security ]
 
 ## Architektur & Paketierung
 

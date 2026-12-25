@@ -17,7 +17,9 @@ import {
   hasActiveListOrTask,
 } from "../edit-actions";
 import { convertSelection, showMediaMenu, toggleRecord, toolAnchor } from "../media-ui";
-import { fileIcon, focusNavRow, navChildren, paintNav, toggleNav, toggleNavCompact } from "../nav";
+import { addIcloudAccount, collapseOutlineToLevel, connectIcloudAccount, editIcloudAccount, expandOutlineToLevel, fileIcon, focusNavRow, navChildren, openPlaceAsTree, paintNav, refreshNav, removeSelectedIcloudAccount, setOutlineMaxLevel, toggleNav, toggleNavCompact } from "../nav";
+import { deleteOutlineNode, shiftOutlineNode } from "../outline-actions";
+import type { IcloudAccount } from "../types";
 import { exportPdfDoc, exportStandaloneHtml, printDoc } from "../print";
 import { openAgendaModal } from "../agenda";
 import { openCommandPalette } from "../command-palette";
@@ -42,6 +44,7 @@ function demoDisplayName(path: string): string {
   const file = path.split(/[\\/]/).filter(Boolean).pop() || path;
   const key = file.toLowerCase();
   if (key === "features.tmd") return rt.t.demoFeatures;
+  if (key === "references.tmd") return rt.t.demoReferences;
   if (key === "overview.md") return rt.t.demoOverview;
   if (key === "printing.tmd") return rt.t.demoPrinting;
   if (key === "print sample.tmd") return rt.t.demoPrintSample;
@@ -232,6 +235,17 @@ export function menuItems(id: string): MenuItem[] {
           { label: "", act: "", sep: true },
           { label: rt.t.numberingRestart, act: "task-numbering-restart", checked: Boolean(rt.doc.settings.task_numbering_restart) },
           { label: rt.t.numberingReversed, act: "task-numbering-reversed", checked: Boolean(rt.doc.settings.task_numbering_reversed) },
+          { label: rt.t.numberingPrefixed, act: "task-numbering-prefixed", checked: rt.doc.settings.task_numbering_prefixed !== false },
+        ],
+      },
+      { label: "", act: "", sep: true },
+      {
+        label: rt.t.lifecycle,
+        act: "lifecycle",
+        submenu: [
+          { label: rt.t.lifecycleNone, act: "lifecycle-none", checked: (rt.doc.settings.lifecycle_display || "schedule") === "none" },
+          { label: rt.t.lifecycleSchedule, act: "lifecycle-schedule", checked: (rt.doc.settings.lifecycle_display || "schedule") === "schedule" },
+          { label: rt.t.lifecycleAll, act: "lifecycle-all", checked: (rt.doc.settings.lifecycle_display || "schedule") === "all" },
         ],
       },
       { label: "", act: "", sep: true },
@@ -266,9 +280,9 @@ export function menuItems(id: string): MenuItem[] {
         label: rt.t.navigator,
         act: "nav-menu",
         submenu: [
+          { label: rt.t.navPlaces, act: "nav-places", accel: "Alt+Shift+P", checked: rt.navOpen && rt.navMode === "places" },
           { label: rt.t.navTree, act: "nav-files", accel: "Alt+Shift+F", checked: rt.navOpen && rt.navMode === "tree" },
           { label: rt.t.navFolder, act: "nav-folder", accel: "Alt+Shift+D", checked: rt.navOpen && rt.navMode === "folder" },
-          { label: rt.t.navPlaces, act: "nav-places", accel: "Alt+Shift+P", checked: rt.navOpen && rt.navMode === "places" },
           { label: rt.t.navOutline, act: "nav-outline", accel: "Alt+Shift+H", checked: rt.navOpen && rt.navMode === "outline" },
         ],
       },
@@ -715,6 +729,21 @@ export function runMenuAct(act: string): void {
     void invoke<DocumentDto>("save_settings", { patch: { task_numbering_reversed: nextVal } }).then((next) => applyDoc(next, false));
     return;
   }
+  if (act === "task-numbering-prefixed") {
+    const nextVal = rt.doc.settings.task_numbering_prefixed === false;
+    rt.doc.settings.task_numbering_prefixed = nextVal;
+    paintPreview(true);
+    void paintNav();
+    void invoke<DocumentDto>("save_settings", { patch: { task_numbering_prefixed: nextVal } }).then((next) => applyDoc(next, false));
+    return;
+  }
+  if (act === "lifecycle-none" || act === "lifecycle-schedule" || act === "lifecycle-all") {
+    const value = act.slice("lifecycle-".length);
+    rt.doc.settings.lifecycle_display = value;
+    paintPreview(true);
+    void invoke<DocumentDto>("save_settings", { patch: { lifecycle_display: value } }).then((next) => applyDoc(next, false));
+    return;
+  }
   if (act.startsWith("sched-display-")) {
     const value = act.slice("sched-display-".length);
     void invoke<DocumentDto>("save_settings", { patch: { schedule_display: value } }).then((next) =>
@@ -803,6 +832,62 @@ export function runMenuAct(act: string): void {
       /* ignore */
     }
     void paintNav();
+  }
+  if (act === "nav-outline-numbering") {
+    rt.navOutlineNumbering = !rt.navOutlineNumbering;
+    try {
+      localStorage.setItem("tmdcheck-nav-outline-numbering", rt.navOutlineNumbering ? "1" : "0");
+    } catch {
+      /* ignore */
+    }
+    void paintNav();
+  }
+  if (act.startsWith("nav-outline-max-")) {
+    setOutlineMaxLevel(Number(act.slice("nav-outline-max-".length)));
+    return;
+  }
+  if (act.startsWith("nav-outline-expand-")) {
+    expandOutlineToLevel(Number(act.slice("nav-outline-expand-".length)));
+    return;
+  }
+  if (act.startsWith("nav-outline-collapse-")) {
+    collapseOutlineToLevel(Number(act.slice("nav-outline-collapse-".length)));
+    return;
+  }
+  if (act.startsWith("nav-outline-delete-")) {
+    void deleteOutlineNode(Number(act.slice("nav-outline-delete-".length)));
+    return;
+  }
+  if (act.startsWith("nav-outline-indent-")) {
+    void shiftOutlineNode(Number(act.slice("nav-outline-indent-".length)), 1);
+    return;
+  }
+  if (act.startsWith("nav-outline-outdent-")) {
+    void shiftOutlineNode(Number(act.slice("nav-outline-outdent-".length)), -1);
+    return;
+  }
+  if (act === "icloud-add-account") {
+    void addIcloudAccount();
+    return;
+  }
+  if (act === "icloud-refresh") {
+    refreshNav();
+    return;
+  }
+  if (act === "icloud-open-account" || act === "icloud-connect-account" || act === "icloud-edit-account") {
+    const id = rt.navIcloudAccountId;
+    void invoke<IcloudAccount[]>("list_icloud_accounts").then((accounts) => {
+      const hit = accounts.find((a) => a.id === id);
+      if (!hit) return;
+      if (act === "icloud-open-account") void openPlaceAsTree(hit.path, hit.id);
+      else if (act === "icloud-connect-account") void connectIcloudAccount(hit);
+      else void editIcloudAccount(hit);
+    });
+    return;
+  }
+  if (act === "icloud-remove-account") {
+    void removeSelectedIcloudAccount();
+    return;
   }
   if (act === "toggle-menubar") {
     void invoke<DocumentDto>("save_settings", { patch: { show_menubar: !rt.doc.settings.show_menubar } }).then((next) => applyDoc(next, false));

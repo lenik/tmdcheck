@@ -41,7 +41,9 @@ import {
 } from "./media";
 import { selectMediaElement, wireMediaEdit } from "./media-edit";
 import { clipSrcOnLine, convertSelection, mediaClipLine, previewContextItems, selectionHasClip, toggleRecord } from "./media-ui";
-import { closeLocationBar, handleNavKeydown, isNavCompact, jumpToOutlineHeading, openLocationBar, paintNav, refreshNav, toggleNavCompact } from "./nav";
+import { addIcloudAccount, closeLocationBar, handleNavKeydown, isNavCompact, jumpToOutlineHeading, openLocationBar, openPlaceAsTree, outlineLevelMenuItems, paintNav, refreshNav, removeSelectedIcloudAccount, toggleNavCompact } from "./nav";
+import { clearOutlineDropMarks, moveOutlineNode, outlineDropPlace } from "./outline-actions";
+import type { ContextMenuItem } from "./components/context-menu";
 import {
   commitDesignEdit,
   currentPreviewPrefs,
@@ -816,6 +818,58 @@ rt.crumbsEl.addEventListener("keydown", (event) => {
   }
 });
 
+let dragOutlineLine = 0;
+let dragOutlineStartY = 0;
+let dragOutlineActive = false;
+let suppressOutlineClick = false;
+
+function outlineRowFromPoint(clientX: number, clientY: number): HTMLElement | null {
+  const hit = document.elementFromPoint(clientX, clientY) as HTMLElement | null;
+  return hit?.closest<HTMLElement>(".nav-outline-row[data-nav-line]") ?? null;
+}
+
+function paintOutlineDrop(clientX: number, clientY: number): void {
+  const row = outlineRowFromPoint(clientX, clientY);
+  clearOutlineDropMarks();
+  const source = rt.navBody.querySelector<HTMLElement>(`.nav-outline-row[data-nav-line="${dragOutlineLine}"]`);
+  source?.classList.add("dragging");
+  if (!row) return;
+  const place = outlineDropPlace(row, clientY);
+  row.classList.add(place === "before" ? "drop-before" : "drop-after");
+}
+
+rt.navBody.addEventListener("pointerdown", (event) => {
+  if (rt.navMode !== "outline" || event.button !== 0) return;
+  const row = (event.target as HTMLElement).closest<HTMLElement>(".nav-outline-row[data-nav-line]");
+  if (!row || (event.target as HTMLElement).closest("[data-outline-toggle]")) return;
+  dragOutlineLine = Number(row.dataset.navLine || "0");
+  dragOutlineStartY = event.clientY;
+  dragOutlineActive = false;
+});
+
+window.addEventListener("pointermove", (event) => {
+  if (!dragOutlineLine || rt.navMode !== "outline") return;
+  if (!dragOutlineActive && Math.abs(event.clientY - dragOutlineStartY) < 5) return;
+  dragOutlineActive = true;
+  suppressOutlineClick = true;
+  paintOutlineDrop(event.clientX, event.clientY);
+});
+
+window.addEventListener("pointerup", (event) => {
+  if (!dragOutlineLine) return;
+  const from = dragOutlineLine;
+  const active = dragOutlineActive;
+  dragOutlineLine = 0;
+  dragOutlineActive = false;
+  const row = outlineRowFromPoint(event.clientX, event.clientY);
+  const target = Number(row?.dataset.navLine || "0");
+  const place = row ? outlineDropPlace(row, event.clientY) : "after";
+  clearOutlineDropMarks();
+  if (!active || !row || target <= 0 || target === from) return;
+  event.preventDefault();
+  void moveOutlineNode(from, target, place);
+});
+
 rt.navEl.addEventListener("keydown", (event) => {
   handleNavKeydown(event, (path) => {
     void invoke<DocumentDto>("open_path", { path })
@@ -857,6 +911,16 @@ rt.navEl.addEventListener("click", (event) => {
     void paintNav();
     return;
   }
+  if ((event.target as HTMLElement).closest("[data-nav-numbering]")) {
+    rt.navOutlineNumbering = !rt.navOutlineNumbering;
+    try {
+      localStorage.setItem("tmdcheck-nav-outline-numbering", rt.navOutlineNumbering ? "1" : "0");
+    } catch {
+      /* ignore */
+    }
+    void paintNav();
+    return;
+  }
   if ((event.target as HTMLElement).closest("[data-nav-show-title]")) {
     rt.navFolderShowTitle = !rt.navFolderShowTitle;
     try {
@@ -869,6 +933,14 @@ rt.navEl.addEventListener("click", (event) => {
   }
   if ((event.target as HTMLElement).closest("[data-nav-refresh]")) {
     refreshNav();
+    return;
+  }
+  if ((event.target as HTMLElement).closest("[data-nav-icloud-add]")) {
+    void addIcloudAccount();
+    return;
+  }
+  if ((event.target as HTMLElement).closest("[data-nav-icloud-remove]")) {
+    void removeSelectedIcloudAccount();
     return;
   }
   if ((event.target as HTMLElement).closest("[data-nav-hidden]")) {
@@ -889,14 +961,34 @@ rt.navEl.addEventListener("click", (event) => {
   }
   const outlineRow = (event.target as HTMLElement).closest<HTMLElement>("[data-nav-line]");
   if (outlineRow?.dataset.navLine) {
+    if (suppressOutlineClick) {
+      suppressOutlineClick = false;
+      return;
+    }
     const line = Number(outlineRow.dataset.navLine);
     const hidx = Number(outlineRow.dataset.navHidx ?? "-1");
     if (line > 0) jumpToOutlineHeading(line, hidx);
+    outlineRow.focus();
     return;
   }
   const row = (event.target as HTMLElement).closest<HTMLElement>("[data-nav-path]");
   const path = row?.dataset.navPath;
   if (!path) {
+    return;
+  }
+  if (row?.dataset.navPlace === "1") {
+    if (path === "icloud:") {
+      rt.navPlaceSel = path;
+      rt.navIcloudAccountId = "";
+      if (rt.navExpanded.has(path)) rt.navExpanded.delete(path);
+      else rt.navExpanded.add(path);
+      void paintNav();
+      return;
+    }
+    rt.navPlaceSel = path;
+    if (row.dataset.icloudId) rt.navIcloudAccountId = row.dataset.icloudId;
+    else rt.navIcloudAccountId = "";
+    void openPlaceAsTree(path, row.dataset.icloudId || "");
     return;
   }
   if (row?.dataset.navDir === "1") {
@@ -916,12 +1008,67 @@ rt.navEl.addEventListener("click", (event) => {
 rt.navBody.addEventListener("contextmenu", (event) => {
   event.preventDefault();
   event.stopPropagation();
-  const items: { label: string; act: string; checked?: boolean }[] = [];
-  if (rt.navMode !== "folder") {
+  const items: ContextMenuItem[] = [];
+  const placeRow = (event.target as HTMLElement).closest<HTMLElement>("[data-nav-place]");
+  if (rt.navMode === "places" && placeRow) {
+    const path = placeRow.dataset.navPath || "";
+    if (path === "icloud:" || placeRow.dataset.icloudId) {
+      rt.navPlaceSel = path;
+      if (placeRow.dataset.icloudId) rt.navIcloudAccountId = placeRow.dataset.icloudId;
+      else rt.navIcloudAccountId = "";
+      const addBtn = document.querySelector<HTMLButtonElement>("#nav-icloud-add");
+      const removeBtn = document.querySelector<HTMLButtonElement>("#nav-icloud-remove");
+      if (addBtn) addBtn.hidden = false;
+      if (removeBtn) {
+        removeBtn.hidden = false;
+        removeBtn.disabled = !rt.navIcloudAccountId;
+      }
+    }
+  }
+  if (rt.navMode === "places" && placeRow) {
+    const placePath = placeRow.dataset.navPath || "";
+    if (placePath === "icloud:") {
+      items.push({ label: rt.t.icloudAddAccount, act: "icloud-add-account" });
+      items.push({ label: rt.t.icloudRefresh, act: "icloud-refresh" });
+    } else if (placeRow.dataset.icloudId) {
+      rt.navIcloudAccountId = placeRow.dataset.icloudId;
+      items.push({ label: rt.t.icloudOpen, act: "icloud-open-account" });
+      items.push({ label: rt.t.icloudConnect, act: "icloud-connect-account" });
+      items.push({ label: rt.t.icloudEditAccount, act: "icloud-edit-account" });
+      items.push({ label: rt.t.icloudRemoveAccount, act: "icloud-remove-account" });
+    }
+  }
+  if (rt.navMode !== "folder" && rt.navMode !== "places") {
     items.push({ label: rt.t.navCompact, act: "nav-compact", checked: isNavCompact() });
+  }
+  const outlineEditRow = (event.target as HTMLElement).closest<HTMLElement>("[data-nav-line]");
+  if (rt.navMode === "outline" && outlineEditRow?.dataset.navLine) {
+    const line = Number(outlineEditRow.dataset.navLine);
+    if (line > 0) {
+      outlineEditRow.focus();
+      items.push({ label: rt.t.navOutlineIndent, act: `nav-outline-indent-${line}` });
+      items.push({ label: rt.t.navOutlineOutdent, act: `nav-outline-outdent-${line}` });
+      items.push({ label: rt.t.navOutlineDelete, act: `nav-outline-delete-${line}` });
+    }
   }
   if (rt.navMode === "outline") {
     items.push({ label: rt.t.navWrap, act: "nav-outline-wrap", checked: rt.navOutlineWrap });
+    items.push({ label: rt.t.navNumbering, act: "nav-outline-numbering", checked: rt.navOutlineNumbering });
+    items.push({
+      label: rt.t.navMaxLevels,
+      act: "nav-outline-max",
+      submenu: outlineLevelMenuItems("nav-outline-max", rt.navOutlineMaxLevel),
+    });
+    items.push({
+      label: rt.t.navExpandToLevel,
+      act: "nav-outline-expand",
+      submenu: outlineLevelMenuItems("nav-outline-expand"),
+    });
+    items.push({
+      label: rt.t.navCollapseToLevel,
+      act: "nav-outline-collapse",
+      submenu: outlineLevelMenuItems("nav-outline-collapse"),
+    });
   }
   if (!items.length) return;
   showMenu(event.clientX, event.clientY, items);
@@ -931,7 +1078,11 @@ window.addEventListener("keyup", (event) => {
   if (rt.speechHold !== "ptt") {
     return;
   }
-  const key = (rt.doc.settings.speech_ptt || "F4").split("+").pop()?.trim() || "F4";
+  const ptt = rt.doc.settings.speech_ptt;
+  if (!ptt) {
+    return;
+  }
+  const key = ptt.split("+").pop()?.trim() || ptt;
   if (event.key.toLowerCase() === key.toLowerCase()) {
     event.preventDefault();
     void stopSpeech();
@@ -1232,6 +1383,13 @@ rt.menuEl.addEventListener("click", (event) => {
   }
   if (
     act?.startsWith("task-prio-") ||
+    act?.startsWith("nav-") ||
+    act === "icloud-edit-account" ||
+    act === "icloud-remove-account" ||
+    act === "icloud-add-account" ||
+    act === "icloud-refresh" ||
+    act === "icloud-open-account" ||
+    act === "icloud-connect-account" ||
     ["print", "print-preview", "print-settings", "private", "edit-schedule", "share-task", "open-folder", "list-numbers", "list-bullets", "list-tasks", "row-above", "row-below", "row-delete", "col-left", "col-right", "col-delete"].includes(act || "")
   ) {
     runMenuAct(act!);

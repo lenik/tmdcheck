@@ -25,6 +25,7 @@ import {
   styleNames,
   styleScopeOf,
   syncMediaConditionalRows,
+  syncProxyConditionalRows,
 } from "./settings";
 import { isDocumentName, setSwitch } from "./util/dom";
 import { defaultPrintStyles, defaultStateStyles, themeBackColor, themeTextColor } from "./util/style";
@@ -221,6 +222,9 @@ rt.settingsForm.addEventListener("change", (event) => {
   }
   if (name === "media_insert_action" || name === "media_post_scale" || name === "media_post_watermark") {
     syncMediaConditionalRows(rt.settingsForm);
+  }
+  if (name === "proxy_enabled" || name === "proxy_kind" || name === "proxy_rule") {
+    syncProxyConditionalRows(rt.settingsForm);
   }
   if (name === "media_post_type") {
     readMediaPostFields(rt.settingsForm);

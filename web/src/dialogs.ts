@@ -4,6 +4,14 @@ import { applyDoc } from "./doc";
 import { rt } from "./state";
 import type { DocumentDto, MenuItem } from "./types";
 import { formatAccel, formatKeyToken, IS_MAC, isControlTabChord, setText } from "./util/dom";
+import {
+  defaultChordsForRow,
+  effectiveChords,
+  resetRowChords,
+  setRowChords,
+  shortcutRowId,
+} from "./keybindings";
+import { openShortcutCaptureCallback } from "./shortcut-capture";
 
 export async function loadVersionInfo(): Promise<{ version: string; changelog: string; changelog_zh: string }> {
   if (!rt.versionCache) {
@@ -190,14 +198,6 @@ function isCommandModeSection(title: string): boolean {
   );
 }
 
-function splitShortcuts(raw: string): string[] {
-  const parts = raw
-    .split(/\s+\/\s+/)
-    .map((p) => p.trim())
-    .filter(Boolean);
-  return parts.length ? parts : [raw.trim()];
-}
-
 function parseKeyTokens(chord: string): string[] {
   const s = chord.trim();
   if (!s) return [];
@@ -290,30 +290,19 @@ function collectShortcutRows(): ShortcutRow[] {
   const { bySection, global } = buildMenuPathMaps();
   const disabledSet = loadDisabledShortcuts();
   const out: ShortcutRow[] = [];
-  const insertTitle = rt.t.menuInsert.toLowerCase();
   const rootTitles = new Set(menuRoots().map((r) => r.label.toLowerCase()));
   for (const group of rt.t.shortcutGroups) {
     const isCmd = isCommandModeSection(group.title);
     const secLabel = isCmd ? rt.t.shortcutSecCommand : group.title;
-    const isInsert = group.title.toLowerCase() === insertTitle || group.title.toLowerCase() === "insert";
     const isMenuSection = rootTitles.has(group.title.toLowerCase());
     const baseWhen = defaultWhenForSection(group.title, isCmd);
     for (const [keys, label] of group.rows) {
-      let shown = keys;
-      let keyModified = false;
-      if (keys === "Win+Shift+T") {
-        shown = rt.doc.settings.shortcut || "Win+Shift+T";
-        keyModified = shown !== "Win+Shift+T";
-      } else if (isInsert && (keys === "F6" || keys === "F3")) {
-        shown = rt.doc.settings.speech_toggle || "F3";
-        keyModified = shown !== "F3" && shown !== keys;
-      } else if (isInsert && (keys === "F12" || keys === "F4")) {
-        shown = rt.doc.settings.speech_ptt || "F4";
-        keyModified = shown !== "F4" && shown !== keys;
-      }
-      const id = `${group.title}::${keys}::${label}`;
+      const id = shortcutRowId(group.title, keys, label);
+      const defaults = defaultChordsForRow(group.title, keys);
+      const shortcuts = effectiveChords(id, defaults);
+      const shown = shortcuts.join(" / ");
+      const keyModified = shown !== defaults.join(" / ") || shown !== keys;
       const disabled = disabledSet.has(id);
-      const shortcuts = splitShortcuts(shown);
       let menu = "";
       for (const s of shortcuts) {
         const nk = normKey(s);
@@ -419,8 +408,9 @@ function renderHelpRows(tableWrap: HTMLElement): void {
   const hCommand = escCell(rt.t.shortcutsColCommand);
   const trs = rows
     .map((r) => {
-      const keyLines = r.shortcuts
+      const keyLines = (r.shortcuts.length ? r.shortcuts : [""])
         .map((k) => {
+          if (!k) return `<div class="sc-key-line">—</div>`;
           const { html, chordHit } = formatKeyChord(k, textTerms, chordTerms);
           return `<div class="sc-key-line${chordHit ? " sc-hit-chord" : ""}">${html}</div>`;
         })
@@ -510,7 +500,7 @@ function paintHelpTable(): void {
   stopScGrab();
   const body = document.querySelector<HTMLElement>("#help-body")!;
   const placeholder = rt.t.shortcutsFilterPlaceholder;
-  body.innerHTML = `<div class="shortcuts-filter-bar"><input type="search" class="shortcuts-filter" placeholder="${escCell(placeholder)}" value="${escCell(scFilter)}" autocomplete="off" spellcheck="false" /><span role="button" tabindex="0" class="shortcuts-grab" aria-label="Grab shortcut" title="Grab shortcut" aria-pressed="false">${KEYBOARD_GRAB_ICON}</span><span role="button" tabindex="0" class="shortcuts-mac${scMacDisplay ? " active" : ""}" aria-label="macOS key bindings" title="macOS key bindings" aria-pressed="${scMacDisplay ? "true" : "false"}">${MAC_KBD_ICON}</span></div><div class="shortcuts-table-wrap"></div>`;
+  body.innerHTML = `<div class="shortcuts-filter-bar"><input type="search" class="shortcuts-filter" placeholder="${escCell(placeholder)}" value="${escCell(scFilter)}" autocomplete="off" spellcheck="false" /><span role="button" tabindex="0" class="shortcuts-grab" aria-label="Grab shortcut" title="Grab shortcut" aria-pressed="false">${KEYBOARD_GRAB_ICON}</span><span role="button" tabindex="0" class="shortcuts-mac${scMacDisplay ? " active" : ""}" aria-label="macOS key bindings" title="macOS key bindings" aria-pressed="${scMacDisplay ? "true" : "false"}">${MAC_KBD_ICON}</span><button type="button" class="shortcuts-edit" data-sc-edit="change">${escCell(rt.t.shortcutChange)}</button><button type="button" class="shortcuts-edit" data-sc-edit="add">${escCell(rt.t.shortcutAdd)}</button><button type="button" class="shortcuts-edit" data-sc-edit="remove">${escCell(rt.t.shortcutRemove)}</button><button type="button" class="shortcuts-edit" data-sc-edit="reset">${escCell(rt.t.shortcutReset)}</button></div><div class="shortcuts-table-wrap"></div>`;
   const input = body.querySelector<HTMLInputElement>(".shortcuts-filter")!;
   const grabBtn = body.querySelector<HTMLElement>(".shortcuts-grab")!;
   const macBtn = body.querySelector<HTMLElement>(".shortcuts-mac")!;
@@ -572,6 +562,39 @@ function paintHelpTable(): void {
     window.addEventListener("keydown", onKey, true);
     scGrabCleanup = () => window.removeEventListener("keydown", onKey, true);
   };
+  const selectedRow = () => collectShortcutRows().find((r) => r.id === scSelectedId);
+  const refreshKeep = () => {
+    const scrollTop = tableWrap.scrollTop;
+    renderHelpRows(tableWrap);
+    tableWrap.scrollTop = scrollTop;
+  };
+  body.querySelectorAll<HTMLButtonElement>("[data-sc-edit]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const row = selectedRow();
+      if (!row) return;
+      const act = btn.dataset.scEdit;
+      if (act === "reset") {
+        resetRowChords(row.id);
+        refreshKeep();
+        return;
+      }
+      if (act === "remove") {
+        setRowChords(row.id, []);
+        refreshKeep();
+        return;
+      }
+      openShortcutCaptureCallback((combo) => {
+        if (combo == null) return;
+        if (act === "add") {
+          const next = combo ? [...row.shortcuts.filter((s) => s !== combo), combo] : row.shortcuts;
+          setRowChords(row.id, next);
+        } else {
+          setRowChords(row.id, combo ? [combo] : []);
+        }
+        refreshKeep();
+      });
+    });
+  });
   grabBtn.addEventListener("click", toggleGrab);
   grabBtn.addEventListener("keydown", (event) => {
     if (event.key === "Enter" || event.key === " ") {

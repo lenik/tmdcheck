@@ -1,3 +1,5 @@
+<!-- tmd: mode=preview; sidebar=outline; outline_numbering=true -->
+
 # Démo des états d’horaire
 
 Ce fichier `.tmd` illustre les attributs d’horaire `[ started:: [DATE] [TIME] ] [ due:: [DATE] [TIME] ]` et les 10 classes d’état évaluées.

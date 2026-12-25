@@ -1,3 +1,5 @@
+<!-- tmd: mode=preview; sidebar=outline; outline_numbering=true -->
+
 # Démo des fonctionnalités de tmdcheck — Pense-bête
 
 Bienvenue dans **tmdcheck — Pense-bête** — une applet et un éditeur Todo-Markdown avec vues *Aperçu*, **Divisée** et <u>Source</u>.

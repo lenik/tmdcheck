@@ -1,3 +1,5 @@
+<!-- tmd: mode=preview; sidebar=outline; outline_numbering=true -->
+
 # スケジュール状態デモ
 
 この `.tmd` ファイルは `[ started:: [DATE] [TIME] ] [ due:: [DATE] [TIME] ]` スケジュール属性と、評価される全10種類のスケジュール状態を示します。

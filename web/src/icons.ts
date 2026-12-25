@@ -78,9 +78,15 @@ export const icons = {
   speech: svg('<path d="M5 6h14v9H9l-4 3z"/><path d="M9 10h6"/><path d="M9 13h4"/>'),
   navTree: svg('<path d="M6 4v16"/><path d="M6 8h6"/><path d="M6 14h8"/><path d="M12 8v3"/><path d="M14 14v3"/>'),
   navPlaces: svg('<path d="M12 21s6-5.2 6-10a6 6 0 1 0-12 0c0 4.8 6 10 6 10z"/><circle cx="12" cy="11" r="2"/>'),
+  navIcloud: svg('<path d="M7.5 18h9.2a3.8 3.8 0 0 0 .4-7.58A5.2 5.2 0 0 0 7.2 9.2 3.6 3.6 0 0 0 7.5 18z"/>'),
+  navProject: svg('<path d="M4 7h6l2 2h8v10H4z"/><path d="M4 7V5h5l2 2"/>'),
   navOutline: svg('<path d="M4 6h16"/><path d="M8 12h12"/><path d="M12 18h8"/><circle cx="5" cy="12" r="1"/><circle cx="9" cy="18" r="1"/>'),
+  navMaxLevels: svg('<path d="M5 6h14"/><path d="M5 12h10"/><path d="M5 18h6"/><path d="M17 10v8"/><path d="M14 15h6"/>'),
+  navExpandTo: svg('<path d="M4 6h10"/><path d="M4 12h7"/><path d="M4 18h4"/><path d="m15 9 4 4-4 4"/>'),
+  navCollapseTo: svg('<path d="M4 6h10"/><path d="M4 12h7"/><path d="M4 18h4"/><path d="m19 9-4 4 4 4"/>'),
   navCompact: svg('<path d="M4 6h16"/><path d="M4 10h16"/><path d="M4 14h16"/><path d="M4 18h16"/>'),
   navWrap: svg('<path d="M3 6h18"/><path d="M3 12h15a3 3 0 0 1 0 6h-4"/><path d="m16 15-3 3 3 3"/>'),
+  navNumbering: svg('<path d="M5 7h4"/><path d="M5 12h4"/><path d="M5 17h4"/><path d="M12 7h7"/><path d="M12 12h7"/><path d="M12 17h7"/>'),
   navHidden: svg('<path d="M3 12s4-7 9-7 9 7 9 7-4 7-9 7-9-7-9-7z"/><circle cx="12" cy="12" r="2.4"/>'),
   undo: svg('<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>'),
   redo: svg('<path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>'),
@@ -112,3 +118,21 @@ export const icons = {
     '<rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h.01M9.5 10h.01M13 10h.01M16.5 10h.01M7.5 13h.01M11 13h.01M14.5 13h.01M18 13h.01M8 15.5h8"/>',
   ),
 };
+
+const levelSvg = (body: string) =>
+  `<svg class="nav-outline-level-svg" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
+
+/** Theme-tinted outline icons for parent tasks at levels 1–6 (stroke uses currentColor). */
+export const outlineLevelIcons: readonly string[] = [
+  levelSvg('<rect x="3" y="2" width="10" height="12" rx="1.5"/><path d="M5.5 5.5h5M5.5 8h5M5.5 10.5h3"/>'),
+  levelSvg('<path d="M2.5 5.8h4.1l1.2 1.4H13.5v5.8a1 1 0 0 1-1 1H3.5a1 1 0 0 1-1-1z"/><path d="M2.5 5.8V4.3a1 1 0 0 1 1-1H6.1L7.3 4.6"/>'),
+  levelSvg('<path d="M4 4.5h8"/><path d="M4 8h8"/><path d="M4 11.5h5"/>'),
+  levelSvg('<rect x="3.1" y="3.1" width="3.3" height="3.3" rx="0.4"/><path d="M8.2 4.75H13"/><rect x="3.1" y="9.5" width="3.3" height="3.3" rx="0.4"/><path d="M8.2 11.15H13"/>'),
+  levelSvg('<circle cx="4.2" cy="8" r="1.15" fill="currentColor" stroke="none"/><path d="M7 8h5.2"/>'),
+  levelSvg('<circle cx="8" cy="8" r="2.15"/>'),
+];
+
+export function outlineLevelIcon(level: number): string {
+  const idx = Math.max(1, Math.min(6, Math.round(level) || 1)) - 1;
+  return outlineLevelIcons[idx] ?? outlineLevelIcons[0];
+}

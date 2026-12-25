@@ -3,6 +3,7 @@ import { rt } from "./state";
 import { formatAccel, IS_MAC } from "./util/dom";
 
 let captureTarget: HTMLInputElement | null = null;
+let captureCallback: ((combo: string | null) => void) | null = null;
 
 function keyName(event: KeyboardEvent): string | null {
   const k = event.key;
@@ -60,9 +61,21 @@ export function openShortcutCapture(inputName: string): void {
   rt.shortcutCaptureEl.focus();
 }
 
+export function openShortcutCaptureCallback(onDone: (combo: string | null) => void): void {
+  captureTarget = null;
+  captureCallback = onDone;
+  const display = document.querySelector<HTMLElement>("#shortcut-capture-value");
+  if (display) {
+    display.textContent = rt.t.shortcutPressHint;
+  }
+  rt.shortcutCaptureEl.hidden = false;
+  rt.shortcutCaptureEl.focus();
+}
+
 export function closeShortcutCapture(): void {
   rt.shortcutCaptureEl.hidden = true;
   captureTarget = null;
+  captureCallback = null;
 }
 
 export function wireShortcutCapture(): void {
@@ -89,6 +102,12 @@ export function wireShortcutCapture(): void {
     }
   });
   rt.shortcutCaptureEl.querySelector('[data-act="capture-clear"]')?.addEventListener("click", () => {
+    if (captureCallback) {
+      const done = captureCallback;
+      closeShortcutCapture();
+      done("");
+      return;
+    }
     if (captureTarget) {
       captureTarget.value = "";
       syncShortcutDisplay(captureTarget.name, "");
@@ -103,17 +122,28 @@ export function wireShortcutCapture(): void {
   window.addEventListener(
     "keydown",
     (event) => {
-      if (rt.shortcutCaptureEl.hidden || !captureTarget) {
+      if (rt.shortcutCaptureEl.hidden || (!captureTarget && !captureCallback)) {
         return;
       }
       event.preventDefault();
       event.stopPropagation();
       if (event.key === "Escape") {
+        const done = captureCallback;
         closeShortcutCapture();
+        done?.(null);
         return;
       }
       const combo = formatCaptured(event);
       if (!combo) {
+        return;
+      }
+      if (captureCallback) {
+        const done = captureCallback;
+        closeShortcutCapture();
+        done(combo);
+        return;
+      }
+      if (!captureTarget) {
         return;
       }
       captureTarget.value = combo;

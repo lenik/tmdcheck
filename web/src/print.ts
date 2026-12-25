@@ -106,7 +106,8 @@ export function printHtml(useTheme = rt.doc.settings.print_with_theme): string {
   const badgeOpenBg = useTheme ? codeBg : "#e5e7eb";
   const fontSize = sizeCss(rt.doc.settings.print_font_size || "8pt") || "8pt";
   const look = normalizeLook(rt.doc.settings.look);
-  const schedMode = rt.doc.settings.schedule_display || "right";
+  const schedMode =
+    (rt.doc.settings.lifecycle_display || "schedule") === "none" ? "hide" : rt.doc.settings.schedule_display || "right";
   const bodyClasses: string[] = [];
   if (rt.previewEl.classList.contains("hide-done")) bodyClasses.push("hide-done");
   if (rt.previewEl.classList.contains("hide-closed")) bodyClasses.push("hide-closed");

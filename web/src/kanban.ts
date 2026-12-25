@@ -6,17 +6,18 @@ import { icons } from "./icons";
 import { previewContextItems } from "./media-ui";
 import { markGlyph } from "./preview";
 import { selectLines } from "./preview-ui";
-import { formatSchedule, parseScheduleFromFields, scheduleKind } from "./schedule";
+import { formatLifecycle, normalizeLifecycleDisplay, parseScheduleFromFields, scheduleKind, stampLifecycleOnLine } from "./schedule";
 import { scrollPreviewToLine, scrollSourceToLine } from "./scroll-sync";
 import { rt } from "./state";
 import { openTaskEditorModal } from "./task-editor-dialog";
-import { parseTaskExtensionsFromFields, renderPriorityBadge, setPendingExtMenu } from "./task-ext";
+import { assigneeLabel, assigneeTitle, parseTaskExtensionsFromSuffix, renderPriorityBadge, setPendingExtMenu, tagLabel, type AssigneeInfo } from "./task-ext";
 import {
   buildSafeCssStyleFromAttrs,
   formatTaskField,
   parseTaskSuffix,
   updateTaskFieldsOnLine,
 } from "./task-syntax";
+import { taskNumberingForLevel, taskNumberingPrefixed, taskRestartForLevel, taskReversedForLevel } from "./task-levels";
 import type { DocumentDto } from "./types";
 import { escHtml } from "./util/dom";
 import { markOnLine } from "./util/markdown";
@@ -32,6 +33,7 @@ type BoardCard = {
   priority: number | null;
   tags: string[];
   assignees: string[];
+  assigneeInfo: AssigneeInfo[];
   due: string;
   start: string;
   schedLabel: string;
@@ -45,9 +47,7 @@ function extractBoardCards(content: string): BoardCard[] {
   const cards: BoardCard[] = [];
   const lines = content.split("\n");
   let inFence = false;
-  const numberingMode = rt.doc.settings.task_numbering || "none";
-  const restartRoot = Boolean(rt.doc.settings.task_numbering_restart);
-  const reversed = Boolean(rt.doc.settings.task_numbering_reversed);
+  const restartRoot = taskRestartForLevel(1);
   let rootSeq = 0;
   let rootGroupId = 0;
   const stack: { indent: number; count: number; start: number; groupId: number; currentIsTask: boolean }[] = [];
@@ -89,53 +89,59 @@ function extractBoardCards(content: string): BoardCard[] {
     let num = "";
     const ordMatch = trimmed.match(/^(?:>\s*)*(\d+)[.)]\s/);
     const explicitStart = ordMatch ? Number(ordMatch[1]) : 1;
-    if (numberingMode !== "none") {
-      if (stack.length === 0 || stack[stack.length - 1].indent < indent) {
-        if (stack.length === 0) {
-          const useStart = explicitStart !== 1 ? explicitStart : restartRoot ? 1 : rootSeq + 1;
-          rootSeq = useStart;
-          const gid = restartRoot || explicitStart !== 1 ? ++rootGroupId : 0;
-          stack.push({ indent, count: useStart, start: useStart, groupId: gid, currentIsTask: true });
-        } else {
-          const useStart = explicitStart !== 1 ? explicitStart : 1;
-          stack.push({ indent, count: useStart, start: useStart, groupId: ++rootGroupId, currentIsTask: true });
-        }
+    if (stack.length === 0 || stack[stack.length - 1].indent < indent) {
+      if (stack.length === 0) {
+        const useStart = explicitStart !== 1 ? explicitStart : restartRoot ? 1 : rootSeq + 1;
+        rootSeq = useStart;
+        const gid = restartRoot || explicitStart !== 1 ? ++rootGroupId : 0;
+        stack.push({ indent, count: useStart, start: useStart, groupId: gid, currentIsTask: true });
       } else {
-        const top = stack[stack.length - 1];
-        if (stack.length === 1) {
-          rootSeq += 1;
-          top.count = rootSeq;
-        } else {
-          top.count += 1;
-        }
-        top.currentIsTask = true;
+        const useStart = explicitStart !== 1 ? explicitStart : 1;
+        stack.push({ indent, count: useStart, start: useStart, groupId: ++rootGroupId, currentIsTask: true });
       }
-      let startIdx = stack.length - 1;
-      while (startIdx > 0 && stack[startIdx - 1].currentIsTask) {
-        startIdx -= 1;
+    } else {
+      const top = stack[stack.length - 1];
+      if (stack.length === 1) {
+        rootSeq += 1;
+        top.count = rootSeq;
+      } else {
+        top.count += 1;
       }
-      const path = stack.slice(startIdx).map((s) => ({ groupId: s.groupId, num: s.count }));
+      top.currentIsTask = true;
+    }
+    let startIdx = stack.length - 1;
+    while (startIdx > 0 && stack[startIdx - 1].currentIsTask) {
+      startIdx -= 1;
+    }
+    const path = stack.slice(startIdx).map((s) => ({ groupId: s.groupId, num: s.count }));
+    const level = path.length || 1;
+    if (taskNumberingForLevel(level) !== "none") {
       cardPaths.push(path);
-      num = `${path.map((p) => p.num).join(".")}.`;
+      num = taskNumberingPrefixed()
+        ? `${path.map((p) => p.num).join(".")}.`
+        : `${path[path.length - 1]?.num ?? 1}.`;
     } else {
       cardPaths.push([]);
     }
     const body = raw.replace(/^\s*(?:>\s*)*(?:[-+*]|\d+[.)])\s+\[[ xX\-/]\]\s*/, "");
     const suffix = parseTaskSuffix(body);
-    const ext = parseTaskExtensionsFromFields(suffix.fields);
+    const people = parseTaskExtensionsFromSuffix(suffix.text, suffix.fields);
+    const ext = people.ext;
     const sched = parseScheduleFromFields(suffix.fields);
-    const due = sched ? [sched.endDate, sched.endTime].filter(Boolean).join(" ") : "";
+    const due = sched ? [sched.endDate || sched.scheduledDate, sched.endTime || sched.scheduledTime].filter(Boolean).join(" ") : "";
     const start = sched ? [sched.startDate, sched.startTime].filter(Boolean).join(" ") : "";
-    const schedLabel = sched ? formatSchedule(sched) : "";
+    const lifeMode = normalizeLifecycleDisplay(rt.doc.settings.lifecycle_display);
+    const schedLabel = sched && lifeMode !== "none" ? formatLifecycle(sched, lifeMode) : "";
     const schedKind = mark === "open" ? scheduleKind(sched) : "";
     cards.push({
       line: idx + 1,
       num,
       mark,
-      text: suffix.text || body,
+      text: people.text || body,
       priority: ext.priority,
       tags: ext.tags,
       assignees: ext.assignees,
+      assigneeInfo: ext.assigneeInfo,
       due,
       start,
       schedLabel,
@@ -145,7 +151,7 @@ function extractBoardCards(content: string): BoardCard[] {
       cssStyle: buildSafeCssStyleFromAttrs(suffix.attrs),
     });
   });
-  if (reversed && numberingMode !== "none") {
+  {
     const groupMin = new Map<number, number>();
     const groupMax = new Map<number, number>();
     for (const path of cardPaths) {
@@ -156,16 +162,17 @@ function extractBoardCards(content: string): BoardCard[] {
         if (curMax === undefined || seg.num > curMax) groupMax.set(seg.groupId, seg.num);
       }
     }
+    const prefixed = taskNumberingPrefixed();
     cards.forEach((card, i) => {
       const path = cardPaths[i];
       if (!path?.length) return;
-      card.num = `${path
-        .map((seg) => {
-          const mn = groupMin.get(seg.groupId) ?? 1;
-          const mx = groupMax.get(seg.groupId) ?? seg.num;
-          return mn + (mx - seg.num);
-        })
-        .join(".")}.`;
+      const nums = path.map((seg, idx) => {
+        if (!taskReversedForLevel(idx + 1)) return seg.num;
+        const mn = groupMin.get(seg.groupId) ?? 1;
+        const mx = groupMax.get(seg.groupId) ?? seg.num;
+        return mn + (mx - seg.num);
+      });
+      card.num = prefixed ? `${nums.join(".")}.` : `${nums[nums.length - 1]}.`;
     });
   }
   return sortBoardCards(cards);
@@ -222,7 +229,7 @@ let lockOrder = false;
 function applyColumnChangeToLine(raw: string, groupBy: BoardGroupBy, targetCol: string): string {
   if (groupBy === "status") {
     const ch = targetCol === "done" ? "x" : targetCol === "closed" ? "-" : targetCol === "canceled" ? "/" : " ";
-    return raw.replace(/^(\s*(?:>\s*)*(?:[-+*]|\d+[.)])\s+\[)[ xX\-/](\])/, `$1${ch}$2`);
+    return stampLifecycleOnLine(raw.replace(/^(\s*(?:>\s*)*(?:[-+*]|\d+[.)])\s+\[)[ xX\-/](\])/, `$1${ch}$2`), ch);
   }
   if (groupBy === "priority") {
     const p = Number(targetCol);
@@ -237,7 +244,7 @@ function applyColumnChangeToLine(raw: string, groupBy: BoardGroupBy, targetCol: 
   return updateTaskFieldsOnLine(raw, (fields) => {
     const kept = fields.filter((f) => f.key !== "tag" && f.key !== "tags");
     if (targetCol !== "__untagged__") {
-      kept.push({ key: "tags", rawKey: "tags", value: `#${targetCol}`, raw: formatTaskField("tags", `#${targetCol}`) });
+      kept.push({ key: "tags", rawKey: "tags", value: targetCol.replace(/^#+/, ""), raw: formatTaskField("tags", targetCol.replace(/^#+/, "")) });
     }
     return kept;
   });
@@ -336,7 +343,7 @@ function mountKanbanPane(pane: HTMLElement): void {
       columns = [
         ...sortedTags.map((t) => ({
           id: t,
-          title: `#${t}`,
+          title: tagLabel(t),
           cards: cards.filter((c) => c.tags.includes(t)),
         })),
         { id: "__untagged__", title: rt.t.kbUntagged, cards: cards.filter((c) => c.tags.length === 0) },
@@ -356,14 +363,15 @@ function mountKanbanPane(pane: HTMLElement): void {
                     ? `<span class="kanban-sched${c.schedKind ? ` sched-${c.schedKind}` : ""}" title="${escHtml(c.schedLabel)}"><span class="kanban-sched-icon" aria-hidden="true">${icons.clock}</span>${escHtml(c.schedLabel)}</span>`
                     : "",
                   c.priority ? renderPriorityBadge(c.priority) : "",
-                  ...c.assignees.map(
-                    (a) =>
-                      `<span class="task-ext task-ext-at" data-ext-filter="@${escHtml(a)}" data-ext-line="${c.line}" title="@${escHtml(a)} (dblclick: Agenda · Ctrl+click: Timeline · RMB: edit)">@${escHtml(a)}</span>`,
-                  ),
-                  ...c.tags.map(
-                    (t) =>
-                      `<span class="task-ext task-ext-tag" data-ext-filter="#${escHtml(t)}" data-ext-line="${c.line}" title="#${escHtml(t)} (dblclick: Agenda · Ctrl+click: Timeline · RMB: edit)">#${escHtml(t)}</span>`,
-                  ),
+                  ...c.assignees.map((a) => {
+                    const info = c.assigneeInfo.find((x) => x.name === a) || { name: a, fullname: "", email: "" };
+                    const label = assigneeLabel(a);
+                    return `<span class="task-ext task-ext-at" data-ext-filter="${escHtml(label)}" data-ext-line="${c.line}" title="${escHtml(assigneeTitle(info))} (dblclick: Agenda · Ctrl+click: Timeline · RMB: edit)">${escHtml(label)}</span>`;
+                  }),
+                  ...c.tags.map((t) => {
+                    const label = tagLabel(t);
+                    return `<span class="task-ext task-ext-tag" data-ext-filter="${escHtml(label)}" data-ext-line="${c.line}" title="${escHtml(label)} (dblclick: Agenda · Ctrl+click: Timeline · RMB: edit)">${escHtml(label)}</span>`;
+                  }),
                 ]
                   .filter(Boolean)
                   .join("");

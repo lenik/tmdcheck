@@ -1,3 +1,5 @@
+<!-- tmd: mode=preview -->
+
 # Printing Effects Demo
 
 **tmdcheck** prints `.tmd` / `.md` documents through **WeasyPrint** and **CUPS** with printer-aware profiles, automatic thermal media detection, and monochrome-safe **Print Styles**. Open [[Print Sample]] to try printing the Sprint checklist yourself (`Ctrl+P` / **File → Print Preview**).

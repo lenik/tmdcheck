@@ -11,10 +11,10 @@ import {
   readElementSize,
   readImageExtraAttrs,
 } from "./media";
-import { compactEndDate, parseScheduleFromFields, scheduleKind, type Schedule } from "./schedule";
+import { compactEndDate, normalizeLifecycleDisplay, parseScheduleFromFields, scheduleKind, type Schedule } from "./schedule";
 import { rt } from "./state";
 import { extractEncField, getCachedDecryption } from "./crypto-blocks";
-import { parseTaskExtensionsFromFields, renderExtBadges, type TaskExtensions } from "./task-ext";
+import { emptyTaskExtensions, parseTaskExtensionsFromSuffix, renderExtBadges, renderPriorityBadge, type TaskExtensions } from "./task-ext";
 import { buildSafeCssStyleFromAttrs, parseCssModifierBody, parseTaskSuffix } from "./task-syntax";
 
 export type PreviewRenderPrefs = {
@@ -136,11 +136,10 @@ function taskPlugin(md: MarkdownIt): void {
       const encInfo = ext ? extractEncField(suffix.fields) : null;
       const encPlain = encInfo ? getCachedDecryption(encInfo.token) : undefined;
       const schedule = ext ? parseScheduleFromFields(suffix.fields) : null;
-      const exts = ext
-        ? parseTaskExtensionsFromFields(suffix.fields)
-        : { priority: null, estMinutes: null, estRaw: "", spentMinutes: null, assignees: [], tags: [], rawTokens: [] };
+      const people = ext ? parseTaskExtensionsFromSuffix(suffix.text, suffix.fields) : { text: suffix.text, ext: emptyTaskExtensions() };
+      const exts = people.ext;
 
-      inline.content = encInfo ? "" : `${suffix.text}${tailLines}`;
+      inline.content = encInfo ? "" : `${people.text}${tailLines}`;
 
       const line = (tokens[i].map?.[0] ?? 0) + 1;
       const kind = mark === "open" ? scheduleKind(schedule) : "";
@@ -247,27 +246,52 @@ function taskPlugin(md: MarkdownIt): void {
       html += `<span class="task-check task-${mark}" data-line="${meta.line}" data-mark="${mark}" contenteditable="false" aria-hidden="true">${markGlyph(mark)}</span>`;
       if (meta.schedule) {
         const s = meta.schedule;
-        const cls = meta.kind ? ` sched-${meta.kind}` : "";
-        const hasStart = Boolean(s.startDate || s.startTime);
-        const hasEnd = Boolean(s.endDate || s.endTime);
-        const parts: string[] = [];
-        if (s.recur) {
-          parts.push(`<span class="task-time-recur" title="Repeats ${md.utils.escapeHtml(s.recur.label)}">↻ ${md.utils.escapeHtml(s.recur.label)}</span>`);
-        }
-        if (hasStart) {
-          parts.push(`<span class="task-time-sdate">${md.utils.escapeHtml(s.startDate)}</span>`);
-          parts.push(`<span class="task-time-stime">${md.utils.escapeHtml(s.startTime)}</span>`);
-          if (hasEnd) {
-            parts.push(`<span class="task-time-sep">..</span>`);
+        const lifeMode = normalizeLifecycleDisplay(rt.doc.settings.lifecycle_display);
+        const scheduled = Boolean(
+          s.startDate || s.startTime || s.scheduledDate || s.scheduledTime || s.endDate || s.endTime || s.recur,
+        );
+        const showPlan = lifeMode !== "none" && scheduled && (rt.doc.settings.schedule_display || "right") !== "hide";
+        const showAuto = lifeMode === "all" || (lifeMode === "schedule" && scheduled);
+        const showCompletion = lifeMode !== "none" && Boolean(s.completion);
+        if (showPlan || (showAuto && (s.created || s.cancelled)) || showCompletion) {
+          const cls = meta.kind ? ` sched-${meta.kind}` : "";
+          const hasStart = Boolean(s.startDate || s.startTime);
+          const dueDate = s.endDate || s.scheduledDate;
+          const dueTime = s.endTime || s.scheduledTime;
+          const hasEnd = Boolean(dueDate || dueTime);
+          const parts: string[] = [];
+          if (showAuto && s.created) {
+            parts.push(`<span class="task-time-life" title="created">${md.utils.escapeHtml([s.created.date, s.created.time].filter(Boolean).join(" "))}</span>`);
           }
+          if (showPlan) {
+            if (s.recur) {
+              parts.push(`<span class="task-time-recur" title="Repeats ${md.utils.escapeHtml(s.recur.label)}">↻ ${md.utils.escapeHtml(s.recur.label)}</span>`);
+            }
+            if ((s.scheduledDate || s.scheduledTime) && (s.endDate || s.endTime)) {
+              parts.push(`<span class="task-time-life" title="scheduled">${md.utils.escapeHtml([s.scheduledDate, s.scheduledTime].filter(Boolean).join(" "))}</span>`);
+            }
+            if (hasStart) {
+              parts.push(`<span class="task-time-sdate">${md.utils.escapeHtml(s.startDate)}</span>`);
+              parts.push(`<span class="task-time-stime">${md.utils.escapeHtml(s.startTime)}</span>`);
+              if (hasEnd) {
+                parts.push(`<span class="task-time-sep">..</span>`);
+              }
+            }
+            if (hasEnd) {
+              const endDate = rt.doc.settings.show_full_datetime ? dueDate : compactEndDate(s.startDate, dueDate);
+              parts.push(`<span class="task-time-edate">${md.utils.escapeHtml(endDate)}</span>`);
+              parts.push(`<span class="task-time-etime">${md.utils.escapeHtml(dueTime)}</span>`);
+            }
+          }
+          if (showCompletion && s.completion) {
+            parts.push(`<span class="task-time-life" title="completion">${md.utils.escapeHtml([s.completion.date, s.completion.time].filter(Boolean).join(" "))}</span>`);
+          }
+          if (showAuto && s.cancelled) {
+            parts.push(`<span class="task-time-life" title="cancelled">${md.utils.escapeHtml([s.cancelled.date, s.cancelled.time].filter(Boolean).join(" "))}</span>`);
+          }
+          const recurAttr = s.recur ? ` data-recur="${md.utils.escapeHtml(s.recur.label)}"` : "";
+          html += `<span class="task-time${cls}" data-line="${meta.line ?? ""}" data-sdate="${md.utils.escapeHtml(s.startDate)}" data-stime="${md.utils.escapeHtml(s.startTime)}" data-edate="${md.utils.escapeHtml(s.endDate || s.scheduledDate)}" data-etime="${md.utils.escapeHtml(s.endTime || s.scheduledTime)}"${recurAttr} contenteditable="false" role="button"><span class="task-time-icon" aria-hidden="true">${icons.clock}</span>${parts.join("")}</span>`;
         }
-        if (hasEnd) {
-          const endDate = rt.doc.settings.show_full_datetime ? s.endDate : compactEndDate(s.startDate, s.endDate);
-          parts.push(`<span class="task-time-edate">${md.utils.escapeHtml(endDate)}</span>`);
-          parts.push(`<span class="task-time-etime">${md.utils.escapeHtml(s.endTime)}</span>`);
-        }
-        const recurAttr = s.recur ? ` data-recur="${md.utils.escapeHtml(s.recur.label)}"` : "";
-        html += `<span class="task-time${cls}" data-line="${meta.line ?? ""}" data-sdate="${md.utils.escapeHtml(s.startDate)}" data-stime="${md.utils.escapeHtml(s.startTime)}" data-edate="${md.utils.escapeHtml(s.endDate)}" data-etime="${md.utils.escapeHtml(s.endTime)}"${recurAttr} contenteditable="false" role="button"><span class="task-time-icon" aria-hidden="true">${icons.clock}</span>${parts.join("")}</span>`;
       }
       if (meta.private) {
         html += `<button type="button" class="task-lock" data-line="${meta.line ?? ""}" contenteditable="false" title="Private" aria-label="Private">${icons.lock}</button>`;
@@ -1088,12 +1112,6 @@ function blockClassPlugin(md: MarkdownIt): void {
       if (lastIdx < 0) continue;
       const last = tok.children[lastIdx];
       if (last.type !== "text") continue;
-      const m = last.content.match(TRAIL_CLASS_RE);
-      if (!m) continue;
-      const parsed = parseCssModifierBody(m[1]);
-      if (!parsed || (!parsed.classes.length && !parsed.id && !Object.keys(parsed.attrs).length)) {
-        continue;
-      }
       // Find enclosing block open token (paragraph_open, heading_open, or blockquote_open)
       const openTok = i > 0 ? state.tokens[i - 1] : null;
       if (!openTok || !openTok.type.endsWith("_open")) continue;
@@ -1101,17 +1119,47 @@ function blockClassPlugin(md: MarkdownIt): void {
       if (openTok.type === "paragraph_open" && i >= 2 && state.tokens[i - 2]?.type === "list_item_open") {
         continue;
       }
-      last.content = last.content.slice(0, last.content.length - m[0].length);
       const targets = [openTok];
       if (openTok.type === "paragraph_open" && i >= 2 && state.tokens[i - 2]?.type === "blockquote_open") {
         targets.push(state.tokens[i - 2]);
       }
-      for (const target of targets) {
-        for (const cls of parsed.classes) {
-          target.attrJoin("class", cls);
+      let consumed = false;
+      while (true) {
+        const m = last.content.match(TRAIL_CLASS_RE);
+        if (!m) break;
+        const parsed = parseCssModifierBody(m[1]);
+        if (!parsed || (!parsed.classes.length && !parsed.id && !Object.keys(parsed.attrs).length)) {
+          break;
         }
-        if (parsed.id) target.attrSet("id", parsed.id);
+        last.content = last.content.slice(0, last.content.length - m[0].length);
+        consumed = true;
+        for (const target of targets) {
+          for (const cls of parsed.classes) {
+            target.attrJoin("class", cls);
+          }
+          if (parsed.id) target.attrSet("id", parsed.id);
+          const prioRaw = parsed.attrs.p || parsed.attrs.priority || "";
+          if (/^[1-5]$/.test(prioRaw)) {
+            target.attrSet("data-priority", prioRaw);
+          }
+        }
       }
+      if (!consumed) continue;
+    }
+  });
+}
+
+function blockPriorityPlugin(md: MarkdownIt): void {
+  md.core.ruler.after("tmd_block_classes", "tmd_block_priority", (state) => {
+    for (let i = 0; i < state.tokens.length; i += 1) {
+      const tok = state.tokens[i];
+      if (tok.type !== "inline" || !tok.children) continue;
+      const openTok = i > 0 ? state.tokens[i - 1] : null;
+      const prio = openTok?.attrGet("data-priority");
+      if (!prio || !/^[1-5]$/.test(prio)) continue;
+      const html = new state.Token("html_inline", "", 0);
+      html.content = ` ${renderPriorityBadge(Number(prio))}`;
+      tok.children.push(html);
     }
   });
 }
@@ -1133,7 +1181,8 @@ const md = new MarkdownIt({
   .use(whitespacePlugin)
   .use(fencePlugin)
   .use(imagePlugin)
-  .use(blockClassPlugin);
+  .use(blockClassPlugin)
+  .use(blockPriorityPlugin);
 
 function normalizeOrderedSublists(source: string): string {
   const lines = source.split("\n");

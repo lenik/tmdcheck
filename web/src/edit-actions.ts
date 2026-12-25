@@ -17,6 +17,7 @@ import { editorLine, setEditorDoc } from "./editor";
 import { parseIndent } from "./indent";
 import { refreshOutlineIfVisible } from "./nav";
 import { markGlyph, previewToMarkdown, type TaskMark } from "./preview";
+import { stampCreatedOnTaskLines, stampLifecycleOnLine } from "./schedule";
 import { parseTaskSuffix, setPrivateOnTaskLine, toggleTaskClassOnLine } from "./task-syntax";
 import { commitDesignEdit, paintPreview, paintSelection, paintStatus, restoreDesignCaret, selectLines, stylesNow, taskLines } from "./preview-ui";
 import { organizePreviewTasks } from "./task-organize";
@@ -1070,9 +1071,11 @@ export async function insertSnippet(text: string, caretOffset?: number): Promise
     const last = rt.editor.state.doc.lineAt(selection.to).number;
     const after = markOnLine(rt.doc.content, last) ? lineAfterItem(rt.doc.content, last) : last + 1;
     const pos = after > rt.editor.state.doc.lines ? rt.editor.state.doc.length : rt.editor.state.doc.line(after).from;
-    const anchor = caretOffset !== undefined ? pos + caretOffset : pos + text.length;
+    const stamped = stampCreatedOnTaskLines(text);
+    const extra = stamped.length - text.length;
+    const anchor = caretOffset !== undefined ? pos + caretOffset + extra : pos + stamped.length;
     rt.editor.dispatch({
-      changes: { from: pos, insert: text.endsWith("\n") ? text : `${text}\n` },
+      changes: { from: pos, insert: stamped.endsWith("\n") ? stamped : `${stamped}\n` },
       selection: { anchor },
     });
     rt.editor.focus();
@@ -1232,7 +1235,7 @@ export async function convertListType(target: "numbers" | "bullets" | "tasks"): 
       } else if (target === "bullets") {
         lines[ln - 1] = `${indent}- ${body}`;
       } else {
-        lines[ln - 1] = `${indent}- [ ] ${body}`;
+        lines[ln - 1] = stampLifecycleOnLine(`${indent}- [ ] ${body}`, " ");
       }
       changed = true;
       continue;
@@ -1247,7 +1250,7 @@ export async function convertListType(target: "numbers" | "bullets" | "tasks"): 
       next = `${prefix}- ${body}`;
     } else {
       const box = m[5] ?? " ";
-      next = `${prefix}- [${box}] ${body}`;
+      next = stampLifecycleOnLine(`${prefix}- [${box}] ${body}`, box);
     }
     if (next !== raw) {
       lines[ln - 1] = next;

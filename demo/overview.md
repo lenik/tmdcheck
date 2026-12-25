@@ -1,3 +1,5 @@
+<!-- tmd: mode=preview; sidebar=outline; outline_numbering=true -->
+
 # tmdcheck Feature Demo
 
 Welcome to **tmdcheck** — a Todo-Markdown applet & editor with *Preview*, **Split**, and <u>Source</u> views.

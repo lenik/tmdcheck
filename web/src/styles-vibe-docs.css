@@ -39,6 +39,10 @@
   padding-left: var(--doc-h3-pad-left, 0);
 }
 
+.nav-outline-level-icon {
+  color: var(--doc-bullet-color, var(--accent));
+}
+
 /* Bullets (never touches .task-item which has list-style: none) */
 .preview-body ul > li:not(.task-item)::marker {
   content: var(--doc-bullet, "• ");

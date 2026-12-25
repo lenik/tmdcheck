@@ -1,0 +1,233 @@
+<!-- tmd: mode=preview; sidebar=outline; sidebar_compact=false; outline_numbering=true; numbering=none; look=plain -->
+
+# 参考手册
+
+本目录列出 **每日贴贴** 支持的 Markdown 与 `.tmd` 特性。先列标准 Markdown，再列 TMD 扩展。
+
+另见：[[overview]] · [[features]] · [[schedules]] · [[roadmap]] · [[printing]]
+
+---
+
+## Markdown
+
+### 标题
+
+ATX 标题 `#` … `######`（可带闭合井号），以及 Setext 下划线标题。
+
+# 一级标题
+## 二级标题
+### 三级标题
+#### 四级标题
+##### 五级标题
+###### 六级标题
+
+Setext 一级
+===========
+
+Setext 二级
+-----------
+
+标题前的图片会作为章节图标：`## ![说明](icon.png) 标题`。
+
+### 段落与换行
+
+空行分隔段落。行末两个空格、行末 `\` 或 `<br>` 可插入硬换行。
+
+这一行末尾有两个空格  
+因此下一行是硬换行。
+
+### 强调
+
+**粗体**、*斜体*、***粗斜体***、~~删除线~~ 与 `行内代码`。
+
+转义：\*不是斜体\*、\`不是代码\`。
+
+### 列表
+
+无序（`-`、`*`、`+`）与有序（`1.` / `1)`），按缩进嵌套。
+
+- 甲
+  - 嵌套甲
+- 乙
+
+1. 第一
+2. 第二
+   1. 嵌套第二
+
+GFM 任务列表（也是 TMD 任务）：
+
+- [ ] 未完成
+- [x] 已完成
+
+### 引用
+
+> 引用段落。
+>
+> > 嵌套引用。
+
+### 代码
+
+行内：`let x = 1`。
+
+带语言标记的围栏代码：
+
+```rust
+fn greet(name: &str) -> String {
+    format!("Hello, {name}")
+}
+```
+
+四个空格缩进的代码块同样有效。
+
+### 分隔线
+
+---
+
+***
+
+### 链接与图片
+
+- 行内链接：[每日贴贴](https://github.com/lenik/tmdcheck)
+- 自动链接：https://example.com 与 <https://example.com>
+- 引用链接：[概述演示][ov]
+- 图片：![预览](../../docs/screenshots/preview-schedules.png)
+
+[ov]: overview.md
+
+### 表格
+
+带对齐标记的 GFM 表格：
+
+| 左 | 中 | 右 |
+| :--- | :----: | ----: |
+| a | b | c |
+| 1 | 2 | 3 |
+
+### HTML
+
+默认关闭原始 HTML。识别这些行内标签：
+
+- 下划线：<u>下划线</u>
+- 颜色：<span style="color:#d93025">红色</span>
+- 换行：行<br>内换行
+- 图片标签：带安全 `src` / 尺寸 / class 的 `<img>`
+
+---
+
+## TMD 扩展
+
+### 视图控制注释
+
+文件前 30 行内的默认视图：
+
+```
+<!-- tmd: mode=preview; sidebar=outline; outline_numbering=true; numbering=none; look=plain -->
+```
+
+可用键包括 `mode`/`view`、`sidebar`、`sidebar_compact`、`outline_numbering`、`numbering`、`order`、`group`、`reversed`、`restart`、`prefixed`、`group_header`、`look`、`css`。按层级覆盖使用 `order.1`、`group.2`、`numbering.1`、`reversed.1`、`restart.2`。文件覆盖优先于菜单默认值。
+
+### 任务状态
+
+- [ ] 未完成 `[ ]`
+- [x] 已完成 `[x]` / `[X]`
+- [-] 已关闭 `[-]`
+- [/] 已取消 `[/]`
+
+嵌套任务状态彼此独立。设计模式支持拖放调整从属关系。
+
+### 任务后缀语法
+
+任务行末尾的规范顺序：
+
+`任务文本 {.class} {key=val} [ key:: value ] ^id`
+
+- [ ] 完整后缀 {.private} {color=#0a66c2} [ priority:: 3 ] [ est:: 45m ] [ spent:: 15m ] [ assignee:: lenik ] [ fullname:: Lenik ] [ email:: lenik@bodz.net ] [ tags:: core, ux ] [ started:: 2026-12-20 09:00 ] [ due:: 2026-12-20 11:30 ] ^ref-full
+- [ ] 行内写法 @lenik #core #ux
+- [ ] 无法识别的字段在预览中隐藏，保存时原样保留 [ sprint:: W51 ]
+- 行内 `{花括号}` 与 `[key:: …]` 保持为普通文本。
+
+### 生命周期
+
+- `[ created:: 日期 时间 ]` `[ start:: … ]` / `[ started:: … ]` `[ scheduled:: … ]` `[ due:: … ]` `[ completion:: … ]` `[ cancelled:: … ]`
+- `[ type:: due 2026-12-20 11:30 ]`（类型：created、start/started、scheduled、due、completion、cancelled）
+- 重复：`[ repeat:: every wed,fri 10:00 .. 12:30 ]`
+- 创建 / 完成 / 取消时间自动填写。任务 → 生命周期显示：无、日程、全部。
+- 评估状态：逾期、到期、紧急、即将到期、进行中、今天、明天、本周、将来、未排期。
+
+参见 [[schedules]]。
+
+### 优先级、工时、人员与标签
+
+- 优先级 `[ priority:: 1 ]` … `[ priority:: 5 ]`（点击徽章循环）
+- 预估 / 已用：`[ est:: 30m ]` `[ spent:: 1h15m ]`，带实时计时
+- 负责人：`[ assignee:: name ]` 或行内 `@name`（渲染为 `@name`；也可写前导 `@`）
+- 负责人之后：`[ fullname:: 显示名 ]` `[ email:: name@example.com ]`
+- 标签：`[ tags:: one, two ]`（逗号分隔；渲染为 `#one`；别名 `[ tag:: one, two ]`；行内 `#one #two`；也可写前导 `#`）
+
+### 私有与加密任务
+
+- `{.private}` 在关闭「显示隐藏」时隐藏任务
+- `[ enc:: … ]` AES-256-GCM 私有块，按会话解锁
+
+### Wiki 链接与知识图谱
+
+- `[[文件]]`、`[[文件|标签]]`、标题锚点
+- 反向链接与知识图谱（`Ctrl+5` / `Ctrl+Alt+G`）
+
+### 行内扩展
+
+启用 Markdown 扩展时：
+
+- 高亮 `==标记==`
+- 下标 `H~2~O` 与上标 `E = mc^2^`
+- 智能引号与破折号（可选）
+- 下划线 `<u>…</u>`
+
+### 数学公式
+
+行内：$\alpha^2 + \beta^2 = \gamma^2$
+
+块级公式，可选 `\\` 换行、物理宏与自动编号：
+
+$$
+\abs{x},\; \norm{\vec{v}},\; \ket{\psi}
+$$
+
+### 图表
+
+离线 Mermaid / 流程图 / 时序图围栏渲染为 SVG。
+
+```mermaid
+flowchart LR
+  MD[Markdown] --> TMD[.tmd 任务]
+  TMD --> Views[预览 / 看板 / 日程]
+```
+
+```sequence
+用户 -> 编辑器: 输入任务
+编辑器 -> 预览: 渲染徽章
+```
+
+### 图片与媒体
+
+- 尺寸：`![说明|320x180](image.png)` 或 `![说明](image.png){width=320 height=180}`
+- 类名 / CSS：`{.rounded}`、`{style="…"}`、对齐 `.left` / `.right`
+- 标题图标与普通图片
+- 音频 / 视频 / 录音笔记存放在文档媒体目录
+
+### 块属性
+
+段落、引用等块末尾的 `{.class}` / `{key=val}`。文档 CSS 通过视图控制注释中的 `css=` 指定。
+
+### 大纲、编号与折叠
+
+- 侧边栏大纲列出标题与非叶父任务
+- 标题编号、大纲编号、大纲最大层级
+- 预览中可折叠标题与嵌套列表
+- 任务编号：无 / 源码 / 顺序，可重新开始、倒序、带前缀（`1.2.3.` 与 `3.`）
+
+### 其他 TMD 视图
+
+- 看板（`Ctrl+4`）、日程 / 时间线（`Ctrl+Shift+T`）
+- 带变量展开的模板
+- 按文件保存的视图状态（`filestate.db`），按视图 → 文件 → 用户 → 默认逐级继承

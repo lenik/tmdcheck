@@ -1,0 +1,244 @@
+<!-- tmd: mode=preview; sidebar=outline; sidebar_compact=false; outline_numbering=true; numbering=none; look=plain -->
+
+# References
+
+This catalog lists the Markdown and `.tmd` features **tmdcheck** supports. Standard Markdown comes first; TMD-specific syntax follows.
+
+See also: [[overview]] · [[features]] · [[schedules]] · [[roadmap]] · [[printing]]
+
+---
+
+## Markdown
+
+### Headings
+
+ATX headings `#` … `######`, optional closing hashes, and setext underlines.
+
+# Heading 1
+## Heading 2
+### Heading 3
+#### Heading 4
+##### Heading 5
+###### Heading 6
+
+Setext 1
+========
+
+Setext 2
+--------
+
+A leading image on a heading becomes a section icon: `## ![Alt](icon.png) Title`.
+
+### Paragraphs & line breaks
+
+Paragraphs are separated by a blank line. Two trailing spaces, a trailing `\`, or `<br>` insert a
+2. 任务属性与规则类
+
+除了日期，Tasks 插件与 Dataview 生态还定义了以下标准属性字段：
+
+字段写法	含义	常见取值示例
+[priority:: high]	优先级	highest, high, medium, normal, low, lowest
+[repeat:: every week]	重复周期	every day, every week on Monday, every month
+[id:: task-01]	任务唯一 ID	自定义字符串，用于建立任务依赖
+[dependsOn:: task-01]	前置依赖	填写前置任务的 id，表示该任务必须在前置任务完成后才能开始
+[onCompletion:: delete]	完成时动作
+ hard break.
+
+This line continues  
+onto the next line with a hard break.
+
+### Emphasis
+
+**Bold**, *italic*, ***bold italic***, ~~strikethrough~~, and `inline code`.
+
+Escapes: \*not italic\*, \`not code\`.
+
+### Lists
+
+Unordered (`-`, `*`, `+`) and ordered (`1.` / `1)`), nested by indent.
+
+- Alpha
+  - Nested alpha
+- Beta
+
+1. First
+2. Second
+   1. Nested second
+
+GFM task lists (also TMD tasks):
+
+- [ ] Open item
+- [x] Checked item
+
+### Blockquotes
+
+> Quoted paragraph.
+>
+> > Nested quote.
+
+### Code
+
+Inline: `let x = 1`.
+
+Fenced block with a language tag:
+
+```rust
+fn greet(name: &str) -> String {
+    format!("Hello, {name}")
+}
+```
+
+Indented code blocks (4 spaces) are also recognized.
+
+### Horizontal rules
+
+---
+
+***
+
+### Links & images
+
+- Inline link: [tmdcheck](https://github.com/lenik/tmdcheck)
+- Autolink: https://example.com and <https://example.com>
+- Reference link: [overview demo][ov]
+- Image: ![Preview](../docs/screenshots/preview-schedules.png)
+
+[ov]: overview.md
+
+### Tables
+
+GFM tables with alignment markers:
+
+| Left | Center | Right |
+| :--- | :----: | ----: |
+| a | b | c |
+| 1 | 2 | 3 |
+
+### HTML
+
+Raw HTML is off by default. These inline tags are recognized:
+
+- Underline: <u>underlined</u>
+- Color: <span style="color:#d93025">red</span>
+- Break: line<br>break
+- Image tag: `<img>` with safe `src` / size / class attributes
+
+---
+
+## TMD specifics
+
+### View control comments
+
+File-level defaults in the first 30 lines:
+
+```
+<!-- tmd: mode=preview; sidebar=outline; outline_numbering=true; numbering=none; look=plain -->
+```
+
+Keys include `mode`/`view`, `sidebar`, `sidebar_compact`, `outline_numbering`, `numbering`, `order`, `group`, `reversed`, `restart`, `prefixed`, `group_header`, `look`, and `css`. Per-level overrides use `order.1`, `group.2`, `numbering.1`, `reversed.1`, and `restart.2`. File overrides win over the menu defaults.
+
+### Task states
+
+- [ ] Open `[ ]`
+- [x] Done `[x]` / `[X]`
+- [-] Closed `[-]`
+- [/] Canceled `[/]`
+
+Nested tasks keep independent states. Design mode supports drag-and-drop reparenting.
+
+### Task suffix syntax
+
+Canonical order at the end of a task line:
+
+`task text {.class} {key=val} [ key:: value ] ^id`
+
+- [ ] Full suffix {.private} {color=#0a66c2} [ priority:: 3 ] [ est:: 45m ] [ spent:: 15m ] [ assignee:: lenik ] [ fullname:: Lenik ] [ email:: lenik@bodz.net ] [ tags:: core, ux ] [ started:: 2026-12-20 09:00 ] [ due:: 2026-12-20 11:30 ] ^ref-full
+- [ ] Inline people @lenik #core #ux
+- [ ] Unrecognized fields stay hidden in Preview and round-trip on save [ sprint:: W51 ]
+- Mid-line `{braces}` and `[key:: …]` stay literal text.
+
+### Lifecycle
+
+- `[ created:: DATE TIME ]` `[ start:: … ]` / `[ started:: … ]` `[ scheduled:: … ]` `[ due:: … ]` `[ completion:: … ]` `[ cancelled:: … ]`
+- `[ type:: due 2026-12-20 11:30 ]` (same kinds: created, start/started, scheduled, due, completion, cancelled)
+- Recurrence: `[ repeat:: every wed,fri 10:00 .. 12:30 ]`
+- Created / completion / cancelled are filled automatically. Task → Lifecycle display: None, Schedule, All.
+- Evaluated classes: overdue, due now, urgent, due soon, current, today, tomorrow, this week, future, unscheduled.
+
+See [[schedules]].
+
+### Priority, time tracking, people & tags
+
+- Priority `[ priority:: 1 ]` … `[ priority:: 5 ]` (click the badge to cycle)
+- Estimate / spent: `[ est:: 30m ]` `[ spent:: 1h15m ]` with a live timer
+- Assignee: `[ assignee:: name ]` or inline `@name` (renders as `@name`; leading `@` is accepted)
+- After assignee: `[ fullname:: Display Name ]` `[ email:: name@example.com ]`
+- Tags: `[ tags:: one, two ]` (comma-separated; renders as `#one`; alias `[ tag:: one, two ]`; inline `#one #two`; leading `#` is accepted)
+
+### Private & encrypted tasks
+
+- `{.private}` hides a task when **Show hidden** is off
+- `[ enc:: … ]` AES-256-GCM private blocks, unlocked per session
+
+### Wiki-links & knowledge graph
+
+- `[[file]]`, `[[file|label]]`, heading anchors
+- Backlinks and the knowledge graph (`Ctrl+5` / `Ctrl+Alt+G`)
+
+### Inline extensions
+
+When Markdown extensions are enabled:
+
+- Highlight `==marked==`
+- Subscript `H~2~O` and superscript `E = mc^2^`
+- Smart quotes and dashes (optional)
+- Underline `<u>…</u>`
+
+### Math
+
+Inline: $\alpha^2 + \beta^2 = \gamma^2$
+
+Block, optional `\\` breaks, physics macros, and auto-numbering:
+
+$$
+\abs{x},\; \norm{\vec{v}},\; \ket{\psi}
+$$
+
+### Diagrams
+
+Offline Mermaid / flowchart / sequence fences render as SVG.
+
+```mermaid
+flowchart LR
+  MD[Markdown] --> TMD[.tmd tasks]
+  TMD --> Views[Preview / Kanban / Agenda]
+```
+
+```sequence
+User -> Editor: Type task
+Editor -> Preview: Render badge
+```
+
+### Images & media
+
+- Size: `![Alt|320x180](image.png)` or `![Alt](image.png){width=320 height=180}`
+- Classes / CSS: `{.rounded}`, `{style="…"}`, alignment `.left` / `.right`
+- Heading icons vs normal images
+- Audio / video / recorded voice notes stored under the document media folder
+
+### Block attributes
+
+Trailing `{.class}` / `{key=val}` on paragraphs, quotes, and other blocks. Document CSS via `css=` in the view-control comment.
+
+### Outline, numbering & folding
+
+- Side Bar Outline lists headings and non-leaf parent tasks
+- Heading numbers, outline numbering, max outline levels
+- Preview fold on headings and nested lists
+- Task numbering: none / source / sequence, restart, reversed, prefixed (`1.2.3.` vs `3.`)
+
+### Other TMD views
+
+- Kanban (`Ctrl+4`), Agenda / Timeline (`Ctrl+Shift+T`)
+- Templates with variable expansion
+- Per-file view state (`filestate.db`) cascading view → file → user → default

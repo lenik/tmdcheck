@@ -1,3 +1,5 @@
+<!-- tmd: mode=preview; sidebar=outline; outline_numbering=true -->
+
 # خارطة طريق ملاحظات يومية (tmdcheck)
 
 معالم التطوير والخطط المستقبلية لتطبيق **ملاحظات يومية (tmdcheck)** — استوديو Markdown وقوائم المهام `.tmd` الخالي من التشتيت.
@@ -16,7 +18,7 @@
 
 - [x] جداول متكررة (`{ every day 09:00 }`، `{ every mon,wed 09:00 }`، `{ every 15 10:00 }`)
 - [x] إشعارات تذكير سطح المكتب مع تنبيهات قابلة للنقر داخل التطبيق
-- [x] شارات `{...}` مخصصة: الأولوية (`[ priority:: 1 ]`–`[ priority:: 5 ]`)، المدة والمؤقت المباشر (`[ est:: 30m ]`)، المسؤولون والوسوم (`[ assignee:: @work ]`، `[ tags:: #release ]`)
+- [x] شارات `{...}` مخصصة: الأولوية (`[ priority:: 1 ]`–`[ priority:: 5 ]`)، المدة والمؤقت المباشر (`[ est:: 30m ]`)، المسؤولون والوسوم (`[ assignee:: work ]`، `[ tags:: release ]`)
 - [x] لوحة الأوامر السريعة (`Ctrl+K`) وأجندة مهام المشروع متعددة الملفات (`Ctrl+Shift+T`)
 - [x] مزامنة CalDAV / iCalendar (`.ics`)، تصدير HTML/PDF مستقل، هامش Git diff و blame، وكتل `{.private}` مشفرة بـ AES-256-GCM
 - [x] صفحة إعدادات الصوت/ASR المستقلة، زر تبديل ASR الغامر (VAD)، وتسجيلات WAV يدوية مع أيقونة مكبر صوت للتشغيل والحذف المرتبط
@@ -25,26 +27,26 @@
 
 ## 0.3.x — القوالب والعروض المتقدمة والأتمتة
 
-- [ ] قوالب مستندات ومهام (يوميات، محاضر اجتماعات، قوائم سبرينت) مع توسعة المتغيرات [ priority:: 2 ] [ tags:: #templates ]
-- [ ] عرض لوحة Kanban مجمّعة حسب الحالة أو الأولوية أو `#tag` [ priority:: 1 ] [ tags:: #views ]
-- [ ] خط زمني / مخطط Gantt للمهام المجدولة متعددة الأيام عبر مجلد المشروع [ priority:: 2 ] [ tags:: #schedule ]
-- [ ] مرشحات بحث محفوظة وعروض افتراضية ذكية (مثل `@me + overdue + !1..2`) [ priority:: 2 ] [ tags:: #search ]
-- [ ] عرض معادلات LaTeX (KaTeX) ومخططات Mermaid في المعاينة والطباعة/PDF [ priority:: 3 ] [ tags:: #markdown ]
-- [ ] وضع سطر الأوامر الآلي (`tmdcheck export`، `tmdcheck agenda --json`، `tmdcheck check-due`) [ priority:: 2 ] [ tags:: #cli ]
+- [ ] قوالب مستندات ومهام (يوميات، محاضر اجتماعات، قوائم سبرينت) مع توسعة المتغيرات [ priority:: 2 ] [ tags:: templates ]
+- [ ] عرض لوحة Kanban مجمّعة حسب الحالة أو الأولوية أو `#tag` [ priority:: 1 ] [ tags:: views ]
+- [ ] خط زمني / مخطط Gantt للمهام المجدولة متعددة الأيام عبر مجلد المشروع [ priority:: 2 ] [ tags:: schedule ]
+- [ ] مرشحات بحث محفوظة وعروض افتراضية ذكية (مثل `@me + overdue + !1..2`) [ priority:: 2 ] [ tags:: search ]
+- [ ] عرض معادلات LaTeX (KaTeX) ومخططات Mermaid في المعاينة والطباعة/PDF [ priority:: 3 ] [ tags:: markdown ]
+- [ ] وضع سطر الأوامر الآلي (`tmdcheck export`، `tmdcheck agenda --json`، `tmdcheck check-due`) [ priority:: 2 ] [ tags:: cli ]
 
 ## 0.4.x — المزامنة وذكاء الصوت والإضافات
 
-- [ ] مزامنة Git تلقائية (سحب/إيداع/دفع في الخلفية مع مساعد حل التعارضات) [ priority:: 1 ] [ tags:: #sync ]
-- [ ] محولات مزامنة ثنائية لـ Nextcloud Tasks و Todoist و GitHub Issues [ priority:: 2 ] [ tags:: #sync ]
-- [ ] وضع الأوامر الصوتية والمعالجة اللاحقة (علامات الترقيم، استخراج المهام، وتلخيص الاجتماعات عبر LLM قابل للتهيئة) [ priority:: 2 ] [ tags:: #voice ]
-- [ ] الروابط الخلفية وروابط الويكي (`[[note]]`) ومستكشف الرسم المعرفي المحلي [ priority:: 3 ] [ tags:: #notes ]
-- [ ] واجهة إضافات خفيفة بـ JavaScript / WASM لسمات `{...}` والمصدّرات والسمات [ priority:: 3 ] [ tags:: #plugins ]
+- [ ] مزامنة Git تلقائية (سحب/إيداع/دفع في الخلفية مع مساعد حل التعارضات) [ priority:: 1 ] [ tags:: sync ]
+- [ ] محولات مزامنة ثنائية لـ Nextcloud Tasks و Todoist و GitHub Issues [ priority:: 2 ] [ tags:: sync ]
+- [ ] وضع الأوامر الصوتية والمعالجة اللاحقة (علامات الترقيم، استخراج المهام، وتلخيص الاجتماعات عبر LLM قابل للتهيئة) [ priority:: 2 ] [ tags:: voice ]
+- [ ] الروابط الخلفية وروابط الويكي (`[[note]]`) ومستكشف الرسم المعرفي المحلي [ priority:: 3 ] [ tags:: notes ]
+- [ ] واجهة إضافات خفيفة بـ JavaScript / WASM لسمات `{...}` والمصدّرات والسمات [ priority:: 3 ] [ tags:: plugins ]
 
 ## 1.0 — المنظومة متعددة المنصات
 
-- [ ] حزم تثبيت موقعة لـ macOS (`.dmg`) و Windows (`.msi`) مع اختصارات عامة وأيقونة شريط النظام [ priority:: 1 ] [ tags:: #packaging ]
-- [ ] تطبيق مرافق للهواتف يتزامن عبر Git / WebDAV / Syncthing [ priority:: 2 ] [ tags:: #mobile ]
-- [ ] مزامنة مساحة عمل مشفرة من طرف إلى طرف باشتقاق مفاتيح عديم المعرفة [ priority:: 2 ] [ tags:: #security ]
+- [ ] حزم تثبيت موقعة لـ macOS (`.dmg`) و Windows (`.msi`) مع اختصارات عامة وأيقونة شريط النظام [ priority:: 1 ] [ tags:: packaging ]
+- [ ] تطبيق مرافق للهواتف يتزامن عبر Git / WebDAV / Syncthing [ priority:: 2 ] [ tags:: mobile ]
+- [ ] مزامنة مساحة عمل مشفرة من طرف إلى طرف باشتقاق مفاتيح عديم المعرفة [ priority:: 2 ] [ tags:: security ]
 
 ## البنية والتحزيم
 
