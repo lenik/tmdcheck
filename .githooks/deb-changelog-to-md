@@ -1,0 +1,213 @@
+#!/usr/bin/env python3
+"""Convert a Debian changelog file into GitHub-flavored Markdown.
+
+Usage:
+    deb-changelog-to-md <input-debian-changelog> [output.md] [--title TITLE]
+
+If output.md is omitted, prints to stdout. When output.md is given, writes only
+when the generated content differs from the existing file (returns exit 0;
+prints a short message on stderr if updated).
+"""
+
+from __future__ import annotations
+
+import argparse
+import email.utils
+import os
+import re
+import sys
+from pathlib import Path
+
+HEADER_RE = re.compile(
+    r"^(?P<pkg>[a-z0-9][a-z0-9+.-]*)\s+\((?P<ver>[^)]+)\)\s+(?P<dist>[^;]+);\s*(?P<meta>.*)$"
+)
+TRAILER_RE = re.compile(
+    r"^\s+--\s+(?P<author>.+?)\s+<(?P<email>[^>]+)>\s{2,}(?P<date>.+?)\s*$"
+)
+AUTHOR_GROUP_RE = re.compile(r"^  \[\s*(.+?)\s*\]\s*$")
+BULLET_RE = re.compile(r"^(?P<indent> {2,})(?P<marker>[*+-])\s+(?P<text>.*)$")
+RAW_HTML_TAG_RE = re.compile(r"<(/?[A-Za-z][A-Za-z0-9_-]*(?:\s[^<>]*)?/?)>")
+
+
+def is_cjk_char(ch: str) -> bool:
+    cp = ord(ch)
+    return (
+        0x3000 <= cp <= 0x303F
+        or 0x3400 <= cp <= 0x4DBF
+        or 0x4E00 <= cp <= 0x9FFF
+        or 0xF900 <= cp <= 0xFAFF
+        or 0xFF00 <= cp <= 0xFFEF
+    )
+
+
+def join_wrapped(prev: str, cont: str) -> str:
+    if not prev:
+        return cont
+    if not cont:
+        return prev
+    if prev.endswith("-") and not prev.endswith(" -"):
+        return prev + cont
+    if is_cjk_char(prev[-1]) or is_cjk_char(cont[0]):
+        return prev + cont
+    return f"{prev} {cont}"
+
+
+def escape_raw_tags(text: str) -> str:
+    """Escape bare <tag> tokens outside inline backticks so Markdown renders them literally."""
+    parts = text.split("`")
+    for i in range(0, len(parts), 2):
+        parts[i] = RAW_HTML_TAG_RE.sub(lambda m: f"&lt;{m.group(1)}&gt;", parts[i])
+    return "`".join(parts)
+
+
+def format_date(raw_date: str) -> str:
+    try:
+        dt = email.utils.parsedate_to_datetime(raw_date)
+        return dt.strftime("%Y-%m-%d")
+    except Exception:
+        return raw_date.strip()
+
+
+def default_title_for(src_path: Path) -> str:
+    name = src_path.name
+    if "zh_CN" in name or "zh-CN" in name:
+        return "变更日志"
+    if "zh_TW" in name or "zh-TW" in name:
+        return "變更日誌"
+    if name.endswith("-ja"):
+        return "変更履歴"
+    if name.endswith("-ko"):
+        return "변경 로그"
+    return "Changelog"
+
+
+def parse_debian_changelog(text: str) -> list[dict]:
+    stanzas: list[dict] = []
+    cur: dict | None = None
+    cur_item: dict | None = None
+
+    for raw_line in text.splitlines():
+        m_hdr = HEADER_RE.match(raw_line)
+        if m_hdr:
+            if cur is not None:
+                stanzas.append(cur)
+            ver = m_hdr.group("ver")
+            if ":" in ver:
+                ver = ver.split(":", 1)[1]
+            cur = {
+                "pkg": m_hdr.group("pkg"),
+                "ver": ver,
+                "dist": m_hdr.group("dist").strip(),
+                "entries": [],
+                "author": "",
+                "date": "",
+            }
+            cur_item = None
+            continue
+
+        if cur is None:
+            continue
+
+        m_tr = TRAILER_RE.match(raw_line)
+        if m_tr:
+            cur["author"] = m_tr.group("author").strip()
+            cur["date"] = format_date(m_tr.group("date"))
+            cur_item = None
+            continue
+
+        if not raw_line.strip():
+            cur_item = None
+            continue
+
+        m_grp = AUTHOR_GROUP_RE.match(raw_line)
+        if m_grp:
+            cur["entries"].append({"kind": "group", "text": m_grp.group(1)})
+            cur_item = None
+            continue
+
+        m_bul = BULLET_RE.match(raw_line)
+        if m_bul:
+            indent_len = len(m_bul.group("indent"))
+            level = 0 if indent_len <= 2 else max(1, (indent_len - 2) // 2)
+            cur_item = {"kind": "bullet", "level": level, "text": m_bul.group("text").strip()}
+            cur["entries"].append(cur_item)
+            continue
+
+        if raw_line.startswith("  "):
+            cont = raw_line.strip()
+            if cur_item is not None and cur_item["kind"] == "bullet":
+                cur_item["text"] = join_wrapped(cur_item["text"], cont)
+            else:
+                cur_item = {"kind": "bullet", "level": 0, "text": cont}
+                cur["entries"].append(cur_item)
+
+    if cur is not None:
+        stanzas.append(cur)
+    return stanzas
+
+
+def render_markdown(stanzas: list[dict], title: str, rel_source: str) -> str:
+    lines: list[str] = [
+        f"<!-- Generated from {rel_source} by .githooks/deb-changelog-to-md -->",
+        "",
+        f"# {title}",
+        "",
+    ]
+
+    for idx, st in enumerate(stanzas):
+        date_str = st["date"]
+        heading = f"## v{st['ver']}"
+        if date_str:
+            heading += f" ({date_str})"
+        if st["dist"].upper() == "UNRELEASED":
+            heading += " [UNRELEASED]"
+        lines.append(heading)
+        lines.append("")
+
+        for entry in st["entries"]:
+            if entry["kind"] == "group":
+                lines.append(f"### {escape_raw_tags(entry['text'])}")
+                lines.append("")
+            else:
+                indent = "  " * entry["level"]
+                lines.append(f"{indent}- {escape_raw_tags(entry['text'])}")
+
+        if idx < len(stanzas) - 1:
+            lines.append("")
+
+    return "\n".join(lines).rstrip() + "\n"
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description="Convert Debian changelog to Markdown.")
+    ap.add_argument("input", help="Path to Debian changelog file")
+    ap.add_argument("output", nargs="?", help="Optional output Markdown path")
+    ap.add_argument("--title", help="Top-level Markdown heading")
+    ap.add_argument("--source-label", help="Relative source path shown in header comment")
+    args = ap.parse_args()
+
+    src = Path(args.input)
+    if not src.is_file():
+        print(f"deb-changelog-to-md: not found: {src}", file=sys.stderr)
+        return 1
+
+    text = src.read_text(encoding="utf-8")
+    stanzas = parse_debian_changelog(text)
+    title = args.title or default_title_for(src)
+    rel_source = args.source_label or os.path.join("debian", src.name)
+    md = render_markdown(stanzas, title, rel_source)
+
+    if not args.output:
+        sys.stdout.write(md)
+        return 0
+
+    dst = Path(args.output)
+    old = dst.read_text(encoding="utf-8") if dst.is_file() else None
+    if old != md:
+        dst.write_text(md, encoding="utf-8")
+        print(f"pre-commit: updated {dst.name} from {rel_source}", file=sys.stderr)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
