@@ -768,12 +768,13 @@ rt.crumbsEl.addEventListener("click", (event) => {
   }
   const button = target.closest<HTMLElement>("[data-crumb]");
   if (button) {
+    event.stopPropagation();
     const path = button.dataset.crumb;
     if (!path) {
       return;
     }
     const parent = path.slice(0, path.lastIndexOf("/")) || "/";
-    void showCrumbDir(parent);
+    void showCrumbDir(parent, true, button);
     return;
   }
   if (!target.closest(".crumb-sep")) {

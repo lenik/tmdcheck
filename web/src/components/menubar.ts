@@ -342,12 +342,20 @@ function findCrumbMatch(names: string[], prefix: string): number {
   return ge >= 0 ? ge : names.length - 1;
 }
 
-export async function showCrumbDir(path: string, focusPopup = true): Promise<void> {
+export async function showCrumbDir(
+  path: string,
+  focusPopup = true,
+  anchorEl?: HTMLElement | null,
+): Promise<void> {
   crumbDirCurrent = path;
   crumbIndex = 0;
   crumbPrefix = "";
   crumbPrefixAt = 0;
   const entries = await navChildren(path, true);
+  if (!entries.length) {
+    hideMenu();
+    return;
+  }
   rt.menuEl.hidden = false;
   rt.menuEl.dataset.owner = "crumb";
   rt.menuEl.dataset.crumbPath = path;
@@ -359,7 +367,7 @@ export async function showCrumbDir(path: string, focusPopup = true): Promise<voi
       return `<button type="button"${active} data-crumb-open="${escHtml(entry.path)}"${dir}><span class="menu-icon">${icon}</span><span>${escHtml(entry.name)}${entry.dir ? "/" : ""}</span></button>`;
     })
     .join("");
-  const anchor = rt.crumbsEl.querySelector<HTMLElement>(`[data-crumb="${CSS.escape(path)}"]`) ?? rt.crumbsEl;
+  const anchor = anchorEl ?? rt.crumbsEl.querySelector<HTMLElement>(`[data-crumb="${CSS.escape(path)}"]`) ?? rt.crumbsEl;
   const rect = anchor.getBoundingClientRect();
   const top = rect.bottom + 2;
   rt.menuEl.style.maxHeight = `${Math.max(120, Math.floor(window.innerHeight - top - 8))}px`;
