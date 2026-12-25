@@ -255,7 +255,7 @@ pub(crate) async fn caldav_pull(
     }
     let auth = basic_auth_header(&username, &password);
     // Try direct GET first (works for .ics feeds and single-resource CalDAV URLs)
-    let mut req = ureq::get(&url);
+    let mut req = crate::proxy::ureq_get(&url);
     if let Some(a) = &auth {
         req = req.set("Authorization", a);
     }
@@ -277,7 +277,7 @@ pub(crate) async fn caldav_pull(
     <C:comp-filter name="VCALENDAR"/>
   </C:filter>
 </C:calendar-query>"#;
-    let mut rep = ureq::request("REPORT", &url)
+    let mut rep = crate::proxy::ureq_request("REPORT", &url)
         .set("Depth", "1")
         .set("Content-Type", "application/xml; charset=utf-8");
     if let Some(a) = &auth {
@@ -337,7 +337,7 @@ pub(crate) async fn caldav_push(
     } else {
         url
     };
-    let mut req = ureq::put(&target).set("Content-Type", "text/calendar; charset=utf-8");
+    let mut req = crate::proxy::ureq_put(&target).set("Content-Type", "text/calendar; charset=utf-8");
     if let Some(a) = basic_auth_header(&username, &password) {
         req = req.set("Authorization", &a);
     }

@@ -1,3 +1,4 @@
+use super::lifecycle::{stamp_created_chunk, stamp_lifecycle_line};
 use super::parse::{line_body, line_in_fence, split_keep_ends, task_marker_index};
 use super::parse::{is_checked_mark, mark_byte, parse_mark, TaskMark};
 
@@ -26,11 +27,12 @@ pub fn toggle_task_line(text: &str, line_no: usize) -> Result<String, String> {
         b' '
     };
     let new_body = String::from_utf8(new_body).map_err(|e| e.to_string())?;
+    let stamped = stamp_lifecycle_line(&new_body, parse_mark(new_body.as_bytes()[mark_at]));
     let suffix = &chunks[idx][body.len()..];
-    let mut out = String::with_capacity(text.len());
+    let mut out = String::with_capacity(text.len() + stamped.len());
     for (i, chunk) in chunks.iter().enumerate() {
         if i == idx {
-            out.push_str(&new_body);
+            out.push_str(&stamped);
             out.push_str(suffix);
         } else {
             out.push_str(chunk);
@@ -143,7 +145,8 @@ pub fn set_task_mark(text: &str, line_no: usize, mark: TaskMark) -> Result<Strin
     let mut new_body = body.as_bytes().to_vec();
     new_body[mark_at] = mark_byte(mark);
     let new_body = String::from_utf8(new_body).map_err(|e| e.to_string())?;
-    Ok(rewrite_chunks(&chunks, &bodies, idx, &new_body))
+    let stamped = stamp_lifecycle_line(&new_body, Some(mark));
+    Ok(rewrite_chunks(&chunks, &bodies, idx, &stamped))
 }
 
 pub fn delete_task_item(text: &str, line_no: usize) -> Result<String, String> {
@@ -481,7 +484,7 @@ pub fn copy_task_blocks(text: &str, lines: &[usize]) -> Result<String, String> {
 
 pub fn insert_before_line(text: &str, line: usize, chunk: &str) -> String {
     let chunks = split_keep_ends(text);
-    let mut piece = chunk.to_string();
+    let mut piece = stamp_created_chunk(chunk);
     if !piece.is_empty() && !piece.ends_with('\n') {
         piece.push('\n');
     }

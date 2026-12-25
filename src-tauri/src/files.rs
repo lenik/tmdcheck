@@ -6,10 +6,16 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 
 pub fn read_text(path: &Path) -> Result<String, String> {
+    if crate::volume::is_virtual_path(path) {
+        return crate::volume::read_text(&path.to_string_lossy());
+    }
     fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))
 }
 
 pub fn atomic_write(path: &Path, contents: &str) -> Result<(), String> {
+    if crate::volume::is_virtual_path(path) {
+        return crate::volume::atomic_write_text(&path.to_string_lossy(), contents);
+    }
     if let Some(parent) = path.parent() {
         if !parent.as_os_str().is_empty() {
             fs::create_dir_all(parent).map_err(|e| format!("{}: {e}", parent.display()))?;
@@ -36,6 +42,9 @@ fn tmp_path(path: &Path) -> PathBuf {
 }
 
 pub fn write_bytes(path: &Path, contents: &[u8]) -> Result<(), String> {
+    if crate::volume::is_virtual_path(path) {
+        return crate::volume::write_bytes(&path.to_string_lossy(), contents);
+    }
     if let Some(parent) = path.parent() {
         if !parent.as_os_str().is_empty() {
             fs::create_dir_all(parent).map_err(|e| format!("{}: {e}", parent.display()))?;

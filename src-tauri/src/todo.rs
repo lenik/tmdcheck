@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 mod edit;
+mod lifecycle;
 mod parse;
 
 pub use edit::{
@@ -20,28 +21,48 @@ mod tests {
     use super::*;
     use super::edit::reorder_task_item;
 
+    fn strip_life(s: &str) -> String {
+        let mut out = s.to_string();
+        for key in ["created", "completion", "completed", "cancelled", "canceled"] {
+            loop {
+                let lower = out.to_ascii_lowercase();
+                let pat = format!("[ {key}::");
+                let Some(start) = lower.find(&pat) else { break };
+                let Some(rel) = out[start..].find(']') else { break };
+                let mut from = start;
+                if from > 0 && out.as_bytes()[from - 1] == b' ' {
+                    from -= 1;
+                }
+                out.replace_range(from..start + rel + 1, "");
+            }
+        }
+        out
+    }
+
     #[test]
     fn toggles_unchecked_dash() {
         let src = "- [ ] open\n- [x] done\n";
         let out = toggle_task_line(src, 1).unwrap();
-        assert_eq!(out, "- [x] open\n- [x] done\n");
+        assert_eq!(strip_life(&out), "- [x] open\n- [x] done\n");
+        assert!(out.contains("[ created::"));
+        assert!(out.contains("[ completion::"));
     }
 
     #[test]
     fn toggles_checked_and_upper() {
-        assert_eq!(toggle_task_line("- [x] done\n", 1).unwrap(), "- [ ] done\n");
-        assert_eq!(toggle_task_line("- [X] done\n", 1).unwrap(), "- [ ] done\n");
+        assert_eq!(strip_life(&toggle_task_line("- [x] done\n", 1).unwrap()), "- [ ] done\n");
+        assert_eq!(strip_life(&toggle_task_line("- [X] done\n", 1).unwrap()), "- [ ] done\n");
     }
 
     #[test]
     fn nested_star_and_ordered() {
         let src = "  * [ ] nested\n1. [ ] ordered\n2) [x] also\n";
         let a = toggle_task_line(src, 1).unwrap();
-        assert!(a.starts_with("  * [x] nested\n"));
+        assert!(a.starts_with("  * [x] nested"));
         let b = toggle_task_line(&a, 2).unwrap();
-        assert!(b.contains("1. [x] ordered\n"));
+        assert!(b.contains("1. [x] ordered"));
         let c = toggle_task_line(&b, 3).unwrap();
-        assert!(c.contains("2) [ ] also\n"));
+        assert!(c.contains("2) [ ] also"));
     }
 
     #[test]
@@ -49,7 +70,7 @@ mod tests {
         let src = "```\n- [ ] not a task\n```\n- [ ] real\n";
         assert!(toggle_task_line(src, 2).is_err());
         let out = toggle_task_line(src, 4).unwrap();
-        assert!(out.contains("- [x] real\n"));
+        assert!(out.contains("- [x] real"));
         assert!(out.contains("- [ ] not a task\n"));
     }
 
@@ -63,7 +84,7 @@ mod tests {
     #[test]
     fn preserves_crlf() {
         let src = "- [ ] open\r\n";
-        assert_eq!(toggle_task_line(src, 1).unwrap(), "- [x] open\r\n");
+        assert_eq!(strip_life(&toggle_task_line(src, 1).unwrap()), "- [x] open\r\n");
     }
 
     #[test]
@@ -88,29 +109,30 @@ mod tests {
     #[test]
     fn blockquote_task() {
         let src = "> - [ ] quoted\n";
-        assert_eq!(toggle_task_line(src, 1).unwrap(), "> - [x] quoted\n");
+        assert_eq!(strip_life(&toggle_task_line(src, 1).unwrap()), "> - [x] quoted\n");
     }
 
     #[test]
     fn marks_closed_and_canceled() {
         let src = "- [ ] a\n- [x] b\n";
         let closed = set_task_mark(src, 1, TaskMark::Closed).unwrap();
-        assert!(closed.starts_with("- [-] a\n"));
+        assert!(strip_life(&closed).starts_with("- [-] a\n"));
         let canceled = set_task_mark(&closed, 2, TaskMark::Canceled).unwrap();
-        assert!(canceled.contains("- [/] b\n"));
-        assert_eq!(toggle_task_line(&canceled, 1).unwrap().lines().next().unwrap(), "- [ ] a");
+        assert!(strip_life(&canceled).contains("- [/] b\n"));
+        assert!(canceled.contains("[ cancelled::"));
+        assert_eq!(strip_life(toggle_task_line(&canceled, 1).unwrap().lines().next().unwrap()), "- [ ] a");
     }
 
     #[test]
     fn cycles_open_done_closed() {
         let src = "- [ ] a\n";
         let done = cycle_task_line(src, 1).unwrap();
-        assert_eq!(done, "- [x] a\n");
+        assert_eq!(strip_life(&done), "- [x] a\n");
         let closed = cycle_task_line(&done, 1).unwrap();
-        assert_eq!(closed, "- [-] a\n");
-        assert_eq!(cycle_task_line(&closed, 1).unwrap(), "- [ ] a\n");
+        assert_eq!(strip_life(&closed), "- [-] a\n");
+        assert_eq!(strip_life(&cycle_task_line(&closed, 1).unwrap()), "- [ ] a\n");
         let canceled = set_task_mark(src, 1, TaskMark::Canceled).unwrap();
-        assert_eq!(cycle_task_line(&canceled, 1).unwrap(), "- [ ] a\n");
+        assert_eq!(strip_life(&cycle_task_line(&canceled, 1).unwrap()), "- [ ] a\n");
     }
 
     #[test]
@@ -205,6 +227,7 @@ mod tests {
     fn inserts_clipboard_before_the_selected_line() {
         let src = "- [ ] a\n- [ ] b\n";
         let out = insert_before_line(src, 2, "- [ ] pasted");
-        assert_eq!(out, "- [ ] a\n- [ ] pasted\n- [ ] b\n");
+        assert_eq!(strip_life(&out), "- [ ] a\n- [ ] pasted\n- [ ] b\n");
+        assert!(out.contains("[ created::"));
     }
 }

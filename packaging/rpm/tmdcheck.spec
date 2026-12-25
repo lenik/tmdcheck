@@ -69,6 +69,7 @@ meson install -C build --destdir=%{buildroot}
 %{_mandir}/man1/tmdcheck.1*
 %{_mandir}/*/man1/tmdcheck*.1*
 %{_datadir}/doc/%{name}/
+%{_datadir}/tmdcheck/
 %{_datadir}/locale/*/LC_MESSAGES/tmdcheck.mo
 
 %changelog

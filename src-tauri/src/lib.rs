@@ -11,14 +11,17 @@ mod export_cmds;
 mod files;
 mod filestate;
 mod git_cmds;
+mod gravatar;
 mod headless;
 mod i18n;
 mod place;
 mod print;
 mod print_http;
+mod proxy;
 mod session;
 mod todo;
 mod ui_cmds;
+mod volume;
 mod watch;
 mod workspace_cmds;
 
@@ -30,6 +33,7 @@ use crate::desktop::{allow_microphone, handoff_instance, listen_instance, quiet_
 use crate::doc_cmds::*;
 use crate::export_cmds::*;
 use crate::git_cmds::*;
+use crate::gravatar::*;
 use crate::ui_cmds::*;
 use crate::workspace_cmds::*;
 use crate::files::{content_fingerprint, read_text};
@@ -58,6 +62,7 @@ pub fn run() {
     };
 
     let persist = load_config();
+    crate::proxy::apply_proxy_config(&persist);
     let handoff_file = cli
         .file
         .as_ref()
@@ -73,8 +78,8 @@ pub fn run() {
     let mut start_path = cli.file.clone();
     if start_path.is_none() {
         if let Some(last) = cfg.last_file.clone() {
-            let p = PathBuf::from(last);
-            if p.is_file() {
+            let p = PathBuf::from(&last);
+            if crate::volume::is_file(&last) {
                 start_path = Some(p);
             }
         }
@@ -246,6 +251,12 @@ pub fn run() {
             list_dir,
             list_folder_docs,
             places,
+            list_icloud_accounts,
+            save_icloud_account,
+            remove_icloud_account,
+            connect_icloud_account,
+            submit_icloud_2fa,
+            pick_folder,
             project_root,
             list_project_files,
             scan_project_tasks,

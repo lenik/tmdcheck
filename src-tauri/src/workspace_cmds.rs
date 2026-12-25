@@ -844,33 +844,26 @@ pub(crate) fn list_folder_docs(
     show_hidden: Option<bool>,
 ) -> Result<Vec<FolderDocDto>, String> {
     let include_hidden = show_hidden.unwrap_or(false);
-    let root = PathBuf::from(&dir);
-    let rd = std::fs::read_dir(&root).map_err(|e| e.to_string())?;
+    let listed = crate::volume::list_dir(&dir, include_hidden, false)?;
     let mut out = Vec::new();
-    for entry in rd.flatten() {
-        let path = entry.path();
-        if !path.is_file() {
+    for entry in listed {
+        if entry.dir {
             continue;
         }
-        let name = path
-            .file_name()
-            .map(|n| n.to_string_lossy().into_owned())
-            .unwrap_or_default();
-        if !include_hidden && name.starts_with('.') {
+        let name = entry.name;
+        let ext = name
+            .rsplit('.')
+            .next()
+            .unwrap_or("")
+            .to_ascii_lowercase();
+        if !matches!(ext.as_str(), "md" | "tmd" | "markdown" | "mdown" | "mkd") {
             continue;
         }
-        let ext = path
-            .extension()
-            .and_then(|s| s.to_str())
-            .map(|s| s.to_ascii_lowercase());
-        if !matches!(ext.as_deref(), Some("md" | "tmd" | "markdown" | "mdown" | "mkd")) {
-            continue;
-        }
-        let text = std::fs::read_to_string(&path).unwrap_or_default();
+        let text = crate::volume::read_text(&entry.path).unwrap_or_default();
         let (title, icon) = extract_doc_title_and_icon(&text);
         out.push(FolderDocDto {
             name,
-            path: path.to_string_lossy().into_owned(),
+            path: entry.path,
             title,
             icon,
         });

@@ -6,7 +6,8 @@ use crate::cli::hide_main;
 use crate::config::{
     default_print_font_size, default_source_font_size,
     normalize_line_ending, normalize_look, normalize_md_heading_style, normalize_md_ol_style,
-    normalize_md_ul_marker, normalize_media_insert_action, normalize_schedule_display,
+    normalize_md_ul_marker, normalize_media_insert_action, normalize_lifecycle_display,
+    normalize_schedule_display,
     normalize_shortcut, normalize_speech_key, save_config, FontPrefs, MediaPostProcessMap,
     PrinterRef, StateStyles,
 };
@@ -39,6 +40,7 @@ pub(crate) struct SettingsPatch {
     pub(crate) task_numbering: Option<String>,
     pub(crate) task_numbering_restart: Option<bool>,
     pub(crate) task_numbering_reversed: Option<bool>,
+    pub(crate) task_numbering_prefixed: Option<bool>,
     pub(crate) remember_view_state: Option<bool>,
     pub(crate) indent: Option<String>,
     pub(crate) tab_size: Option<String>,
@@ -48,6 +50,7 @@ pub(crate) struct SettingsPatch {
     pub(crate) body_margin: Option<String>,
     pub(crate) line_height: Option<String>,
     pub(crate) schedule_display: Option<String>,
+    pub(crate) lifecycle_display: Option<String>,
     pub(crate) task_spacing: Option<String>,
     pub(crate) media_dir: Option<String>,
     pub(crate) locale: Option<String>,
@@ -129,6 +132,11 @@ pub(crate) struct SettingsPatch {
     pub(crate) xref_scope: Option<String>,
     pub(crate) xref_parent_levels: Option<u32>,
     pub(crate) xref_auto_watch: Option<bool>,
+    pub(crate) proxy_enabled: Option<bool>,
+    pub(crate) proxy_kind: Option<String>,
+    pub(crate) proxy_url: Option<String>,
+    pub(crate) proxy_pac_url: Option<String>,
+    pub(crate) proxy_rule: Option<String>,
 }
 
 #[tauri::command]
@@ -293,6 +301,9 @@ pub(crate) async fn save_settings(
         if let Some(v) = patch.task_numbering_reversed {
             view_patch.task_numbering_reversed = Some(v);
         }
+        if let Some(v) = patch.task_numbering_prefixed {
+            view_patch.task_numbering_prefixed = Some(v);
+        }
         if let Some(v) = patch.remember_view_state {
             cfg.remember_view_state = v;
         }
@@ -359,6 +370,9 @@ pub(crate) async fn save_settings(
         }
         if let Some(v) = patch.schedule_display {
             cfg.schedule_display = normalize_schedule_display(&v);
+        }
+        if let Some(v) = patch.lifecycle_display {
+            cfg.lifecycle_display = normalize_lifecycle_display(&v);
         }
         if let Some(v) = patch.task_spacing {
             let trimmed = v.trim();
@@ -520,6 +534,22 @@ pub(crate) async fn save_settings(
                 }
             }
         }
+        if let Some(v) = patch.proxy_enabled {
+            cfg.proxy_enabled = v;
+        }
+        if let Some(v) = patch.proxy_kind {
+            cfg.proxy_kind = crate::config::normalize_proxy_kind(&v);
+        }
+        if let Some(v) = patch.proxy_url {
+            cfg.proxy_url = v.trim().to_string();
+        }
+        if let Some(v) = patch.proxy_pac_url {
+            cfg.proxy_pac_url = v.trim().to_string();
+        }
+        if let Some(v) = patch.proxy_rule {
+            cfg.proxy_rule = crate::config::normalize_proxy_rule(&v);
+        }
+        crate::proxy::apply_proxy_config(&cfg);
         let _ = save_config(&cfg);
         (
             patch.shortcut.is_some() && cfg.shortcut != prev_shortcut,
@@ -627,7 +657,7 @@ fn upload_media_bytes(url: &str, name: &str, bytes: &[u8]) -> Result<String, Str
     body.extend_from_slice(bytes);
     body.extend_from_slice(format!("\r\n--{boundary}--\r\n").as_bytes());
 
-    let resp = ureq::post(endpoint)
+    let resp = crate::proxy::ureq_post(endpoint)
         .set("Content-Type", &format!("multipart/form-data; boundary={boundary}"))
         .send_bytes(&body)
         .map_err(|e| format!("Upload failed: {e}"))?;
@@ -993,9 +1023,7 @@ fn urlencoding_decode(src: &str) -> String {
 
 fn fetch_remote_media_data_url(url: &str) -> Result<String, String> {
     use std::collections::HashMap;
-    use std::io::Read;
     use std::sync::{Mutex, OnceLock};
-    use std::time::Duration;
 
     static CACHE: OnceLock<Mutex<HashMap<String, String>>> = OnceLock::new();
     let cache = CACHE.get_or_init(|| Mutex::new(HashMap::new()));
@@ -1003,53 +1031,16 @@ fn fetch_remote_media_data_url(url: &str) -> Result<String, String> {
         return Ok(hit);
     }
 
-    let try_fetch = |proxy_url: Option<&str>| -> Result<(String, Vec<u8>), String> {
-        let mut builder = ureq::AgentBuilder::new()
-            .timeout_connect(Duration::from_secs(4))
-            .timeout_read(Duration::from_secs(6));
-        if let Some(p) = proxy_url {
-            if let Ok(proxy) = ureq::Proxy::new(p) {
-                builder = builder.proxy(proxy);
-            }
-        }
-        let resp = builder
-            .build()
-            .get(url)
-            .set("User-Agent", "tmdcheck/0.3")
-            .call()
-            .map_err(|e| e.to_string())?;
-        let ct = resp.content_type().to_string();
-        let mut buf = Vec::new();
-        resp.into_reader()
-            .take(5 * 1024 * 1024)
-            .read_to_end(&mut buf)
-            .map_err(|e| e.to_string())?;
-        Ok((ct, buf))
-    };
+    if let Some(result) = crate::gravatar::gravatar_data_url_for_remote(url) {
+        let data_url = result?;
+        cache
+            .lock()
+            .expect("remote cache")
+            .insert(url.to_string(), data_url.clone());
+        return Ok(data_url);
+    }
 
-    let env_proxy = std::env::var("https_proxy")
-        .or_else(|_| std::env::var("HTTPS_PROXY"))
-        .or_else(|_| std::env::var("http_proxy"))
-        .or_else(|_| std::env::var("HTTP_PROXY"))
-        .ok()
-        .filter(|s| !s.trim().is_empty());
-
-    let fetched = if let Some(ref p) = env_proxy {
-        try_fetch(Some(p.as_str())).or_else(|_| try_fetch(None))
-    } else {
-        let local_proxy_up = std::net::TcpStream::connect_timeout(
-            &std::net::SocketAddr::from(([127, 0, 0, 1], 8118)),
-            Duration::from_millis(150),
-        )
-        .is_ok();
-        if local_proxy_up {
-            try_fetch(Some("http://localhost:8118")).or_else(|_| try_fetch(None))
-        } else {
-            try_fetch(None)
-        }
-    };
-
-    let (ct, bytes) = fetched?;
+    let (ct, bytes) = crate::proxy::http_get_bytes(url, 5 * 1024 * 1024)?;
     let mime = if ct.is_empty() || ct == "application/octet-stream" {
         "image/png"
     } else {
@@ -1090,6 +1081,20 @@ pub(crate) async fn media_data_url(state: tauri::State<'_, AppState>, src: Strin
         .tab()
         .path
         .clone();
+    let virt_key = if crate::volume::is_virtual(file_src) {
+        Some(file_src.to_string())
+    } else if doc.as_ref().map(|d| crate::volume::is_virtual_path(d)).unwrap_or(false) {
+        doc.as_ref().map(|d| {
+            crate::volume::join_path(&crate::volume::parent_path(&d.to_string_lossy()), file_src)
+        })
+    } else {
+        None
+    };
+    if let Some(key) = virt_key {
+        let bytes = crate::volume::read_bytes(&key)?;
+        let b64 = base64::engine::general_purpose::STANDARD.encode(bytes);
+        return Ok(format!("data:{};base64,{}", mime_for(Path::new(&key)), b64));
+    }
     let path = {
         let p = PathBuf::from(file_src);
         if p.is_absolute() {
@@ -1162,51 +1167,22 @@ pub(crate) fn project_root(state: tauri::State<'_, AppState>) -> String {
         .to_string()
 }
 
-fn dir_has_visible_entry(dir: &Path, hidden: bool) -> bool {
-    let Ok(read) = fs::read_dir(dir) else {
-        return false;
-    };
-    for item in read.flatten() {
-        let name = item.file_name();
-        if !hidden && name.to_string_lossy().starts_with('.') {
-            continue;
-        }
-        return true;
-    }
-    false
-}
-
 #[tauri::command]
 pub(crate) fn list_dir(
     path: String,
     hidden: bool,
     skip_empty_dirs: Option<bool>,
 ) -> Result<Vec<DirEntryDto>, String> {
-    let root = PathBuf::from(&path);
     let skip_empty = skip_empty_dirs.unwrap_or(false);
-    let mut entries = Vec::new();
-    let read = fs::read_dir(&root).map_err(|e| format!("{path}: {e}"))?;
-    for item in read {
-        let Ok(item) = item else {
-            continue;
-        };
-        let name = item.file_name().to_string_lossy().into_owned();
-        if !hidden && name.starts_with('.') {
-            continue;
-        }
-        let full = item.path();
-        let dir = full.is_dir();
-        if dir && skip_empty && !dir_has_visible_entry(&full, hidden) {
-            continue;
-        }
-        entries.push(DirEntryDto {
-            name,
-            path: full.display().to_string(),
-            dir,
-        });
-    }
-    entries.sort_by(|a, b| b.dir.cmp(&a.dir).then_with(|| a.name.to_lowercase().cmp(&b.name.to_lowercase())));
-    Ok(entries)
+    let listed = crate::volume::list_dir(&path, hidden, skip_empty)?;
+    Ok(listed
+        .into_iter()
+        .map(|entry| DirEntryDto {
+            name: entry.name,
+            path: entry.path,
+            dir: entry.dir,
+        })
+        .collect())
 }
 
 #[derive(Serialize)]
@@ -1263,6 +1239,165 @@ pub(crate) fn places() -> Vec<PlaceDto> {
         path: "/".into(),
     });
     out
+}
+
+fn normalize_icloud_account(mut account: crate::config::IcloudAccount) -> Result<crate::config::IcloudAccount, String> {
+    account.id = account.id.trim().to_string();
+    account.name = account.name.trim().to_string();
+    account.path = account.path.trim().to_string();
+    account.apple_id = account.apple_id.trim().to_string();
+    if account.name.is_empty() {
+        return Err("account name is required".into());
+    }
+    if account.id.is_empty() {
+        account.id = format!(
+            "icloud-{}",
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_millis())
+                .unwrap_or(0)
+        );
+    }
+    if account.path.is_empty() || crate::volume::is_virtual(&account.path) {
+        account.path = crate::volume::icloud_uri(&account.id, "");
+    }
+    Ok(account)
+}
+
+#[tauri::command]
+pub(crate) fn list_icloud_accounts(state: tauri::State<'_, AppState>) -> Vec<crate::config::IcloudAccount> {
+    state.config.lock().expect("config").icloud_accounts.clone()
+}
+
+#[tauri::command]
+pub(crate) fn save_icloud_account(
+    state: tauri::State<'_, AppState>,
+    account: crate::config::IcloudAccount,
+) -> Result<Vec<crate::config::IcloudAccount>, String> {
+    let account = normalize_icloud_account(account)?;
+    let mut cfg = state.config.lock().expect("config");
+    if let Some(existing) = cfg.icloud_accounts.iter_mut().find(|a| a.id == account.id) {
+        *existing = account;
+    } else {
+        cfg.icloud_accounts.push(account);
+    }
+    save_config(&cfg).map_err(|e| e.to_string())?;
+    Ok(cfg.icloud_accounts.clone())
+}
+
+#[tauri::command]
+pub(crate) fn remove_icloud_account(
+    state: tauri::State<'_, AppState>,
+    id: String,
+) -> Result<Vec<crate::config::IcloudAccount>, String> {
+    let mut cfg = state.config.lock().expect("config");
+    cfg.icloud_accounts.retain(|a| a.id != id);
+    save_config(&cfg).map_err(|e| e.to_string())?;
+    crate::volume::drop_session(&id);
+    Ok(cfg.icloud_accounts.clone())
+}
+
+#[derive(Serialize)]
+pub(crate) struct IcloudConnectDto {
+    pub status: String,
+    pub accounts: Vec<crate::config::IcloudAccount>,
+}
+
+fn persist_connected_account(
+    state: &AppState,
+    id: String,
+    name: String,
+    apple_id: String,
+    china: bool,
+) -> Result<Vec<crate::config::IcloudAccount>, String> {
+    let account = normalize_icloud_account(crate::config::IcloudAccount {
+        id,
+        name,
+        path: String::new(),
+        apple_id,
+        china,
+    })?;
+    let mut cfg = state.config.lock().expect("config");
+    if let Some(existing) = cfg.icloud_accounts.iter_mut().find(|a| a.id == account.id) {
+        *existing = account;
+    } else {
+        cfg.icloud_accounts.push(account);
+    }
+    save_config(&cfg).map_err(|e| e.to_string())?;
+    Ok(cfg.icloud_accounts.clone())
+}
+
+#[tauri::command]
+pub(crate) async fn connect_icloud_account(
+    state: tauri::State<'_, AppState>,
+    id: Option<String>,
+    name: String,
+    apple_id: String,
+    password: String,
+    china: Option<bool>,
+) -> Result<IcloudConnectDto, String> {
+    let china = china.unwrap_or(false);
+    let account_id = id.unwrap_or_default().trim().to_string();
+    let account_id = if account_id.is_empty() {
+        format!(
+            "icloud-{}",
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_millis())
+                .unwrap_or(0)
+        )
+    } else {
+        account_id
+    };
+    let apple = apple_id.trim().to_string();
+    if apple.is_empty() || password.is_empty() {
+        return Err("Apple ID and password are required".into());
+    }
+    let display = if name.trim().is_empty() {
+        apple.clone()
+    } else {
+        name.trim().to_string()
+    };
+    let id_for_login = account_id.clone();
+    let name_for_login = display.clone();
+    let apple_for_login = apple.clone();
+    let status = tauri::async_runtime::spawn_blocking(move || {
+        crate::volume::connect(&id_for_login, &name_for_login, &apple_for_login, &password, china)
+    })
+    .await
+    .map_err(|e| e.to_string())??;
+    match status {
+        crate::volume::LoginStatus::Need2fa => Ok(IcloudConnectDto {
+            status: "need_2fa".into(),
+            accounts: state.config.lock().expect("config").icloud_accounts.clone(),
+        }),
+        crate::volume::LoginStatus::Connected => {
+            let accounts = persist_connected_account(&state, account_id, display, apple, china)?;
+            Ok(IcloudConnectDto {
+                status: "ok".into(),
+                accounts,
+            })
+        }
+    }
+}
+
+#[tauri::command]
+pub(crate) async fn submit_icloud_2fa(
+    state: tauri::State<'_, AppState>,
+    code: String,
+    apple_id: Option<String>,
+    china: Option<bool>,
+) -> Result<IcloudConnectDto, String> {
+    let (id, name, session) = tauri::async_runtime::spawn_blocking(move || crate::volume::submit_2fa(&code))
+        .await
+        .map_err(|e| e.to_string())??;
+    let apple = apple_id.filter(|s| !s.trim().is_empty()).unwrap_or(session.apple_id);
+    let china = china.unwrap_or(session.china);
+    let accounts = persist_connected_account(&state, id, name, apple, china)?;
+    Ok(IcloudConnectDto {
+        status: "ok".into(),
+        accounts,
+    })
 }
 
 #[tauri::command]

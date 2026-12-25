@@ -224,7 +224,7 @@ fn transcribe_remote(path: &Path, cfg: &AsrSettings) -> Result<String, String> {
     body.extend_from_slice(&bytes);
     body.extend_from_slice(format!("\r\n--{boundary}--\r\n").as_bytes());
 
-    let mut req = ureq::post(&cfg.url)
+    let mut req = crate::proxy::ureq_post(&cfg.url)
         .set("Accept", "application/json")
         .set(
             "Content-Type",

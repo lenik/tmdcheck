@@ -20,7 +20,7 @@ struct CliTaskItem {
 
 fn extract_due(raw: &str) -> Option<String> {
     let lower = raw.to_ascii_lowercase();
-    for key in ["[ due::", "[due::", "[ start::", "[start::"] {
+    for key in ["[ due::", "[due::", "[ scheduled::", "[scheduled::", "[ start::", "[start::", "[ started::", "[started::"] {
         if let Some(idx) = lower.find(key) {
             let after = &raw[idx + key.len()..];
             if let Some(end) = after.find(']') {

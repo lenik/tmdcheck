@@ -1,4 +1,5 @@
 use rusqlite::{params, Connection, OptionalExtension};
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -12,10 +13,17 @@ pub(crate) struct TaskViewSettingsPatch {
     pub task_numbering: Option<String>,
     pub task_numbering_restart: Option<bool>,
     pub task_numbering_reversed: Option<bool>,
+    pub task_numbering_prefixed: Option<bool>,
+    pub task_order_levels: BTreeMap<u8, String>,
+    pub task_group_levels: BTreeMap<u8, String>,
+    pub task_numbering_levels: BTreeMap<u8, String>,
+    pub task_numbering_restart_levels: BTreeMap<u8, bool>,
+    pub task_numbering_reversed_levels: BTreeMap<u8, bool>,
     pub look: Option<String>,
     pub mode: Option<String>,
     pub sidebar: Option<String>,
     pub sidebar_compact: Option<bool>,
+    pub outline_numbering: Option<bool>,
     pub css: Option<String>,
 }
 
@@ -27,6 +35,7 @@ impl TaskViewSettingsPatch {
             && self.task_numbering.is_none()
             && self.task_numbering_restart.is_none()
             && self.task_numbering_reversed.is_none()
+            && self.task_numbering_prefixed.is_none()
     }
 
     pub(crate) fn merge_from(&mut self, other: &TaskViewSettingsPatch) {
@@ -48,6 +57,24 @@ impl TaskViewSettingsPatch {
         if other.task_numbering_reversed.is_some() {
             self.task_numbering_reversed = other.task_numbering_reversed;
         }
+        if other.task_numbering_prefixed.is_some() {
+            self.task_numbering_prefixed = other.task_numbering_prefixed;
+        }
+        for (level, value) in &other.task_order_levels {
+            self.task_order_levels.insert(*level, value.clone());
+        }
+        for (level, value) in &other.task_group_levels {
+            self.task_group_levels.insert(*level, value.clone());
+        }
+        for (level, value) in &other.task_numbering_levels {
+            self.task_numbering_levels.insert(*level, value.clone());
+        }
+        for (level, value) in &other.task_numbering_restart_levels {
+            self.task_numbering_restart_levels.insert(*level, *value);
+        }
+        for (level, value) in &other.task_numbering_reversed_levels {
+            self.task_numbering_reversed_levels.insert(*level, *value);
+        }
     }
 }
 
@@ -59,10 +86,17 @@ pub(crate) struct ResolvedTaskSettings {
     pub task_numbering: String,
     pub task_numbering_restart: bool,
     pub task_numbering_reversed: bool,
+    pub task_numbering_prefixed: bool,
+    pub task_order_levels: BTreeMap<u8, String>,
+    pub task_group_levels: BTreeMap<u8, String>,
+    pub task_numbering_levels: BTreeMap<u8, String>,
+    pub task_numbering_restart_levels: BTreeMap<u8, bool>,
+    pub task_numbering_reversed_levels: BTreeMap<u8, bool>,
     pub look: String,
     pub file_mode: Option<String>,
     pub file_sidebar: Option<String>,
     pub file_sidebar_compact: Option<bool>,
+    pub file_outline_numbering: Option<bool>,
     pub file_css: Option<String>,
 }
 
@@ -86,6 +120,24 @@ impl ResolvedTaskSettings {
         if let Some(v) = patch.task_numbering_reversed {
             self.task_numbering_reversed = v;
         }
+        if let Some(v) = patch.task_numbering_prefixed {
+            self.task_numbering_prefixed = v;
+        }
+        for (level, value) in &patch.task_order_levels {
+            self.task_order_levels.insert(*level, value.clone());
+        }
+        for (level, value) in &patch.task_group_levels {
+            self.task_group_levels.insert(*level, value.clone());
+        }
+        for (level, value) in &patch.task_numbering_levels {
+            self.task_numbering_levels.insert(*level, value.clone());
+        }
+        for (level, value) in &patch.task_numbering_restart_levels {
+            self.task_numbering_restart_levels.insert(*level, *value);
+        }
+        for (level, value) in &patch.task_numbering_reversed_levels {
+            self.task_numbering_reversed_levels.insert(*level, *value);
+        }
         if let Some(ref v) = patch.look {
             self.look = v.clone();
         }
@@ -97,6 +149,9 @@ impl ResolvedTaskSettings {
         }
         if patch.sidebar_compact.is_some() {
             self.file_sidebar_compact = patch.sidebar_compact;
+        }
+        if patch.outline_numbering.is_some() {
+            self.file_outline_numbering = patch.outline_numbering;
         }
         if patch.css.is_some() {
             self.file_css = patch.css.clone();
@@ -123,10 +178,15 @@ fn open_db_at(path: &Path) -> Result<Connection, rusqlite::Error> {
             task_numbering TEXT,
             task_numbering_restart INTEGER,
             task_numbering_reversed INTEGER,
+            task_numbering_prefixed INTEGER,
             updated_at INTEGER NOT NULL,
             PRIMARY KEY (file_path, view_key)
         );",
     )?;
+    let _ = conn.execute(
+        "ALTER TABLE view_task_settings ADD COLUMN task_numbering_prefixed INTEGER",
+        [],
+    );
     Ok(conn)
 }
 
@@ -145,7 +205,8 @@ fn load_view_task_settings_at(
     let row = conn
         .query_row(
             "SELECT task_order, task_group, show_group_header,
-                    task_numbering, task_numbering_restart, task_numbering_reversed
+                    task_numbering, task_numbering_restart, task_numbering_reversed,
+                    task_numbering_prefixed
              FROM view_task_settings
              WHERE file_path = ?1 AND view_key = ?2",
             params![file_path, view_key],
@@ -157,6 +218,7 @@ fn load_view_task_settings_at(
                     task_numbering: r.get(3)?,
                     task_numbering_restart: r.get::<_, Option<i64>>(4)?.map(|v| v != 0),
                     task_numbering_reversed: r.get::<_, Option<i64>>(5)?.map(|v| v != 0),
+                    task_numbering_prefixed: r.get::<_, Option<i64>>(6).ok().flatten().map(|v| v != 0),
                     ..Default::default()
                 })
             },
@@ -204,6 +266,9 @@ fn save_view_task_settings_at(
     if patch.task_numbering_reversed.is_some() {
         merged.task_numbering_reversed = patch.task_numbering_reversed;
     }
+    if patch.task_numbering_prefixed.is_some() {
+        merged.task_numbering_prefixed = patch.task_numbering_prefixed;
+    }
     let now = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_secs() as i64)
@@ -211,8 +276,9 @@ fn save_view_task_settings_at(
     let _ = conn.execute(
         "INSERT INTO view_task_settings (
             file_path, view_key, task_order, task_group, show_group_header,
-            task_numbering, task_numbering_restart, task_numbering_reversed, updated_at
-        ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
+            task_numbering, task_numbering_restart, task_numbering_reversed,
+            task_numbering_prefixed, updated_at
+        ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)
         ON CONFLICT(file_path, view_key) DO UPDATE SET
             task_order = excluded.task_order,
             task_group = excluded.task_group,
@@ -220,6 +286,7 @@ fn save_view_task_settings_at(
             task_numbering = excluded.task_numbering,
             task_numbering_restart = excluded.task_numbering_restart,
             task_numbering_reversed = excluded.task_numbering_reversed,
+            task_numbering_prefixed = excluded.task_numbering_prefixed,
             updated_at = excluded.updated_at",
         params![
             file_path,
@@ -230,6 +297,7 @@ fn save_view_task_settings_at(
             merged.task_numbering,
             merged.task_numbering_restart.map(|b| if b { 1i64 } else { 0i64 }),
             merged.task_numbering_reversed.map(|b| if b { 1i64 } else { 0i64 }),
+            merged.task_numbering_prefixed.map(|b| if b { 1i64 } else { 0i64 }),
             now,
         ],
     );
@@ -241,6 +309,39 @@ fn parse_bool(val: &str) -> Option<bool> {
         "0" | "false" | "no" | "off" => Some(false),
         _ => None,
     }
+}
+
+fn valid_task_order(v: &str) -> bool {
+    matches!(
+        v,
+        "default"
+            | "due"
+            | "due-desc"
+            | "start"
+            | "start-desc"
+            | "priority"
+            | "priority-desc"
+            | "alpha"
+            | "alpha-desc"
+            | "state"
+            | "state-desc"
+    )
+}
+
+fn valid_task_group(v: &str) -> bool {
+    matches!(
+        v,
+        "none" | "due" | "due-desc" | "priority" | "priority-desc" | "tag" | "tag-desc" | "state" | "state-desc"
+    )
+}
+
+fn split_level_key(key: &str) -> Option<(&str, u8)> {
+    let (base, level) = key.rsplit_once('.')?;
+    let n: u8 = level.parse().ok()?;
+    if n == 0 || n > 9 {
+        return None;
+    }
+    Some((base, n))
 }
 
 /// Parse per-file task settings from special header comments in the first 30 lines:
@@ -272,30 +373,39 @@ pub(crate) fn parse_file_header_task_settings(content: &str) -> TaskViewSettings
                 };
                 let k = raw_k.trim().to_ascii_lowercase();
                 let v = raw_v.trim().trim_matches('"').trim_matches('\'');
+                if let Some((base, level)) = split_level_key(&k) {
+                    match base {
+                        "task_order" | "order" if valid_task_order(v) => {
+                            out.task_order_levels.insert(level, v.to_string());
+                        }
+                        "task_group" | "group" if valid_task_group(v) => {
+                            out.task_group_levels.insert(level, v.to_string());
+                        }
+                        "task_numbering" | "numbering" if matches!(v, "none" | "source" | "sequence") => {
+                            out.task_numbering_levels.insert(level, v.to_string());
+                        }
+                        "task_numbering_restart" | "restart" => {
+                            if let Some(b) = parse_bool(v) {
+                                out.task_numbering_restart_levels.insert(level, b);
+                            }
+                        }
+                        "task_numbering_reversed" | "reversed" => {
+                            if let Some(b) = parse_bool(v) {
+                                out.task_numbering_reversed_levels.insert(level, b);
+                            }
+                        }
+                        _ => {}
+                    }
+                    continue;
+                }
                 match k.as_str() {
                     "task_order" | "order" => {
-                        if matches!(
-                            v,
-                            "default"
-                                | "due"
-                                | "due-desc"
-                                | "start"
-                                | "start-desc"
-                                | "priority"
-                                | "priority-desc"
-                                | "alpha"
-                                | "alpha-desc"
-                                | "state"
-                                | "state-desc"
-                        ) {
+                        if valid_task_order(v) {
                             out.task_order = Some(v.to_string());
                         }
                     }
                     "task_group" | "group" => {
-                        if matches!(
-                            v,
-                            "none" | "due" | "due-desc" | "priority" | "priority-desc" | "tag" | "tag-desc" | "state" | "state-desc"
-                        ) {
+                        if valid_task_group(v) {
                             out.task_group = Some(v.to_string());
                         }
                     }
@@ -317,6 +427,11 @@ pub(crate) fn parse_file_header_task_settings(content: &str) -> TaskViewSettings
                     "task_numbering_reversed" | "reversed" => {
                         if let Some(b) = parse_bool(v) {
                             out.task_numbering_reversed = Some(b);
+                        }
+                    }
+                    "task_numbering_prefixed" | "prefixed" => {
+                        if let Some(b) = parse_bool(v) {
+                            out.task_numbering_prefixed = Some(b);
                         }
                     }
                     "look" | "indicator" => {
@@ -343,6 +458,11 @@ pub(crate) fn parse_file_header_task_settings(content: &str) -> TaskViewSettings
                             out.sidebar_compact = Some(b);
                         }
                     }
+                    "outline_numbering" | "outline_num" | "sidebar_numbering" => {
+                        if let Some(b) = parse_bool(v) {
+                            out.outline_numbering = Some(b);
+                        }
+                    }
                     "css" | "style" | "stylesheet" => {
                         if !v.is_empty() && !v.contains("..") {
                             out.css = Some(v.to_string());
@@ -364,12 +484,12 @@ pub(crate) fn resolve_task_settings(
     use_db: bool,
 ) -> ResolvedTaskSettings {
     let mut resolved = user_defaults.clone();
-    let per_file = parse_file_header_task_settings(file_content);
-    resolved.apply_override(&per_file);
     if use_db {
         let per_view = load_view_task_settings(file_path, view_key);
         resolved.apply_override(&per_view);
     }
+    let per_file = parse_file_header_task_settings(file_content);
+    resolved.apply_override(&per_file);
     resolved
 }
 
@@ -388,6 +508,21 @@ mod tests {
         assert_eq!(p.task_numbering_reversed, Some(true));
         assert_eq!(p.show_group_header, Some(false));
         assert_eq!(p.css.as_deref(), Some("HISTORY.css"));
+        let hist = "<!-- tmd: numbering=source; sidebar=outline; outline_numbering=false -->\n# Title\n";
+        let h = parse_file_header_task_settings(hist);
+        assert_eq!(h.outline_numbering, Some(false));
+        let levels = "<!-- tmd: numbering=source; reversed.1=true; reversed.2=false; prefixed=false; order.2=due -->\n# Title\n";
+        let lv = parse_file_header_task_settings(levels);
+        assert_eq!(lv.task_numbering.as_deref(), Some("source"));
+        assert_eq!(lv.task_numbering_reversed_levels.get(&1), Some(&true));
+        assert_eq!(lv.task_numbering_reversed_levels.get(&2), Some(&false));
+        assert_eq!(lv.task_numbering_prefixed, Some(false));
+        assert_eq!(lv.task_order_levels.get(&2).map(String::as_str), Some("due"));
+        let preview = "<!-- tmd: mode=preview; sidebar=outline; css=HISTORY.css -->\n# Title\n";
+        let pview = parse_file_header_task_settings(preview);
+        assert_eq!(pview.mode.as_deref(), Some("preview"));
+        assert_eq!(pview.sidebar.as_deref(), Some("outline"));
+        assert_eq!(pview.css.as_deref(), Some("HISTORY.css"));
     }
 
     #[test]

@@ -195,6 +195,9 @@ pub(crate) async fn open_path(
         PathBuf::from(&path)
     };
     let mut target = expanded;
+    if crate::volume::is_virtual_path(&target) {
+        return open_into_session(&app, target);
+    }
     let roots = demo_dirs();
     let canon = std::fs::canonicalize(&target).unwrap_or_else(|_| target.clone());
     for root in &roots {
@@ -261,6 +264,20 @@ pub(crate) async fn open_dialog(
     };
     let path = file.into_path().map_err(|e| e.to_string())?;
     open_into_session(&app, path).map(Some)
+}
+
+#[tauri::command]
+pub(crate) async fn pick_folder(app: AppHandle) -> Result<Option<String>, String> {
+    let mut dialog = app.dialog().file();
+    if let Some(win) = app.get_webview_window("main") {
+        dialog = dialog.set_parent(&win);
+    }
+    let picked = dialog.blocking_pick_folder();
+    let Some(folder) = picked else {
+        return Ok(None);
+    };
+    let path = folder.into_path().map_err(|e| e.to_string())?;
+    Ok(Some(path.display().to_string()))
 }
 
 #[tauri::command]
@@ -761,6 +778,7 @@ pub(crate) fn list_demos(locale: Option<String>) -> Vec<String> {
         if !names.is_empty() {
             const ORDER: &[&str] = &[
                 "overview.md",
+                "references.tmd",
                 "features.tmd",
                 "schedules.tmd",
                 "roadmap.tmd",

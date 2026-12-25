@@ -6,6 +6,17 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::path::PathBuf;
 
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct IcloudAccount {
+    pub id: String,
+    pub name: String,
+    pub path: String,
+    #[serde(default)]
+    pub apple_id: String,
+    #[serde(default)]
+    pub china: bool,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct WindowGeom {
     pub x: f64,
@@ -389,6 +400,8 @@ pub struct AppConfig {
     #[serde(default)]
     pub task_numbering_reversed: bool,
     #[serde(default = "default_true")]
+    pub task_numbering_prefixed: bool,
+    #[serde(default = "default_true")]
     pub remember_view_state: bool,
     #[serde(default = "default_indent")]
     pub indent: String,
@@ -406,6 +419,8 @@ pub struct AppConfig {
     pub line_height: String,
     #[serde(default = "default_schedule_display")]
     pub schedule_display: String,
+    #[serde(default = "default_lifecycle_display")]
+    pub lifecycle_display: String,
     #[serde(default = "default_task_spacing")]
     pub task_spacing: String,
     #[serde(default = "default_media")]
@@ -574,6 +589,18 @@ pub struct AppConfig {
     pub xref_parent_levels: u32,
     #[serde(default)]
     pub xref_auto_watch: bool,
+    #[serde(default)]
+    pub proxy_enabled: bool,
+    #[serde(default = "default_proxy_kind")]
+    pub proxy_kind: String,
+    #[serde(default)]
+    pub proxy_url: String,
+    #[serde(default)]
+    pub proxy_pac_url: String,
+    #[serde(default = "default_proxy_rule")]
+    pub proxy_rule: String,
+    #[serde(default)]
+    pub icloud_accounts: Vec<IcloudAccount>,
 }
 
 fn default_mode() -> String {
@@ -586,6 +613,22 @@ pub(crate) fn default_xref_scope() -> String {
 
 pub(crate) fn default_xref_parent_levels() -> u32 {
     1
+}
+
+pub(crate) fn default_proxy_kind() -> String {
+    "http".into()
+}
+
+pub(crate) fn normalize_proxy_kind(raw: &str) -> String {
+    crate::proxy::normalize_proxy_kind(raw)
+}
+
+pub(crate) fn default_proxy_rule() -> String {
+    "global".into()
+}
+
+pub(crate) fn normalize_proxy_rule(raw: &str) -> String {
+    crate::proxy::normalize_proxy_rule(raw)
 }
 
 pub(crate) fn normalize_xref_scope(raw: &str) -> String {
@@ -634,7 +677,8 @@ pub fn default_vad_silence_ms() -> u32 {
 pub fn normalize_speech_key(raw: &str, fallback: &str) -> String {
     let trimmed = raw.trim();
     if trimmed.is_empty() {
-        fallback.to_string()
+        let _ = fallback;
+        String::new()
     } else {
         trimmed.to_string()
     }
@@ -715,6 +759,10 @@ fn default_schedule_display() -> String {
     "right".into()
 }
 
+fn default_lifecycle_display() -> String {
+    "schedule".into()
+}
+
 fn default_task_spacing() -> String {
     "4px".into()
 }
@@ -727,6 +775,14 @@ pub fn normalize_schedule_display(raw: &str) -> String {
     match raw.trim() {
         "above" | "below" | "left" | "hide" => raw.trim().to_string(),
         _ => default_schedule_display(),
+    }
+}
+
+pub fn normalize_lifecycle_display(raw: &str) -> String {
+    match raw.trim() {
+        "none" | "hide" => "none".into(),
+        "all" | "show-all" | "show_all" => "all".into(),
+        _ => default_lifecycle_display(),
     }
 }
 
@@ -872,6 +928,7 @@ impl Default for AppConfig {
             task_numbering: default_task_numbering(),
             task_numbering_restart: false,
             task_numbering_reversed: false,
+            task_numbering_prefixed: true,
             remember_view_state: true,
             indent: default_indent(),
             tab_size: default_tab_size(),
@@ -881,6 +938,7 @@ impl Default for AppConfig {
             body_margin: default_margin(),
             line_height: String::new(),
             schedule_display: default_schedule_display(),
+            lifecycle_display: default_lifecycle_display(),
             task_spacing: default_task_spacing(),
             media_dir: default_media(),
             locale: default_locale(),
@@ -963,6 +1021,12 @@ impl Default for AppConfig {
             xref_scope: default_xref_scope(),
             xref_parent_levels: default_xref_parent_levels(),
             xref_auto_watch: false,
+            proxy_enabled: false,
+            proxy_kind: default_proxy_kind(),
+            proxy_url: String::new(),
+            proxy_pac_url: String::new(),
+            proxy_rule: default_proxy_rule(),
+            icloud_accounts: Vec::new(),
         }
     }
 }
@@ -1004,7 +1068,7 @@ pub fn normalize_shortcut(raw: &str) -> String {
         })
         .collect();
     if parts.is_empty() {
-        return default_shortcut();
+        return String::new();
     }
     let key = parts.pop().unwrap_or_default();
     parts.push(key);
@@ -1012,7 +1076,12 @@ pub fn normalize_shortcut(raw: &str) -> String {
 }
 
 pub fn display_shortcut(raw: &str) -> String {
-    normalize_shortcut(raw).replace("Super+", "Win+")
+    let n = normalize_shortcut(raw);
+    if n.is_empty() {
+        n
+    } else {
+        n.replace("Super+", "Win+")
+    }
 }
 
 pub fn load_config() -> AppConfig {
@@ -1032,9 +1101,9 @@ pub fn load_config() -> AppConfig {
             if cfg.changelog_file.trim().is_empty() {
                 cfg.changelog_file = default_changelog();
             }
-            if cfg.shortcut.trim().is_empty() || cfg.shortcut.trim() == "Ctrl+Alt+T" {
+            if cfg.shortcut.trim() == "Ctrl+Alt+T" {
                 cfg.shortcut = default_shortcut();
-            } else {
+            } else if !cfg.shortcut.trim().is_empty() {
                 cfg.shortcut = normalize_shortcut(&cfg.shortcut);
             }
             if !text.contains("\"printers\"") || cfg.printers.is_empty() {
@@ -1051,6 +1120,10 @@ pub fn load_config() -> AppConfig {
             }
             cfg.hide_closed = !cfg.show_closed;
             cfg.look = normalize_look(&cfg.look);
+            cfg.schedule_display = normalize_schedule_display(&cfg.schedule_display);
+            cfg.lifecycle_display = normalize_lifecycle_display(&cfg.lifecycle_display);
+            cfg.proxy_kind = normalize_proxy_kind(&cfg.proxy_kind);
+            cfg.proxy_rule = normalize_proxy_rule(&cfg.proxy_rule);
             cfg.recent_files.retain(|path| !path.trim().is_empty());
             cfg.recent_files.truncate(12);
             apply_env_asr_defaults(&mut cfg);

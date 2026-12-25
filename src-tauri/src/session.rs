@@ -42,10 +42,17 @@ pub(crate) struct SettingsDto {
     pub(crate) task_numbering: String,
     pub(crate) task_numbering_restart: bool,
     pub(crate) task_numbering_reversed: bool,
+    pub(crate) task_numbering_prefixed: bool,
+    pub(crate) task_order_levels: std::collections::BTreeMap<String, String>,
+    pub(crate) task_group_levels: std::collections::BTreeMap<String, String>,
+    pub(crate) task_numbering_levels: std::collections::BTreeMap<String, String>,
+    pub(crate) task_numbering_restart_levels: std::collections::BTreeMap<String, bool>,
+    pub(crate) task_numbering_reversed_levels: std::collections::BTreeMap<String, bool>,
     pub(crate) remember_view_state: bool,
     pub(crate) file_mode: Option<String>,
     pub(crate) file_sidebar: Option<String>,
     pub(crate) file_sidebar_compact: Option<bool>,
+    pub(crate) file_outline_numbering: Option<bool>,
     pub(crate) file_css: Option<String>,
     pub(crate) indent: String,
     pub(crate) tab_size: String,
@@ -55,6 +62,7 @@ pub(crate) struct SettingsDto {
     pub(crate) body_margin: String,
     pub(crate) line_height: String,
     pub(crate) schedule_display: String,
+    pub(crate) lifecycle_display: String,
     pub(crate) task_spacing: String,
     pub(crate) media_dir: String,
     pub(crate) locale: String,
@@ -134,6 +142,11 @@ pub(crate) struct SettingsDto {
     pub(crate) xref_scope: String,
     pub(crate) xref_parent_levels: u32,
     pub(crate) xref_auto_watch: bool,
+    pub(crate) proxy_enabled: bool,
+    pub(crate) proxy_kind: String,
+    pub(crate) proxy_url: String,
+    pub(crate) proxy_pac_url: String,
+    pub(crate) proxy_rule: String,
 }
 
 #[derive(Clone, Serialize)]
@@ -248,10 +261,17 @@ impl Session {
             task_numbering: cfg.task_numbering.clone(),
             task_numbering_restart: cfg.task_numbering_restart,
             task_numbering_reversed: cfg.task_numbering_reversed,
+            task_numbering_prefixed: cfg.task_numbering_prefixed,
+            task_order_levels: Default::default(),
+            task_group_levels: Default::default(),
+            task_numbering_levels: Default::default(),
+            task_numbering_restart_levels: Default::default(),
+            task_numbering_reversed_levels: Default::default(),
             look: cfg.look.clone(),
             file_mode: None,
             file_sidebar: None,
             file_sidebar_compact: None,
+            file_outline_numbering: None,
             file_css: None,
         };
         let mut resolved_task = crate::filestate::resolve_task_settings(
@@ -264,6 +284,7 @@ impl Session {
         if let Some(in_mem) = tab.view_overrides.get(view_key) {
             resolved_task.apply_override(in_mem);
         }
+        resolved_task.apply_override(&crate::filestate::parse_file_header_task_settings(&tab.content));
         DocumentDto {
             path: tab.path.as_ref().map(|p| p.display().to_string()),
             content: tab.content.clone(),
@@ -304,10 +325,17 @@ impl Session {
                 task_numbering: resolved_task.task_numbering,
                 task_numbering_restart: resolved_task.task_numbering_restart,
                 task_numbering_reversed: resolved_task.task_numbering_reversed,
+                task_numbering_prefixed: resolved_task.task_numbering_prefixed,
+                task_order_levels: string_level_map(&resolved_task.task_order_levels),
+                task_group_levels: string_level_map(&resolved_task.task_group_levels),
+                task_numbering_levels: string_level_map(&resolved_task.task_numbering_levels),
+                task_numbering_restart_levels: string_level_map(&resolved_task.task_numbering_restart_levels),
+                task_numbering_reversed_levels: string_level_map(&resolved_task.task_numbering_reversed_levels),
                 remember_view_state: cfg.remember_view_state,
                 file_mode: resolved_task.file_mode,
                 file_sidebar: resolved_task.file_sidebar,
                 file_sidebar_compact: resolved_task.file_sidebar_compact,
+                file_outline_numbering: resolved_task.file_outline_numbering,
                 file_css: resolved_task.file_css,
                 indent: cfg.indent.clone(),
                 tab_size: cfg.tab_size.clone(),
@@ -317,6 +345,7 @@ impl Session {
                 body_margin: cfg.body_margin.clone(),
                 line_height: cfg.line_height.clone(),
                 schedule_display: cfg.schedule_display.clone(),
+                lifecycle_display: cfg.lifecycle_display.clone(),
                 task_spacing: cfg.task_spacing.clone(),
                 media_dir: cfg.media_dir.clone(),
                 locale: cfg.locale.clone(),
@@ -400,6 +429,11 @@ impl Session {
                 xref_scope: crate::config::normalize_xref_scope(&cfg.xref_scope),
                 xref_parent_levels: cfg.xref_parent_levels.clamp(1, 10),
                 xref_auto_watch: cfg.xref_auto_watch,
+                proxy_enabled: cfg.proxy_enabled,
+                proxy_kind: crate::config::normalize_proxy_kind(&cfg.proxy_kind),
+                proxy_url: cfg.proxy_url.clone(),
+                proxy_pac_url: cfg.proxy_pac_url.clone(),
+                proxy_rule: crate::config::normalize_proxy_rule(&cfg.proxy_rule),
             },
             window: window.clone(),
             recents: cfg.recent_files.clone(),
@@ -468,6 +502,9 @@ pub(crate) fn attach_watch(app: &AppHandle, tab: &mut Tab) {
     let Some(path) = tab.path.clone() else {
         return;
     };
+    if crate::volume::is_virtual_path(&path) {
+        return;
+    }
     let handle = app.clone();
     match watch_path(&path, move || {
         on_disk_change(&handle);
@@ -485,6 +522,9 @@ pub(crate) fn on_disk_change(app: &AppHandle) {
         let Some(path) = tab.path.clone() else {
             continue;
         };
+        if crate::volume::is_virtual_path(&path) {
+            continue;
+        }
         let Ok(text) = read_text(&path) else {
             continue;
         };
@@ -519,6 +559,9 @@ pub(crate) fn on_disk_change(app: &AppHandle) {
 }
 
 pub(crate) fn abs_path(path: PathBuf) -> Result<PathBuf, String> {
+    if crate::volume::is_virtual_path(&path) {
+        return Ok(path);
+    }
     if path.is_absolute() {
         Ok(path)
     } else {
@@ -529,10 +572,11 @@ pub(crate) fn abs_path(path: PathBuf) -> Result<PathBuf, String> {
 }
 
 pub(crate) fn load_tab(id: u64, path: PathBuf) -> Result<Tab, String> {
-    if path.is_dir() {
-        return Err(tr("{path}: is a directory").replace("{path}", &path.display().to_string()));
+    let shown = path.display().to_string();
+    if crate::volume::is_dir(&shown) {
+        return Err(tr("{path}: is a directory").replace("{path}", &shown));
     }
-    if !path.exists() {
+    if !crate::volume::exists(&shown) {
         atomic_write(&path, "")?;
     }
     let content = read_text(&path)?;
@@ -840,6 +884,10 @@ pub(crate) fn unique_media_name(dir: &Path, name: &str) -> PathBuf {
         }
     }
     dir.join(format!("{stem}-dup{ext}"))
+}
+
+fn string_level_map<T: Clone>(map: &std::collections::BTreeMap<u8, T>) -> std::collections::BTreeMap<String, T> {
+    map.iter().map(|(k, v)| (k.to_string(), v.clone())).collect()
 }
 
 pub(crate) fn mime_for(path: &Path) -> &'static str {
