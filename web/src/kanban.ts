@@ -46,28 +46,38 @@ function extractBoardCards(content: string): BoardCard[] {
   const lines = content.split("\n");
   let inFence = false;
   const numberingMode = rt.doc.settings.task_numbering || "none";
-  const restartRoot = rt.doc.settings.task_numbering_restart !== false;
+  const restartRoot = Boolean(rt.doc.settings.task_numbering_restart);
   let rootSeq = 0;
-  const stack: { indent: number; count: number }[] = [];
-  let prevWasTask = false;
+  const stack: { indent: number; count: number; currentIsTask: boolean }[] = [];
 
   lines.forEach((raw, idx) => {
     const trimmed = raw.trimStart();
     if (trimmed.startsWith("```") || trimmed.startsWith("~~~")) {
       inFence = !inFence;
-      prevWasTask = false;
+      stack.length = 0;
+      if (restartRoot) rootSeq = 0;
       return;
     }
     if (inFence) return;
+    const indent = raw.length - trimmed.length;
     const mark = markOnLine(content, idx + 1);
     if (!mark) {
-      if (trimmed.length > 0) prevWasTask = false;
+      if (trimmed.length === 0) return;
+      const isListLine = /^(?:>\s*)*(?:[-+*]|\d+[.)])\s/.test(trimmed);
+      if (isListLine) {
+        while (stack.length > 0 && stack[stack.length - 1].indent > indent) {
+          stack.pop();
+        }
+        if (stack.length > 0 && stack[stack.length - 1].indent === indent) {
+          stack[stack.length - 1].currentIsTask = false;
+        } else {
+          stack.push({ indent, count: 0, currentIsTask: false });
+        }
+      } else if (stack.length === 0 || indent <= stack[0].indent) {
+        stack.length = 0;
+        if (restartRoot) rootSeq = 0;
+      }
       return;
-    }
-    const indent = raw.length - trimmed.length;
-    if (!prevWasTask && indent === 0 && restartRoot) {
-      rootSeq = 0;
-      stack.length = 0;
     }
     while (stack.length > 0 && stack[stack.length - 1].indent > indent) {
       stack.pop();
@@ -77,17 +87,29 @@ function extractBoardCards(content: string): BoardCard[] {
       if (stack.length === 0 || stack[stack.length - 1].indent < indent) {
         if (stack.length === 0) {
           rootSeq += 1;
-          stack.push({ indent, count: rootSeq });
+          stack.push({ indent, count: rootSeq, currentIsTask: true });
         } else {
-          stack.push({ indent, count: 1 });
+          stack.push({ indent, count: 1, currentIsTask: true });
         }
       } else {
-        stack[stack.length - 1].count += 1;
-        if (stack.length === 1) rootSeq = stack[0].count;
+        const top = stack[stack.length - 1];
+        if (stack.length === 1) {
+          rootSeq += 1;
+          top.count = rootSeq;
+        } else {
+          top.count += 1;
+        }
+        top.currentIsTask = true;
       }
-      num = `${stack.map((s) => s.count).join(".")}.`;
+      let startIdx = stack.length - 1;
+      while (startIdx > 0 && stack[startIdx - 1].currentIsTask) {
+        startIdx -= 1;
+      }
+      num = `${stack
+        .slice(startIdx)
+        .map((s) => s.count)
+        .join(".")}.`;
     }
-    prevWasTask = true;
     const body = raw.replace(/^\s*(?:>\s*)*(?:[-+*]|\d+[.)])\s+\[[ xX\-/]\]\s*/, "");
     const suffix = parseTaskSuffix(body);
     const ext = parseTaskExtensionsFromFields(suffix.fields);

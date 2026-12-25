@@ -226,7 +226,6 @@ function numberTaskList(
   mode: "source" | "sequence",
   prefix: string,
   startNum: number,
-  restartNested = true,
 ): number {
   const directLis = [...list.children].filter(
     (c): c is HTMLElement => c instanceof HTMLElement && c.tagName === "LI",
@@ -243,7 +242,6 @@ function numberTaskList(
     ? Math.max(...orderedTasks.map((_, idx) => `${prefix}${startNum + idx}.`.length))
     : 0;
 
-  let next = startNum + orderedTasks.length;
   for (const li of directLis) {
     const childLists = [...li.children].filter(
       (c): c is HTMLElement => c instanceof HTMLElement && (c.tagName === "UL" || c.tagName === "OL"),
@@ -253,16 +251,18 @@ function numberTaskList(
       const numStr = `${prefix}${rank}`;
       insertTaskNumber(li, `${numStr}.`, widthCh);
       for (const childList of childLists) {
-        numberTaskList(childList, mode, `${numStr}.`, 1, true);
+        numberTaskList(childList, mode, `${numStr}.`, 1);
       }
     } else {
+      // Nested task sublists under a non-task list item always start at 1
+      // and must not advance the outer/root task counter.
       for (const childList of childLists) {
-        next = numberTaskList(childList, mode, prefix, restartNested ? 1 : next, restartNested);
+        numberTaskList(childList, mode, "", 1);
       }
     }
   }
 
-  return next;
+  return startNum + orderedTasks.length;
 }
 
 function applyTaskNumbering(
@@ -284,6 +284,6 @@ function applyTaskNumbering(
     const hasAnyTask = Boolean(list.querySelector("li.task-item"));
     if (!hasAnyTask) continue;
     const start = restartPerList ? 1 : nextRoot;
-    nextRoot = numberTaskList(list, mode, "", start, restartPerList);
+    nextRoot = numberTaskList(list, mode, "", start);
   }
 }

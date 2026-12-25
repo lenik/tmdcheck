@@ -152,7 +152,7 @@ function urgencyBucket(kind: SchedKind): { rank: number; label: string } {
 function taskNumFor(t: EnrichedTask): string {
   const mode = rt.doc.settings.task_numbering || "none";
   if (mode === "none") return "";
-  const restart = rt.doc.settings.task_numbering_restart !== false;
+  const restart = Boolean(rt.doc.settings.task_numbering_restart);
   return (restart ? t.num_restart : t.num_cont) || "";
 }
 

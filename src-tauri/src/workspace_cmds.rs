@@ -134,29 +134,60 @@ pub(crate) fn extract_tasks_from_text(
     text: &str,
     out: &mut Vec<AgendaTaskDto>,
 ) {
+    // Each stack entry tracks (indent, task_count_at_level, current_item_is_task).
     let mut in_fence: Option<(char, usize)> = None;
     let mut root_restart: usize = 0;
-    let mut stack_restart: Vec<(usize, usize)> = Vec::new();
+    let mut stack_restart: Vec<(usize, usize, bool)> = Vec::new();
     let mut root_cont: usize = 0;
-    let mut stack_cont: Vec<(usize, usize)> = Vec::new();
-    let mut prev_was_task = false;
+    let mut stack_cont: Vec<(usize, usize, bool)> = Vec::new();
+
+    let push_non_task_list = |stack: &mut Vec<(usize, usize, bool)>, indent: usize| {
+        while stack.last().map(|(ind, _, _)| *ind > indent).unwrap_or(false) {
+            stack.pop();
+        }
+        if let Some(last) = stack.last_mut() {
+            if last.0 == indent {
+                last.2 = false;
+                return;
+            }
+        }
+        stack.push((indent, 0, false));
+    };
+
+    let clear_on_non_list = |stack: &mut Vec<(usize, usize, bool)>, root: Option<&mut usize>, indent: usize| {
+        if stack.is_empty() || indent <= stack[0].0 {
+            stack.clear();
+            if let Some(r) = root {
+                *r = 0;
+            }
+        }
+    };
+
     for (idx, line) in text.lines().enumerate() {
         let trimmed = line.trim_start();
+        let indent = line.len() - trimmed.len();
         if let Some((ch, len)) = in_fence {
             let count = trimmed.chars().take_while(|c| *c == ch).count();
             if count >= len && trimmed[count..].trim().is_empty() {
                 in_fence = None;
             }
-            prev_was_task = false;
+            stack_restart.clear();
+            root_restart = 0;
+            stack_cont.clear();
             continue;
         } else if trimmed.starts_with("```") || trimmed.starts_with("~~~") {
             let ch = trimmed.chars().next().unwrap();
             let count = trimmed.chars().take_while(|c| *c == ch).count();
             if count >= 3 {
                 in_fence = Some((ch, count));
-                prev_was_task = false;
+                stack_restart.clear();
+                root_restart = 0;
+                stack_cont.clear();
                 continue;
             }
+        }
+        if trimmed.is_empty() {
+            continue;
         }
         // Strip optional blockquote prefixes and bullet / numbered list prefix
         let mut s = trimmed;
@@ -172,15 +203,13 @@ pub(crate) fn extract_tasks_from_text(
                 if (sep == b'.' || sep == b')') && s.as_bytes().get(digits + 1) == Some(&b' ') {
                     &s[digits + 2..]
                 } else {
-                    if !trimmed.is_empty() {
-                        prev_was_task = false;
-                    }
+                    clear_on_non_list(&mut stack_restart, Some(&mut root_restart), indent);
+                    clear_on_non_list(&mut stack_cont, None, indent);
                     continue;
                 }
             } else {
-                if !trimmed.is_empty() {
-                    prev_was_task = false;
-                }
+                clear_on_non_list(&mut stack_restart, Some(&mut root_restart), indent);
+                clear_on_non_list(&mut stack_cont, None, indent);
                 continue;
             }
         };
@@ -193,36 +222,41 @@ pub(crate) fn extract_tasks_from_text(
                 b'-' => "closed",
                 b'/' => "canceled",
                 _ => {
-                    prev_was_task = false;
+                    push_non_task_list(&mut stack_restart, indent);
+                    push_non_task_list(&mut stack_cont, indent);
                     continue;
                 }
             };
-            let indent = line.len() - trimmed.len();
-            if !prev_was_task && indent == 0 {
-                root_restart = 0;
-                stack_restart.clear();
-            }
-            let step = |stack: &mut Vec<(usize, usize)>, root: &mut usize| -> String {
-                while stack.last().map(|(ind, _)| *ind > indent).unwrap_or(false) {
+            let step = |stack: &mut Vec<(usize, usize, bool)>, root: &mut usize| -> String {
+                while stack.last().map(|(ind, _, _)| *ind > indent).unwrap_or(false) {
                     stack.pop();
                 }
-                if stack.last().map(|(ind, _)| *ind < indent).unwrap_or(true) {
+                if stack.last().map(|(ind, _, _)| *ind < indent).unwrap_or(true) {
                     if stack.is_empty() {
                         *root += 1;
-                        stack.push((indent, *root));
+                        stack.push((indent, *root, true));
                     } else {
-                        stack.push((indent, 1));
+                        stack.push((indent, 1, true));
                     }
-                } else if let Some(last) = stack.last_mut() {
-                    last.1 += 1;
-                    let val = last.1;
-                    if stack.len() == 1 {
-                        *root = val;
+                } else {
+                    let is_root = stack.len() == 1;
+                    if let Some(last) = stack.last_mut() {
+                        if is_root {
+                            *root += 1;
+                            last.1 = *root;
+                        } else {
+                            last.1 += 1;
+                        }
+                        last.2 = true;
                     }
                 }
-                let mut s = stack
+                let mut start_idx = stack.len() - 1;
+                while start_idx > 0 && stack[start_idx - 1].2 {
+                    start_idx -= 1;
+                }
+                let mut s = stack[start_idx..]
                     .iter()
-                    .map(|(_, c)| c.to_string())
+                    .map(|(_, c, _)| c.to_string())
                     .collect::<Vec<_>>()
                     .join(".");
                 s.push('.');
@@ -230,7 +264,6 @@ pub(crate) fn extract_tasks_from_text(
             };
             let num_restart = step(&mut stack_restart, &mut root_restart);
             let num_cont = step(&mut stack_cont, &mut root_cont);
-            prev_was_task = true;
             let body = rest[3..].trim().to_string();
             out.push(AgendaTaskDto {
                 path: path.to_string(),
@@ -242,8 +275,9 @@ pub(crate) fn extract_tasks_from_text(
                 num_restart,
                 num_cont,
             });
-        } else if !trimmed.is_empty() {
-            prev_was_task = false;
+        } else {
+            push_non_task_list(&mut stack_restart, indent);
+            push_non_task_list(&mut stack_cont, indent);
         }
     }
 }
@@ -695,5 +729,43 @@ mod tests {
         assert_eq!(out[1].mark, "done");
         assert_eq!(out[2].line, 7);
         assert_eq!(out[2].mark, "closed");
+    }
+
+    #[test]
+    fn nested_tasks_under_non_task_parent_do_not_advance_root_numbering() {
+        let src = "\
+Ordinary Numbers
+- dummy parent
+  - [ ] nlks
+  - [ ] da
+  - [ ] zxcsaf
+
+Tasks with numbers
+- [ ] renames
+- [ ] tmdcheck
+  - start size
+- dummy 2
+  - [ ] sub a
+  - [ ] sub b
+- [ ] uxptools
+  - [ ] child 1
+";
+        let mut out = Vec::new();
+        extract_tasks_from_text("/a.tmd", "a.tmd", src, &mut out);
+        let cont: Vec<(&str, &str)> = out.iter().map(|t| (t.text.as_str(), t.num_cont.as_str())).collect();
+        assert_eq!(
+            cont,
+            vec![
+                ("nlks", "1."),
+                ("da", "2."),
+                ("zxcsaf", "3."),
+                ("renames", "1."),
+                ("tmdcheck", "2."),
+                ("sub a", "1."),
+                ("sub b", "2."),
+                ("uxptools", "3."),
+                ("child 1", "3.1."),
+            ]
+        );
     }
 }
