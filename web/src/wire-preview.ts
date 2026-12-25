@@ -828,7 +828,7 @@ rt.navEl.addEventListener("keydown", (event) => {
 
 rt.navEl.addEventListener("click", (event) => {
   const mode = (event.target as HTMLElement).closest<HTMLElement>("[data-nav-mode]")?.dataset.navMode;
-  if (mode === "tree" || mode === "places" || mode === "outline") {
+  if (mode === "tree" || mode === "folder" || mode === "places" || mode === "outline") {
     rt.navMode = mode;
     void paintNav();
     return;

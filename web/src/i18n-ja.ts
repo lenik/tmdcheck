@@ -294,7 +294,7 @@ export const ja: Partial<Messages> = {
   about: "バージョン情報",
   aboutBlurb: "Todo-Markdown アプレットおよびエディター。",
   version: "バージョン",
-  versionInfo: "バージョン情報を表示",
+  versionInfo: "履歴",
   versionHistory: "更新履歴",
   menuFile: "ファイル",
   menuEdit: "編集",

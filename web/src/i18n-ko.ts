@@ -294,7 +294,7 @@ export const ko: Partial<Messages> = {
   about: "정보",
   aboutBlurb: "Todo-Markdown 애플릿 및 편집기.",
   version: "버전",
-  versionInfo: "버전 정보 보기",
+  versionInfo: "기록",
   versionHistory: "버전 기록",
   menuFile: "파일",
   menuEdit: "편집",

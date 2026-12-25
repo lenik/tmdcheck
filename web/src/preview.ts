@@ -1146,12 +1146,71 @@ function normalizeOrderedSublists(source: string): string {
   return changed ? lines.join("\n") : source;
 }
 
+function stripHtmlComments(source: string): string {
+  if (!source.includes("<!--")) return source;
+  const lines = source.split("\n");
+  let inFence = false;
+  let inComment = false;
+  const out: string[] = [];
+  for (const line of lines) {
+    const trimmed = line.trimStart();
+    if (!inComment && (trimmed.startsWith("```") || trimmed.startsWith("~~~"))) {
+      inFence = !inFence;
+      out.push(line);
+      continue;
+    }
+    if (inFence) {
+      out.push(line);
+      continue;
+    }
+    if (inComment) {
+      const end = line.indexOf("-->");
+      if (end < 0) {
+        out.push("");
+        continue;
+      }
+      inComment = false;
+      const rest = line.slice(end + 3);
+      out.push(rest.trim() ? rest : "");
+      continue;
+    }
+    if (!line.includes("<!--")) {
+      out.push(line);
+      continue;
+    }
+    let res = "";
+    let i = 0;
+    let inCode = false;
+    while (i < line.length) {
+      if (line[i] === "`") {
+        inCode = !inCode;
+        res += line[i];
+        i += 1;
+        continue;
+      }
+      if (!inCode && line.startsWith("<!--", i)) {
+        const end = line.indexOf("-->", i + 4);
+        if (end >= 0) {
+          i = end + 3;
+          continue;
+        }
+        inComment = true;
+        break;
+      }
+      res += line[i];
+      i += 1;
+    }
+    out.push(res);
+  }
+  return out.join("\n");
+}
+
 export function renderPreview(source: string, ext = true, prefs: PreviewRenderPrefs = {}): string {
   if (!source.trim()) {
     return "";
   }
   md.set({ breaks: Boolean(prefs.preserveWhitespace) });
-  return md.render(normalizeOrderedSublists(source), { ext, prefs, _eqNum: 0 });
+  return md.render(stripHtmlComments(normalizeOrderedSublists(source)), { ext, prefs, _eqNum: 0 });
 }
 
 export function renderPreviewBlock(
@@ -1162,7 +1221,7 @@ export function renderPreviewBlock(
 ): string {
   if (!blockRaw.trim()) return "";
   md.set({ breaks: Boolean(prefs.preserveWhitespace) });
-  const html = md.render(normalizeOrderedSublists(blockRaw), { ext, prefs, _eqNum: 0 });
+  const html = md.render(stripHtmlComments(normalizeOrderedSublists(blockRaw)), { ext, prefs, _eqNum: 0 });
   const delta = startLine - 1;
   if (delta === 0) return html;
   return html.replace(/\bdata-line(-end)?="(\d+)"/g, (_m, end, num) => {

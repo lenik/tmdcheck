@@ -241,6 +241,7 @@ pub fn run() {
             window_toggle_fullscreen,
             window_set_fullscreen,
             list_dir,
+            list_folder_docs,
             places,
             project_root,
             list_project_files,

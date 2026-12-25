@@ -294,7 +294,7 @@ export const fr: Partial<Messages> = {
   about: "À propos",
   aboutBlurb: "Applet et éditeur todo-markdown.",
   version: "Version",
-  versionInfo: "Afficher les infos de version",
+  versionInfo: "Historique",
   versionHistory: "Historique des versions",
   menuFile: "Fichier",
   menuEdit: "Édition",

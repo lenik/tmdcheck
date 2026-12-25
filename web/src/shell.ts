@@ -82,6 +82,7 @@ rt.app.innerHTML = `
         <div class="nav-tools">
           <div class="nav-modes">
             <button type="button" data-nav-mode="tree" id="nav-tree"></button>
+            <button type="button" data-nav-mode="folder" id="nav-folder"></button>
             <button type="button" data-nav-mode="places" id="nav-places"></button>
             <button type="button" data-nav-mode="outline" id="nav-outline"></button>
           </div>
@@ -92,6 +93,7 @@ rt.app.innerHTML = `
           </div>
         </div>
       </aside>
+      <div class="nav-splitter" id="nav-splitter" hidden></div>
       <div class="main-col">
         <div class="tabs" id="tabs"></div>
         <div class="banner" id="banner">

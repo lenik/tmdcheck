@@ -267,6 +267,7 @@ export function menuItems(id: string): MenuItem[] {
         act: "nav-menu",
         submenu: [
           { label: rt.t.navTree, act: "nav-files", accel: "Alt+Shift+F", checked: rt.navOpen && rt.navMode === "tree" },
+          { label: rt.t.navFolder, act: "nav-folder", checked: rt.navOpen && rt.navMode === "folder" },
           { label: rt.t.navPlaces, act: "nav-places", accel: "Alt+Shift+P", checked: rt.navOpen && rt.navMode === "places" },
           { label: rt.t.navOutline, act: "nav-outline", accel: "Alt+Shift+H", checked: rt.navOpen && rt.navMode === "outline" },
         ],
@@ -702,6 +703,7 @@ export function runMenuAct(act: string): void {
     const nextVal = !rt.doc.settings.task_numbering_reversed;
     rt.doc.settings.task_numbering_reversed = nextVal;
     paintPreview(true);
+    void paintNav();
     void invoke<DocumentDto>("save_settings", { patch: { task_numbering_reversed: nextVal } }).then((next) => applyDoc(next, false));
     return;
   }
@@ -763,8 +765,15 @@ export function runMenuAct(act: string): void {
     }
   }
   if (act === "nav") toggleNav();
-  if (act === "nav-files" || act === "nav-places" || act === "nav-outline") {
-    const nextMode = act === "nav-files" ? "tree" : act === "nav-places" ? "places" : "outline";
+  if (act === "nav-files" || act === "nav-folder" || act === "nav-places" || act === "nav-outline") {
+    const nextMode =
+      act === "nav-files"
+        ? "tree"
+        : act === "nav-folder"
+          ? "folder"
+          : act === "nav-places"
+            ? "places"
+            : "outline";
     if (rt.navOpen && rt.navMode === nextMode) {
       rt.navOpen = false;
       void paintNav();

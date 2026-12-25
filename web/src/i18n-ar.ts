@@ -294,7 +294,7 @@ export const ar: Partial<Messages> = {
   about: "حول",
   aboutBlurb: "تطبيق ومحرر todo-markdown.",
   version: "الإصدار",
-  versionInfo: "عرض معلومات الإصدار",
+  versionInfo: "السجل",
   versionHistory: "سجل الإصدارات",
   menuFile: "ملف",
   menuEdit: "تحرير",

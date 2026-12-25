@@ -205,6 +205,37 @@ export function organizePreviewTasks(root: HTMLElement): void {
   }
 
   applyTaskNumbering(root, numbering, restartPerList, reversed);
+  applyOrderedListReversed(root, reversed);
+}
+
+function applyOrderedListReversed(root: HTMLElement, reversed: boolean): void {
+  root.querySelectorAll<HTMLOListElement>("ol").forEach((ol) => {
+    // Only apply HTML <ol reversed> to ordinary ordered lists (task lists use .task-num)
+    const hasDirectTask = [...ol.children].some(
+      (c) => c instanceof HTMLElement && c.tagName === "LI" && c.classList.contains("task-item"),
+    );
+    if (hasDirectTask) return;
+    if (ol.dataset.origStart === undefined) {
+      ol.dataset.origStart = ol.getAttribute("start") ?? "";
+    }
+    const origStart = ol.dataset.origStart ? Number(ol.dataset.origStart) : null;
+    if (reversed) {
+      ol.reversed = true;
+      const count = [...ol.children].filter((c) => c instanceof HTMLElement && c.tagName === "LI").length;
+      if (origStart !== null && Number.isFinite(origStart) && origStart !== 1 && count > 0) {
+        ol.setAttribute("start", String(origStart + count - 1));
+      } else {
+        ol.removeAttribute("start");
+      }
+    } else {
+      ol.reversed = false;
+      if (origStart !== null && Number.isFinite(origStart)) {
+        ol.setAttribute("start", String(origStart));
+      } else {
+        ol.removeAttribute("start");
+      }
+    }
+  });
 }
 
 function explicitOlStart(list: HTMLElement): number | null {

@@ -46,6 +46,13 @@ tmdcheck (0.3.0) trixie; urgency=medium
     incrementing by 1); add Reversed toggle under Task Numbering
     (numbering 1 from the last) without affecting ordinary ordered lists
     or heading numbers
+  * Side bar Folder view, resizable splitter, comments & Reversed
+    extension: extend Reversed numbering to ordinary ordered lists and
+    Outline headers; rename About dialog button to History; add
+    draggable side-bar/content splitter persisted in localStorage;
+    suppress rendering of HTML comments (<!-- ... -->) outside code; add
+    Side Bar Folder view listing sibling documents with their first
+    header icon as document icon and document title below filename
   * Design swap & strict Undo/Redo: fix Alt+Up/Alt+Down caret jump in
     Design mode (keep caret inside <p> instead of trailing <li> newline,
     serialize swap/duplicate, swap sibling subtrees preserving loose

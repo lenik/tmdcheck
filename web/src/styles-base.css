@@ -221,11 +221,12 @@ body.editor-fullscreen .main-col {
 }
 
 .nav-pane {
-  flex: 0 0 220px;
+  flex: 0 0 var(--nav-width, 220px);
   display: flex;
   flex-direction: column;
-  width: 220px;
-  min-width: 0;
+  width: var(--nav-width, 220px);
+  min-width: 140px;
+  max-width: 520px;
   min-height: 0;
   border-right: 1px solid var(--line);
   background: var(--panel);
@@ -234,8 +235,86 @@ body.editor-fullscreen .main-col {
   font-synthesis-weight: none;
 }
 
-.nav-pane[hidden] {
+.nav-pane[hidden],
+.nav-splitter[hidden] {
   display: none;
+}
+
+.nav-splitter {
+  width: 5px;
+  flex: 0 0 5px;
+  margin-left: -2px;
+  cursor: col-resize;
+  background: transparent;
+  position: relative;
+  z-index: 6;
+}
+
+.nav-splitter:hover,
+.nav-splitter.dragging {
+  background: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+.nav-folder-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 6px 8px;
+  white-space: normal;
+  min-width: 0;
+}
+
+.nav-folder-icon {
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
+  border-radius: 4px;
+  object-fit: cover;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  margin-top: 1px;
+}
+
+.nav-folder-icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.nav-folder-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1 1 0;
+  gap: 1px;
+}
+
+.nav-folder-name {
+  font-size: 13px;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nav-folder-title {
+  font-size: 11px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nav-tree.nav-compact .nav-folder-row {
+  padding: 3px 6px;
+  gap: 6px;
+}
+
+.nav-tree.nav-compact .nav-folder-icon {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
 }
 
 .nav-tools {

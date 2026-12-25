@@ -713,6 +713,156 @@ pub(crate) async fn toggle_file_task(
     Ok(None)
 }
 
+#[derive(Debug, Clone, Serialize)]
+pub(crate) struct FolderDocDto {
+    pub name: String,
+    pub path: String,
+    pub title: String,
+    pub icon: Option<String>,
+}
+
+fn extract_doc_title_and_icon(text: &str) -> (String, Option<String>) {
+    let mut title = String::new();
+    let mut icon: Option<String> = None;
+    let mut in_fence = false;
+
+    for raw in text.lines() {
+        let trimmed = raw.trim_start();
+        if trimmed.starts_with("```") || trimmed.starts_with("~~~") {
+            in_fence = !in_fence;
+            continue;
+        }
+        if in_fence {
+            continue;
+        }
+        let hashes = trimmed.bytes().take_while(|&b| b == b'#').count();
+        if !(1..=6).contains(&hashes) {
+            continue;
+        }
+        let after = &trimmed[hashes..];
+        if !after.starts_with(' ') && !after.starts_with('\t') {
+            continue;
+        }
+        let heading = after.trim().trim_end_matches('#').trim();
+        if icon.is_none() {
+            if let Some(src) = extract_first_img_src(heading) {
+                icon = Some(src);
+            }
+        }
+        if title.is_empty() {
+            let cleaned = strip_inline_imgs_and_markup(heading);
+            if !cleaned.is_empty() {
+                title = cleaned;
+            }
+        }
+        if !title.is_empty() && icon.is_some() {
+            break;
+        }
+    }
+    (title, icon)
+}
+
+fn extract_first_img_src(s: &str) -> Option<String> {
+    // Markdown image: ![alt](src) or ![alt](<src>)
+    if let Some(bang) = s.find("![") {
+        if let Some(close_alt) = s[bang + 2..].find("](") {
+            let dest_start = bang + 2 + close_alt + 2;
+            let rest = &s[dest_start..];
+            if let Some(end_paren) = rest.find(')') {
+                let raw_dest = rest[..end_paren].trim();
+                let src = if let Some(inner) = raw_dest.strip_prefix('<').and_then(|x| x.split('>').next()) {
+                    inner.trim()
+                } else {
+                    raw_dest.split_whitespace().next().unwrap_or("")
+                };
+                if !src.is_empty() {
+                    return Some(src.to_string());
+                }
+            }
+        }
+    }
+    // HTML <img ... src="...">
+    let lower = s.to_ascii_lowercase();
+    if let Some(img_pos) = lower.find("<img") {
+        let rest = &s[img_pos..];
+        if let Some(end_tag) = rest.find('>') {
+            let tag = &rest[..end_tag];
+            let tag_lower = tag.to_ascii_lowercase();
+            if let Some(src_pos) = tag_lower.find("src=") {
+                let val_part = tag[src_pos + 4..].trim_start();
+                let src = if let Some(after_q) = val_part.strip_prefix('"') {
+                    after_q.split('"').next().unwrap_or("")
+                } else if let Some(after_q) = val_part.strip_prefix('\'') {
+                    after_q.split('\'').next().unwrap_or("")
+                } else {
+                    val_part.split_whitespace().next().unwrap_or("")
+                };
+                if !src.is_empty() {
+                    return Some(src.to_string());
+                }
+            }
+        }
+    }
+    None
+}
+
+fn strip_inline_imgs_and_markup(s: &str) -> String {
+    let mut out = s.to_string();
+    // Strip markdown images ![...](...){...}
+    while let Some(bang) = out.find("![") {
+        let Some(close_alt) = out[bang + 2..].find("](") else { break };
+        let dest_start = bang + 2 + close_alt + 2;
+        let Some(end_paren) = out[dest_start..].find(')') else { break };
+        let mut end = dest_start + end_paren + 1;
+        if out[end..].starts_with('{') {
+            if let Some(end_brace) = out[end..].find('}') {
+                end += end_brace + 1;
+            }
+        }
+        out.replace_range(bang..end, "");
+    }
+    // Strip HTML tags like <img ...>
+    while let Some(lt) = out.find('<') {
+        let Some(gt) = out[lt..].find('>') else { break };
+        out.replace_range(lt..lt + gt + 1, "");
+    }
+    out.replace(['*', '_', '`'], "").split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+#[tauri::command]
+pub(crate) fn list_folder_docs(dir: String) -> Result<Vec<FolderDocDto>, String> {
+    let root = PathBuf::from(&dir);
+    let rd = std::fs::read_dir(&root).map_err(|e| e.to_string())?;
+    let mut out = Vec::new();
+    for entry in rd.flatten() {
+        let path = entry.path();
+        if !path.is_file() {
+            continue;
+        }
+        let ext = path
+            .extension()
+            .and_then(|s| s.to_str())
+            .map(|s| s.to_ascii_lowercase());
+        if !matches!(ext.as_deref(), Some("md" | "tmd" | "markdown" | "mdown" | "mkd")) {
+            continue;
+        }
+        let name = path
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        let text = std::fs::read_to_string(&path).unwrap_or_default();
+        let (title, icon) = extract_doc_title_and_icon(&text);
+        out.push(FolderDocDto {
+            name,
+            path: path.to_string_lossy().into_owned(),
+            title,
+            icon,
+        });
+    }
+    out.sort_by(|a, b| a.name.to_ascii_lowercase().cmp(&b.name.to_ascii_lowercase()));
+    Ok(out)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

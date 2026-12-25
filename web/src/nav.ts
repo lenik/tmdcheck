@@ -130,11 +130,11 @@ export function expandToCurrent(): void {
 
 export type OutlineHeading = AstHeadingInfo;
 
-export function isNavCompact(mode: "tree" | "places" | "outline" = rt.navMode): boolean {
+export function isNavCompact(mode: "tree" | "folder" | "places" | "outline" = rt.navMode): boolean {
   return Boolean(rt.navCompact[mode]);
 }
 
-export function toggleNavCompact(mode: "tree" | "places" | "outline" = rt.navMode): void {
+export function toggleNavCompact(mode: "tree" | "folder" | "places" | "outline" = rt.navMode): void {
   rt.navCompact[mode] = !rt.navCompact[mode];
   try {
     localStorage.setItem(`tmdcheck-nav-compact-${mode}`, rt.navCompact[mode] ? "1" : "0");
@@ -174,18 +174,26 @@ function buildOutlineTree(headings: OutlineHeading[]): OutlineNode[] {
     }
     const parent = stack[stack.length - 1];
     const siblings = parent ? parent.children : roots;
-    const idx = siblings.length + 1;
-    const num = parent ? `${parent.num}${idx}.` : `${idx}.`;
     const node: OutlineNode = {
       ...h,
       hidx,
-      num,
+      num: "",
       depth: stack.length,
       children: [],
     };
     siblings.push(node);
     stack.push(node);
   });
+  const reversed = Boolean(rt.doc.settings.task_numbering_reversed);
+  const assignNums = (nodes: OutlineNode[], prefix: string) => {
+    const total = nodes.length;
+    nodes.forEach((n, i) => {
+      const idx = reversed ? total - i : i + 1;
+      n.num = `${prefix}${idx}.`;
+      if (n.children.length) assignNums(n.children, n.num);
+    });
+  };
+  assignNums(roots, "");
   return roots;
 }
 
@@ -279,27 +287,111 @@ export function refreshOutlineIfVisible(): void {
   }
 }
 
+type FolderDocDto = {
+  name: string;
+  path: string;
+  title: string;
+  icon: string | null;
+};
+
+let navSplitterWired = false;
+function wireNavSplitter(): void {
+  if (navSplitterWired) return;
+  const splitter = document.querySelector<HTMLElement>("#nav-splitter");
+  if (!splitter) return;
+  navSplitterWired = true;
+  try {
+    const saved = Number(localStorage.getItem("tmdcheck-nav-width") || "");
+    if (Number.isFinite(saved) && saved >= 140 && saved <= 520) {
+      rt.navEl.style.setProperty("--nav-width", `${saved}px`);
+    }
+  } catch {
+    /* ignore */
+  }
+  splitter.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    splitter.classList.add("dragging");
+    splitter.setPointerCapture(e.pointerId);
+    const startX = e.clientX;
+    const startW = rt.navEl.getBoundingClientRect().width || 220;
+    const onMove = (ev: PointerEvent) => {
+      const nextW = Math.max(140, Math.min(520, Math.round(startW + (ev.clientX - startX))));
+      rt.navEl.style.setProperty("--nav-width", `${nextW}px`);
+    };
+    const onUp = () => {
+      splitter.classList.remove("dragging");
+      splitter.removeEventListener("pointermove", onMove);
+      splitter.removeEventListener("pointerup", onUp);
+      splitter.removeEventListener("pointercancel", onUp);
+      const finalW = Math.round(rt.navEl.getBoundingClientRect().width);
+      if (finalW >= 140 && finalW <= 520) {
+        try {
+          localStorage.setItem("tmdcheck-nav-width", String(finalW));
+        } catch {
+          /* ignore */
+        }
+      }
+    };
+    splitter.addEventListener("pointermove", onMove);
+    splitter.addEventListener("pointerup", onUp);
+    splitter.addEventListener("pointercancel", onUp);
+  });
+}
+
+async function hydrateFolderIcons(): Promise<void> {
+  const imgs = rt.navBody.querySelectorAll<HTMLImageElement>("img.nav-folder-icon[data-icon-src]");
+  for (const img of imgs) {
+    const raw = img.dataset.iconSrc || "";
+    const docPath = img.dataset.docPath || "";
+    if (!raw || raw.startsWith("data:") || raw.startsWith("blob:") || raw.startsWith("http")) continue;
+    const dir = docPath.slice(0, docPath.lastIndexOf("/"));
+    const resolved = raw.startsWith("/") ? raw : dir ? `${dir}/${raw}` : raw;
+    const key = `folder::${resolved}`;
+    const cached = outlineIconCache.get(key);
+    if (cached) {
+      img.src = cached;
+      continue;
+    }
+    try {
+      const url = await invoke<string>("read_media", { path: resolved });
+      if (url) {
+        outlineIconCache.set(key, url);
+        img.src = url;
+      }
+    } catch {
+      /* ignore */
+    }
+  }
+}
+
 export async function paintNav(): Promise<void> {
+  wireNavSplitter();
   rt.navEl.hidden = !rt.navOpen;
+  const splitter = document.querySelector<HTMLElement>("#nav-splitter");
+  if (splitter) splitter.hidden = !rt.navOpen;
   const treeBtn = document.querySelector<HTMLButtonElement>("#nav-tree")!;
+  const folderBtn = document.querySelector<HTMLButtonElement>("#nav-folder")!;
   const placesBtn = document.querySelector<HTMLButtonElement>("#nav-places")!;
   const outlineBtn = document.querySelector<HTMLButtonElement>("#nav-outline")!;
   const compactBtn = document.querySelector<HTMLButtonElement>("#nav-compact")!;
   const wrapBtn = document.querySelector<HTMLButtonElement>("#nav-wrap")!;
   const hiddenBtn = document.querySelector<HTMLButtonElement>("#nav-hidden")!;
   treeBtn.innerHTML = icons.navTree;
+  folderBtn.innerHTML = icons.folder;
   placesBtn.innerHTML = icons.navPlaces;
   outlineBtn.innerHTML = icons.navOutline;
   compactBtn.innerHTML = icons.navCompact;
   wrapBtn.innerHTML = icons.navWrap;
   hiddenBtn.innerHTML = icons.navHidden;
   treeBtn.title = rt.t.navTree;
+  folderBtn.title = rt.t.navFolder;
   placesBtn.title = rt.t.navPlaces;
   outlineBtn.title = rt.t.navOutline;
   compactBtn.title = rt.t.navCompact;
   wrapBtn.title = rt.t.navWrap;
   hiddenBtn.title = rt.t.navHidden;
   treeBtn.setAttribute("aria-label", rt.t.navTree);
+  folderBtn.setAttribute("aria-label", rt.t.navFolder);
   placesBtn.setAttribute("aria-label", rt.t.navPlaces);
   outlineBtn.setAttribute("aria-label", rt.t.navOutline);
   compactBtn.setAttribute("aria-label", rt.t.navCompact);
@@ -307,13 +399,14 @@ export async function paintNav(): Promise<void> {
   hiddenBtn.setAttribute("aria-label", rt.t.navHidden);
   const compact = isNavCompact();
   treeBtn.classList.toggle("active", rt.navMode === "tree");
+  folderBtn.classList.toggle("active", rt.navMode === "folder");
   placesBtn.classList.toggle("active", rt.navMode === "places");
   outlineBtn.classList.toggle("active", rt.navMode === "outline");
   compactBtn.classList.toggle("active", compact);
   wrapBtn.classList.toggle("active", rt.navOutlineWrap);
   hiddenBtn.classList.toggle("active", rt.navHidden);
   wrapBtn.hidden = rt.navMode !== "outline";
-  hiddenBtn.hidden = rt.navMode === "outline";
+  hiddenBtn.hidden = rt.navMode === "outline" || rt.navMode === "folder";
   rt.navBody.classList.toggle("nav-mode-outline", rt.navMode === "outline");
   rt.navBody.classList.toggle("nav-outline-wrap", rt.navOutlineWrap);
   rt.navBody.classList.toggle("nav-compact", compact);
@@ -350,6 +443,19 @@ export async function paintNav(): Promise<void> {
     };
     scanLevels(tree);
     rows.push(`<div class="nav-outline-root">${renderOutlineNodes(tree, levelsWithIcon, levelNumWidth)}</div>`);
+  } else if (rt.navMode === "folder") {
+    const dir = current ? current.slice(0, current.lastIndexOf("/")) || "/" : rt.projectRoot || ".";
+    const docs = await invoke<FolderDocDto[]>("list_folder_docs", { dir }).catch(() => [] as FolderDocDto[]);
+    for (const d of docs) {
+      const active = d.path === current ? " active" : "";
+      const iconHtml = d.icon
+        ? `<img class="nav-folder-icon" src="${escHtml(d.icon)}" data-icon-src="${escHtml(d.icon)}" data-doc-path="${escHtml(d.path)}" alt="" />`
+        : `<span class="nav-folder-icon">${icons.file}</span>`;
+      const titleHtml = d.title ? `<span class="nav-folder-title">${escHtml(d.title)}</span>` : "";
+      rows.push(
+        `<button type="button" class="nav-row nav-folder-row${active}" data-nav-path="${escHtml(d.path)}" data-nav-dir="0">${iconHtml}<span class="nav-folder-meta"><span class="nav-folder-name">${escHtml(d.name)}</span>${titleHtml}</span></button>`,
+      );
+    }
   } else if (rt.navMode === "tree") {
     const root = (await invoke<string>("project_root").catch(() => "")) || (current ? current.slice(0, current.lastIndexOf("/")) || "/" : "/");
     rt.projectRoot = root;
@@ -375,6 +481,8 @@ export async function paintNav(): Promise<void> {
     rt.navBody.innerHTML = nextHtml;
     if (rt.navMode === "outline") {
       void hydrateOutlineIcons();
+    } else if (rt.navMode === "folder") {
+      void hydrateFolderIcons();
     }
   }
   if (follow && rt.navMode !== "outline") {
