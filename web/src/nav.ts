@@ -146,10 +146,12 @@ export function expandToCurrent(): void {
 export type OutlineHeading = AstHeadingInfo;
 
 export function isNavCompact(mode: "tree" | "folder" | "places" | "outline" = rt.navMode): boolean {
+  if (mode === "folder") return false;
   return Boolean(rt.navCompact[mode]);
 }
 
 export function toggleNavCompact(mode: "tree" | "folder" | "places" | "outline" = rt.navMode): void {
+  if (mode === "folder") return;
   rt.navCompact[mode] = !rt.navCompact[mode];
   try {
     localStorage.setItem(`tmdcheck-nav-compact-${mode}`, rt.navCompact[mode] ? "1" : "0");
@@ -426,6 +428,7 @@ export async function paintNav(): Promise<void> {
   placesBtn.classList.toggle("active", rt.navMode === "places");
   outlineBtn.classList.toggle("active", rt.navMode === "outline");
   compactBtn.classList.toggle("active", compact);
+  compactBtn.hidden = rt.navMode === "folder";
   wrapBtn.classList.toggle("active", rt.navMode === "folder" ? rt.navFolderWrap : rt.navOutlineWrap);
   showTitleBtn.classList.toggle("active", rt.navFolderShowTitle);
   hiddenBtn.classList.toggle("active", rt.navHidden);

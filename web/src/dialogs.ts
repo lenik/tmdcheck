@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { menuItems, menuRoots } from "./components/menubar";
 import { applyDoc } from "./doc";
+import { paintNav } from "./nav";
 import { rt } from "./state";
 import type { DocumentDto, MenuItem } from "./types";
 import { formatAccel, formatKeyToken, IS_MAC, isControlTabChord, setText } from "./util/dom";
@@ -25,8 +26,21 @@ export async function showAbout(): Promise<void> {
 export async function showHistory(): Promise<void> {
   rt.aboutEl.hidden = true;
   try {
-    const doc = await invoke<DocumentDto>("open_history_doc", { locale: rt.locale });
+    let doc = await invoke<DocumentDto>("open_history_doc", { locale: rt.locale });
+    doc = await invoke<DocumentDto>("set_mode", { mode: "split" }).catch(() => doc);
+    doc = await invoke<DocumentDto>("save_settings", {
+      patch: { look: "plain", task_numbering_reversed: true },
+    }).catch(() => doc);
+    rt.navOpen = true;
+    rt.navMode = "outline";
+    rt.navCompact.outline = false;
+    try {
+      localStorage.setItem("tmdcheck-nav-compact-outline", "0");
+    } catch {
+      /* ignore */
+    }
     applyDoc(doc, true);
+    void paintNav();
     return;
   } catch {
     // Fallback to embedded changelog text if HISTORY.tmd is unavailable on disk.

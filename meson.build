@@ -131,6 +131,7 @@ install_data(
         'README-zh_CN.md',
         'HISTORY.tmd',
         'HISTORY-zh_CN.tmd',
+        'config.example.json',
     ],
     install_dir: pkgdocdir,
 )

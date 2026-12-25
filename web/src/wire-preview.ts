@@ -915,12 +915,14 @@ rt.navEl.addEventListener("click", (event) => {
 rt.navBody.addEventListener("contextmenu", (event) => {
   event.preventDefault();
   event.stopPropagation();
-  const items: { label: string; act: string; checked?: boolean }[] = [
-    { label: rt.t.navCompact, act: "nav-compact", checked: isNavCompact() },
-  ];
+  const items: { label: string; act: string; checked?: boolean }[] = [];
+  if (rt.navMode !== "folder") {
+    items.push({ label: rt.t.navCompact, act: "nav-compact", checked: isNavCompact() });
+  }
   if (rt.navMode === "outline") {
     items.push({ label: rt.t.navWrap, act: "nav-outline-wrap", checked: rt.navOutlineWrap });
   }
+  if (!items.length) return;
   showMenu(event.clientX, event.clientY, items);
 });
 

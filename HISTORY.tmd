@@ -1,4 +1,5 @@
 <!-- Generated from debian/changelog by .githooks/deb-changelog-to-tmd -->
+<!-- tmd: reversed=true; numbering=source -->
 
 # Version History
 
@@ -17,6 +18,7 @@
 - [x] Outline wrap alignment, ordered-list start offset & Reversed task numbering: fix flex shrinking of .nav-twist and fixed-width .nav-outline-num so wrapped outline rows stay aligned; honor non-1 &lt;ol start&gt; offsets in ordered task lists (with subsequent items incrementing by 1); add Reversed toggle under Task Numbering (numbering 1 from the last) without affecting ordinary ordered lists or heading numbers
 - [x] Side bar Folder view, resizable splitter, comments & Reversed extension: extend Reversed numbering to ordinary ordered lists and Outline headers; rename About dialog button to History; add draggable side-bar/content splitter persisted in localStorage; suppress rendering of HTML comments (<!-- ... -->) outside code; add Side Bar Folder view (Alt+Shift+D) listing sibling documents with pre-heading or first-header icon, left-aligned filename, Show Title/ Compact/Wrap/Show Hidden toggles, cached restrained directory refresh across tab switches, and a bottom-right Refresh button
 - [x] Task view settings cascade (per view -> per file -> per user -> default): store per-view task order/group/numbering overrides in SQLite (~/.config/tmdcheck/filestate.db), parse per-file overrides from header comments (<!-- tmd: order=...; group=...; numbering=...; restart=...; reversed=... -->), and preserve per-user config.json defaults untouched by UI view switches
+- [x] config.example.json, History view defaults & Folder view: add and install config.example.json; open History with split view, reversed numbering, Outline side bar (compact off), and plain task indicator (plus per-file reversed header in HISTORY*.tmd); disable Compact mode in Folder view
 - [x] **Design swap & strict Undo/Redo**: fix Alt+Up/Alt+Down caret jump in Design mode (keep caret inside &lt;p&gt; instead of trailing &lt;li&gt; newline, serialize swap/duplicate, swap sibling subtrees preserving loose blank lines and EOF); unify Undo/Redo across Source, Design, Preview, and Kanban into a single per-tab synchronous history stack with cursor/selection restoration, editSeq race protection, and strict edit+undo identity
 
 ## v0.2.13 (2026-12-25)
