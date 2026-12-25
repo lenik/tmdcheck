@@ -4,9 +4,12 @@
 Usage:
     deb-changelog-to-tmd <input-debian-changelog> [output.tmd] [--title TITLE]
 
-Uses TMDcheck task checkboxes (`- [x]`) on log items and bolds leading topic
-prefixes (`Topic: ...` / `主题：...`) so HISTORY.tmd renders cleanly in Preview,
-Outline, and Kanban.
+Emits each release as a parent task (`- [x]`) with changelog entries as nested
+child tasks, mapping maintainer to `[ assignee:: login ]` plus `[ fullname:: ]` /
+`[ email:: ]`, urgency to priority, the release timestamp to `[ completion:: ]`,
+and the distribution to a bare tag name. Default view is Preview.
+Topic prefixes (`Topic: ...` / `主题：...`) are bolded so HISTORY.tmd renders
+cleanly in Preview, Outline, and Kanban.
 """
 
 from __future__ import annotations
@@ -76,12 +79,60 @@ def format_topic_prefix(text: str) -> str:
     return text
 
 
-def format_date(raw_date: str) -> str:
+def parse_changelog_datetime(raw_date: str):
     try:
-        dt = email.utils.parsedate_to_datetime(raw_date)
-        return dt.strftime("%Y-%m-%d")
+        return email.utils.parsedate_to_datetime(raw_date)
     except Exception:
-        return raw_date.strip()
+        return None
+
+
+def locale_for_source(src_path: Path) -> str:
+    name = src_path.name
+    if "zh_CN" in name or "zh-CN" in name:
+        return "zh_CN"
+    if "zh_TW" in name or "zh-TW" in name:
+        return "zh_TW"
+    for loc in ("ja", "ko", "de", "fr", "es", "it", "ru", "ar"):
+        if name.endswith(f"-{loc}") or f"-{loc}." in name:
+            return loc
+    return "en"
+
+
+_MONTHS = {
+    "en": ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+    "de": ["Jan.", "Feb.", "März", "Apr.", "Mai", "Juni", "Juli", "Aug.", "Sep.", "Okt.", "Nov.", "Dez."],
+    "fr": ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."],
+    "es": ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sept", "oct", "nov", "dic"],
+    "it": ["gen", "feb", "mar", "apr", "mag", "giu", "lug", "ago", "set", "ott", "nov", "dic"],
+    "ru": ["янв.", "февр.", "мар.", "апр.", "мая", "июн.", "июл.", "авг.", "сент.", "окт.", "нояб.", "дек."],
+    "ar": ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"],
+}
+
+
+def format_timestamp(dt, locale: str, raw_fallback: str = "") -> str:
+    if dt is None:
+        return raw_fallback.strip()
+    y, m, d = dt.year, dt.month, dt.day
+    hhmm = dt.strftime("%H:%M")
+    if locale in ("zh_CN", "zh_TW"):
+        return f"{y}年{m}月{d}日 {hhmm}"
+    if locale == "ja":
+        return f"{y}年{m}月{d}日 {hhmm}"
+    if locale == "ko":
+        return f"{y}년 {m}월 {d}일 {hhmm}"
+    months = _MONTHS.get(locale) or _MONTHS["en"]
+    mon = months[m - 1]
+    if locale == "de":
+        return f"{d}. {mon} {y}, {hhmm}"
+    if locale == "fr":
+        return f"{d} {mon} {y}, {hhmm}"
+    if locale in ("es", "it"):
+        return f"{d} {mon} {y}, {hhmm}"
+    if locale == "ru":
+        return f"{d} {mon} {y}, {hhmm}"
+    if locale == "ar":
+        return f"{d} {mon} {y}، {hhmm}"
+    return f"{d} {mon} {y}, {hhmm}"
 
 
 def default_title_for(src_path: Path) -> str:
@@ -119,6 +170,8 @@ def parse_debian_changelog(text: str) -> list[dict]:
                 "author": "",
                 "email": "",
                 "date": "",
+                "date_raw": "",
+                "dt": None,
             }
             cur_item = None
             continue
@@ -130,7 +183,9 @@ def parse_debian_changelog(text: str) -> list[dict]:
         if m_tr:
             cur["author"] = m_tr.group("author").strip()
             cur["email"] = m_tr.group("email").strip()
-            cur["date"] = format_date(m_tr.group("date"))
+            cur["date_raw"] = m_tr.group("date").strip()
+            cur["dt"] = parse_changelog_datetime(m_tr.group("date"))
+            cur["date"] = format_timestamp(cur["dt"], "en", cur["date_raw"])
             cur_item = None
             continue
 
@@ -170,57 +225,96 @@ def gravatar_url(addr: str, size: int = 64) -> str:
     return f"https://www.gravatar.com/avatar/{digest}?s={size}&d=identicon"
 
 
-def urgency_class(meta: str) -> str:
+def urgency_level(meta: str) -> str:
     m = re.search(r"urgency\s*=\s*([a-zA-Z]+)", meta or "")
     level = (m.group(1).lower() if m else "low")
     if level not in ("low", "medium", "high", "emergency", "critical"):
         level = "low"
-    return f"urgency-{level}"
+    return level
 
 
-def render_tmd(stanzas: list[dict], title: str, rel_source: str) -> str:
+def urgency_class(meta: str) -> str:
+    return f"urgency-{urgency_level(meta)}"
+
+
+def urgency_priority(meta: str) -> int:
+    return {"low": 2, "medium": 3, "high": 4, "emergency": 5, "critical": 5}.get(urgency_level(meta), 3)
+
+
+def iso_schedule(dt) -> str:
+    if dt is None:
+        return ""
+    return dt.strftime("%Y-%m-%d %H:%M")
+
+
+def assignee_token(email: str, author: str) -> str:
+    local = (email or "").split("@", 1)[0].strip()
+    if local:
+        return local
+    slug = re.sub(r"[^A-Za-z0-9._-]+", "", (author or "").split("(", 1)[0])
+    return slug
+
+
+def dist_tag(dist: str) -> str:
+    cleaned = re.sub(r"[^A-Za-z0-9._-]+", "-", (dist or "").strip()).strip("-")
+    return cleaned.lower()
+
+
+def release_task_line(st: dict) -> str:
+    icon_prefix = ""
+    if st["email"]:
+        alt = st["author"] or st["email"]
+        icon_prefix = f"![{alt}]({gravatar_url(st['email'])}) "
+    title = f"{icon_prefix}v{st['ver']}"
+    if st["dist"].upper() == "UNRELEASED":
+        title += " [UNRELEASED]"
+    fields: list[str] = []
+    who = assignee_token(st.get("email") or "", st.get("author") or "")
+    if who:
+        fields.append(f"[ assignee:: {who} ]")
+        fullname = (st.get("author") or "").strip()
+        if fullname:
+            fields.append(f"[ fullname:: {fullname} ]")
+        email = (st.get("email") or "").strip()
+        if email:
+            fields.append(f"[ email:: {email} ]")
+    fields.append(f"[ priority:: {urgency_priority(st['meta'])} ]")
+    stamp = iso_schedule(st.get("dt"))
+    if stamp:
+        fields.append(f"[ completion:: {stamp} ]")
+    tags: list[str] = []
+    dist = dist_tag(st.get("dist") or "")
+    if dist:
+        tags.append(dist)
+    if st.get("dist", "").upper() == "UNRELEASED" and "unreleased" not in tags:
+        tags.append("unreleased")
+    if tags:
+        fields.append(f"[ tags:: {', '.join(tags)} ]")
+    mods = f" {{.release .{urgency_class(st['meta'])}}}"
+    suffix = f" {' '.join(fields)}" if fields else ""
+    return f"- [x] {title}{mods}{suffix}"
+
+
+def render_tmd(stanzas: list[dict], title: str, rel_source: str, locale: str = "en") -> str:
     lines: list[str] = [
         f"<!-- Generated from {rel_source} by .githooks/deb-changelog-to-tmd -->",
-        "<!-- tmd: reversed=true; numbering=source; mode=split; sidebar=outline; sidebar_compact=false; look=plain; css=HISTORY.css -->",
+        "<!-- tmd: numbering=source; reversed.1=true; reversed.2=false; prefixed=false; mode=preview; sidebar=outline; sidebar_compact=false; outline_numbering=false; look=plain; css=HISTORY.css -->",
         "",
         f"# {title}",
         "",
     ]
 
     for idx, st in enumerate(stanzas):
-        date_str = st["date"]
-        icon_prefix = ""
-        if st["email"]:
-            alt = st["author"] or st["email"]
-            icon_prefix = f"![{alt}]({gravatar_url(st['email'])}) "
-        heading = f"## {icon_prefix}v{st['ver']}"
-        if date_str:
-            heading += f" ({date_str})"
-        if st["dist"].upper() == "UNRELEASED":
-            heading += " [UNRELEASED]"
-        lines.append(heading)
-        lines.append("")
-
-        meta_parts: list[str] = []
-        urg_cls = urgency_class(st["meta"])
-        if st["dist"]:
-            meta_parts.append(f"`{st['dist']}`")
-        if st["author"] and st["email"]:
-            meta_parts.append(f"[{st['author']}](mailto:{st['email']})")
-        elif st["email"]:
-            meta_parts.append(f"[{st['email']}](mailto:{st['email']})")
-        elif st["author"]:
-            meta_parts.append(st["author"])
-        if meta_parts:
-            lines.append(f"> {' · '.join(meta_parts)} {{.release-meta .{urg_cls}}}")
-            lines.append("")
-
+        lines.append(release_task_line(st))
+        in_group = False
         for entry in st["entries"]:
             if entry["kind"] == "group":
-                lines.append(f"### {escape_raw_tags(entry['text'])}")
-                lines.append("")
+                body = format_topic_prefix(escape_raw_tags(entry["text"]))
+                lines.append(f"  - [x] {body}")
+                in_group = True
             else:
-                indent = "  " * entry["level"]
+                nest = 2 if in_group else 1
+                indent = "  " * (nest + entry["level"])
                 body = format_topic_prefix(escape_raw_tags(entry["text"]))
                 lines.append(f"{indent}- [x] {body}")
 
@@ -247,7 +341,7 @@ def main() -> int:
     stanzas = parse_debian_changelog(text)
     title = args.title or default_title_for(src)
     rel_source = args.source_label or os.path.join("debian", src.name)
-    tmd = render_tmd(stanzas, title, rel_source)
+    tmd = render_tmd(stanzas, title, rel_source, locale_for_source(src))
 
     if not args.output:
         sys.stdout.write(tmd)

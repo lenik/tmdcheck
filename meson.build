@@ -144,6 +144,11 @@ install_data(
 )
 
 install_subdir(
+    'data/gravatar',
+    install_dir: datadir / 'tmdcheck',
+)
+
+install_subdir(
     'demo',
     install_dir: pkgdocdir,
 )
@@ -238,6 +243,26 @@ test(
     depends: tmdcheck_exe,
     timeout: 600,
 )
+
+node = find_program('node', required: false)
+if node.found()
+    test(
+        'node-unit',
+        bash,
+        args: [
+            '-euc', '''
+                cd "@0@"
+                exec node --experimental-strip-types --import ./tests/register-ts.mjs --test \
+                    tests/i18n.test.ts \
+                    tests/outline-edit.test.ts \
+                    tests/vpath.test.ts \
+                    tests/lifecycle.test.ts \
+                    tests/history-header.test.ts
+            '''.format(meson.project_source_root()),
+        ],
+        timeout: 120,
+    )
+endif
 
 run_target(
     'posync',

@@ -84,8 +84,75 @@ tmdcheck (0.3.0) trixie; urgency=medium
     per-file css=<href> view control comments (<!-- tmd: ... css=... -->);
     replace urgency emojis in HISTORY*.tmd with {.release-meta
     .urgency-<level>} styled by installed HISTORY.css
+  * Gravatar cache, prebuilt avatars & optional proxy: reuse the existing
+    email/Gravatar disk cache for HISTORY and remote avatar URLs, group it
+    under ~/.cache/tmdcheck/gravatar (migrating legacy avatars/), install
+    prebuilt famous/project avatars and fall back to the system copy when
+    the user cache misses; add optional Preferences proxy (HTTP, HTTPS,
+    SOCKS5, PAC) with PAC download cached for 3 days and outdated PAC
+    archives never deleted
+  * Preferences: move print styles into Print settings; place Appearance
+    after General; remove the window show/hide shortcut from General and
+    allow add/change/remove/reset of key bindings in the keyboard
+    shortcuts dialog; rename the proxy header to Network: and add PAC-
+    style proxy types (Global, gfwlist, Bypass LAN + China (geoip),
+    China (geoip)); auto-download gfwlist and China geoip lists when
+    outdated and the source is accessible, keeping outdated archives
+  * Outline numbering and History defaults: add an Outline numbering
+    toggle (default on); generate HISTORY*.tmd without reversed numbering
+    and with outline numbering off; render release urgency as the task
+    priority icon; drop the blockquote prefix on release metadata and
+    show the changelog timestamp in the document locale
+  * History as nested tasks and Outline depth: generate HISTORY*.tmd as
+    two-level tasks (release parent, changelog children) using assignee,
+    priority, schedule date, and tags; include non-leaf parent tasks in
+    the Outline with theme-matching level icons; add Outline context-menu
+    controls for max levels (default 4) and expand/collapse to a level
+  * References demo and Places navigation: add demo/references listing
+    standard Markdown first and TMD extensions second, with per-file
+    Preview/Outline defaults; reorder Side Bar views to Places, Tree,
+    Folder, Outline; Places now loads a Tree root (without expanding it)
+    and switches to Tree when ready; add Project and expandable iCloud
+    accounts with Edit, plus Places tools to add or remove accounts
+  * Task order/group/numbering: menu defaults apply to every nesting
+    level; file view-control comments may override per level (order.1,
+    reversed.2, …) and those file overrides ignore later menu changes.
+    Add Numbering → Prefixed (default on: 1.2.3.; off: 3.). Generated
+    HISTORY uses source numbering with level 1 reversed, level 2 not
+    reversed, and prefixed off.
+  * Assignee and tag fields store bare names (assignee:: lenik, tags::
+    trixie) and render as @lenik / #trixie. Parse [fullname::] and
+    [email::] after [assignee::] as extra fields for that assignee.
+    Generated HISTORY writes the new field form.
+  * Inline @name and #tag are parsed like assignee/tags fields. [tags::]
+    lists are comma-separated. Rename schedule dates to lifecycle:
+    [created::], [start::]/[started::], [scheduled::], [due::],
+    [completion::], [cancelled::], and [type::]. Auto-fill
+    created/completion/cancelled. Task → Lifecycle display: None,
+    Schedule, All.
+  * Places: disable compact view. Show iCloud account add/remove tools
+    only when iCloud or an account is selected.
+  * Files tree: hide the root node and show the root's children as the
+    top-level rows.
+  * Places: context-menu Create/Read/Update/Delete on the iCloud root
+    and on accounts.
+  * iCloud Drive: connect an Apple ID (including 2FA and China), list
+    and open Drive files through a virtual volume layer for local and
+    iCloud paths.
+  * Tab bar: wrap overflowing tab headers onto extra rows so a large tab
+    set stays inside the window.
+  * HISTORY defaults: open generated HISTORY*.tmd in Preview and date
+    each release from [ completion:: ] only.
+  * Outline editing: Del deletes a node, Tab/Shift+Tab change level,
+    context-menu actions do the same, and drag-and-drop reorders nodes
+    with an insert line. Heading sections and parent tasks move, indent,
+    and delete as a whole.
+  * Tests: add Node unit tests for outline edits, virtual paths,
+    lifecycle display, and HISTORY generation, plus Rust coverage for
+    Preview file headers and completion stamps.
+  * Packaging: install bundled Gravatar data in the RPM %files list.
 
- -- Lenik (谢继雷) <lenik@bodz.net>  Fri, 25 Dec 2026 19:08:00 +0800
+ -- Lenik (谢继雷) <lenik@bodz.net>  Fri, 25 Dec 2026 22:10:00 +0800
 
 tmdcheck (0.2.13) trixie; urgency=medium
 
