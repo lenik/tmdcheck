@@ -2,6 +2,7 @@ tmdcheck (1.0.2) trixie; urgency=medium
 
   * 在本地、Debian 与 RPM 构建之间复用 Tauri GUI 缓存：把前端产物、戳记与 Cargo 产物放在 debian/build 之外，在 debhelper 环境下恢复真实的 Cargo/pnpm/sccache 目录，并用同一套稳定的加固编译选项编译本地 crate。
   * 给 Debian rules 的 build 目标写上明确配方，避免本地 build/ 目录让软件包构建被跳过。
+  * 任务菜单：把“生命周期显示”紧挨在“优先级”下方，中间不加分隔线，菜单名用“生命周期显示”而不再只写“生命周期”。
 
  -- Lenik (谢继雷) <lenik@bodz.net>  Sat, 26 Dec 2026 00:33:54 +0800
 

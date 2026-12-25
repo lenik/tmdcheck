@@ -6,6 +6,7 @@
 - [x] ![Lenik (谢继雷)](https://www.gravatar.com/avatar/b9cff3115cb2075bfd4f7d0e453e2fd5?s=64&d=identicon) v1.0.2 {.release .urgency-medium} [ assignee:: lenik ] [ fullname:: Lenik (谢继雷) ] [ email:: lenik@bodz.net ] [ priority:: 3 ] [ completion:: 2026-12-26 00:33 ] [ tags:: trixie ]
   - [x] 在本地、Debian 与 RPM 构建之间复用 Tauri GUI 缓存：把前端产物、戳记与 Cargo 产物放在 debian/build 之外，在 debhelper 环境下恢复真实的 Cargo/pnpm/sccache 目录，并用同一套稳定的加固编译选项编译本地 crate。
   - [x] 给 Debian rules 的 build 目标写上明确配方，避免本地 build/ 目录让软件包构建被跳过。
+  - [x] **任务菜单**：把“生命周期显示”紧挨在“优先级”下方，中间不加分隔线，菜单名用“生命周期显示”而不再只写“生命周期”。
 
 - [x] ![Lenik (谢继雷)](https://www.gravatar.com/avatar/b9cff3115cb2075bfd4f7d0e453e2fd5?s=64&d=identicon) v1.0.1 {.release .urgency-medium} [ assignee:: lenik ] [ fullname:: Lenik (谢继雷) ] [ email:: lenik@bodz.net ] [ priority:: 3 ] [ completion:: 2026-12-26 00:28 ] [ tags:: trixie ]
   - [x] **快捷键对话框**：双击一行更改绑定，Backspace 重置，Delete 移除。添加、移除、重置改为与抓取键、macOS 开关相同的仅图标工具栏控件。PC 键盘以文字显示 Ctrl、Alt、Shift。按键芯片使用较小的常规字重和更紧的内边距。Backspace 显示为 BS，Delete 显示为 Del。Mac 的 Shift 使用实心箭头，避免与上方向键混淆。

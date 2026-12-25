@@ -183,6 +183,15 @@ export function menuItems(id: string): MenuItem[] {
           { label: rt.t.prioClear, act: "task-prio-0" },
         ],
       },
+      {
+        label: rt.t.lifecycleDisplay,
+        act: "lifecycle",
+        submenu: [
+          { label: rt.t.lifecycleNone, act: "lifecycle-none", checked: (rt.doc.settings.lifecycle_display || "schedule") === "none" },
+          { label: rt.t.lifecycleSchedule, act: "lifecycle-schedule", checked: (rt.doc.settings.lifecycle_display || "schedule") === "schedule" },
+          { label: rt.t.lifecycleAll, act: "lifecycle-all", checked: (rt.doc.settings.lifecycle_display || "schedule") === "all" },
+        ],
+      },
       { label: rt.t.markPrivate, act: "private", accel: "Ctrl+'" },
       { label: rt.t.editSchedule, act: "edit-schedule", accel: "Ctrl+Alt+S" },
       { label: rt.t.shareTask, act: "share-task" },
@@ -236,16 +245,6 @@ export function menuItems(id: string): MenuItem[] {
           { label: rt.t.numberingRestart, act: "task-numbering-restart", checked: Boolean(rt.doc.settings.task_numbering_restart) },
           { label: rt.t.numberingReversed, act: "task-numbering-reversed", checked: Boolean(rt.doc.settings.task_numbering_reversed) },
           { label: rt.t.numberingPrefixed, act: "task-numbering-prefixed", checked: rt.doc.settings.task_numbering_prefixed !== false },
-        ],
-      },
-      { label: "", act: "", sep: true },
-      {
-        label: rt.t.lifecycle,
-        act: "lifecycle",
-        submenu: [
-          { label: rt.t.lifecycleNone, act: "lifecycle-none", checked: (rt.doc.settings.lifecycle_display || "schedule") === "none" },
-          { label: rt.t.lifecycleSchedule, act: "lifecycle-schedule", checked: (rt.doc.settings.lifecycle_display || "schedule") === "schedule" },
-          { label: rt.t.lifecycleAll, act: "lifecycle-all", checked: (rt.doc.settings.lifecycle_display || "schedule") === "all" },
         ],
       },
       { label: "", act: "", sep: true },
