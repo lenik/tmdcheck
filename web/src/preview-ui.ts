@@ -403,11 +403,25 @@ export function resolveMediaDataUrl(decoded: string): Promise<string> {
   return p;
 }
 
+function syncImageShapeOutside(el: Element): void {
+  if (!(el instanceof HTMLImageElement)) return;
+  const resolved = el.getAttribute("src") || "";
+  if (!resolved) return;
+  const rawStyle = el.getAttribute("style") || "";
+  if (/shape-outside\s*:\s*url\s*\(/i.test(rawStyle) || el.classList.contains("shape-outside")) {
+    el.style.shapeOutside = `url("${resolved.replace(/"/g, '\\"')}")`;
+    if (!el.style.shapeMargin) {
+      el.style.shapeMargin = "0.75em";
+    }
+  }
+}
+
 function applyCachedMediaSync(root: ParentNode): boolean {
   let hasUncached = false;
   root.querySelectorAll<HTMLImageElement | HTMLMediaElement>("img,video,audio,source").forEach((el) => {
     const src = el.getAttribute("src");
     if (!src || src.startsWith("data:") || src.startsWith("blob:") || src.startsWith("http")) {
+      syncImageShapeOutside(el);
       return;
     }
     const decoded = decodeURIComponent(src);
@@ -415,6 +429,7 @@ function applyCachedMediaSync(root: ParentNode): boolean {
     const cached = mediaUrlCache.get(`${rt.doc.path || ""}::${stripSrcQueryHash(decoded)}`);
     if (cached) {
       el.setAttribute("src", cached);
+      syncImageShapeOutside(el);
     } else {
       hasUncached = true;
     }
@@ -478,12 +493,14 @@ export async function hydrateMedia(): Promise<void> {
     const cached = mediaUrlCache.get(key);
     if (cached) {
       el.setAttribute("src", cached);
+      syncImageShapeOutside(el);
       continue;
     }
     tasks.push(
       resolveMediaDataUrl(decoded)
         .then((url) => {
           el.setAttribute("src", url);
+          syncImageShapeOutside(el);
         })
         .catch(() => {
           /* leave the original src */

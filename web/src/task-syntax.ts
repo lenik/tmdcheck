@@ -281,9 +281,26 @@ const SAFE_CSS_STYLE_PROPS = new Set([
   "height",
   "max-width",
   "max-height",
+  "float",
+  "clear",
+  "margin",
+  "margin-top",
+  "margin-right",
+  "margin-bottom",
+  "margin-left",
+  "shape-outside",
+  "shape-margin",
+  "shape-image-threshold",
 ]);
 
 const SAFE_CSS_VAL_RE = /^[#a-zA-Z0-9\s.,%()/_-]+$/;
+const SAFE_SHAPE_OUTSIDE_RE = /^(?:none|margin-box|border-box|padding-box|content-box|(?:circle|ellipse|inset|polygon)\([^;<>]+\)|url\((?:"[^"<>]+"|'[^'<>]+'|[^)"'<>]+)\))(?:\s+(?:margin-box|border-box|padding-box|content-box))?$/i;
+
+function isSafeCssValue(prop: string, val: string): boolean {
+  if (/javascript:|expression\s*\(|vbscript:/i.test(val)) return false;
+  if (prop === "shape-outside") return SAFE_SHAPE_OUTSIDE_RE.test(val);
+  return SAFE_CSS_VAL_RE.test(val);
+}
 
 export function buildSafeCssStyleFromAttrs(attrs: Record<string, string>): string {
   const out: string[] = [];
@@ -297,11 +314,11 @@ export function buildSafeCssStyleFromAttrs(attrs: Record<string, string>): strin
         if (idx < 0) continue;
         const p = decl.slice(0, idx).trim().toLowerCase();
         const v = decl.slice(idx + 1).trim();
-        if (SAFE_CSS_STYLE_PROPS.has(p) && SAFE_CSS_VAL_RE.test(v)) {
+        if (SAFE_CSS_STYLE_PROPS.has(p) && isSafeCssValue(p, v)) {
           out.push(`${p}:${v}`);
         }
       }
-    } else if (SAFE_CSS_STYLE_PROPS.has(key) && SAFE_CSS_VAL_RE.test(val)) {
+    } else if (SAFE_CSS_STYLE_PROPS.has(key) && isSafeCssValue(key, val)) {
       const normalized = (key === "width" || key === "height" || key === "max-width" || key === "max-height") && /^\d+$/.test(val)
         ? `${val}px`
         : val;

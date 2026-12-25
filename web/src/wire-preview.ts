@@ -33,8 +33,10 @@ import {
   findMediaTarget,
   locateMediaElement,
   readElementSize,
+  readImageTextWrap,
   replaceImageAlign,
   replaceImageIconMode,
+  replaceImageTextWrap,
   resetImageSize,
 } from "./media";
 import { selectMediaElement, wireMediaEdit } from "./media-edit";
@@ -392,11 +394,29 @@ rt.previewEl.addEventListener("contextmenu", (event) => {
       }
       rt.imageMenuSrc = mediaTarget.src;
       rt.imageMenuTarget = mediaTarget;
-      const items: Array<{ label: string; act: string; sep?: boolean }> = [
+      const curWrap = readImageTextWrap(img);
+      const wrapMark = (m: "none" | "sides" | "shape", label: string) =>
+        curWrap === m ? `✓ ${label}` : label;
+      const items: Array<{
+        label: string;
+        act: string;
+        sep?: boolean;
+        submenu?: Array<{ label: string; act: string }>;
+      }> = [
         { label: rt.t.alignLeft, act: "img-align-left" },
         { label: rt.t.alignCenter, act: "img-align-center" },
         { label: rt.t.alignRight, act: "img-align-right" },
         { label: rt.t.alignDefault, act: "img-align-none" },
+        { label: "", act: "", sep: true },
+        {
+          label: rt.t.imgTextSurrounding,
+          act: "",
+          submenu: [
+            { label: wrapMark("none", rt.t.imgWrapNone), act: "img-wrap-none" },
+            { label: wrapMark("sides", rt.t.imgWrapSides), act: "img-wrap-sides" },
+            { label: wrapMark("shape", rt.t.imgWrapShape), act: "img-wrap-shape" },
+          ],
+        },
       ];
       const sz = readElementSize(img);
       const hasExplicitSize = Boolean(sz.w || sz.h || img.dataset.imgW || img.dataset.imgH);
@@ -1043,6 +1063,9 @@ rt.menuEl.addEventListener("click", (event) => {
       act === "img-align-center" ||
       act === "img-align-right" ||
       act === "img-align-none" ||
+      act === "img-wrap-none" ||
+      act === "img-wrap-sides" ||
+      act === "img-wrap-shape" ||
       act === "img-header-icon" ||
       act === "img-header-normal" ||
       act === "img-reset-size") &&
@@ -1063,6 +1086,9 @@ rt.menuEl.addEventListener("click", (event) => {
       );
     } else if (act === "img-reset-size") {
       next = resetImageSize(rt.doc.content, src, mediaTarget);
+    } else if (act === "img-wrap-none" || act === "img-wrap-sides" || act === "img-wrap-shape") {
+      const wrap = act === "img-wrap-sides" ? "sides" : act === "img-wrap-shape" ? "shape" : "none";
+      next = replaceImageTextWrap(rt.doc.content, src, wrap, mediaTarget);
     } else {
       const align =
         act === "img-align-left"

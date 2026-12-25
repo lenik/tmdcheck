@@ -554,6 +554,85 @@ export function resetImageSize(content: string, src: string, target?: MediaTarge
   });
 }
 
+export type ImageTextWrap = "none" | "sides" | "shape";
+
+export function readImageTextWrap(el: HTMLImageElement): ImageTextWrap {
+  const rawStyle = el.getAttribute("style") || "";
+  const hasFloat = /(?:^|;)\s*float\s*:\s*(?:left|right)\b/i.test(rawStyle);
+  const hasShape = /(?:^|;)\s*shape-outside\s*:/i.test(rawStyle) || el.classList.contains("shape-outside");
+  if (hasFloat && hasShape) return "shape";
+  if (hasFloat) return "sides";
+  return "none";
+}
+
+function mergeStyleDecls(existingStyle: string, stripProps: Set<string>, addDecls: string[]): string {
+  const base = stripStyleProps(existingStyle, stripProps);
+  const parts = base ? [base] : [];
+  for (const d of addDecls) {
+    if (d.trim()) parts.push(d.trim());
+  }
+  return parts.join("; ");
+}
+
+export function replaceImageTextWrap(
+  content: string,
+  src: string,
+  wrap: ImageTextWrap,
+  target?: MediaTarget,
+): string {
+  const stripProps = new Set(["float", "shape-outside", "shape-margin"]);
+  return replaceImageOccurrence(content, src, target, (parsed) => {
+    if (parsed.kind === "html") {
+      const classes = getHtmlAttr(parsed, "class")
+        .split(/\s+/)
+        .filter((c) => c && c !== "shape-outside");
+      const existingStyle = getHtmlAttr(parsed, "style");
+      const isRight =
+        classes.includes("right") || /(?:^|;)\s*float\s*:\s*right\b/i.test(existingStyle);
+      const side = isRight ? "right" : "left";
+      const addDecls: string[] = [];
+      if (wrap === "sides") {
+        addDecls.push(`float: ${side}`);
+      } else if (wrap === "shape") {
+        const imgSrc = getHtmlAttr(parsed, "src") || src;
+        addDecls.push(`float: ${side}`, `shape-outside: url(${imgSrc})`, "shape-margin: 0.75em");
+      }
+      const nextStyle = mergeStyleDecls(existingStyle, stripProps, addDecls);
+      setHtmlAttr(parsed, "style", nextStyle || null);
+      setHtmlAttr(parsed, "class", classes.length ? classes.join(" ") : null);
+      return serializeHtmlImg(parsed);
+    }
+    const classes = parsed.classes.filter((c) => c !== "shape-outside");
+    const attrs: Record<string, string> = { ...parsed.attrs };
+    const existingStyle = attrs["style"] || "";
+    const isRight =
+      classes.includes("right") || /(?:^|;)\s*float\s*:\s*right\b/i.test(existingStyle);
+    const side = isRight ? "right" : "left";
+    const addDecls: string[] = [];
+    if (wrap === "sides") {
+      addDecls.push(`float: ${side}`);
+    } else if (wrap === "shape") {
+      addDecls.push(`float: ${side}`, `shape-outside: url(${parsed.dest})`, "shape-margin: 0.75em");
+    }
+    const nextStyle = mergeStyleDecls(existingStyle, stripProps, addDecls);
+    if (nextStyle) {
+      attrs["style"] = nextStyle;
+    } else {
+      delete attrs["style"];
+    }
+    delete attrs["float"];
+    delete attrs["shape-outside"];
+    delete attrs["shape-margin"];
+    return imageMarkdown(parsed.alt, parsed.dest, parsed.size, {
+      classes,
+      id: parsed.id,
+      widthRaw: parsed.widthRaw || undefined,
+      heightRaw: parsed.heightRaw || undefined,
+      attrs,
+    });
+  });
+}
+
 export function replaceImageAlign(
   content: string,
   src: string,

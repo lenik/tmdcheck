@@ -29,6 +29,11 @@ tmdcheck (0.3.0) trixie; urgency=medium
     (filename.ext <-> filename-<locale>.ext); About dialog's Version
     history opens HISTORY-<locale>.tmd (falling back to HISTORY.tmd) as
     a document tab
+  * Image alignment & Text Surrounding: make image .left/.right block-
+    aligned without float by default, support explicit float/shape-
+    outside styles in ![alt](src){style="..."} and <img style="...">,
+    and add a Text Surrounding submenu (None, Sides, Shape Outside) to
+    the image context menu
   * Design swap & strict Undo/Redo: fix Alt+Up/Alt+Down caret jump in
     Design mode (keep caret inside <p> instead of trailing <li> newline,
     serialize swap/duplicate, swap sibling subtrees preserving loose

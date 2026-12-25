@@ -597,12 +597,24 @@
 }
 
 .preview-body img.left {
-  float: left;
-  margin: 0 1em 0.6em 0;
+  display: block;
+  margin-left: 0;
+  margin-right: auto;
 }
 
 .preview-body img.right {
-  float: right;
+  display: block;
+  margin-left: auto;
+  margin-right: 0;
+}
+
+.preview-body img[style*="float: left"],
+.preview-body img[style*="float:left"] {
+  margin: 0 1em 0.6em 0;
+}
+
+.preview-body img[style*="float: right"],
+.preview-body img[style*="float:right"] {
   margin: 0 0 0.6em 1em;
 }
 
