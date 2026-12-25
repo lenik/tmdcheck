@@ -39,6 +39,7 @@ pub(crate) struct SettingsPatch {
     pub(crate) task_numbering: Option<String>,
     pub(crate) task_numbering_restart: Option<bool>,
     pub(crate) task_numbering_reversed: Option<bool>,
+    pub(crate) remember_view_state: Option<bool>,
     pub(crate) indent: Option<String>,
     pub(crate) tab_size: Option<String>,
     pub(crate) tab_as_spaces: Option<bool>,
@@ -292,7 +293,10 @@ pub(crate) async fn save_settings(
         if let Some(v) = patch.task_numbering_reversed {
             view_patch.task_numbering_reversed = Some(v);
         }
-        if !view_patch.is_empty() {
+        if let Some(v) = patch.remember_view_state {
+            cfg.remember_view_state = v;
+        }
+        if !view_patch.is_empty() && cfg.remember_view_state {
             let (file_key, view_key) = {
                 let session = state.session.lock().expect("session");
                 let fk = session

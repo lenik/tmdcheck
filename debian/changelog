@@ -62,10 +62,13 @@ tmdcheck (0.3.0) trixie; urgency=medium
     restart=...; reversed=... -->), and preserve per-user config.json
     defaults untouched by UI view switches
   * config.example.json, History view defaults & Folder view: add and
-    install config.example.json; open History with split view, reversed
-    numbering, Outline side bar (compact off), and plain task indicator
-    (plus per-file reversed header in HISTORY*.tmd); disable Compact
-    mode in Folder view
+    install config.example.json; emit all History defaults via file
+    header comment in HISTORY*.tmd (reversed=true, numbering=source,
+    mode=split, sidebar=outline, sidebar_compact=false, look=plain) and
+    apply per-file view/sidebar/indicator directives on document open;
+    add "Remember view state for each file" preference (use filestate.db
+    when on, ignore when off); always word-wrap and disable Compact mode
+    in Folder view
   * Design swap & strict Undo/Redo: fix Alt+Up/Alt+Down caret jump in
     Design mode (keep caret inside <p> instead of trailing <li> newline,
     serialize swap/duplicate, swap sibling subtrees preserving loose

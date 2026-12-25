@@ -291,6 +291,7 @@ export const zh_CN: Messages = {
   enabledClass: "已启用大类",
   notDetected: "未检测到",
   multiTab: "用标签页打开多个文档",
+  rememberViewState: "为每个文件记住视图状态",
   locale: "语言",
   localeAuto: "跟随系统语言",
   localeEn: "English",

@@ -176,6 +176,7 @@ export const rt = {
       task_numbering: "source",
       task_numbering_restart: false,
       task_numbering_reversed: false,
+      remember_view_state: true,
       indent: "4em",
       tab_size: "4",
       tab_as_spaces: true,

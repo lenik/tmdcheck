@@ -291,6 +291,7 @@ export const zh_TW: Messages = {
   enabledClass: "已啟用大類",
   notDetected: "未檢測到",
   multiTab: "用標籤頁開啟多個文件",
+  rememberViewState: "為每個檔案記住檢視狀態",
   locale: "語言",
   localeAuto: "跟隨系統語言",
   localeEn: "English",

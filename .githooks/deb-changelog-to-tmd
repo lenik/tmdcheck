@@ -164,7 +164,7 @@ def parse_debian_changelog(text: str) -> list[dict]:
 def render_tmd(stanzas: list[dict], title: str, rel_source: str) -> str:
     lines: list[str] = [
         f"<!-- Generated from {rel_source} by .githooks/deb-changelog-to-tmd -->",
-        "<!-- tmd: reversed=true; numbering=source -->",
+        "<!-- tmd: reversed=true; numbering=source; mode=split; sidebar=outline; sidebar_compact=false; look=plain -->",
         "",
         f"# {title}",
         "",

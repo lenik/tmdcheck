@@ -203,6 +203,7 @@ export function openSettings(page = "general"): void {
   paintLookSample(lookSelect.value);
   (form.elements.namedItem("media_dir") as HTMLInputElement).value = s.media_dir || "${name}/";
   setSwitch("tabs", s.tabs);
+  setSwitch("remember_view_state", s.remember_view_state);
   setSwitch("autosave", s.autosave);
   setSwitch("debug_mode", Boolean(s.debug_mode));
   const debugInfo = document.querySelector<HTMLElement>("#debug-settings-info");
@@ -425,6 +426,7 @@ export function applySettings(): void {
       task_numbering_reversed: rt.doc.settings.task_numbering_reversed,
       media_dir: (form.elements.namedItem("media_dir") as HTMLInputElement).value,
       tabs: (form.elements.namedItem("tabs") as HTMLInputElement).checked,
+      remember_view_state: (form.elements.namedItem("remember_view_state") as HTMLInputElement).checked,
       autosave: (form.elements.namedItem("autosave") as HTMLInputElement).checked,
       debug_mode: (form.elements.namedItem("debug_mode") as HTMLInputElement).checked,
       single_instance: (form.elements.namedItem("single_instance") as HTMLInputElement).checked,

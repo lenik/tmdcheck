@@ -316,6 +316,7 @@ const en = {
   enabledClass: "enabled class",
   notDetected: "not detected",
   multiTab: "Open documents in tabs",
+  rememberViewState: "Remember view state for each file",
   locale: "Language",
   localeAuto: "Use the system language",
   localeEn: "English",

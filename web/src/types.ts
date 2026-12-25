@@ -98,6 +98,10 @@ export type SettingsDto = {
   task_numbering: string;
   task_numbering_restart: boolean;
   task_numbering_reversed: boolean;
+  remember_view_state: boolean;
+  file_mode?: string | null;
+  file_sidebar?: string | null;
+  file_sidebar_compact?: boolean | null;
   indent: string;
   tab_size: string;
   tab_as_spaces: boolean;

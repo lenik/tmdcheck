@@ -1,5 +1,5 @@
 <!-- Generated from debian/changelog-zh_CN by .githooks/deb-changelog-to-tmd -->
-<!-- tmd: reversed=true; numbering=source -->
+<!-- tmd: reversed=true; numbering=source; mode=split; sidebar=outline; sidebar_compact=false; look=plain -->
 
 # 版本历史
 
@@ -17,7 +17,7 @@
 - [x] 大纲换行对齐、有序列表起始偏移与任务倒序编号：修复大纲开启自动换行时 .nav-twist 被压缩及编号列宽不固定导致的文字偏移；有序任务列表首项非 1. 时将其作为起始偏移且后续项按 +1 递增；在任务编号菜单新增「倒序编号」开关（从末尾开始编号为 1），不影响普通有序列表与标题编号。
 - [x] 侧边栏文件夹视图、可调分割条、注释隐藏与倒序扩展：将倒序编号同步应用于普通有序列表与大纲标题；关于对话框按钮文案改为「历史」；新增可拖拽调整宽度的侧边栏分割条并持久化；预览渲染时隐藏代码外的 HTML 注释（<!-- ... -->）；新增侧边栏「文件夹」视图（Alt+Shift+D），优先取首个标题前图片（否则取首个带图标标题）作为文档图标、文件名左对齐、支持紧凑/自动换行/显示隐藏文件与「显示标题」开关，切换标签页时复用目录缓存克制刷新并提供右下角手动刷新按钮。
 - [x] 任务排序/分组/编号四级继承（按视图 -> 按文件 -> 按用户 -> 默认）：界面中的任务排序/分组/编号切换改为按 (文件, 视图) 写入 SQLite（~/.config/tmdcheck/filestate.db），支持从文件头部注释（<!-- tmd: order=...; group=...; numbering=...; restart=...; reversed=... -->）读取按文件设置，并保留用户可手动编辑的 config.json 作为按用户默认值。
-- [x] config.example.json、历史视图默认项与文件夹视图：新增并安装 config.example.json；打开历史文档时默认切换至分栏视图、倒序编号、侧边栏大纲（关闭紧凑）与纯文本指示器（并在 HISTORY*.tmd 顶部写入倒序注释）；在文件夹视图中禁用紧凑模式。
+- [x] config.example.json、历史视图默认项与文件夹视图：新增并安装 config.example.json；由转换脚本在 HISTORY*.tmd 顶部写入完整视图默认注释（reversed=true; numbering=source; mode=split; sidebar=outline; sidebar_compact=false; look=plain）并在打开文档时自动应用；新增「为每个文件记住视图状态」首选项（开启时读写 filestate.db，关闭时忽略数据库）；文件夹视图固定自动换行并禁用紧凑模式。
 - [x] **设计模式任务交换与统一撤销/重做**：修复设计模式 Alt+上/下 交换任务后光标误落到 &lt;li&gt; 末尾换行符导致跳选下一条任务的问题，串行化交换/复制并支持同级带子列表块交换且保留宽松列表空行与文件尾换行；将源码、设计、预览与看板统一为单栈按标签页保存的同步撤销/重做历史，恢复光标与选区、以 editSeq 消除异步竞态并确保编辑后撤销严格还原。
 - [x] 同步更新中文变更日志（debian/changelog-zh_CN，补齐 0.2.10 至 0.3.0）。
 

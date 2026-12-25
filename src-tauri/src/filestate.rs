@@ -12,6 +12,10 @@ pub(crate) struct TaskViewSettingsPatch {
     pub task_numbering: Option<String>,
     pub task_numbering_restart: Option<bool>,
     pub task_numbering_reversed: Option<bool>,
+    pub look: Option<String>,
+    pub mode: Option<String>,
+    pub sidebar: Option<String>,
+    pub sidebar_compact: Option<bool>,
 }
 
 impl TaskViewSettingsPatch {
@@ -33,6 +37,10 @@ pub(crate) struct ResolvedTaskSettings {
     pub task_numbering: String,
     pub task_numbering_restart: bool,
     pub task_numbering_reversed: bool,
+    pub look: String,
+    pub file_mode: Option<String>,
+    pub file_sidebar: Option<String>,
+    pub file_sidebar_compact: Option<bool>,
 }
 
 impl ResolvedTaskSettings {
@@ -54,6 +62,18 @@ impl ResolvedTaskSettings {
         }
         if let Some(v) = patch.task_numbering_reversed {
             self.task_numbering_reversed = v;
+        }
+        if let Some(ref v) = patch.look {
+            self.look = v.clone();
+        }
+        if patch.mode.is_some() {
+            self.file_mode = patch.mode.clone();
+        }
+        if patch.sidebar.is_some() {
+            self.file_sidebar = patch.sidebar.clone();
+        }
+        if patch.sidebar_compact.is_some() {
+            self.file_sidebar_compact = patch.sidebar_compact;
         }
     }
 }
@@ -111,6 +131,7 @@ fn load_view_task_settings_at(
                     task_numbering: r.get(3)?,
                     task_numbering_restart: r.get::<_, Option<i64>>(4)?.map(|v| v != 0),
                     task_numbering_reversed: r.get::<_, Option<i64>>(5)?.map(|v| v != 0),
+                    ..Default::default()
                 })
             },
         )
@@ -272,6 +293,30 @@ pub(crate) fn parse_file_header_task_settings(content: &str) -> TaskViewSettings
                             out.task_numbering_reversed = Some(b);
                         }
                     }
+                    "look" | "indicator" => {
+                        if matches!(
+                            v,
+                            "box" | "round" | "diamond" | "plain" | "badge" | "square" | "pill" | "check" | "ring" | "flag"
+                        ) {
+                            out.look = Some(v.to_string());
+                        }
+                    }
+                    "mode" | "view" => {
+                        if matches!(v, "preview" | "split" | "source" | "kanban") {
+                            out.mode = Some(v.to_string());
+                        }
+                    }
+                    "sidebar" | "side_bar" => {
+                        if matches!(v, "tree" | "files" | "folder" | "places" | "outline" | "none" | "off") {
+                            let norm = if v == "files" { "tree" } else { v };
+                            out.sidebar = Some(norm.to_string());
+                        }
+                    }
+                    "sidebar_compact" | "side_bar_compact" => {
+                        if let Some(b) = parse_bool(v) {
+                            out.sidebar_compact = Some(b);
+                        }
+                    }
                     _ => {}
                 }
             }
@@ -285,12 +330,15 @@ pub(crate) fn resolve_task_settings(
     file_content: &str,
     file_path: &str,
     view_key: &str,
+    use_db: bool,
 ) -> ResolvedTaskSettings {
     let mut resolved = user_defaults.clone();
     let per_file = parse_file_header_task_settings(file_content);
     resolved.apply_override(&per_file);
-    let per_view = load_view_task_settings(file_path, view_key);
-    resolved.apply_override(&per_view);
+    if use_db {
+        let per_view = load_view_task_settings(file_path, view_key);
+        resolved.apply_override(&per_view);
+    }
     resolved
 }
 

@@ -222,6 +222,7 @@ export function applyChrome(): void {
   labeled("#lab-look", icons.check, rt.t.look);
   labeled("#lab-media", icons.media, rt.t.mediaCopyTo);
   labeled("#lab-tabs", icons.tabs, rt.t.multiTab);
+  labeled("#lab-remember-view-state", icons.navOutline, rt.t.rememberViewState);
   labeled("#lab-autosave", icons.autosave, rt.t.autosave);
   labeled("#lab-debug-mode", icons.settings, rt.t.debugMode);
   labeled("#lab-single", icons.tabs, rt.t.singleInstance);
@@ -512,6 +513,24 @@ export function applyDoc(
   const switched = next.tab_id !== prevTabId;
   const pathChangedInPlace = !switched && Boolean(rt.doc.path || next.path) && next.path !== rt.doc.path && !next.dirty;
   const shouldResetHistory = Boolean(opts?.resetHistory) || pathChangedInPlace;
+
+  if (switched || pathChangedInPlace) {
+    const fsb = next.settings.file_sidebar;
+    if (fsb === "none" || fsb === "off") {
+      rt.navOpen = false;
+    } else if (fsb === "tree" || fsb === "folder" || fsb === "places" || fsb === "outline") {
+      rt.navOpen = true;
+      rt.navMode = fsb;
+      if (typeof next.settings.file_sidebar_compact === "boolean") {
+        rt.navCompact[fsb] = next.settings.file_sidebar_compact;
+      }
+    }
+    const fm = next.settings.file_mode;
+    if (fm && fm !== next.mode) {
+      next = { ...next, mode: fm };
+      void invoke<DocumentDto>("set_mode", { mode: fm }).catch(() => {});
+    }
+  }
 
   if (switched || shouldResetHistory || next.content !== rt.doc.content) {
     cancelPendingContentSync();
