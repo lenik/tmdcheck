@@ -8,6 +8,7 @@ tmdcheck (0.3.0) trixie; urgency=medium
   * Git 钩子与历史文档：以 .githooks/deb-changelog-to-tmd 替换原转换脚本，在 pre-commit 中将 debian/changelog* 自动转换为带已完成复选框（- [x]）与加粗主题前缀的 HISTORY.tmd / HISTORY-zh_CN.tmd（移除 CHANGELOG*.md），并随安装规则打包至文档目录。
   * 本地化文档自动切换与关于历史：切换界面语言时，若已打开文档未修改且文件名匹配当前语言，将自动切换至同目录下对应语言版本（filename.ext <-> filename-<locale>.ext）；关于对话框的「版本历史」直接以文档标签页打开当前语言对应的 HISTORY-<locale>.tmd（不存在时回退至 HISTORY.tmd）。
   * 图片对齐与文字环绕：默认图片 .left/.right 仅块级对齐不再浮动；支持通过 ![alt](src){style="..."} 与 <img style="..."> 显式指定 float 与 shape-outside，并在图片右键菜单新增「文字环绕」子菜单（无 / 四周环绕 / 按轮廓环绕）。
+  * Vibe 主题文档风格：为 Persona、Vibe、Festival、Country 全部 126 个主题定制契合其语义的文档排版样式（web/src/styles-vibe-docs.css），切换主题时同步切换标题、项目符号、有序编号、表格、引用块、代码块与分隔线的整体视觉风格。
   * 设计模式任务交换与统一撤销/重做：修复设计模式 Alt+上/下 交换任务后光标误落到 <li> 末尾换行符导致跳选下一条任务的问题，串行化交换/复制并支持同级带子列表块交换且保留宽松列表空行与文件尾换行；将源码、设计、预览与看板统一为单栈按标签页保存的同步撤销/重做历史，恢复光标与选区、以 editSeq 消除异步竞态并确保编辑后撤销严格还原。
   * 同步更新中文变更日志（debian/changelog-zh_CN，补齐 0.2.10 至 0.3.0）。
 

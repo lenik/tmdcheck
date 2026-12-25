@@ -1,0 +1,902 @@
+/* ==========================================================================
+   Vibe Themes — Document Look & Feel
+   Matches each vibe-themes family's documented semantics (Persona, Vibe,
+   Festival, Country) across headers, ordered numbers, bullets, tables,
+   blockquotes, code blocks, and rules.
+   ========================================================================== */
+
+/* 1. Variable-driven base document rules (inherits clean defaults for innocent) */
+.preview-body {
+  font-family: var(--doc-font, inherit);
+}
+
+.preview-body h1,
+.preview-body h2,
+.preview-body h3,
+.preview-body h4,
+.preview-body h5,
+.preview-body h6 {
+  font-family: var(--doc-heading-font, inherit);
+  font-weight: var(--doc-heading-weight, 700);
+  letter-spacing: var(--doc-heading-tracking, normal);
+  text-transform: var(--doc-heading-transform, none);
+}
+
+.preview-body h1 {
+  border-bottom: var(--doc-h1-border, none);
+  padding-bottom: var(--doc-h1-pad, 0);
+}
+
+.preview-body h2 {
+  border-bottom: var(--doc-h2-border, none);
+  border-left: var(--doc-h2-bar, none);
+  padding-left: var(--doc-h2-pad-left, 0);
+  padding-bottom: var(--doc-h2-pad, 0);
+}
+
+.preview-body h3 {
+  border-left: var(--doc-h3-bar, none);
+  padding-left: var(--doc-h3-pad-left, 0);
+}
+
+/* Bullets (never touches .task-item which has list-style: none) */
+.preview-body ul > li:not(.task-item)::marker {
+  content: var(--doc-bullet, "• ");
+  color: var(--doc-bullet-color, var(--accent));
+}
+
+.preview-body ul ul > li:not(.task-item)::marker {
+  content: var(--doc-bullet-l2, "◦ ");
+}
+
+.preview-body ul ul ul > li:not(.task-item)::marker {
+  content: var(--doc-bullet-l3, "▪ ");
+}
+
+/* Ordered lists & task numbers */
+.preview-body ol {
+  list-style-type: var(--doc-ol-style, decimal);
+}
+
+.preview-body ol > li:not(.task-item)::marker {
+  font-family: var(--doc-ol-font, inherit);
+  font-weight: var(--doc-ol-weight, 600);
+  color: var(--doc-ol-color, var(--accent));
+}
+
+.preview-body .task-num {
+  font-family: var(--doc-ol-font, inherit);
+  font-weight: var(--doc-ol-weight, 600);
+  color: var(--doc-ol-color, var(--muted));
+}
+
+/* Tables */
+.preview-body table {
+  border-radius: var(--doc-table-radius, 0);
+  border-collapse: var(--doc-table-collapse, collapse);
+  overflow: hidden;
+}
+
+.preview-body th,
+.preview-body td {
+  border-top: var(--doc-table-hborder, 1px solid var(--line));
+  border-bottom: var(--doc-table-hborder, 1px solid var(--line));
+  border-left: var(--doc-table-vborder, 1px solid var(--line));
+  border-right: var(--doc-table-vborder, 1px solid var(--line));
+}
+
+.preview-body th {
+  background: var(--doc-table-head-bg, color-mix(in srgb, var(--accent) 8%, var(--surface)));
+  color: var(--doc-table-head-fg, var(--text));
+  font-family: var(--doc-heading-font, inherit);
+  font-weight: var(--doc-table-head-weight, 600);
+  text-transform: var(--doc-table-head-transform, none);
+  letter-spacing: var(--doc-table-head-tracking, normal);
+}
+
+.preview-body tbody tr:nth-child(even) {
+  background: var(--doc-table-stripe, transparent);
+}
+
+/* Blockquotes, Code, Rules */
+.preview-body blockquote {
+  border-left: var(--doc-quote-border, 3px solid var(--accent));
+  border-radius: var(--doc-quote-radius, 0 4px 4px 0);
+  font-style: var(--doc-quote-style, normal);
+}
+
+.preview-body pre {
+  border-radius: var(--doc-code-radius, 6px);
+  border-style: var(--doc-code-border-style, solid);
+}
+
+.preview-body hr {
+  border-top: var(--doc-hr-border, 1px solid var(--line));
+}
+
+/* ==========================================================================
+   2. PERSONA GROUP
+   ========================================================================== */
+
+/* Innocent — clean modern editorial */
+:root[data-vibe-theme="innocent"],
+:root[data-vibe-theme="dark-innocent"] {
+  --doc-h1-border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--line));
+  --doc-h1-pad: 0.2em;
+  --doc-bullet: "• ";
+  --doc-bullet-l2: "◦ ";
+  --doc-bullet-l3: "▪ ";
+  --doc-table-stripe: color-mix(in srgb, var(--text) 3%, transparent);
+}
+
+/* Maiden — soft literary serif, delicate floral/diamond accents */
+:root[data-vibe-theme="light-maiden"],
+:root[data-vibe-theme="dark-maiden"] {
+  --doc-heading-font: Georgia, "Noto Serif", "Noto Serif CJK SC", serif;
+  --doc-heading-weight: 600;
+  --doc-h1-border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  --doc-h1-pad: 0.22em;
+  --doc-bullet: "❀ ";
+  --doc-bullet-l2: "◦ ";
+  --doc-bullet-l3: "· ";
+  --doc-quote-style: italic;
+  --doc-quote-radius: 0 8px 8px 0;
+  --doc-table-vborder: 0;
+  --doc-table-stripe: color-mix(in srgb, var(--accent) 5%, transparent);
+  --doc-code-radius: 8px;
+}
+
+/* LGBTQ — vibrant expressive sans, star/diamond markers */
+:root[data-vibe-theme="light-lgbtq"],
+:root[data-vibe-theme="dark-lgbtq"] {
+  --doc-heading-weight: 800;
+  --doc-h1-border: 3px solid var(--accent);
+  --doc-h1-pad: 0.2em;
+  --doc-h2-bar: 4px solid var(--accent);
+  --doc-h2-pad-left: 0.45em;
+  --doc-bullet: "✦ ";
+  --doc-bullet-l2: "◆ ";
+  --doc-bullet-l3: "▸ ";
+  --doc-table-head-bg: color-mix(in srgb, var(--accent) 16%, var(--surface));
+  --doc-table-stripe: color-mix(in srgb, var(--accent) 5%, transparent);
+  --doc-quote-radius: 0 8px 8px 0;
+  --doc-code-radius: 8px;
+}
+
+/* Lesbian — warm sunset editorial serif */
+:root[data-vibe-theme="light-lesbian"],
+:root[data-vibe-theme="dark-lesbian"] {
+  --doc-heading-font: Georgia, "Noto Serif", "Noto Serif CJK SC", serif;
+  --doc-heading-weight: 600;
+  --doc-h1-border: 2px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  --doc-h1-pad: 0.2em;
+  --doc-h2-bar: 3px solid var(--accent);
+  --doc-h2-pad-left: 0.45em;
+  --doc-bullet: "◈ ";
+  --doc-bullet-l2: "◇ ";
+  --doc-bullet-l3: "· ";
+  --doc-quote-style: italic;
+  --doc-table-vborder: 0;
+  --doc-table-stripe: color-mix(in srgb, var(--accent) 5%, transparent);
+}
+
+/* Lady — classic luxury serif, double h1 rule, roman numerals, booktabs */
+:root[data-vibe-theme="light-lady"],
+:root[data-vibe-theme="dark-lady"] {
+  --doc-heading-font: Georgia, "Times New Roman", "Noto Serif CJK SC", serif;
+  --doc-heading-weight: 600;
+  --doc-heading-tracking: 0.03em;
+  --doc-h1-border: 3px double color-mix(in srgb, var(--accent) 60%, var(--line));
+  --doc-h1-pad: 0.24em;
+  --doc-h2-border: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
+  --doc-h2-pad: 0.16em;
+  --doc-bullet: "◆ ";
+  --doc-bullet-l2: "◇ ";
+  --doc-bullet-l3: "· ";
+  --doc-ol-style: upper-roman;
+  --doc-ol-font: Georgia, serif;
+  --doc-quote-style: italic;
+  --doc-table-vborder: 0;
+  --doc-table-head-bg: color-mix(in srgb, var(--accent) 7%, var(--surface));
+}
+
+/* Gal — energetic bubbly sans */
+:root[data-vibe-theme="light-gal"],
+:root[data-vibe-theme="dark-gal"] {
+  --doc-heading-weight: 800;
+  --doc-h1-border: 2px dashed var(--accent);
+  --doc-h1-pad: 0.2em;
+  --doc-bullet: "★ ";
+  --doc-bullet-l2: "♡ ";
+  --doc-bullet-l3: "▸ ";
+  --doc-quote-radius: 0 10px 10px 0;
+  --doc-code-radius: 10px;
+  --doc-table-stripe: color-mix(in srgb, var(--accent) 7%, transparent);
+  --doc-hr-border: 2px dotted color-mix(in srgb, var(--accent) 45%, var(--line));
+}
+
+/* Tomboy — crisp utilitarian sans, tabular mono numbers */
+:root[data-vibe-theme="light-tomboy"],
+:root[data-vibe-theme="dark-tomboy"] {
+  --doc-heading-weight: 700;
+  --doc-h2-bar: 4px solid var(--accent);
+  --doc-h2-pad-left: 0.45em;
+  --doc-h3-bar: 2px solid color-mix(in srgb, var(--accent) 55%, var(--line));
+  --doc-h3-pad-left: 0.4em;
+  --doc-bullet: "▸ ";
+  --doc-bullet-l2: "– ";
+  --doc-bullet-l3: "· ";
+  --doc-ol-font: "Tmd Mono", ui-monospace, monospace;
+  --doc-code-radius: 2px;
+  --doc-quote-radius: 0;
+  --doc-table-stripe: color-mix(in srgb, var(--text) 4%, transparent);
+}
+
+/* Gym-Bro — bold athletic uppercase, zero-padded mono numbers */
+:root[data-vibe-theme="light-gym-bro"],
+:root[data-vibe-theme="dark-gym-bro"] {
+  --doc-heading-weight: 800;
+  --doc-heading-transform: uppercase;
+  --doc-heading-tracking: 0.05em;
+  --doc-h1-border: 4px solid var(--accent);
+  --doc-h1-pad: 0.18em;
+  --doc-h2-bar: 4px solid var(--accent);
+  --doc-h2-pad-left: 0.45em;
+  --doc-bullet: "▪ ";
+  --doc-bullet-l2: "▸ ";
+  --doc-bullet-l3: "– ";
+  --doc-ol-style: decimal-leading-zero;
+  --doc-ol-font: "Tmd Mono", ui-monospace, monospace;
+  --doc-ol-weight: 700;
+  --doc-table-head-bg: color-mix(in srgb, var(--accent) 18%, var(--surface));
+  --doc-table-head-transform: uppercase;
+  --doc-table-head-tracking: 0.04em;
+  --doc-code-radius: 2px;
+  --doc-quote-border: 4px solid var(--accent);
+  --doc-quote-radius: 0;
+}
+
+/* Femboy — soft airy rounded pastel */
+:root[data-vibe-theme="light-femboy"],
+:root[data-vibe-theme="dark-femboy"] {
+  --doc-heading-weight: 600;
+  --doc-h1-border: 2px dotted color-mix(in srgb, var(--accent) 55%, transparent);
+  --doc-h1-pad: 0.22em;
+  --doc-bullet: "✿ ";
+  --doc-bullet-l2: "♡ ";
+  --doc-bullet-l3: "· ";
+  --doc-quote-radius: 0 10px 10px 0;
+  --doc-code-radius: 10px;
+  --doc-table-vborder: 0;
+  --doc-table-stripe: color-mix(in srgb, var(--accent) 6%, transparent);
+  --doc-hr-border: 1px dashed color-mix(in srgb, var(--accent) 40%, var(--line));
+}
+
+/* Moe-Girl — cute playful rounded */
+:root[data-vibe-theme="light-moe-girl"],
+:root[data-vibe-theme="dark-moe-girl"] {
+  --doc-heading-weight: 700;
+  --doc-h1-border: 2px dotted var(--accent);
+  --doc-h1-pad: 0.22em;
+  --doc-bullet: "♡ ";
+  --doc-bullet-l2: "★ ";
+  --doc-bullet-l3: "♪ ";
+  --doc-quote-radius: 0 12px 12px 0;
+  --doc-code-radius: 12px;
+  --doc-table-vborder: 0;
+  --doc-table-stripe: color-mix(in srgb, var(--accent) 6%, transparent);
+  --doc-hr-border: 2px dotted color-mix(in srgb, var(--accent) 40%, var(--line));
+}
+
+/* Tycoon — executive financial serif + booktabs */
+:root[data-vibe-theme="light-tycoon"],
+:root[data-vibe-theme="dark-tycoon"] {
+  --doc-heading-font: Georgia, "Times New Roman", "Noto Serif CJK SC", serif;
+  --doc-heading-weight: 700;
+  --doc-heading-tracking: 0.02em;
+  --doc-h1-border: 3px double var(--accent);
+  --doc-h1-pad: 0.22em;
+  --doc-h2-border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--line));
+  --doc-h2-pad: 0.14em;
+  --doc-bullet: "■ ";
+  --doc-bullet-l2: "▪ ";
+  --doc-bullet-l3: "· ";
+  --doc-ol-style: upper-roman;
+  --doc-ol-font: Georgia, serif;
+  --doc-table-vborder: 0;
+  --doc-table-head-bg: color-mix(in srgb, var(--accent) 12%, var(--surface));
+  --doc-table-stripe: color-mix(in srgb, var(--text) 3%, transparent);
+  --doc-code-radius: 3px;
+}
+
+/* Rugged — industrial heavy mono/slab, sharp 0px corners */
+:root[data-vibe-theme="light-rugged"],
+:root[data-vibe-theme="dark-rugged"] {
+  --doc-heading-font: "Tmd Mono Bold", "Tmd Mono", ui-monospace, monospace;
+  --doc-heading-weight: 700;
+  --doc-heading-transform: uppercase;
+  --doc-heading-tracking: 0.06em;
+  --doc-h1-border: 3px solid var(--accent);
+  --doc-h1-pad: 0.2em;
+  --doc-bullet: "■ ";
+  --doc-bullet-l2: "— ";
+  --doc-bullet-l3: "▪ ";
+  --doc-ol-style: decimal-leading-zero;
+  --doc-ol-font: "Tmd Mono", ui-monospace, monospace;
+  --doc-code-radius: 0;
+  --doc-quote-border: 4px solid var(--accent);
+  --doc-quote-radius: 0;
+  --doc-hr-border: 2px dashed var(--line);
+}
+
+/* Agent — espionage dossier monospace */
+:root[data-vibe-theme="light-agent"],
+:root[data-vibe-theme="dark-agent"] {
+  --doc-heading-font: "Tmd Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --doc-heading-weight: 700;
+  --doc-heading-transform: uppercase;
+  --doc-heading-tracking: 0.08em;
+  --doc-h1-border: 2px solid var(--accent);
+  --doc-h1-pad: 0.2em;
+  --doc-h2-bar: 3px solid var(--accent);
+  --doc-h2-pad-left: 0.5em;
+  --doc-bullet: "▸ ";
+  --doc-bullet-l2: "– ";
+  --doc-bullet-l3: "· ";
+  --doc-ol-style: decimal-leading-zero;
+  --doc-ol-font: "Tmd Mono", ui-monospace, monospace;
+  --doc-table-head-bg: color-mix(in srgb, var(--accent) 14%, var(--surface));
+  --doc-table-head-transform: uppercase;
+  --doc-table-head-tracking: 0.06em;
+  --doc-code-radius: 0;
+  --doc-quote-radius: 0;
+}
+
+/* Heir — aristocratic serif, classical proportions */
+:root[data-vibe-theme="light-heir"],
+:root[data-vibe-theme="dark-heir"] {
+  --doc-heading-font: Georgia, "Times New Roman", "Noto Serif CJK SC", serif;
+  --doc-heading-weight: 600;
+  --doc-heading-tracking: 0.03em;
+  --doc-h1-border: 1px solid color-mix(in srgb, var(--accent) 55%, var(--line));
+  --doc-h1-pad: 0.24em;
+  --doc-bullet: "❖ ";
+  --doc-bullet-l2: "◇ ";
+  --doc-bullet-l3: "· ";
+  --doc-ol-style: upper-roman;
+  --doc-ol-font: Georgia, serif;
+  --doc-quote-style: italic;
+  --doc-table-vborder: 0;
+}
+
+/* Lolita — Victorian gothic-lace serif */
+:root[data-vibe-theme="light-lolita"],
+:root[data-vibe-theme="dark-lolita"] {
+  --doc-heading-font: Georgia, "Times New Roman", "Noto Serif CJK SC", serif;
+  --doc-heading-weight: 600;
+  --doc-h1-border: 3px double var(--accent);
+  --doc-h1-pad: 0.24em;
+  --doc-h2-border: 1px dotted color-mix(in srgb, var(--accent) 60%, var(--line));
+  --doc-h2-pad: 0.16em;
+  --doc-bullet: "❧ ";
+  --doc-bullet-l2: "♡ ";
+  --doc-bullet-l3: "✦ ";
+  --doc-ol-style: lower-roman;
+  --doc-ol-font: Georgia, serif;
+  --doc-quote-style: italic;
+  --doc-quote-radius: 0 8px 8px 0;
+  --doc-hr-border: 2px dotted color-mix(in srgb, var(--accent) 50%, var(--line));
+}
+
+/* ==========================================================================
+   3. VIBE GROUP
+   ========================================================================== */
+
+/* MS-DOS — pure retro terminal monospace */
+:root[data-vibe-theme="ms-dos"],
+:root[data-vibe-theme="light-ms-dos"] {
+  --doc-font: "Tmd Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --doc-heading-font: "Tmd Mono Bold", "Tmd Mono", ui-monospace, monospace;
+  --doc-heading-transform: uppercase;
+  --doc-heading-tracking: 0.05em;
+  --doc-h1-border: 3px double var(--accent);
+  --doc-h1-pad: 0.18em;
+  --doc-h2-border: 1px dashed var(--accent);
+  --doc-h2-pad: 0.14em;
+  --doc-bullet: "> ";
+  --doc-bullet-l2: "- ";
+  --doc-bullet-l3: "* ";
+  --doc-ol-style: decimal-leading-zero;
+  --doc-ol-font: "Tmd Mono", ui-monospace, monospace;
+  --doc-code-radius: 0;
+  --doc-quote-radius: 0;
+  --doc-hr-border: 1px dashed var(--accent);
+}
+
+/* Matrix-II — cyber terminal monospace */
+:root[data-vibe-theme="matrix-ii"] {
+  --doc-font: "Tmd Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --doc-heading-font: "Tmd Mono Bold", "Tmd Mono", ui-monospace, monospace;
+  --doc-heading-tracking: 0.06em;
+  --doc-h1-border: 2px solid var(--accent);
+  --doc-h1-pad: 0.18em;
+  --doc-h2-bar: 3px solid var(--accent);
+  --doc-h2-pad-left: 0.45em;
+  --doc-bullet: "▸ ";
+  --doc-bullet-l2: "› ";
+  --doc-bullet-l3: "· ";
+  --doc-ol-style: decimal-leading-zero;
+  --doc-ol-font: "Tmd Mono", ui-monospace, monospace;
+  --doc-code-radius: 0;
+  --doc-quote-radius: 0;
+  --doc-table-head-bg: color-mix(in srgb, var(--accent) 16%, var(--surface));
+}
+
+/* Resident-Evil — biohazard tactical dossier */
+:root[data-vibe-theme="resident-evil"] {
+  --doc-heading-font: "Tmd Mono Bold", "Tmd Mono", ui-monospace, monospace;
+  --doc-heading-transform: uppercase;
+  --doc-heading-tracking: 0.07em;
+  --doc-h1-border: 3px solid var(--accent);
+  --doc-h1-pad: 0.2em;
+  --doc-h2-bar: 4px solid var(--accent);
+  --doc-h2-pad-left: 0.45em;
+  --doc-bullet: "▪ ";
+  --doc-bullet-l2: "▸ ";
+  --doc-bullet-l3: "– ";
+  --doc-ol-style: decimal-leading-zero;
+  --doc-ol-font: "Tmd Mono", ui-monospace, monospace;
+  --doc-code-radius: 0;
+  --doc-quote-border: 4px solid var(--accent);
+  --doc-quote-radius: 0;
+  --doc-table-head-bg: color-mix(in srgb, var(--accent) 18%, var(--surface));
+}
+
+/* Windows-95 — classic 90s desktop UI */
+:root[data-vibe-theme="windows-95"],
+:root[data-vibe-theme="light-windows-95"] {
+  --doc-heading-weight: 700;
+  --doc-h1-border: 2px solid var(--line);
+  --doc-h1-pad: 0.16em;
+  --doc-bullet: "■ ";
+  --doc-bullet-l2: "▪ ";
+  --doc-bullet-l3: "· ";
+  --doc-code-radius: 0;
+  --doc-quote-radius: 0;
+  --doc-table-head-bg: color-mix(in srgb, var(--accent) 16%, var(--surface));
+}
+
+/* OSX — refined Aqua/macOS humanist sans */
+:root[data-vibe-theme="osx"],
+:root[data-vibe-theme="dark-osx"] {
+  --doc-heading-weight: 600;
+  --doc-heading-tracking: -0.01em;
+  --doc-h1-border: 1px solid var(--line);
+  --doc-h1-pad: 0.22em;
+  --doc-bullet: "• ";
+  --doc-bullet-l2: "◦ ";
+  --doc-bullet-l3: "▪ ";
+  --doc-code-radius: 8px;
+  --doc-quote-radius: 0 8px 8px 0;
+  --doc-table-stripe: color-mix(in srgb, var(--text) 3%, transparent);
+}
+
+/* X-Files — classified FBI case-file */
+:root[data-vibe-theme="light-x-files"],
+:root[data-vibe-theme="dark-x-files"] {
+  --doc-heading-font: "Tmd Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --doc-heading-transform: uppercase;
+  --doc-heading-tracking: 0.08em;
+  --doc-h1-border: 1px solid var(--accent);
+  --doc-h1-pad: 0.2em;
+  --doc-bullet: "— ";
+  --doc-bullet-l2: "▸ ";
+  --doc-bullet-l3: "· ";
+  --doc-ol-style: decimal-leading-zero;
+  --doc-ol-font: "Tmd Mono", ui-monospace, monospace;
+  --doc-code-radius: 0;
+  --doc-quote-radius: 0;
+  --doc-hr-border: 1px dashed var(--line);
+}
+
+/* Only Yesterday — nostalgic Ghibli summer memory */
+:root[data-vibe-theme="light-only-yesterday"] {
+  --doc-heading-font: Georgia, "Noto Serif", "Noto Serif CJK SC", serif;
+  --doc-heading-weight: 600;
+  --doc-h1-border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--line));
+  --doc-h1-pad: 0.22em;
+  --doc-bullet: "◦ ";
+  --doc-bullet-l2: "· ";
+  --doc-bullet-l3: "– ";
+  --doc-quote-style: italic;
+  --doc-table-vborder: 0;
+}
+
+/* Morandi — quiet painterly gallery */
+:root[data-vibe-theme="light-morandi"],
+:root[data-vibe-theme="dark-morandi"] {
+  --doc-heading-font: Georgia, "Noto Serif", "Noto Serif CJK SC", serif;
+  --doc-heading-weight: 500;
+  --doc-heading-tracking: 0.03em;
+  --doc-h1-border: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
+  --doc-h1-pad: 0.26em;
+  --doc-bullet: "— ";
+  --doc-bullet-l2: "· ";
+  --doc-bullet-l3: "◦ ";
+  --doc-table-vborder: 0;
+  --doc-table-head-bg: color-mix(in srgb, var(--text) 4%, var(--surface));
+  --doc-quote-border: 2px solid color-mix(in srgb, var(--accent) 60%, var(--line));
+}
+
+/* Aroma — botanical apothecary */
+:root[data-vibe-theme="light-aroma"],
+:root[data-vibe-theme="dark-aroma"] {
+  --doc-heading-font: Georgia, "Noto Serif", "Noto Serif CJK SC", serif;
+  --doc-heading-weight: 600;
+  --doc-h1-border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  --doc-h1-pad: 0.22em;
+  --doc-bullet: "❦ ";
+  --doc-bullet-l2: "◦ ";
+  --doc-bullet-l3: "· ";
+  --doc-quote-style: italic;
+  --doc-quote-radius: 0 8px 8px 0;
+  --doc-table-vborder: 0;
+  --doc-code-radius: 8px;
+}
+
+/* Ballet — graceful classical serif */
+:root[data-vibe-theme="light-ballet"],
+:root[data-vibe-theme="dark-ballet"] {
+  --doc-heading-font: Georgia, "Times New Roman", "Noto Serif CJK SC", serif;
+  --doc-heading-weight: 500;
+  --doc-heading-tracking: 0.04em;
+  --doc-h1-border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--line));
+  --doc-h1-pad: 0.24em;
+  --doc-bullet: "◇ ";
+  --doc-bullet-l2: "· ";
+  --doc-bullet-l3: "◦ ";
+  --doc-ol-style: lower-roman;
+  --doc-ol-font: Georgia, serif;
+  --doc-quote-style: italic;
+  --doc-table-vborder: 0;
+}
+
+/* Perfume — haute-couture editorial */
+:root[data-vibe-theme="light-perfume"],
+:root[data-vibe-theme="dark-perfume"] {
+  --doc-heading-font: Georgia, "Times New Roman", "Noto Serif CJK SC", serif;
+  --doc-heading-weight: 500;
+  --doc-heading-tracking: 0.06em;
+  --doc-h1-border: 3px double color-mix(in srgb, var(--accent) 55%, var(--line));
+  --doc-h1-pad: 0.24em;
+  --doc-bullet: "✦ ";
+  --doc-bullet-l2: "◇ ";
+  --doc-bullet-l3: "· ";
+  --doc-ol-style: upper-roman;
+  --doc-ol-font: Georgia, serif;
+  --doc-table-vborder: 0;
+  --doc-quote-style: italic;
+}
+
+/* Makeup — glossy magazine editorial */
+:root[data-vibe-theme="light-makeup"],
+:root[data-vibe-theme="dark-makeup"] {
+  --doc-heading-font: Georgia, "Noto Serif", "Noto Serif CJK SC", serif;
+  --doc-heading-weight: 600;
+  --doc-h1-border: 2px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  --doc-h1-pad: 0.2em;
+  --doc-bullet: "◆ ";
+  --doc-bullet-l2: "◦ ";
+  --doc-bullet-l3: "· ";
+  --doc-table-vborder: 0;
+  --doc-table-stripe: color-mix(in srgb, var(--accent) 5%, transparent);
+  --doc-code-radius: 8px;
+}
+
+/* Fruit trio (Grape, Tomato, Mangosteen) — lively botanical organic */
+:root[data-vibe-theme="light-grape"],
+:root[data-vibe-theme="light-tomato"],
+:root[data-vibe-theme="light-mangosteen"] {
+  --doc-heading-weight: 700;
+  --doc-h1-border: 2px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  --doc-h1-pad: 0.2em;
+  --doc-h2-bar: 3px solid var(--accent);
+  --doc-h2-pad-left: 0.45em;
+  --doc-bullet: "● ";
+  --doc-bullet-l2: "◦ ";
+  --doc-bullet-l3: "· ";
+  --doc-quote-radius: 0 8px 8px 0;
+  --doc-code-radius: 8px;
+  --doc-table-stripe: color-mix(in srgb, var(--accent) 5%, transparent);
+}
+
+/* Knit — cozy stitched textile craft */
+:root[data-vibe-theme="light-knit"],
+:root[data-vibe-theme="dark-knit"] {
+  --doc-heading-font: Georgia, "Noto Serif", "Noto Serif CJK SC", serif;
+  --doc-heading-weight: 600;
+  --doc-h1-border: 2px dashed color-mix(in srgb, var(--accent) 60%, var(--line));
+  --doc-h1-pad: 0.22em;
+  --doc-h2-border: 1px dashed color-mix(in srgb, var(--line) 85%, transparent);
+  --doc-h2-pad: 0.14em;
+  --doc-bullet: "❖ ";
+  --doc-bullet-l2: "◇ ";
+  --doc-bullet-l3: "· ";
+  --doc-quote-border: 3px dashed var(--accent);
+  --doc-quote-radius: 0 8px 8px 0;
+  --doc-code-radius: 8px;
+  --doc-code-border-style: dashed;
+  --doc-hr-border: 2px dashed color-mix(in srgb, var(--accent) 45%, var(--line));
+}
+
+/* Liaozhai — classical Chinese ink-wash tales */
+:root[data-vibe-theme="dark-liaozhai"] {
+  --doc-heading-font: "Noto Serif CJK SC", "Songti SC", Georgia, serif;
+  --doc-heading-weight: 600;
+  --doc-heading-tracking: 0.04em;
+  --doc-h1-border: 3px double color-mix(in srgb, var(--accent) 55%, var(--line));
+  --doc-h1-pad: 0.24em;
+  --doc-bullet: "❖ ";
+  --doc-bullet-l2: "◇ ";
+  --doc-bullet-l3: "· ";
+  --doc-ol-style: cjk-ideographic;
+  --doc-table-vborder: 0;
+  --doc-quote-style: italic;
+}
+
+/* Thrones — medieval Westeros parchment */
+:root[data-vibe-theme="dark-thrones"] {
+  --doc-heading-font: Georgia, "Times New Roman", "Noto Serif CJK SC", serif;
+  --doc-heading-weight: 700;
+  --doc-heading-transform: uppercase;
+  --doc-heading-tracking: 0.06em;
+  --doc-h1-border: 3px double var(--accent);
+  --doc-h1-pad: 0.22em;
+  --doc-bullet: "✠ ";
+  --doc-bullet-l2: "◆ ";
+  --doc-bullet-l3: "▪ ";
+  --doc-ol-style: upper-roman;
+  --doc-ol-font: Georgia, serif;
+  --doc-table-vborder: 0;
+  --doc-quote-style: italic;
+}
+
+/* ==========================================================================
+   4. FESTIVAL GROUP (12 seasonal months)
+   ========================================================================== */
+
+/* Winter months (Jan, Feb, Dec) — crisp crystalline serif */
+:root[data-vibe-theme="light-january"],
+:root[data-vibe-theme="dark-january"],
+:root[data-vibe-theme="light-december"],
+:root[data-vibe-theme="dark-december"] {
+  --doc-heading-font: Georgia, "Noto Serif", "Noto Serif CJK SC", serif;
+  --doc-heading-weight: 600;
+  --doc-h1-border: 1px solid color-mix(in srgb, var(--accent) 50%, var(--line));
+  --doc-h1-pad: 0.22em;
+  --doc-bullet: "❄ ";
+  --doc-bullet-l2: "◇ ";
+  --doc-bullet-l3: "· ";
+  --doc-table-vborder: 0;
+  --doc-table-stripe: color-mix(in srgb, var(--accent) 4%, transparent);
+}
+
+:root[data-vibe-theme="light-february"],
+:root[data-vibe-theme="dark-february"] {
+  --doc-heading-font: Georgia, "Noto Serif", "Noto Serif CJK SC", serif;
+  --doc-heading-weight: 600;
+  --doc-h1-border: 1px solid color-mix(in srgb, var(--accent) 50%, var(--line));
+  --doc-h1-pad: 0.22em;
+  --doc-bullet: "✦ ";
+  --doc-bullet-l2: "♡ ";
+  --doc-bullet-l3: "· ";
+  --doc-quote-style: italic;
+  --doc-table-vborder: 0;
+}
+
+/* Spring months (Mar, Apr, May) — fresh botanical serif */
+:root[data-vibe-theme="light-march"],
+:root[data-vibe-theme="dark-march"],
+:root[data-vibe-theme="light-april"],
+:root[data-vibe-theme="dark-april"],
+:root[data-vibe-theme="light-may"],
+:root[data-vibe-theme="dark-may"] {
+  --doc-heading-font: Georgia, "Noto Serif", "Noto Serif CJK SC", serif;
+  --doc-heading-weight: 600;
+  --doc-h1-border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  --doc-h1-pad: 0.22em;
+  --doc-bullet: "✿ ";
+  --doc-bullet-l2: "◦ ";
+  --doc-bullet-l3: "· ";
+  --doc-quote-radius: 0 8px 8px 0;
+  --doc-code-radius: 8px;
+  --doc-table-vborder: 0;
+  --doc-table-stripe: color-mix(in srgb, var(--accent) 5%, transparent);
+}
+
+/* Summer months (Jun, Jul, Aug) — bright airy modern sans */
+:root[data-vibe-theme="light-june"],
+:root[data-vibe-theme="dark-june"],
+:root[data-vibe-theme="light-july"],
+:root[data-vibe-theme="dark-july"],
+:root[data-vibe-theme="light-august"],
+:root[data-vibe-theme="dark-august"] {
+  --doc-heading-weight: 700;
+  --doc-h2-bar: 3px solid var(--accent);
+  --doc-h2-pad-left: 0.45em;
+  --doc-bullet: "☀ ";
+  --doc-bullet-l2: "▸ ";
+  --doc-bullet-l3: "◦ ";
+  --doc-table-stripe: color-mix(in srgb, var(--accent) 5%, transparent);
+}
+
+/* Autumn months (Sep, Oct, Nov) — warm literary harvest serif */
+:root[data-vibe-theme="light-september"],
+:root[data-vibe-theme="dark-september"],
+:root[data-vibe-theme="light-october"],
+:root[data-vibe-theme="dark-october"],
+:root[data-vibe-theme="light-november"],
+:root[data-vibe-theme="dark-november"] {
+  --doc-heading-font: Georgia, "Noto Serif", "Noto Serif CJK SC", serif;
+  --doc-heading-weight: 600;
+  --doc-h1-border: 2px solid color-mix(in srgb, var(--accent) 50%, var(--line));
+  --doc-h1-pad: 0.22em;
+  --doc-bullet: "❖ ";
+  --doc-bullet-l2: "— ";
+  --doc-bullet-l3: "· ";
+  --doc-quote-style: italic;
+  --doc-table-vborder: 0;
+  --doc-table-stripe: color-mix(in srgb, var(--accent) 4%, transparent);
+}
+
+/* ==========================================================================
+   5. COUNTRY GROUP (22 cultural craft families)
+   ========================================================================== */
+
+/* China & Taiwan — classical seal & booktabs */
+:root[data-vibe-theme="country-china"],
+:root[data-vibe-theme="dark-country-china"],
+:root[data-vibe-theme="country-taiwan"],
+:root[data-vibe-theme="dark-country-taiwan"] {
+  --doc-heading-font: "Noto Serif CJK SC", "Noto Serif CJK TC", Georgia, serif;
+  --doc-heading-weight: 600;
+  --doc-h1-border: 3px double color-mix(in srgb, var(--accent) 65%, var(--line));
+  --doc-h1-pad: 0.22em;
+  --doc-h2-bar: 3px solid var(--accent);
+  --doc-h2-pad-left: 0.45em;
+  --doc-bullet: "❖ ";
+  --doc-bullet-l2: "◇ ";
+  --doc-bullet-l3: "· ";
+  --doc-table-vborder: 0;
+}
+
+/* Japan — minimalist wabi-sabi hairline */
+:root[data-vibe-theme="country-japan"],
+:root[data-vibe-theme="dark-country-japan"] {
+  --doc-heading-font: "Noto Serif CJK JP", "Noto Serif CJK SC", Georgia, serif;
+  --doc-heading-weight: 500;
+  --doc-heading-tracking: 0.03em;
+  --doc-h1-border: 1px solid color-mix(in srgb, var(--line) 85%, transparent);
+  --doc-h1-pad: 0.24em;
+  --doc-bullet: "— ";
+  --doc-bullet-l2: "· ";
+  --doc-bullet-l3: "◦ ";
+  --doc-table-vborder: 0;
+  --doc-table-head-bg: color-mix(in srgb, var(--text) 4%, var(--surface));
+}
+
+/* Korea & Viet — clean celadon/lacquer serif */
+:root[data-vibe-theme="country-korea"],
+:root[data-vibe-theme="dark-country-korea"],
+:root[data-vibe-theme="country-viet"],
+:root[data-vibe-theme="dark-country-viet"] {
+  --doc-heading-font: "Noto Serif CJK KR", "Noto Serif", Georgia, serif;
+  --doc-heading-weight: 600;
+  --doc-h1-border: 1px solid color-mix(in srgb, var(--accent) 50%, var(--line));
+  --doc-h1-pad: 0.22em;
+  --doc-bullet: "◈ ";
+  --doc-bullet-l2: "◦ ";
+  --doc-bullet-l3: "· ";
+  --doc-table-vborder: 0;
+}
+
+/* European classical (France, Italy, UK, Greece, Russia, Ukraine) */
+:root[data-vibe-theme="country-france"],
+:root[data-vibe-theme="dark-country-france"],
+:root[data-vibe-theme="country-italy"],
+:root[data-vibe-theme="dark-country-italy"],
+:root[data-vibe-theme="country-uk"],
+:root[data-vibe-theme="dark-country-uk"],
+:root[data-vibe-theme="country-greece"],
+:root[data-vibe-theme="dark-country-greece"],
+:root[data-vibe-theme="country-russia"],
+:root[data-vibe-theme="dark-country-russia"],
+:root[data-vibe-theme="country-ukraine"],
+:root[data-vibe-theme="dark-country-ukraine"] {
+  --doc-heading-font: Georgia, "Times New Roman", "Noto Serif CJK SC", serif;
+  --doc-heading-weight: 600;
+  --doc-heading-tracking: 0.02em;
+  --doc-h1-border: 1px solid color-mix(in srgb, var(--accent) 50%, var(--line));
+  --doc-h1-pad: 0.22em;
+  --doc-bullet: "◆ ";
+  --doc-bullet-l2: "◇ ";
+  --doc-bullet-l3: "· ";
+  --doc-ol-style: upper-roman;
+  --doc-ol-font: Georgia, serif;
+  --doc-quote-style: italic;
+  --doc-table-vborder: 0;
+}
+
+/* German — Bauhaus / Swiss geometric precision */
+:root[data-vibe-theme="country-german"],
+:root[data-vibe-theme="dark-country-german"] {
+  --doc-heading-weight: 700;
+  --doc-heading-tracking: -0.01em;
+  --doc-h1-border: 2px solid var(--accent);
+  --doc-h1-pad: 0.18em;
+  --doc-h2-bar: 3px solid var(--accent);
+  --doc-h2-pad-left: 0.45em;
+  --doc-bullet: "▪ ";
+  --doc-bullet-l2: "– ";
+  --doc-bullet-l3: "· ";
+  --doc-ol-style: decimal-leading-zero;
+  --doc-ol-font: "Tmd Mono", ui-monospace, monospace;
+  --doc-code-radius: 2px;
+  --doc-quote-radius: 0;
+}
+
+/* USA & Canada — crisp modern editorial sans */
+:root[data-vibe-theme="country-usa"],
+:root[data-vibe-theme="dark-country-usa"],
+:root[data-vibe-theme="country-canada"],
+:root[data-vibe-theme="dark-country-canada"] {
+  --doc-heading-weight: 700;
+  --doc-h1-border: 2px solid color-mix(in srgb, var(--accent) 45%, var(--line));
+  --doc-h1-pad: 0.2em;
+  --doc-bullet: "• ";
+  --doc-bullet-l2: "▸ ";
+  --doc-bullet-l3: "◦ ";
+  --doc-table-stripe: color-mix(in srgb, var(--text) 3%, transparent);
+}
+
+/* Brasil & Mexico — vibrant expressive craft */
+:root[data-vibe-theme="country-brasil"],
+:root[data-vibe-theme="dark-country-brasil"],
+:root[data-vibe-theme="country-mexico"],
+:root[data-vibe-theme="dark-country-mexico"] {
+  --doc-heading-weight: 700;
+  --doc-h1-border: 3px solid var(--accent);
+  --doc-h1-pad: 0.2em;
+  --doc-bullet: "✦ ";
+  --doc-bullet-l2: "◆ ";
+  --doc-bullet-l3: "▸ ";
+  --doc-quote-radius: 0 8px 8px 0;
+  --doc-code-radius: 8px;
+  --doc-table-stripe: color-mix(in srgb, var(--accent) 6%, transparent);
+}
+
+/* South/Southeast Asian & Middle Eastern (India, Thai, Indonesia, Philippines, Arab, Turkey) */
+:root[data-vibe-theme="country-india"],
+:root[data-vibe-theme="dark-country-india"],
+:root[data-vibe-theme="country-thai"],
+:root[data-vibe-theme="dark-country-thai"],
+:root[data-vibe-theme="country-indonesia"],
+:root[data-vibe-theme="dark-country-indonesia"],
+:root[data-vibe-theme="country-philippines"],
+:root[data-vibe-theme="dark-country-philippines"],
+:root[data-vibe-theme="country-arab"],
+:root[data-vibe-theme="dark-country-arab"],
+:root[data-vibe-theme="country-turkey"],
+:root[data-vibe-theme="dark-country-turkey"] {
+  --doc-heading-font: Georgia, "Noto Serif", "Noto Serif CJK SC", serif;
+  --doc-heading-weight: 600;
+  --doc-h1-border: 3px double color-mix(in srgb, var(--accent) 60%, var(--line));
+  --doc-h1-pad: 0.22em;
+  --doc-bullet: "❖ ";
+  --doc-bullet-l2: "✦ ";
+  --doc-bullet-l3: "◇ ";
+  --doc-quote-radius: 0 8px 8px 0;
+  --doc-table-vborder: 0;
+  --doc-table-head-bg: color-mix(in srgb, var(--accent) 12%, var(--surface));
+  --doc-table-stripe: color-mix(in srgb, var(--accent) 4%, transparent);
+}

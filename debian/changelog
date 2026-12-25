@@ -34,6 +34,11 @@ tmdcheck (0.3.0) trixie; urgency=medium
     outside styles in ![alt](src){style="..."} and <img style="...">,
     and add a Text Surrounding submenu (None, Sides, Shape Outside) to
     the image context menu
+  * Vibe Themes document styles: add semantic document styling
+    (web/src/styles-vibe-docs.css) for all 126 vibe themes across
+    Persona, Vibe, Festival, and Country groups so switching theme also
+    transforms headers, bullets, ordered numbers, tables, blockquotes,
+    code blocks, and horizontal rules
   * Design swap & strict Undo/Redo: fix Alt+Up/Alt+Down caret jump in
     Design mode (keep caret inside <p> instead of trailing <li> newline,
     serialize swap/duplicate, swap sibling subtrees preserving loose
