@@ -25,7 +25,7 @@ import { localeInfo } from "./i18n";
 import { icons } from "./icons";
 import { showMediaMenu, toggleRecord } from "./media-ui";
 import { paintCrumbs, paintNav } from "./nav";
-import { applyZoom, paintDesign, paintMode, paintPreview, toggleDesignMode, toggleTypewriterMode } from "./preview-ui";
+import { applyZoom, paintDesign, paintMode, paintPreview, paintStatus, toggleDesignMode, toggleTypewriterMode } from "./preview-ui";
 import { printDoc } from "./print";
 import { openShareModal } from "./share";
 import {
@@ -120,6 +120,7 @@ export function applyChrome(): void {
   labeled("#lab-src-tab-spaces", icons.indent, rt.t.srcTabAsSpaces);
   labeled("#lab-src-font", icons.font, rt.t.srcFontFamily);
   labeled("#lab-src-font-size", icons.size, rt.t.srcFontSize);
+  labeled("#lab-src-font-ligatures", icons.font, rt.t.srcFontLigatures);
   set("#lab-src-font-prefs", rt.t.fontPrefs);
   set("#grp-auto-pair", rt.t.grpAutoPair);
   labeled("#lab-auto-pair-brackets", icons.source, rt.t.autoPairBrackets);
@@ -210,6 +211,8 @@ export function applyChrome(): void {
   labeled("#lab-margin", icons.margin, rt.t.bodyMargin);
   labeled("#lab-line-height", icons.size, rt.t.lineHeight);
   labeled("#lab-task-spacing", icons.margin, rt.t.taskSpacing);
+  labeled("#lab-outline-icon-scale", icons.navOutline, rt.t.outlineIconScale);
+  labeled("#lab-preview-section-icon-scale", icons.image, rt.t.previewSectionIconScale);
   labeled("#lab-sched-display", icons.clock, rt.t.displaySchedule);
   set('select[name="schedule_display"] option[value="right"]', rt.t.schedDisplayRight);
   set('select[name="schedule_display"] option[value="above"]', rt.t.schedDisplayAbove);
@@ -220,6 +223,7 @@ export function applyChrome(): void {
   labeled("#lab-media", icons.media, rt.t.mediaCopyTo);
   labeled("#lab-tabs", icons.tabs, rt.t.multiTab);
   labeled("#lab-autosave", icons.autosave, rt.t.autosave);
+  labeled("#lab-debug-mode", icons.settings, rt.t.debugMode);
   labeled("#lab-single", icons.tabs, rt.t.singleInstance);
   labeled("#lab-tray", icons.hide, rt.t.showTray);
   labeled("#lab-borderless", icons.fullscreen, rt.t.borderless);
@@ -461,10 +465,23 @@ export function applyDoc(next: DocumentDto, replaceEditor: boolean): void {
     rt.undoStack = [];
     rt.redoStack = [];
   }
+  const recoveredUndo = Array.isArray(next.undo_history) && next.undo_history.length > 0 ? next.undo_history : null;
+  if (recoveredUndo) {
+    rt.undoStack = [...recoveredUndo];
+    rt.redoStack = [];
+  }
   rt.doc = { ...next, mode: asMode(next.mode) };
   if (replaceEditor) {
     rt.applyingRemote = true;
-    setEditorDoc(rt.editor, rt.doc.content, switched, !switched && !rt.restoringHistory);
+    if (recoveredUndo) {
+      setEditorDoc(rt.editor, recoveredUndo[0], true, false);
+      for (let i = 1; i < recoveredUndo.length; i += 1) {
+        setEditorDoc(rt.editor, recoveredUndo[i], false, true);
+      }
+      setEditorDoc(rt.editor, rt.doc.content, false, true);
+    } else {
+      setEditorDoc(rt.editor, rt.doc.content, switched, !switched && !rt.restoringHistory);
+    }
     rt.applyingRemote = false;
   }
   const s = rt.doc.settings;
@@ -472,8 +489,9 @@ export function applyDoc(next: DocumentDto, replaceEditor: boolean): void {
     sourceTabSize: Math.max(1, Math.min(16, Number(s.source_tab_size) || 4)),
     sourceIndentSize: Math.max(1, Math.min(16, Number(s.source_indent_size) || 4)),
     sourceTabAsSpaces: s.source_tab_as_spaces !== false,
-    sourceFontFamily: resolveSourceFontFamily(s.source_font_family ?? "PT Mono", sourceFontFallbacksOf(s)),
+    sourceFontFamily: resolveSourceFontFamily(s.source_font_family ?? "Fira Code Light", sourceFontFallbacksOf(s)),
     sourceFontSize: s.source_font_size || "14px",
+    sourceFontLigatures: s.source_font_ligatures !== false,
     autoPairBrackets: s.auto_pair_brackets !== false,
     autoPairMarkdown: s.auto_pair_markdown !== false,
     spellCheck: Boolean(s.spell_check),
@@ -566,8 +584,48 @@ export async function onOpen(): Promise<void> {
   }
 }
 
+let contentSyncTimer = 0;
+let pendingContentSync: string | null = null;
+let contentSyncPromise: Promise<void> | null = null;
+
+export function scheduleContentSync(value: string): void {
+  pendingContentSync = value;
+  window.clearTimeout(contentSyncTimer);
+  contentSyncTimer = window.setTimeout(() => {
+    contentSyncTimer = 0;
+    void flushContentSync();
+  }, 150);
+}
+
+export async function flushContentSync(): Promise<void> {
+  if (contentSyncTimer) {
+    window.clearTimeout(contentSyncTimer);
+    contentSyncTimer = 0;
+  }
+  const value = pendingContentSync;
+  if (value === null) {
+    if (contentSyncPromise) await contentSyncPromise;
+    return;
+  }
+  pendingContentSync = null;
+  const run = invoke<DocumentDto>("update_content", { content: value })
+    .then((next) => {
+      if (pendingContentSync === null) {
+        rt.doc = { ...next, mode: asMode(next.mode) };
+        paintTabs();
+        paintStatus();
+      }
+    })
+    .finally(() => {
+      if (contentSyncPromise === run) contentSyncPromise = null;
+    });
+  contentSyncPromise = run;
+  await run;
+}
+
 export async function onSave(): Promise<void> {
   try {
+    await flushContentSync();
     applyDoc(await invoke<DocumentDto>("save_document"), false);
   } catch (err) {
     if (String(err).includes("save cancelled")) {
@@ -579,6 +637,7 @@ export async function onSave(): Promise<void> {
 
 export async function onSaveAs(): Promise<void> {
   try {
+    await flushContentSync();
     applyDoc(await invoke<DocumentDto>("save_document_as"), false);
   } catch (err) {
     if (String(err).includes("save cancelled")) {
@@ -605,6 +664,9 @@ export async function onMode(mode: Mode): Promise<void> {
   const next = await invoke<DocumentDto>("set_mode", { mode });
   rt.doc.mode = asMode(next.mode);
   paintMode();
+  if (rt.doc.mode === "split" || rt.doc.mode === "preview") {
+    paintPreview(true);
+  }
 
   if (rt.doc.mode === "kanban") {
     renderKanbanView();

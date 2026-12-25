@@ -49,8 +49,8 @@ export function resolveFontFamily(family: string, prefs?: FontPrefs): string {
   return `${quoteFont(trimmed)}, ${fontStackFor("sans", prefs)}`;
 }
 
-export const DEFAULT_SOURCE_FONT_PRIMARY = "PT Mono";
-export const DEFAULT_SOURCE_FONT_FALLBACKS = ["FiraCode Light", "FiraCode", "Noto Sans Mono", "monospace"];
+export const DEFAULT_SOURCE_FONT_PRIMARY = "Fira Code Light";
+export const DEFAULT_SOURCE_FONT_FALLBACKS = ["Fira Code", "PT Mono", "Noto Sans Mono", "monospace"];
 export const DEFAULT_SOURCE_FONT_STACK = [DEFAULT_SOURCE_FONT_PRIMARY, ...DEFAULT_SOURCE_FONT_FALLBACKS].join(", ");
 
 export function sourceFontFallbacksOf(settings?: SettingsDto): string[] {

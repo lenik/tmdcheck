@@ -13,7 +13,7 @@ import { hideMenu } from "./components/context-menu";
 import { hidePick, insertPick, paintPick } from "./components/grid-picker";
 import { paintStatus } from "./preview-ui";
 import { applyLocaleSetting, applyTheme, hideLocaleMenu, hideLookMenu, persistTheme, refreshDemos } from "./components/theme-locale";
-import { hideAppMenu, paintMenubar } from "./components/menubar";
+import { hideAppMenu, isSubmenuAct, paintMenubar } from "./components/menubar";
 import { applyChrome, applyDoc, applyWindowChrome } from "./doc";
 import { applySettings } from "./settings";
 import { asMode } from "./scroll-sync";
@@ -97,13 +97,9 @@ paintMenubar();
 
 window.addEventListener("click", (event) => {
   const target = event.target as HTMLElement;
+  const appMenuAct = target.closest<HTMLElement>("[data-app-menu]")?.dataset.appMenu;
   const openingFlyout =
-    Boolean(target.closest("#crumbs")) ||
-    Boolean(target.closest('[data-app-menu="recents"]')) ||
-    Boolean(target.closest('[data-app-menu="demo"]')) ||
-    Boolean(target.closest('[data-app-menu="export-sync"]')) ||
-    Boolean(target.closest('[data-app-menu="crypto-menu"]')) ||
-    Boolean(target.closest('[data-app-menu="display-schedule"]'));
+    Boolean(target.closest("#crumbs")) || isSubmenuAct(appMenuAct);
   if (!target.closest("#menu") && !openingFlyout) {
     hideMenu();
   }
@@ -177,7 +173,13 @@ void listen<DocumentDto>("doc-autosaved", (event) => {
   const next = event.payload;
   if (next.tab_id === rt.doc.tab_id) {
     rt.doc.dirty = next.dirty;
+    rt.doc.can_revert = next.can_revert;
     rt.doc.save_count = next.save_count;
+    rt.doc.user_save_count = next.user_save_count;
+    rt.doc.auto_save_count = next.auto_save_count;
+    rt.doc.tmp_save_count = next.tmp_save_count;
+    rt.doc.tmp_fs_available = next.tmp_fs_available;
+    rt.doc.tmp_draft_path = next.tmp_draft_path;
   }
   rt.doc.tabs = next.tabs;
   paintTabs();

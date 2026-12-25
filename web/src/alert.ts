@@ -2,7 +2,28 @@ import { invoke } from "@tauri-apps/api/core";
 import { rt } from "./state";
 import type { DocumentDto } from "./types";
 
-type CrashDraftDto = { id: string; preview: string; bytes: number; modified: number };
+type CrashDraftDto = {
+  id: string;
+  preview: string;
+  bytes: number;
+  modified: number;
+  edits?: number;
+  source_path?: string | null;
+  draft_path?: string;
+};
+
+function debugSummaryLine(): string {
+  const u = rt.doc.user_save_count ?? 0;
+  const a = rt.doc.auto_save_count ?? 0;
+  const t = rt.doc.tmp_save_count ?? 0;
+  const mem = rt.doc.tmp_fs_available ? "memfs:ok" : "memfs:no";
+  const tmp = rt.doc.tmp_draft_path ? ` · tmp=${rt.doc.tmp_draft_path}` : "";
+  return `[debug] tab#${rt.doc.tab_id} · mode=${rt.doc.mode} · dirty=${rt.doc.dirty} · saves=u:${u}/a:${a}/t:${t} · ${mem}${tmp}`;
+}
+
+function withDebugBody(message: string): string {
+  return rt.doc.settings.debug_mode ? `${message}\n\n${debugSummaryLine()}` : message;
+}
 
 let pendingConfirm: ((ok: boolean) => void) | null = null;
 
@@ -29,7 +50,7 @@ export function showAlert(message: string, title?: string): void {
     titleEl.textContent = title || rt.t.app;
   }
   if (bodyEl) {
-    bodyEl.textContent = message;
+    bodyEl.textContent = withDebugBody(message);
   }
   if (okBtn) {
     okBtn.textContent = rt.t.closeWindow;
@@ -55,7 +76,7 @@ export function showConfirm(message: string, title?: string): Promise<boolean> {
     titleEl.textContent = title || rt.t.app;
   }
   if (bodyEl) {
-    bodyEl.textContent = message;
+    bodyEl.textContent = withDebugBody(message);
   }
   if (okBtn) {
     okBtn.textContent = rt.t.apply;
@@ -174,13 +195,20 @@ export async function checkCrashDrafts(onRecovered: (doc: DocumentDto) => void):
   if (discardBtn) discardBtn.textContent = rt.t.discardAction;
   if (listEl) {
     listEl.innerHTML = "";
+    const debug = Boolean(rt.doc.settings.debug_mode);
     for (const d of drafts) {
       const li = document.createElement("li");
       const text = document.createElement("span");
-      text.textContent = d.preview;
+      text.textContent = d.source_path ? `${d.preview} (${d.source_path})` : d.preview;
       const meta = document.createElement("span");
       meta.className = "meta";
-      meta.textContent = `${d.bytes} B`;
+      const editsPart = d.edits ? `, ${d.edits} edits` : "";
+      if (debug) {
+        const ts = d.modified ? new Date(d.modified * 1000).toISOString() : "";
+        meta.textContent = `${d.bytes} B${editsPart} · ${d.draft_path || d.id}${ts ? ` · ${ts}` : ""}`;
+      } else {
+        meta.textContent = `${d.bytes} B${editsPart}`;
+      }
       li.append(text, meta);
       listEl.append(li);
     }
@@ -226,7 +254,7 @@ export async function requestQuit(): Promise<void> {
   const discardBtn = modal.querySelector<HTMLButtonElement>("#quit-discard");
   const cancelBtn = modal.querySelector<HTMLButtonElement>("#quit-cancel");
   if (titleEl) titleEl.textContent = rt.t.quitConfirmTitle;
-  if (descEl) descEl.textContent = rt.t.quitConfirmDesc;
+  if (descEl) descEl.textContent = withDebugBody(rt.t.quitConfirmDesc);
   if (saveBtn) saveBtn.textContent = rt.t.saveAndQuit;
   if (discardBtn) discardBtn.textContent = rt.t.discardAndQuit;
   if (cancelBtn) cancelBtn.textContent = rt.t.cancel;
@@ -295,7 +323,7 @@ export async function confirmCloseTab(id: number, onClosed: (doc: DocumentDto) =
   const discardBtn = modal.querySelector<HTMLButtonElement>("#quit-discard");
   const cancelBtn = modal.querySelector<HTMLButtonElement>("#quit-cancel");
   if (titleEl) titleEl.textContent = rt.t.quitConfirmTitle;
-  if (descEl) descEl.textContent = rt.t.closeTabConfirmDesc;
+  if (descEl) descEl.textContent = withDebugBody(rt.t.closeTabConfirmDesc);
   if (saveBtn) saveBtn.textContent = rt.t.saveAndClose;
   if (discardBtn) discardBtn.textContent = rt.t.discardAndClose;
   if (cancelBtn) cancelBtn.textContent = rt.t.cancel;

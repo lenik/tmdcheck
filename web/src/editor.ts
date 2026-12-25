@@ -1,16 +1,28 @@
-import { defaultKeymap, history, historyKeymap, indentLess, indentMore } from "@codemirror/commands";
+import { defaultKeymap, history, historyKeymap, indentLess, indentMore, redo } from "@codemirror/commands";
 import { markdown } from "@codemirror/lang-markdown";
 import { HighlightStyle, indentUnit, syntaxHighlighting } from "@codemirror/language";
-import { Compartment, EditorState, StateEffect, StateField, Transaction } from "@codemirror/state";
+import {
+  Compartment,
+  countColumn,
+  EditorSelection,
+  EditorState,
+  Prec,
+  type SelectionRange,
+  StateEffect,
+  StateField,
+  Transaction,
+} from "@codemirror/state";
 import {
   Decoration,
   type DecorationSet,
+  drawSelection,
   EditorView,
   highlightActiveLine,
   keymap,
   lineNumbers,
   ViewPlugin,
   type ViewUpdate,
+  WidgetType,
 } from "@codemirror/view";
 import { tags } from "@lezer/highlight";
 import { edlHighlightPlugin } from "./edl-highlight";
@@ -77,6 +89,7 @@ export type EditorConfig = {
   sourceTabAsSpaces: boolean;
   sourceFontFamily: string;
   sourceFontSize: string;
+  sourceFontLigatures: boolean;
   autoPairBrackets: boolean;
   autoPairMarkdown: boolean;
   spellCheck: boolean;
@@ -84,8 +97,10 @@ export type EditorConfig = {
   copyWholeLines: boolean;
 };
 
+const DEFAULT_SOURCE_STACK = '"Fira Code Light", "Fira Code", "PT Mono", "Noto Sans Mono", monospace';
+
 function normalizeFontStack(raw: string): string {
-  const parts = (raw || "PT Mono; Fira Code Light; monospace")
+  const parts = (raw || DEFAULT_SOURCE_STACK)
     .split(/[;,]/)
     .map((s) => s.trim())
     .filter(Boolean)
@@ -98,15 +113,23 @@ function normalizeFontStack(raw: string): string {
       }
       return /\s/.test(name) ? `"${name}"` : name;
     });
-  return parts.length ? parts.join(", ") : '"PT Mono", "Fira Code Light", monospace';
+  return parts.length ? parts.join(", ") : DEFAULT_SOURCE_STACK;
 }
 
-function sourceFontExtensions(fontFamily: string, fontSize: string) {
+function sourceFontExtensions(fontFamily: string, fontSize: string, ligatures = true) {
   const family = normalizeFontStack(fontFamily);
   const size = (fontSize || "14px").trim() || "14px";
+  const lig = ligatures ? "contextual common-ligatures" : "none";
+  const feat = ligatures ? '"calt" 1, "liga" 1' : '"calt" 0, "liga" 0';
+  const render = ligatures ? "optimizeLegibility" : "auto";
   return EditorView.theme({
     "&": { fontSize: size },
-    ".cm-scroller": { fontFamily: family },
+    ".cm-scroller, .cm-content, .cm-line, .cm-line span": {
+      fontFamily: family,
+      fontVariantLigatures: lig,
+      fontFeatureSettings: feat,
+      textRendering: render,
+    },
   });
 }
 
@@ -382,12 +405,239 @@ const editorTheme = EditorView.theme({
   ".cm-selectionMatch": {
     backgroundColor: "color-mix(in srgb, var(--accent) 18%, transparent)",
   },
+  ".cm-vis-tab": {
+    position: "relative",
+  },
+  ".cm-vis-tab::before": {
+    content: '"→"',
+    position: "absolute",
+    left: "0",
+    top: "0",
+    color: "color-mix(in srgb, var(--muted) 65%, transparent)",
+    pointerEvents: "none",
+    userSelect: "none",
+  },
+  ".cm-vis-trail-space": {
+    position: "relative",
+    backgroundColor: "color-mix(in srgb, var(--warning, #d97706) 14%, transparent)",
+  },
+  ".cm-vis-trail-space::before": {
+    content: '"·"',
+    position: "absolute",
+    left: "0",
+    top: "0",
+    width: "100%",
+    textAlign: "center",
+    color: "color-mix(in srgb, var(--warning, #d97706) 80%, var(--muted))",
+    pointerEvents: "none",
+    userSelect: "none",
+  },
+  ".cm-vis-ctrl": {
+    display: "inline-block",
+    padding: "0 3px",
+    margin: "0 1px",
+    borderRadius: "3px",
+    fontSize: "0.82em",
+    lineHeight: "1.2",
+    verticalAlign: "baseline",
+    backgroundColor: "color-mix(in srgb, var(--danger, #e11d48) 18%, transparent)",
+    color: "var(--danger, #e11d48)",
+    userSelect: "none",
+  },
+  ".cm-vis-eol": {
+    display: "inline-block",
+    padding: "0 3px",
+    marginLeft: "2px",
+    borderRadius: "3px",
+    fontSize: "0.78em",
+    lineHeight: "1.2",
+    verticalAlign: "baseline",
+    backgroundColor: "color-mix(in srgb, var(--warning, #d97706) 20%, transparent)",
+    color: "var(--warning, #d97706)",
+    userSelect: "none",
+  },
+  ".cm-vis-cr-hidden": {
+    display: "inline-block",
+    width: "0",
+    overflow: "hidden",
+    userSelect: "none",
+  },
 });
+
+const C0_NAMES: readonly string[] = [
+  "NUL", "SOH", "STX", "ETX", "EOT", "ENQ", "ACK", "BEL",
+  "BS", "TAB", "LF", "VT", "FF", "CR", "SO", "SI",
+  "DLE", "DC1", "DC2", "DC3", "DC4", "NAK", "SYN", "ETB",
+  "CAN", "EM", "SUB", "ESC", "FS", "GS", "RS", "US",
+];
+
+function controlCharLabel(cp: number): string | null {
+  if (cp === 0x09 || cp === 0x0a || cp === 0x0d) return null;
+  if (cp >= 0x00 && cp <= 0x1f) return `<${C0_NAMES[cp]}>`;
+  if (cp === 0x7f) return "<DEL>";
+  if (
+    (cp >= 0x80 && cp <= 0x9f) ||
+    (cp >= 0xd800 && cp <= 0xdfff) ||
+    cp === 0x200b ||
+    cp === 0xfeff ||
+    (cp >= 0x202a && cp <= 0x202e) ||
+    (cp >= 0x2066 && cp <= 0x2069)
+  ) {
+    return `<U+${cp.toString(16).toUpperCase().padStart(4, "0")}>`;
+  }
+  return null;
+}
+
+class SpecialCharWidget extends WidgetType {
+  constructor(
+    readonly label: string,
+    readonly cls: string,
+  ) {
+    super();
+  }
+  eq(other: SpecialCharWidget): boolean {
+    return this.label === other.label && this.cls === other.cls;
+  }
+  toDOM(): HTMLElement {
+    const span = document.createElement("span");
+    span.className = this.cls;
+    span.textContent = this.label;
+    return span;
+  }
+  ignoreEvent(): boolean {
+    return false;
+  }
+}
+
+const visTabMark = Decoration.mark({ class: "cm-vis-tab" });
+const visTrailSpaceMark = Decoration.mark({ class: "cm-vis-trail-space" });
+
+function docHasMixedEol(state: EditorState): boolean {
+  const totalLines = state.doc.lines;
+  if (totalLines < 2) return false;
+  let hasCrlf = false;
+  let hasLf = false;
+  for (let n = 1; n < totalLines; n += 1) {
+    const text = state.doc.line(n).text;
+    if (text.endsWith("\r")) {
+      hasCrlf = true;
+    } else {
+      hasLf = true;
+    }
+    if (hasCrlf && hasLf) return true;
+  }
+  return false;
+}
+
+function buildInvisibleDecorations(view: EditorView): DecorationSet {
+  const mixedEol = docHasMixedEol(view.state);
+  const totalLines = view.state.doc.lines;
+  const ranges: ReturnType<Decoration["range"]>[] = [];
+  const seenLines = new Set<number>();
+
+  for (const { from, to } of view.visibleRanges) {
+    let pos = from;
+    while (pos <= to) {
+      const line = view.state.doc.lineAt(pos);
+      if (!seenLines.has(line.number)) {
+        seenLines.add(line.number);
+        const text = line.text;
+        const hasEolCr = line.number < totalLines && text.endsWith("\r");
+        const logicalEnd = hasEolCr ? text.length - 1 : text.length;
+
+        // Compute start of trailing whitespace run ([ \t]+) before EOL
+        let trailStart = logicalEnd;
+        while (trailStart > 0 && (text[trailStart - 1] === " " || text[trailStart - 1] === "\t")) {
+          trailStart -= 1;
+        }
+
+        // Iterate code points safely without splitting UTF-16 surrogate pairs
+        for (let i = 0; i < logicalEnd; ) {
+          const cp = text.codePointAt(i)!;
+          const step = cp > 0xffff ? 2 : 1;
+          const absFrom = line.from + i;
+          const absTo = absFrom + step;
+
+          if (cp === 0x09) {
+            ranges.push(visTabMark.range(absFrom, absTo));
+          } else if (cp === 0x20 && i >= trailStart) {
+            ranges.push(visTrailSpaceMark.range(absFrom, absTo));
+          } else if (cp === 0x0d) {
+            // Stray mid-line CR (or CR on final line without LF)
+            ranges.push(
+              Decoration.replace({
+                widget: new SpecialCharWidget("<CR>", "cm-vis-eol"),
+              }).range(absFrom, absTo),
+            );
+          } else {
+            const ctrl = controlCharLabel(cp);
+            if (ctrl) {
+              ranges.push(
+                Decoration.replace({
+                  widget: new SpecialCharWidget(ctrl, "cm-vis-ctrl"),
+                }).range(absFrom, absTo),
+              );
+            }
+          }
+          i += step;
+        }
+
+        if (hasEolCr) {
+          const crPos = line.from + logicalEnd;
+          if (mixedEol) {
+            ranges.push(
+              Decoration.replace({
+                widget: new SpecialCharWidget("<CRLF>", "cm-vis-eol"),
+              }).range(crPos, crPos + 1),
+            );
+          } else {
+            ranges.push(
+              Decoration.replace({
+                widget: new SpecialCharWidget("", "cm-vis-cr-hidden"),
+              }).range(crPos, crPos + 1),
+            );
+          }
+        } else if (mixedEol && line.number < totalLines) {
+          ranges.push(
+            Decoration.widget({
+              widget: new SpecialCharWidget("<LF>", "cm-vis-eol"),
+              side: 1,
+            }).range(line.to),
+          );
+        }
+      }
+      if (line.to >= to) break;
+      pos = line.to + 1;
+    }
+  }
+  return Decoration.set(ranges, true);
+}
+
+const invisibleCharsPlugin = ViewPlugin.fromClass(
+  class {
+    decorations: DecorationSet;
+    constructor(view: EditorView) {
+      this.decorations = buildInvisibleDecorations(view);
+    }
+    update(update: ViewUpdate) {
+      if (update.docChanged || update.viewportChanged) {
+        this.decorations = buildInvisibleDecorations(update.view);
+      }
+    }
+  },
+  { decorations: (v) => v.decorations },
+);
+
+const LIST_PREFIX_RE = /^(\s*(?:>\s*)*(?:[-+*]|\d+[.)])\s+(?:\[[ xX\-/]\]\s*)?)/;
+
+function isCaretInListPrefix(lineText: string, offset: number): boolean {
+  const m = LIST_PREFIX_RE.exec(lineText);
+  return Boolean(m && offset <= m[1].length);
+}
 
 function indentExtensions(tabSize = 4, tabAsSpaces = false, indentSize = 2) {
   const safeTab = Math.max(1, Math.min(16, Math.round(tabSize || 4)));
   const safeIndent = Math.max(1, Math.min(16, Math.round(indentSize || 2)));
-  const tabStr = tabAsSpaces ? " ".repeat(safeTab) : "\t";
   const unit = tabAsSpaces || safeIndent !== safeTab ? " ".repeat(safeIndent) : "\t";
   const tabKey = {
     key: "Tab",
@@ -395,13 +645,32 @@ function indentExtensions(tabSize = 4, tabAsSpaces = false, indentSize = 2) {
       if (view.state.selection.ranges.some((range) => !range.empty)) {
         return indentMore(view);
       }
-      view.dispatch(view.state.replaceSelection(tabStr));
+      const inListPrefix = view.state.selection.ranges.every((range) => {
+        const line = view.state.doc.lineAt(range.from);
+        return isCaretInListPrefix(line.text, range.from - line.from);
+      });
+      if (inListPrefix) {
+        return indentMore(view);
+      }
+      if (!tabAsSpaces) {
+        view.dispatch(view.state.replaceSelection("\t"));
+        return true;
+      }
+      const tr = view.state.changeByRange((range) => {
+        const line = view.state.doc.lineAt(range.from);
+        const col = countColumn(line.text, safeTab, range.from - line.from);
+        const spaces = safeTab - (col % safeTab);
+        const insert = " ".repeat(spaces);
+        return {
+          changes: { from: range.from, to: range.to, insert },
+          range: EditorSelection.cursor(range.from + spaces),
+        };
+      });
+      view.dispatch(view.state.update(tr, { scrollIntoView: true, userEvent: "input" }));
       return true;
     },
     shift(view: EditorView): boolean {
-      if (view.state.selection.ranges.some((range) => !range.empty)) {
-        return indentLess(view);
-      }
+      indentLess(view);
       return true;
     },
   };
@@ -411,6 +680,47 @@ function indentExtensions(tabSize = 4, tabAsSpaces = false, indentSize = 2) {
     keymap.of([tabKey]),
   ];
 }
+
+function addCursorVertical(view: EditorView, forward: boolean): boolean {
+  const ranges = view.state.selection.ranges;
+  const base = forward ? ranges[ranges.length - 1] : ranges[0];
+  let next: SelectionRange;
+  if (base.empty) {
+    next = view.moveVertically(base, forward);
+  } else {
+    const nextAnchor = view.moveVertically(EditorSelection.cursor(base.anchor), forward);
+    const nextHead = view.moveVertically(
+      EditorSelection.cursor(base.head, base.assoc, undefined, base.goalColumn),
+      forward,
+    );
+    next = EditorSelection.range(nextAnchor.head, nextHead.head, nextHead.goalColumn);
+  }
+  if (next.from === base.from && next.to === base.to) {
+    return true;
+  }
+  const combined = [...ranges, next];
+  const sel = EditorSelection.create(combined, combined.length - 1);
+  view.dispatch({ selection: sel, scrollIntoView: true, userEvent: "select" });
+  return true;
+}
+
+function exitMultiCursor(view: EditorView): boolean {
+  if (view.state.selection.ranges.length > 1) {
+    view.dispatch({
+      selection: EditorSelection.create([view.state.selection.main]),
+      userEvent: "select",
+    });
+  }
+  return false;
+}
+
+const multiCursorKeymap = Prec.high(
+  keymap.of([
+    { key: "Alt-Shift-ArrowUp", run: (view) => addCursorVertical(view, false) },
+    { key: "Alt-Shift-ArrowDown", run: (view) => addCursorVertical(view, true) },
+    { key: "Escape", run: exitMultiCursor },
+  ]),
+);
 
 const TASK_MARK = /^(\s*(?:>\s*)*(?:[-*+]|\d+[.)])\s+)(\[[ xXdD\-\/]\])/;
 const taskMark = Decoration.mark({ class: "cm-task-mark" });
@@ -488,6 +798,7 @@ export function createEditor(
     state: EditorState.create({
       doc,
       extensions: [
+        EditorState.lineSeparator.of("\n"),
         lineNumbers(),
         ...gitGutterExtensions(),
         edlHighlightPlugin,
@@ -497,10 +808,14 @@ export function createEditor(
         syntaxHighlighting(markdownHighlight),
         taskMarks,
         colorHighlightPlugin,
+        invisibleCharsPlugin,
         searchHitsField,
-        keymap.of([...defaultKeymap, ...historyKeymap]),
+        EditorState.allowMultipleSelections.of(true),
+        drawSelection(),
+        multiCursorKeymap,
+        keymap.of([...defaultKeymap, ...historyKeymap, { key: "Mod-Shift-z", run: redo, preventDefault: true }]),
         indentConf.of(indentExtensions(tabSize, tabAsSpaces, indentSize)),
-        sourceFontConf.of(sourceFontExtensions("PT Mono; Fira Code Light; monospace", "14px")),
+        sourceFontConf.of(sourceFontExtensions(DEFAULT_SOURCE_STACK, "14px", true)),
         autoPairConf.of(autoPairExtensions(true, true)),
         spellCheckConf.of(spellCheckExtensions(false)),
         typewriterConf.of(typewriterExtensions(false)),
@@ -584,7 +899,7 @@ export function configureEditor(view: EditorView, cfg: EditorConfig): void {
   view.dispatch({
     effects: [
       indentConf.reconfigure(indentExtensions(cfg.sourceTabSize, cfg.sourceTabAsSpaces, cfg.sourceIndentSize)),
-      sourceFontConf.reconfigure(sourceFontExtensions(cfg.sourceFontFamily, cfg.sourceFontSize)),
+      sourceFontConf.reconfigure(sourceFontExtensions(cfg.sourceFontFamily, cfg.sourceFontSize, cfg.sourceFontLigatures)),
       autoPairConf.reconfigure(autoPairExtensions(cfg.autoPairBrackets, cfg.autoPairMarkdown)),
       spellCheckConf.reconfigure(spellCheckExtensions(cfg.spellCheck)),
       typewriterConf.reconfigure(typewriterExtensions(cfg.typewriterMode)),

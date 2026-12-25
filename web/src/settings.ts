@@ -162,10 +162,10 @@ export function readMediaPostFields(form: HTMLFormElement): void {
 
 function fillSourceFontField(form: HTMLFormElement, family: string): void {
   const select = form.elements.namedItem("source_font_family") as HTMLSelectElement | null;
-  const val = (family || "PT Mono").trim() || "PT Mono";
+  const val = (family || "Fira Code Light").trim() || "Fira Code Light";
   if (select) {
     select.innerHTML = "";
-    const choices = ["PT Mono", ...rt.fontChoices.filter((f) => f !== "PT Mono")];
+    const choices = ["Fira Code Light", ...rt.fontChoices.filter((f) => f !== "Fira Code Light")];
     if (!choices.includes(val)) choices.unshift(val);
     for (const f of choices) {
       const opt = document.createElement("option");
@@ -185,7 +185,7 @@ export function openSettings(page = "general"): void {
     form.querySelectorAll<HTMLSelectElement>('select[name="style_font"], select[name="print_style_font"]').forEach((select) => {
       fillFontSelect(select);
     });
-    fillSourceFontField(form, rt.doc.settings.source_font_family ?? "PT Mono");
+    fillSourceFontField(form, rt.doc.settings.source_font_family ?? "Fira Code Light");
     fillStyleFields(form, "screen");
     fillStyleFields(form, "print");
   });
@@ -195,6 +195,8 @@ export function openSettings(page = "general"): void {
   (form.elements.namedItem("body_margin") as HTMLInputElement).value = s.body_margin || "16px 22px 32px";
   (form.elements.namedItem("line_height") as HTMLInputElement).value = s.line_height || "";
   (form.elements.namedItem("task_spacing") as HTMLInputElement).value = s.task_spacing || "4px";
+  (form.elements.namedItem("outline_icon_scale") as HTMLInputElement).value = String(s.outline_icon_scale ?? 1.0);
+  (form.elements.namedItem("preview_section_icon_scale") as HTMLInputElement).value = String(s.preview_section_icon_scale ?? 1.0);
   (form.elements.namedItem("schedule_display") as HTMLSelectElement).value = s.schedule_display || "right";
   const lookSelect = form.elements.namedItem("look") as HTMLSelectElement;
   lookSelect.value = normalizeLook(s.look);
@@ -202,6 +204,22 @@ export function openSettings(page = "general"): void {
   (form.elements.namedItem("media_dir") as HTMLInputElement).value = s.media_dir || "${name}/";
   setSwitch("tabs", s.tabs);
   setSwitch("autosave", s.autosave);
+  setSwitch("debug_mode", Boolean(s.debug_mode));
+  const debugInfo = document.querySelector<HTMLElement>("#debug-settings-info");
+  if (debugInfo) {
+    if (s.debug_mode) {
+      const u = rt.doc.user_save_count ?? 0;
+      const a = rt.doc.auto_save_count ?? 0;
+      const t = rt.doc.tmp_save_count ?? 0;
+      const memfs = rt.doc.tmp_fs_available ? "memfs:ok" : "memfs:unavailable";
+      const tmpPath = rt.doc.tmp_draft_path || "none";
+      debugInfo.textContent = `[debug] tab#${rt.doc.tab_id} · mode=${rt.doc.mode} · dirty=${rt.doc.dirty} · can_revert=${Boolean(rt.doc.can_revert)} · saves=u:${u}/a:${a}/t:${t} · ${memfs} · tmp=${tmpPath}`;
+      debugInfo.hidden = false;
+    } else {
+      debugInfo.textContent = "";
+      debugInfo.hidden = true;
+    }
+  }
   setSwitch("single_instance", s.single_instance !== false);
   setSwitch("show_tray", s.show_tray !== false);
   setSwitch("borderless", s.borderless !== false);
@@ -216,8 +234,9 @@ export function openSettings(page = "general"): void {
   (form.elements.namedItem("source_tab_size") as HTMLInputElement).value = String(s.source_tab_size || 4);
   (form.elements.namedItem("source_indent_size") as HTMLInputElement).value = String(s.source_indent_size || 4);
   setSwitch("source_tab_as_spaces", s.source_tab_as_spaces !== false);
-  fillSourceFontField(form, s.source_font_family ?? "PT Mono");
+  fillSourceFontField(form, s.source_font_family ?? "Fira Code Light");
   (form.elements.namedItem("source_font_size") as HTMLInputElement).value = s.source_font_size || "14px";
+  setSwitch("source_font_ligatures", s.source_font_ligatures !== false);
   setSwitch("auto_pair_brackets", s.auto_pair_brackets !== false);
   setSwitch("auto_pair_markdown", s.auto_pair_markdown !== false);
   setSwitch("copy_markdown_plain", Boolean(s.copy_markdown_plain));
@@ -345,9 +364,10 @@ export function applySettings(): void {
       source_tab_size: srcTabSize,
       source_indent_size: srcIndentSize,
       source_tab_as_spaces: srcTabAsSpaces,
-      source_font_family: (form.elements.namedItem("source_font_family") as HTMLSelectElement).value.trim() || "PT Mono",
+      source_font_family: (form.elements.namedItem("source_font_family") as HTMLSelectElement).value.trim() || "Fira Code Light",
       source_font_fallbacks: [...rt.sourceFontFallbacksDraft],
       source_font_size: sizeCss((form.elements.namedItem("source_font_size") as HTMLInputElement).value.trim()) || "14px",
+      source_font_ligatures: (form.elements.namedItem("source_font_ligatures") as HTMLInputElement).checked,
       auto_pair_brackets: (form.elements.namedItem("auto_pair_brackets") as HTMLInputElement).checked,
       auto_pair_markdown: (form.elements.namedItem("auto_pair_markdown") as HTMLInputElement).checked,
       copy_markdown_plain: (form.elements.namedItem("copy_markdown_plain") as HTMLInputElement).checked,
@@ -390,6 +410,8 @@ export function applySettings(): void {
       body_margin: (form.elements.namedItem("body_margin") as HTMLInputElement).value,
       line_height: (form.elements.namedItem("line_height") as HTMLInputElement).value.trim(),
       task_spacing: (form.elements.namedItem("task_spacing") as HTMLInputElement).value,
+      outline_icon_scale: Math.max(0.2, Math.min(4.0, Number((form.elements.namedItem("outline_icon_scale") as HTMLInputElement).value) || 1.0)),
+      preview_section_icon_scale: Math.max(0.2, Math.min(4.0, Number((form.elements.namedItem("preview_section_icon_scale") as HTMLInputElement).value) || 1.0)),
       schedule_display: (form.elements.namedItem("schedule_display") as HTMLSelectElement).value,
       look: normalizeLook((form.elements.namedItem("look") as HTMLSelectElement).value),
       show_done: rt.doc.settings.show_done,
@@ -403,6 +425,7 @@ export function applySettings(): void {
       media_dir: (form.elements.namedItem("media_dir") as HTMLInputElement).value,
       tabs: (form.elements.namedItem("tabs") as HTMLInputElement).checked,
       autosave: (form.elements.namedItem("autosave") as HTMLInputElement).checked,
+      debug_mode: (form.elements.namedItem("debug_mode") as HTMLInputElement).checked,
       single_instance: (form.elements.namedItem("single_instance") as HTMLInputElement).checked,
       show_tray: (form.elements.namedItem("show_tray") as HTMLInputElement).checked,
       borderless: (form.elements.namedItem("borderless") as HTMLInputElement).checked,

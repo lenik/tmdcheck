@@ -1,15 +1,11 @@
 import { EXTRA_MODALS_HTML } from "./shell-modals";
-import { invoke } from "@tauri-apps/api/core";
 import appIconUrl from "./assets/tmdcheck.svg";
 import { createEditor } from "./editor";
 import { refreshGitDiff } from "./git-gutter";
 import { icons } from "./icons";
 import { rt } from "./state";
-import type { DocumentDto } from "./types";
-import { paintTabs } from "./components/tabs";
-import { rememberEdit } from "./doc";
+import { rememberEdit, scheduleContentSync } from "./doc";
 import { paintCursorPos, paintStatus, schedulePreview, syncPreviewFromSource } from "./preview-ui";
-import { asMode } from "./scroll-sync";
 import { iconButton } from "./util/dom";
 
 export function mountShell(): void {
@@ -87,8 +83,13 @@ rt.app.innerHTML = `
           <div class="nav-modes">
             <button type="button" data-nav-mode="tree" id="nav-tree"></button>
             <button type="button" data-nav-mode="places" id="nav-places"></button>
+            <button type="button" data-nav-mode="outline" id="nav-outline"></button>
           </div>
-          <button type="button" data-nav-hidden id="nav-hidden"></button>
+          <div class="nav-actions">
+            <button type="button" data-nav-compact id="nav-compact"></button>
+            <button type="button" data-nav-wrap id="nav-wrap"></button>
+            <button type="button" data-nav-hidden id="nav-hidden"></button>
+          </div>
         </div>
       </aside>
       <div class="main-col">
@@ -154,6 +155,7 @@ rt.app.innerHTML = `
               <div class="setting-row"><span class="setting-label" id="lab-keep"></span><button type="button" class="switch" role="switch" data-switch="keep_running"></button><input type="checkbox" name="keep_running" hidden /></div>
               <div class="setting-row"><span class="setting-label" id="lab-tabs"></span><button type="button" class="switch" role="switch" data-switch="tabs"></button><input type="checkbox" name="tabs" hidden /></div>
               <div class="setting-row"><span class="setting-label" id="lab-autosave"></span><button type="button" class="switch" role="switch" data-switch="autosave"></button><input type="checkbox" name="autosave" hidden /></div>
+              <div class="setting-row"><span class="setting-label" id="lab-debug-mode"></span><button type="button" class="switch" role="switch" data-switch="debug_mode"></button><input type="checkbox" name="debug_mode" hidden /></div>
               <div class="setting-row"><span class="setting-label" id="lab-spell-check"></span><button type="button" class="switch" role="switch" data-switch="spell_check"></button><input type="checkbox" name="spell_check" hidden /></div>
               <label class="stack"><span id="lab-line-ending"></span>
                 <select name="line_ending">
@@ -172,6 +174,7 @@ rt.app.innerHTML = `
               <div class="setting-row inline-field" id="row-xref-parent-levels"><span class="setting-label" id="lab-xref-parent-levels"></span><input class="inline-num" type="number" min="1" max="10" step="1" name="xref_parent_levels" /></div>
               <div class="setting-row"><span class="setting-label" id="lab-xref-auto-watch"></span><button type="button" class="switch" role="switch" data-switch="xref_auto_watch"></button><input type="checkbox" name="xref_auto_watch" hidden /></div>
               <div class="setting-row shortcut-row"><span class="setting-label" id="lab-shortcut"></span><span class="shortcut-control"><kbd class="shortcut-text" data-shortcut-display="shortcut"></kbd><input type="hidden" name="shortcut" /><button type="button" class="capture-btn icon-only" data-capture-target="shortcut" id="btn-cap-shortcut"></button></span></div>
+              <div class="debug-info" id="debug-settings-info" hidden></div>
             </section>
             <section class="settings-page" data-settings-page="editor" hidden>
               <div class="settings-group-title" id="grp-source-view"></div>
@@ -182,6 +185,7 @@ rt.app.innerHTML = `
                 <label class="stack"><span id="lab-src-font"></span><select name="source_font_family"></select></label>
                 <label class="stack"><span id="lab-src-font-size"></span><input name="source_font_size" placeholder="14px" /></label>
               </div>
+              <div class="setting-row"><span class="setting-label" id="lab-src-font-ligatures"></span><button type="button" class="switch" role="switch" data-switch="source_font_ligatures"></button><input type="checkbox" name="source_font_ligatures" hidden /></div>
               <button type="button" class="font-prefs-link" data-act="open-source-font-prefs">
                 <span class="font-prefs-link-title" id="lab-src-font-prefs"></span>
                 <span class="font-prefs-link-text" id="src-font-prefs-summary"></span>
@@ -377,6 +381,8 @@ rt.app.innerHTML = `
               <label class="stack"><span id="lab-margin"></span><input name="body_margin" placeholder="16px 22px 32px" /></label>
               <div class="setting-row inline-field"><span class="setting-label" id="lab-line-height"></span><input class="inline-num" name="line_height" placeholder="1em / 120%" /></div>
               <div class="setting-row inline-field"><span class="setting-label" id="lab-task-spacing"></span><input class="inline-num" name="task_spacing" placeholder="4px / 25%" /></div>
+              <div class="setting-row inline-field"><span class="setting-label" id="lab-outline-icon-scale"></span><input class="inline-num" type="number" step="0.1" min="0.2" max="4" name="outline_icon_scale" placeholder="1.0" /></div>
+              <div class="setting-row inline-field"><span class="setting-label" id="lab-preview-section-icon-scale"></span><input class="inline-num" type="number" step="0.1" min="0.2" max="4" name="preview_section_icon_scale" placeholder="1.0" /></div>
               <label class="stack"><span id="lab-sched-display"></span>
                 <select name="schedule_display">
                   <option value="right"></option>
@@ -818,11 +824,7 @@ rt.editor = createEditor(
     schedulePreview();
     paintStatus();
     refreshGitDiff(rt.editor, rt.doc.path, value);
-    void invoke<DocumentDto>("update_content", { content: value }).then((next) => {
-      rt.doc = { ...next, mode: asMode(next.mode) };
-      paintTabs();
-      paintStatus();
-    });
+    scheduleContentSync(value);
   },
   Math.max(1, Math.min(16, Number.parseInt(String(rt.doc.settings.tab_size || "4"), 10) || 4)),
   rt.doc.settings.tab_as_spaces !== false,

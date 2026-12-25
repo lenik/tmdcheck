@@ -33,6 +33,14 @@ export function defaultMediaPostProcess(): MediaPostProcessMap {
 }
 import { defaultFontPrefs, defaultPrintStyles, defaultStateStyles } from "./util/style";
 
+function safeStorageGet(key: string): string | null {
+  try {
+    return typeof localStorage !== "undefined" ? localStorage.getItem(key) : null;
+  } catch {
+    return null;
+  }
+}
+
 export const rt = {
   locale: "en" as Locale,
   systemLocale: "en",
@@ -44,7 +52,10 @@ export const rt = {
   insertAfter: false,
   designMode: false,
   navOpen: false,
-  navMode: "tree" as "tree" | "places",
+  navMode: "tree" as "tree" | "places" | "outline",
+  navCompact: safeStorageGet("tmdcheck-nav-compact") === "1",
+  navOutlineWrap: safeStorageGet("tmdcheck-nav-outline-wrap") !== "0",
+  navOutlineCollapsed: new Set<number>(),
   navHidden: false,
   navExpanded: new Set<string>(),
   projectRoot: "",
@@ -74,7 +85,7 @@ export const rt = {
   styleDraft: defaultStateStyles(),
   printStyleDraft: defaultPrintStyles(),
   fontPrefsDraft: defaultFontPrefs() as FontPrefs,
-  sourceFontFallbacksDraft: ["FiraCode Light", "FiraCode", "Noto Sans Mono", "monospace"] as string[],
+  sourceFontFallbacksDraft: ["Fira Code", "PT Mono", "Noto Sans Mono", "monospace"] as string[],
   mediaPostDraft: defaultMediaPostProcess() as MediaPostProcessMap,
   mediaPostType: "image" as "image" | "video" | "audio",
   styleState: "open" as keyof StateStyles,
@@ -111,12 +122,19 @@ export const rt = {
     content: "",
     dirty: false,
     save_count: 0,
+    user_save_count: 0,
+    auto_save_count: 0,
+    tmp_save_count: 0,
+    tmp_fs_available: false,
+    tmp_draft_path: null,
+    undo_history: [],
     mode: "split",
     tab_id: 0,
     tabs: [],
     tabs_enabled: true,
     settings: {
-      autosave: true,
+      autosave: false,
+      debug_mode: false,
       tabs: true,
       hide_closed: false,
       show_done: true,
@@ -170,8 +188,12 @@ export const rt = {
       source_tab_size: 4,
       source_indent_size: 4,
       source_tab_as_spaces: true,
-      source_font_family: "PT Mono",
+      source_font_family: "Fira Code Light",
+      source_font_fallbacks: ["Fira Code", "PT Mono", "Noto Sans Mono", "monospace"],
       source_font_size: "14px",
+      source_font_ligatures: true,
+      outline_icon_scale: 1.0,
+      preview_section_icon_scale: 1.0,
       auto_pair_brackets: true,
       auto_pair_markdown: true,
       copy_markdown_plain: false,

@@ -86,6 +86,7 @@ export type FoundPrinter = {
 
 export type SettingsDto = {
   autosave: boolean;
+  debug_mode?: boolean;
   tabs: boolean;
   hide_closed: boolean;
   show_done: boolean;
@@ -105,6 +106,8 @@ export type SettingsDto = {
   line_height: string;
   schedule_display: string;
   task_spacing: string;
+  outline_icon_scale?: number;
+  preview_section_icon_scale?: number;
   media_dir: string;
   locale: string;
   theme: string;
@@ -143,6 +146,7 @@ export type SettingsDto = {
   source_font_family: string;
   source_font_fallbacks?: string[];
   source_font_size: string;
+  source_font_ligatures?: boolean;
   auto_pair_brackets: boolean;
   auto_pair_markdown: boolean;
   copy_markdown_plain: boolean;
@@ -191,6 +195,12 @@ export type DocumentDto = {
   dirty: boolean;
   can_revert?: boolean;
   save_count: number;
+  user_save_count?: number;
+  auto_save_count?: number;
+  tmp_save_count?: number;
+  tmp_fs_available?: boolean;
+  tmp_draft_path?: string | null;
+  undo_history?: string[];
   mode: string;
   tab_id: number;
   tabs: TabDto[];
@@ -214,6 +224,6 @@ export type DirEntry = { name: string; path: string; dir: boolean };
 
 export type PlaceEntry = { id: string; path: string };
 
-export type PickKind = "list" | "bullets" | "table" | "priority";
+export type PickKind = "list" | "bullets" | "tasks" | "table" | "priority";
 
 export type MenuItem = { label: string; act: string; accel?: string; checked?: boolean; disabled?: boolean; sep?: boolean; submenu?: MenuItem[] };

@@ -45,6 +45,9 @@ export function fileIcon(name: string, isDir: boolean): string {
 }
 
 export function paintCrumbs(): void {
+  if (rt.crumbsEl.dataset.editing === "1") {
+    return;
+  }
   const parts = crumbParts(rt.doc.path);
   rt.crumbsEl.innerHTML = parts
     .map((part, index) => {
@@ -54,6 +57,20 @@ export function paintCrumbs(): void {
       return `${sep}<button type="button" class="crumb" data-crumb="${escHtml(part.path)}"><span class="crumb-icon" aria-hidden="true">${icon}</span><span>${escHtml(part.label)}</span></button>`;
     })
     .join("");
+}
+
+export function openLocationBar(): void {
+  rt.crumbsEl.dataset.editing = "1";
+  const current = rt.doc.path || "";
+  rt.crumbsEl.innerHTML = `<input type="text" class="crumb-loc-input" value="${escHtml(current)}" spellcheck="false" autocomplete="off" /><button type="button" class="crumb-loc-btn" data-loc-act="ok" aria-label="${escHtml(rt.t.open)}" title="${escHtml(rt.t.open)}">${icons.check}</button><button type="button" class="crumb-loc-btn" data-loc-act="cancel" aria-label="${escHtml(rt.t.cancel)}" title="${escHtml(rt.t.cancel)}">${icons.close}</button>`;
+  const input = rt.crumbsEl.querySelector<HTMLInputElement>(".crumb-loc-input");
+  input?.focus();
+  input?.select();
+}
+
+export function closeLocationBar(): void {
+  delete rt.crumbsEl.dataset.editing;
+  paintCrumbs();
 }
 
 export function placeLabel(id: string): string {
@@ -76,9 +93,9 @@ export function navRow(entry: DirEntry, depth: number, current: string | null): 
   return `<button type="button" class="nav-row${active}" role="treeitem"${expandedAttr} aria-selected="${current === entry.path ? "true" : "false"}" data-nav-path="${escHtml(entry.path)}" data-nav-dir="${entry.dir ? "1" : "0"}" data-nav-depth="${depth}" style="padding-left:${8 + depth * 12}px"><span class="nav-twist">${twist}</span><span class="nav-icon">${navIcon(entry)}</span><span>${escHtml(entry.name)}</span></button>`;
 }
 
-export async function navChildren(path: string): Promise<DirEntry[]> {
+export async function navChildren(path: string, skipEmptyDirs = false): Promise<DirEntry[]> {
   try {
-    return await invoke<DirEntry[]>("list_dir", { path, hidden: rt.navHidden });
+    return await invoke<DirEntry[]>("list_dir", { path, hidden: rt.navHidden, skipEmptyDirs });
   } catch {
     return [];
   }
@@ -110,23 +127,201 @@ export function expandToCurrent(): void {
   }
 }
 
+export type OutlineHeading = { level: number; text: string; line: number; iconSrc?: string };
+
+const outlineIconCache = new Map<string, string>();
+
+function extractLeadingHeadingIcon(rawText: string): { iconSrc?: string; text: string } {
+  const mdImg = rawText.match(/^!\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)(?:\{[^}]*\})?\s+(.*)$/);
+  if (mdImg && mdImg[2].trim()) {
+    return { iconSrc: mdImg[1].trim(), text: mdImg[2].trim() };
+  }
+  const htmlImg = rawText.match(/^<img\s+([^>]*?)\s*\/?>\s*(.+)$/i);
+  if (htmlImg && htmlImg[2].trim()) {
+    const srcMatch = htmlImg[1].match(/\bsrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/i);
+    const src = (srcMatch?.[1] ?? srcMatch?.[2] ?? srcMatch?.[3] ?? "").trim();
+    if (src && !/^(?:javascript|vbscript):/i.test(src)) {
+      return { iconSrc: src, text: htmlImg[2].trim() };
+    }
+  }
+  return { text: rawText.trim() };
+}
+
+export function parseOutlineHeadings(content: string): OutlineHeading[] {
+  const lines = content.split(/\r?\n/);
+  const out: OutlineHeading[] = [];
+  let inFence: string | null = null;
+  for (let i = 0; i < lines.length; i += 1) {
+    const raw = lines[i];
+    const fence = raw.match(/^\s*(`{3,}|~{3,})/);
+    if (fence) {
+      const marker = fence[1][0];
+      if (!inFence) inFence = marker;
+      else if (inFence === marker) inFence = null;
+      continue;
+    }
+    if (inFence) continue;
+    const m = raw.match(/^\s*(#{1,6})\s+(.+?)(?:\s+#+\s*)?$/);
+    if (m) {
+      const { iconSrc, text } = extractLeadingHeadingIcon(m[2].trim());
+      const cleanText = text
+        .replace(/<img\s+[^>]*\/?>/gi, "")
+        .replace(/!\[([^\]]*)\]\([^)]+\)(?:\{[^}]*\})?/g, "$1")
+        .trim();
+      out.push({ level: m[1].length, text: cleanText || text, line: i + 1, iconSrc });
+    }
+  }
+  return out;
+}
+
+export type OutlineNode = OutlineHeading & {
+  hidx: number;
+  num: string;
+  depth: number;
+  children: OutlineNode[];
+};
+
+function buildOutlineTree(headings: OutlineHeading[]): OutlineNode[] {
+  const roots: OutlineNode[] = [];
+  const stack: OutlineNode[] = [];
+  headings.forEach((h, hidx) => {
+    while (stack.length > 0 && stack[stack.length - 1].level >= h.level) {
+      stack.pop();
+    }
+    const parent = stack[stack.length - 1];
+    const siblings = parent ? parent.children : roots;
+    const idx = siblings.length + 1;
+    const num = parent ? `${parent.num}${idx}.` : `${idx}.`;
+    const node: OutlineNode = {
+      ...h,
+      hidx,
+      num,
+      depth: stack.length,
+      children: [],
+    };
+    siblings.push(node);
+    stack.push(node);
+  });
+  return roots;
+}
+
+function renderOutlineNodes(nodes: OutlineNode[]): string {
+  return nodes
+    .map((node) => {
+      const hasChildren = node.children.length > 0;
+      const collapsed = hasChildren && rt.navOutlineCollapsed.has(node.line);
+      const twist = hasChildren ? (collapsed ? "▸" : "▾") : "";
+      const cached = node.iconSrc ? outlineIconCache.get(`${rt.doc.path || ""}::${node.iconSrc}`) : undefined;
+      const iconHtml = node.iconSrc
+        ? `<img class="nav-outline-icon" src="${escHtml(cached || node.iconSrc)}" data-icon-src="${escHtml(node.iconSrc)}" alt="" />`
+        : "";
+      const row = `<button type="button" class="nav-row nav-outline-row" role="treeitem"${hasChildren ? ` aria-expanded="${collapsed ? "false" : "true"}"` : ""} data-nav-line="${node.line}" data-nav-hidx="${node.hidx}" data-nav-depth="${node.depth}" data-nav-has-children="${hasChildren ? "1" : "0"}"><span class="nav-twist"${hasChildren ? ` data-outline-toggle="${node.line}"` : ""}>${twist}</span>${iconHtml}<span class="nav-outline-num">${escHtml(node.num)}</span><span class="nav-label">${escHtml(node.text)}</span></button>`;
+      const childrenHtml =
+        hasChildren && !collapsed
+          ? `<div class="nav-outline-children">${renderOutlineNodes(node.children)}</div>`
+          : "";
+      return `<div class="nav-outline-node">${row}${childrenHtml}</div>`;
+    })
+    .join("");
+}
+
+async function hydrateOutlineIcons(): Promise<void> {
+  const imgs = rt.navBody.querySelectorAll<HTMLImageElement>("img.nav-outline-icon[data-icon-src]");
+  for (const img of imgs) {
+    const raw = img.dataset.iconSrc || "";
+    if (!raw || raw.startsWith("data:") || raw.startsWith("blob:") || raw.startsWith("http")) continue;
+    const key = `${rt.doc.path || ""}::${raw}`;
+    const cached = outlineIconCache.get(key);
+    if (cached) {
+      img.src = cached;
+      continue;
+    }
+    try {
+      const decoded = decodeURIComponent(raw);
+      const dataUrl = await invoke<string>("media_data_url", { src: decoded });
+      let url = dataUrl;
+      if (dataUrl.startsWith("data:")) {
+        const comma = dataUrl.indexOf(",");
+        if (comma > 0) {
+          const meta = dataUrl.slice(5, comma);
+          const mime = meta.split(";")[0] || "application/octet-stream";
+          const body = dataUrl.slice(comma + 1);
+          const bytes = meta.includes(";base64")
+            ? Uint8Array.from(atob(body), (c) => c.charCodeAt(0))
+            : new TextEncoder().encode(decodeURIComponent(body));
+          url = URL.createObjectURL(new Blob([bytes], { type: mime }));
+        }
+      }
+      outlineIconCache.set(key, url);
+      img.src = url;
+    } catch {
+      /* leave original src */
+    }
+  }
+}
+
+export function jumpToOutlineHeading(line: number, headingIndex?: number): void {
+  if (rt.editor) {
+    const clamped = Math.max(1, Math.min(line, rt.editor.state.doc.lines));
+    const lineObj = rt.editor.state.doc.line(clamped);
+    rt.editor.dispatch({
+      selection: { anchor: lineObj.from },
+      scrollIntoView: true,
+    });
+  }
+  if (rt.previewEl) {
+    let target = rt.previewEl.querySelector<HTMLElement>(`[data-line="${line}"]`);
+    if (!target && typeof headingIndex === "number" && headingIndex >= 0) {
+      const headings = rt.previewEl.querySelectorAll<HTMLElement>("h1, h2, h3, h4, h5, h6");
+      target = headings[headingIndex] ?? null;
+    }
+    target?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+}
+
+export function refreshOutlineIfVisible(): void {
+  if (rt.navOpen && rt.navMode === "outline") {
+    void paintNav();
+  }
+}
+
 export async function paintNav(): Promise<void> {
   rt.navEl.hidden = !rt.navOpen;
   const treeBtn = document.querySelector<HTMLButtonElement>("#nav-tree")!;
   const placesBtn = document.querySelector<HTMLButtonElement>("#nav-places")!;
+  const outlineBtn = document.querySelector<HTMLButtonElement>("#nav-outline")!;
+  const compactBtn = document.querySelector<HTMLButtonElement>("#nav-compact")!;
+  const wrapBtn = document.querySelector<HTMLButtonElement>("#nav-wrap")!;
   const hiddenBtn = document.querySelector<HTMLButtonElement>("#nav-hidden")!;
   treeBtn.innerHTML = icons.navTree;
   placesBtn.innerHTML = icons.navPlaces;
+  outlineBtn.innerHTML = icons.navOutline;
+  compactBtn.innerHTML = icons.navCompact;
+  wrapBtn.innerHTML = icons.navWrap;
   hiddenBtn.innerHTML = icons.navHidden;
   treeBtn.title = rt.t.navTree;
   placesBtn.title = rt.t.navPlaces;
+  outlineBtn.title = rt.t.navOutline;
+  compactBtn.title = rt.t.navCompact;
+  wrapBtn.title = rt.t.navWrap;
   hiddenBtn.title = rt.t.navHidden;
   treeBtn.setAttribute("aria-label", rt.t.navTree);
   placesBtn.setAttribute("aria-label", rt.t.navPlaces);
+  outlineBtn.setAttribute("aria-label", rt.t.navOutline);
+  compactBtn.setAttribute("aria-label", rt.t.navCompact);
+  wrapBtn.setAttribute("aria-label", rt.t.navWrap);
   hiddenBtn.setAttribute("aria-label", rt.t.navHidden);
   treeBtn.classList.toggle("active", rt.navMode === "tree");
   placesBtn.classList.toggle("active", rt.navMode === "places");
+  outlineBtn.classList.toggle("active", rt.navMode === "outline");
+  compactBtn.classList.toggle("active", rt.navCompact);
+  wrapBtn.classList.toggle("active", rt.navOutlineWrap);
   hiddenBtn.classList.toggle("active", rt.navHidden);
+  wrapBtn.hidden = rt.navMode !== "outline";
+  hiddenBtn.hidden = rt.navMode === "outline";
+  rt.navBody.classList.toggle("nav-mode-outline", rt.navMode === "outline");
+  rt.navBody.classList.toggle("nav-outline-wrap", rt.navOutlineWrap);
+  rt.navBody.classList.toggle("nav-compact", rt.navCompact);
   const current = rt.doc.path;
   const follow = current !== rt.navSyncPath;
   if (follow) {
@@ -144,7 +339,11 @@ export async function paintNav(): Promise<void> {
     return;
   }
   const rows: string[] = [];
-  if (rt.navMode === "tree") {
+  if (rt.navMode === "outline") {
+    const headings = parseOutlineHeadings(rt.doc.content);
+    const tree = buildOutlineTree(headings);
+    rows.push(`<div class="nav-outline-root">${renderOutlineNodes(tree)}</div>`);
+  } else if (rt.navMode === "tree") {
     const root = (await invoke<string>("project_root").catch(() => "")) || (current ? current.slice(0, current.lastIndexOf("/")) || "/" : "/");
     rt.projectRoot = root;
     if (follow) {
@@ -164,8 +363,14 @@ export async function paintNav(): Promise<void> {
       }
     }
   }
-  rt.navBody.innerHTML = rows.join("");
-  if (follow) {
+  const nextHtml = rows.join("");
+  if (rt.navBody.innerHTML !== nextHtml) {
+    rt.navBody.innerHTML = nextHtml;
+    if (rt.navMode === "outline") {
+      void hydrateOutlineIcons();
+    }
+  }
+  if (follow && rt.navMode !== "outline") {
     rt.navBody.querySelector(".nav-row.active")?.scrollIntoView({ block: "nearest" });
   }
   paintCrumbs();
@@ -221,6 +426,19 @@ export function handleNavKeydown(event: KeyboardEvent, openFile: (path: string) 
   }
   if (event.key === "ArrowRight") {
     event.preventDefault();
+    const outlineLine = Number(active.dataset.navLine || "0");
+    if (outlineLine > 0 && active.dataset.navHasChildren === "1") {
+      if (rt.navOutlineCollapsed.has(outlineLine)) {
+        rt.navOutlineCollapsed.delete(outlineLine);
+        void paintNav().then(() => {
+          rt.navBody.querySelector<HTMLButtonElement>(`.nav-outline-row[data-nav-line="${outlineLine}"]`)?.focus();
+        });
+      } else if (idx + 1 < rows.length && Number(rows[idx + 1].dataset.navDepth || "0") > depth) {
+        rows[idx + 1].focus();
+        rows[idx + 1].scrollIntoView({ block: "nearest" });
+      }
+      return;
+    }
     if (isDir) {
       if (!rt.navExpanded.has(path)) {
         rt.navExpanded.add(path);
@@ -234,6 +452,24 @@ export function handleNavKeydown(event: KeyboardEvent, openFile: (path: string) 
   }
   if (event.key === "ArrowLeft" || event.key === "Backspace") {
     event.preventDefault();
+    const outlineLine = Number(active.dataset.navLine || "0");
+    if (outlineLine > 0) {
+      if (active.dataset.navHasChildren === "1" && !rt.navOutlineCollapsed.has(outlineLine)) {
+        rt.navOutlineCollapsed.add(outlineLine);
+        void paintNav().then(() => {
+          rt.navBody.querySelector<HTMLButtonElement>(`.nav-outline-row[data-nav-line="${outlineLine}"]`)?.focus();
+        });
+        return;
+      }
+      for (let i = idx - 1; i >= 0; i -= 1) {
+        if (Number(rows[i].dataset.navDepth || "0") < depth) {
+          rows[i].focus();
+          rows[i].scrollIntoView({ block: "nearest" });
+          break;
+        }
+      }
+      return;
+    }
     if (isDir && rt.navExpanded.has(path)) {
       rt.navExpanded.delete(path);
       void paintNav().then(() => focusNavRow(path));
@@ -250,6 +486,12 @@ export function handleNavKeydown(event: KeyboardEvent, openFile: (path: string) 
   }
   if (event.key === "Enter" || event.key === " ") {
     event.preventDefault();
+    const outlineLine = Number(active.dataset.navLine || "0");
+    if (outlineLine > 0) {
+      const hidx = Number(active.dataset.navHidx ?? "-1");
+      jumpToOutlineHeading(outlineLine, hidx);
+      return;
+    }
     if (isDir) {
       if (rt.navExpanded.has(path)) rt.navExpanded.delete(path);
       else rt.navExpanded.add(path);

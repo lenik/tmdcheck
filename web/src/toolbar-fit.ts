@@ -46,19 +46,28 @@ export function fitToolbar(): void {
     .map((sel) => bar.querySelector<HTMLButtonElement>(sel))
     .filter((btn): btn is HTMLButtonElement => Boolean(btn) && btn?.dataset.modeHidden !== "1");
 
-  const btnWidth = 32;
+  // Measure actual rendered width of each candidate button (e.g. ASR button is wider than 32px)
+  for (const g of groups) g.hidden = false;
+  for (const btn of items) btn.hidden = false;
+  const widths = new Map<HTMLButtonElement, number>();
+  for (const btn of items) {
+    widths.set(btn, Math.ceil(btn.getBoundingClientRect().width) || 32);
+  }
+
   const widthFor = (visible: Set<HTMLButtonElement>): number => {
     let total = 0;
     let visibleGroups = 0;
     for (const g of groups) {
       let count = 0;
+      let groupW = 0;
       for (const btn of g.querySelectorAll<HTMLButtonElement>("button")) {
         if (visible.has(btn)) {
           count += 1;
+          groupW += widths.get(btn) ?? 32;
         }
       }
       if (count > 0) {
-        total += count * btnWidth - (count - 1);
+        total += groupW - (count - 1);
         visibleGroups += 1;
       }
     }
@@ -68,31 +77,42 @@ export function fitToolbar(): void {
     return total;
   };
 
+  const applyVisible = (visible: Set<HTMLButtonElement>): void => {
+    for (const g of groups) {
+      const gBtns = [...g.querySelectorAll<HTMLButtonElement>("button")];
+      const shown: HTMLButtonElement[] = [];
+      for (const btn of gBtns) {
+        const show = visible.has(btn);
+        btn.hidden = !show;
+        btn.classList.remove("tg-first", "tg-last");
+        if (show) {
+          shown.push(btn);
+        }
+      }
+      g.hidden = shown.length === 0;
+      if (shown.length > 0) {
+        shown[0].classList.add("tg-first");
+        shown[shown.length - 1].classList.add("tg-last");
+      }
+    }
+  };
+
   const visible = new Set<HTMLButtonElement>();
+  const added: HTMLButtonElement[] = [];
   for (const btn of items) {
     visible.add(btn);
     if (widthFor(visible) > avail) {
       visible.delete(btn);
       break;
     }
+    added.push(btn);
   }
 
-  for (const g of groups) {
-    const gBtns = [...g.querySelectorAll<HTMLButtonElement>("button")];
-    const shown: HTMLButtonElement[] = [];
-    for (const btn of gBtns) {
-      const show = visible.has(btn);
-      btn.hidden = !show;
-      btn.classList.remove("tg-first", "tg-last");
-      if (show) {
-        shown.push(btn);
-      }
-    }
-    g.hidden = shown.length === 0;
-    if (shown.length > 0) {
-      shown[0].classList.add("tg-first");
-      shown[shown.length - 1].classList.add("tg-last");
-    }
+  applyVisible(visible);
+  while (added.length > 0 && bar.scrollWidth > bar.clientWidth + 1) {
+    const last = added.pop()!;
+    visible.delete(last);
+    applyVisible(visible);
   }
 }
 
