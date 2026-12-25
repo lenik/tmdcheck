@@ -1,3 +1,10 @@
+tmdcheck (1.0.2) trixie; urgency=medium
+
+  * 在本地、Debian 与 RPM 构建之间复用 Tauri GUI 缓存：把前端产物、戳记与 Cargo 产物放在 debian/build 之外，在 debhelper 环境下恢复真实的 Cargo/pnpm/sccache 目录，并用同一套稳定的加固编译选项编译本地 crate。
+  * 给 Debian rules 的 build 目标写上明确配方，避免本地 build/ 目录让软件包构建被跳过。
+
+ -- Lenik (谢继雷) <lenik@bodz.net>  Sat, 26 Dec 2026 00:33:54 +0800
+
 tmdcheck (1.0.1) trixie; urgency=medium
 
   * 快捷键对话框：双击一行更改绑定，Backspace 重置，Delete 移除。添加、移除、重置改为与抓取键、macOS 开关相同的仅图标工具栏控件。PC 键盘以文字显示 Ctrl、Alt、Shift。按键芯片使用较小的常规字重和更紧的内边距。Backspace 显示为 BS，Delete 显示为 Del。Mac 的 Shift 使用实心箭头，避免与上方向键混淆。

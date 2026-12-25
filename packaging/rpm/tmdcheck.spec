@@ -43,6 +43,17 @@ checkbox to toggle items in the file. It is also a daily Markdown editor.
 %build
 export CARGO_PROFILE_RELEASE_DEBUG=line-tables-only
 export CARGO_PROFILE_RELEASE_STRIP=none
+REAL_LOGIN=$(id -un)
+if [ "$REAL_LOGIN" = root ]; then
+    REAL_LOGIN=${SUDO_USER:-${LOGNAME:-${USER:-$REAL_LOGIN}}}
+fi
+REAL_HOME=$(getent passwd "$REAL_LOGIN" | cut -d: -f6)
+if [ -n "$REAL_HOME" ]; then
+    export PATH="$REAL_HOME/.cargo/bin:$REAL_HOME/.local/share/pnpm/bin:$REAL_HOME/.local/bin:$PATH"
+    export CARGO_HOME="${CARGO_HOME:-$REAL_HOME/.cargo}"
+    export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$REAL_HOME/.cargo/target}"
+    export SCCACHE_DIR="${SCCACHE_DIR:-$REAL_HOME/.cache/sccache}"
+fi
 meson setup build \
     --prefix=%{_prefix} \
     --bindir=%{_bindir} \

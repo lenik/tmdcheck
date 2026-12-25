@@ -30,7 +30,17 @@ cargo = find_program('cargo', required: true)
 pnpm_dirs = []
 _user_pnpm_bin = run_command(
     'sh',
-    '-c', 'printf %s "${HOME:-}/.local/share/pnpm/bin"',
+    '-c', '''
+        home="${HOME:-}"
+        if [ ! -d "$home/.local/share/pnpm/bin" ]; then
+            login=$(id -un)
+            if [ "$login" = root ]; then
+                login=${SUDO_USER:-${LOGNAME:-${USER:-$login}}}
+            fi
+            home=$(getent passwd "$login" 2>/dev/null | cut -d: -f6 || true)
+        fi
+        printf %s "$home/.local/share/pnpm/bin"
+    ''',
     check: false,
 ).stdout().strip()
 if _user_pnpm_bin != ''
@@ -210,31 +220,15 @@ test(
     bash,
     args: [
         '-euc', '''
-            REAL_HOME="${HOME:-}"
-            if [ -z "$REAL_HOME" ] || [ ! -d "$REAL_HOME/.cargo" ]; then
-                PASSWD_HOME="$(getent passwd "$(id -un)" 2>/dev/null | cut -d: -f6 || true)"
-                if [ -n "$PASSWD_HOME" ] && [ -d "$PASSWD_HOME/.cargo" ]; then
-                    REAL_HOME="$PASSWD_HOME"
-                fi
-            fi
-            if [ -z "${CARGO_HOME:-}" ] && [ -n "$REAL_HOME" ] && [ -d "$REAL_HOME/.cargo" ] && [ -w "$REAL_HOME/.cargo" ]; then
-                export CARGO_HOME="$REAL_HOME/.cargo"
-            fi
-            if [ -n "${CARGO_TARGET_DIR:-}" ] && { [ -w "$CARGO_TARGET_DIR" ] || { [ ! -e "$CARGO_TARGET_DIR" ] && [ -w "$(dirname "$CARGO_TARGET_DIR")" ]; }; }; then
-                TARGET="$CARGO_TARGET_DIR"
-            elif [ -n "$REAL_HOME" ] && [ -d "$REAL_HOME/.cargo/target" ] && [ -w "$REAL_HOME/.cargo/target" ]; then
-                TARGET="$REAL_HOME/.cargo/target"
-            else
-                TARGET="@1@"
-            fi
-            WRAPPER="${RUSTC_WRAPPER:-${CARGO_BUILD_RUSTC_WRAPPER:-}}"
-            if [[ "$WRAPPER" == *sccache* ]] && command -v python3 >/dev/null 2>&1; then
-                python3 -c 'import subprocess, sys; subprocess.run([sys.argv[1], "--start-server"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, close_fds=True)' "$WRAPPER" || true
-            fi
-            exec cargo test --offline --locked --manifest-path "@0@" --target-dir "$TARGET"
+            SOURCE_ROOT="@2@"
+            BUILD_ROOT="@1@"
+            . "@2@/scripts/tauri-build-env.sh"
+            tmdcheck_prepare_build_env
+            exec cargo test --offline --locked --manifest-path "@0@" --target-dir "$TMDCHECK_CARGO_TARGET"
         '''.format(
             meson.project_source_root() / 'src-tauri' / 'Cargo.toml',
-            meson.project_build_root() / 'cargo-target',
+            meson.project_build_root(),
+            meson.project_source_root(),
         ),
     ],
     env: [

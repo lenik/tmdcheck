@@ -2,6 +2,25 @@
 
 export DEB_BUILD_MAINT_OPTIONS = hardening=+all
 
+# Keep Cargo/pnpm/sccache on the real user caches. Debhelper rewrites HOME
+# and PATH, which otherwise forces a cold Tauri rebuild.
+# fakeroot reports uid 0; keep the packager home so Cargo caches stay reusable.
+REAL_LOGIN := $(shell login=$$(id -un); if [ "$$login" = root ]; then login=$${SUDO_USER:-$${LOGNAME:-$${USER:-$$login}}}; fi; printf '%s' "$$login")
+REAL_HOME := $(shell getent passwd $(REAL_LOGIN) | cut -d: -f6)
+ifneq ($(REAL_HOME),)
+export PATH := $(REAL_HOME)/.cargo/bin:$(REAL_HOME)/.local/share/pnpm/bin:$(REAL_HOME)/.local/bin:$(PATH)
+export CARGO_HOME ?= $(REAL_HOME)/.cargo
+export CARGO_TARGET_DIR ?= $(REAL_HOME)/.cargo/target
+export SCCACHE_DIR ?= $(REAL_HOME)/.cache/sccache
+endif
+
+# Local ninja uses ./build. Make pattern rules do not apply to phony
+# targets, so give `build` an explicit recipe; otherwise make treats the
+# directory as up to date and skips dh.
+.PHONY: build
+build:
+	dh $@ --buildsystem=meson --builddirectory=debian/build
+
 %:
 	dh $@ --buildsystem=meson --builddirectory=debian/build
 
