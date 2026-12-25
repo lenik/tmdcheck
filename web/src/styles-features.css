@@ -778,16 +778,6 @@
   flex: 0 0 auto;
   margin-bottom: 8px;
 }
-.shortcuts-edit {
-  flex: 0 0 auto;
-  padding: 4px 8px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: var(--bg);
-  color: var(--text);
-  font: inherit;
-  cursor: pointer;
-}
 .shortcuts-filter {
   flex: 1 1 auto;
   min-width: 0;
@@ -805,7 +795,8 @@
   border-color: var(--accent);
 }
 .shortcuts-grab,
-.shortcuts-mac {
+.shortcuts-mac,
+.shortcuts-edit {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -816,13 +807,21 @@
   border: 0;
   border-radius: 6px;
   background: transparent;
-  color: var(--muted);
+  color: var(--text);
   cursor: pointer;
   outline: none;
   transition: color 0.12s ease, background 0.12s ease;
 }
+.shortcuts-grab svg,
+.shortcuts-mac svg,
+.shortcuts-edit svg {
+  display: block;
+  width: 24px;
+  height: 24px;
+}
 .shortcuts-grab:hover,
-.shortcuts-mac:hover {
+.shortcuts-mac:hover,
+.shortcuts-edit:hover {
   color: var(--text);
 }
 .shortcuts-grab.active,
@@ -831,7 +830,8 @@
   background: color-mix(in srgb, var(--accent) 16%, transparent);
 }
 .shortcuts-grab:focus-visible,
-.shortcuts-mac:focus-visible {
+.shortcuts-mac:focus-visible,
+.shortcuts-edit:focus-visible {
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 45%, transparent);
 }
 .shortcuts-table mark.sc-hit {
@@ -925,34 +925,45 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
 }
 .shortcuts-table td.sc-key .sc-key-line + .sc-key-line {
-  margin-top: 4px;
+  margin-top: 2px;
 }
 .shortcuts-table td.sc-key .sc-key-range {
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
   padding: 0 1px;
 }
 .shortcuts-table td.sc-key kbd {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 1px 6px;
+  box-sizing: border-box;
+  min-width: 20px;
+  min-height: 20px;
+  height: 20px;
+  padding: 0 4px;
   border: 1px solid var(--line);
-  border-radius: 4px;
+  border-radius: 3px;
   background: var(--bg);
-  box-shadow: 0 1px 0 var(--line);
+  box-shadow: none;
   font-family: var(--font-mono, monospace);
-  font-size: 11.5px;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1;
+  white-space: nowrap;
 }
+.shortcuts-table td.sc-key kbd.sc-kbd-icon,
 .shortcuts-table td.sc-key kbd.sc-kbd-arrow {
-  padding: 2px 5px;
+  width: 20px;
+  min-width: 20px;
+  padding: 1px;
 }
-.shortcuts-table td.sc-key .sc-arrow-icon {
-  width: 12px;
-  height: 12px;
+.shortcuts-table td.sc-key .sc-arrow-icon,
+.shortcuts-table td.sc-key .sc-mod-icon {
+  width: 16px;
+  height: 16px;
   display: block;
 }
 .shortcuts-table td.sc-when {

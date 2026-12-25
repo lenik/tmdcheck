@@ -1,3 +1,20 @@
+tmdcheck (1.0.1) trixie; urgency=medium
+
+  * Keyboard shortcuts dialog: double-click a row to change its binding,
+    Backspace to reset, and Delete to remove. Add, Remove, and Reset are
+    icon-only toolbar controls matching the grab and macOS toggles. PC
+    keyboards show Ctrl, Alt, and Shift as text. Key chips use a smaller
+    regular-weight font and tighter padding. Backspace shows as BS and
+    Delete as Del. Mac Shift is a filled arrow so it stays distinct from Up.
+  * Keep Delete and other document keys from editing the file while the
+    keyboard shortcuts dialog is open.
+  * Keyboard shortcuts dialog: list modified and disabled rows at the
+    top.
+  * Apply remapped shortcuts by matching the pressed key and its code,
+    then replaying the original chord on the focused target.
+
+ -- Lenik (谢继雷) <lenik@bodz.net>  Sat, 26 Dec 2026 00:28:00 +0800
+
 tmdcheck (1.0.0) trixie; urgency=medium
 
   * Open the 1.0 series after the unreleased 0.3.0 feature set.

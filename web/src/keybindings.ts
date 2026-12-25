@@ -2,7 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { applyDoc } from "./doc";
 import { rt } from "./state";
 import type { DocumentDto } from "./types";
-import { shortcutMatches } from "./util/dom";
+import { shortcutCodeForKey, shortcutMatches } from "./util/dom";
 
 const BIND_KEY = "tmdcheck-keybindings";
 const DISABLED_SC_KEY = "tmdcheck-disabled-shortcuts";
@@ -133,28 +133,61 @@ export function resetRowChords(id: string): void {
   }
 }
 
+function splitChord(chord: string): { mods: string[]; key: string } {
+  const s = chord.trim();
+  if (s === "+") return { mods: [], key: "+" };
+  let rest = s;
+  let trailingPlus = false;
+  if (rest.endsWith("++")) {
+    rest = rest.slice(0, -1);
+    trailingPlus = true;
+  }
+  const parts = rest
+    .split("+")
+    .map((p) => p.trim())
+    .filter(Boolean);
+  if (trailingPlus) return { mods: parts, key: "+" };
+  return { mods: parts.slice(0, -1), key: parts[parts.length - 1] || "" };
+}
+
 function chordToEventInit(chord: string): KeyboardEventInit {
-  const parts = chord.split("+").map((p) => p.trim()).filter(Boolean);
-  const keyRaw = parts.pop() || "";
-  const want = (name: string) => parts.some((p) => p.toLowerCase() === name);
+  const { mods, key: keyRaw } = splitChord(chord);
+  const want = (name: string) => mods.some((p) => p.toLowerCase() === name);
+  const low = keyRaw.toLowerCase();
   let key = keyRaw;
-  if (keyRaw.toLowerCase() === "space") key = " ";
+  if (low === "space") key = " ";
+  else if (low === "esc") key = "Escape";
+  else if (low === "up" || low === "arrowup") key = "ArrowUp";
+  else if (low === "down" || low === "arrowdown") key = "ArrowDown";
+  else if (low === "left" || low === "arrowleft") key = "ArrowLeft";
+  else if (low === "right" || low === "arrowright") key = "ArrowRight";
+  else if (low === "pageup" || low === "pgup") key = "PageUp";
+  else if (low === "pagedown" || low === "pgdn") key = "PageDown";
+  else if (low === "del" || low === "delete") key = "Delete";
+  else if (low === "bs" || low === "backspace") key = "Backspace";
   else if (keyRaw.length === 1) key = keyRaw.toLowerCase();
-  let code = "";
-  if (/^[a-z]$/i.test(keyRaw)) code = `Key${keyRaw.toUpperCase()}`;
-  else if (/^[0-9]$/.test(keyRaw)) code = `Digit${keyRaw}`;
-  else if (keyRaw.toLowerCase() === "space") code = "Space";
-  else if (/^F\d{1,2}$/i.test(keyRaw)) code = keyRaw.toUpperCase();
   return {
     key,
-    code,
-    ctrlKey: want("ctrl"),
-    metaKey: want("win") || want("cmd") || want("meta") || want("super"),
+    code: shortcutCodeForKey(keyRaw),
+    ctrlKey: want("ctrl") || want("control"),
+    metaKey: want("win") || want("cmd") || want("meta") || want("super") || want("command"),
     altKey: want("alt"),
     shiftKey: want("shift"),
     bubbles: true,
     cancelable: true,
+    composed: true,
   };
+}
+
+function replayChord(event: KeyboardEvent, chord: string): void {
+  const replay = new KeyboardEvent("keydown", chordToEventInit(chord));
+  const dest =
+    event.target instanceof Element
+      ? event.target
+      : document.activeElement instanceof Element
+        ? document.activeElement
+        : window;
+  dest.dispatchEvent(replay);
 }
 
 function collectRows(): { id: string; defaults: string[]; chords: string[]; disabled: boolean }[] {
@@ -198,7 +231,7 @@ export function wireKeybindingOverrides(): void {
           event.stopImmediatePropagation();
           replaying = true;
           try {
-            window.dispatchEvent(new KeyboardEvent("keydown", chordToEventInit(hit.defaults[0])));
+            replayChord(event, hit.defaults[0]);
           } finally {
             replaying = false;
           }

@@ -352,6 +352,9 @@ window.addEventListener(
 );
 
 window.addEventListener("keydown", (event) => {
+  if (!rt.helpEl.hidden) {
+    return;
+  }
   if (!rt.pickEl.hidden && rt.pickKind) {
     if (event.key === "ArrowRight") {
       event.preventDefault();

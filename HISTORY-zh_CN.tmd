@@ -3,6 +3,12 @@
 
 # 版本历史
 
+- [x] ![Lenik (谢继雷)](https://www.gravatar.com/avatar/b9cff3115cb2075bfd4f7d0e453e2fd5?s=64&d=identicon) v1.0.1 {.release .urgency-medium} [ assignee:: lenik ] [ fullname:: Lenik (谢继雷) ] [ email:: lenik@bodz.net ] [ priority:: 3 ] [ completion:: 2026-12-26 00:28 ] [ tags:: trixie ]
+  - [x] **快捷键对话框**：双击一行更改绑定，Backspace 重置，Delete 移除。添加、移除、重置改为与抓取键、macOS 开关相同的仅图标工具栏控件。PC 键盘以文字显示 Ctrl、Alt、Shift。按键芯片使用较小的常规字重和更紧的内边距。Backspace 显示为 BS，Delete 显示为 Del。Mac 的 Shift 使用实心箭头，避免与上方向键混淆。
+  - [x] 打开键盘快捷键对话框时，Delete 等文档按键不再改动当前文件。
+  - [x] **快捷键对话框**：已修改和已禁用的行排在最前。
+  - [x] 重映射后的快捷键按按下的键及其 code 匹配，并在当前焦点目标上重放原来的组合键。
+
 - [x] ![Lenik (谢继雷)](https://www.gravatar.com/avatar/b9cff3115cb2075bfd4f7d0e453e2fd5?s=64&d=identicon) v1.0.0 {.release .urgency-medium} [ assignee:: lenik ] [ fullname:: Lenik (谢继雷) ] [ email:: lenik@bodz.net ] [ priority:: 3 ] [ completion:: 2026-12-25 23:07 ] [ tags:: trixie ]
   - [x] **开启 1.0 系列**：在未发布的 0.3.0 功能集之后进入 1.0。
 

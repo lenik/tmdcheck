@@ -73,18 +73,82 @@ let scGrabbing = false;
 let scGrabCleanup: (() => void) | null = null;
 let scMacDisplay = IS_MAC;
 
+const SC_ICON_ATTR =
+  'viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"';
+
 const HOLLOW_ARROWS: Record<string, string> = {
-  up: '<svg class="sc-arrow-icon" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M8 2.2 13.2 8H10v5.8H6V8H2.8Z"/></svg>',
-  down: '<svg class="sc-arrow-icon" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M8 13.8 2.8 8H6V2.2h4V8h3.2Z"/></svg>',
-  left: '<svg class="sc-arrow-icon" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M2.2 8 8 2.8V6h5.8v4H8v3.2Z"/></svg>',
-  right: '<svg class="sc-arrow-icon" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M13.8 8 8 13.2V10H2.2V6H8V2.8Z"/></svg>',
+  up: `<svg class="sc-arrow-icon" ${SC_ICON_ATTR}><path d="M8 2.2 13.2 8H10v5.8H6V8H2.8Z"/></svg>`,
+  down: `<svg class="sc-arrow-icon" ${SC_ICON_ATTR}><path d="M8 13.8 2.8 8H6V2.2h4V8h3.2Z"/></svg>`,
+  left: `<svg class="sc-arrow-icon" ${SC_ICON_ATTR}><path d="M2.2 8 8 2.8V6h5.8v4H8v3.2Z"/></svg>`,
+  right: `<svg class="sc-arrow-icon" ${SC_ICON_ATTR}><path d="M13.8 8 8 13.2V10H2.2V6H8V2.8Z"/></svg>`,
 };
 
+type ModKind = "ctrl" | "cmd" | "alt" | "shift" | "win";
+
+const MOD_ICONS: Record<ModKind, string> = {
+  ctrl: `<svg class="sc-mod-icon" ${SC_ICON_ATTR}><path d="M3.2 10.4 8 5.2l4.8 5.2"/></svg>`,
+  cmd: `<svg class="sc-mod-icon" ${SC_ICON_ATTR}><path d="M12 2a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2 2 2 0 0 0 2-2 2 2 0 0 0-2-2H4a2 2 0 0 0-2 2 2 2 0 0 0 2 2 2 2 0 0 0 2-2V4a2 2 0 0 0-2-2 2 2 0 0 0-2 2 2 2 0 0 0 2 2h8a2 2 0 0 0 2-2 2 2 0 0 0-2-2z"/></svg>`,
+  alt: `<svg class="sc-mod-icon" ${SC_ICON_ATTR}><path d="M2.4 4.4h4.15L10.7 11.6h2.9"/><path d="M10.15 4.4h3.45"/></svg>`,
+  shift: `<svg class="sc-mod-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="currentColor"><path d="M8 1.7 13.5 7.7H10.5V10.5H5.5V7.7H2.5Z"/><rect x="5.4" y="12.1" width="5.2" height="1.7" rx="0.3"/></svg>`,
+  win: `<svg class="sc-mod-icon" ${SC_ICON_ATTR}><rect x="2.3" y="2.3" width="4.8" height="4.8" rx="0.45"/><rect x="8.9" y="2.3" width="4.8" height="4.8" rx="0.45"/><rect x="2.3" y="8.9" width="4.8" height="4.8" rx="0.45"/><rect x="8.9" y="8.9" width="4.8" height="4.8" rx="0.45"/></svg>`,
+};
+
+const MOD_TITLES: Record<ModKind, string> = {
+  ctrl: "Ctrl",
+  cmd: "Cmd",
+  alt: "Alt",
+  shift: "Shift",
+  win: "Win",
+};
+
+type SpecialKind = "enter" | "backspace" | "delete";
+
+const SPECIAL_ICONS: Record<"enter", string> = {
+  enter: `<svg class="sc-mod-icon" ${SC_ICON_ATTR}><path d="M12.4 3.6v5.3H4.2"/><path d="M6.5 6.6 3.8 8.9l2.7 2.3"/></svg>`,
+};
+
+const SPECIAL_TITLES: Record<SpecialKind, string> = {
+  enter: "Enter",
+  backspace: "Backspace",
+  delete: "Delete",
+};
+
+const SC_TOOL_ICON =
+  'viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
+
 const KEYBOARD_GRAB_ICON =
-  '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2.2"/><path d="M6 9.5h.01M10 9.5h.01M14 9.5h.01M18 9.5h.01M6 13h.01M10 13h.01M14 13h.01M18 13h.01M7.5 16h9"/></svg>';
+  `<svg ${SC_TOOL_ICON}><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M6 13h.01M10 13h.01M14 13h.01M18 13h.01M8 17h8"/></svg>`;
 
 const MAC_KBD_ICON =
-  '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 3a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3H6a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3V6a3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3h12a3 3 0 0 0 3-3 3 3 0 0 0-3-3z"/></svg>';
+  `<svg ${SC_TOOL_ICON}><path d="M18 3a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3H6a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3V6a3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3h12a3 3 0 0 0 3-3 3 3 0 0 0-3-3z"/></svg>`;
+
+const SHORTCUT_ADD_ICON = `<svg ${SC_TOOL_ICON}><path d="M12 5v14"/><path d="M5 12h14"/></svg>`;
+
+const SHORTCUT_REMOVE_ICON = `<svg ${SC_TOOL_ICON}><path d="M4 7h16"/><path d="M9 7V5h6v2"/><path d="M6 7v13h12V7"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>`;
+
+const SHORTCUT_RESET_ICON = `<svg ${SC_TOOL_ICON}><path d="M4 12a8 8 0 1 0 2.3-5.7"/><path d="M4 4v5h5"/></svg>`;
+
+function specialKind(tok: string): SpecialKind | null {
+  const low = tok.trim().toLowerCase();
+  if (low === "enter" || low === "return" || low === "↩") return "enter";
+  if (low === "backspace" || low === "⌫") return "backspace";
+  if (low === "delete" || low === "del" || low === "⌦") return "delete";
+  return null;
+}
+
+function modifierKind(tok: string, keepCtrl: boolean): ModKind | null {
+  const low = tok.trim().toLowerCase();
+  if (low === "shift" || low === "⇧") return "shift";
+  if (low === "alt" || low === "option" || low === "opt" || low === "⌥") return "alt";
+  if (low === "⌃") return "ctrl";
+  if (low === "⌘") return "cmd";
+  if (low === "ctrl" || low === "control") {
+    return scMacDisplay && !keepCtrl ? "cmd" : "ctrl";
+  }
+  if (low === "cmd" || low === "command" || low === "meta") return scMacDisplay ? "cmd" : "win";
+  if (low === "win" || low === "super") return scMacDisplay ? "cmd" : "win";
+  return null;
+}
 
 function arrowDir(tok: string): "up" | "down" | "left" | "right" | null {
   const low = tok.trim().toLowerCase();
@@ -272,9 +336,47 @@ function formatKeyChord(chord: string, textTerms: string[], chordTerms: string[]
       const dir = arrowDir(tok);
       if (dir) {
         const hit = textTerms.some((t) => dir.includes(t) || tok.toLowerCase().includes(t));
-        return `<kbd class="sc-kbd-arrow${hit ? " sc-hit" : ""}" title="${escCell(tok)}">${HOLLOW_ARROWS[dir]}</kbd>`;
+        return `<kbd class="sc-kbd-icon sc-kbd-arrow${hit ? " sc-hit" : ""}" title="${escCell(tok)}">${HOLLOW_ARROWS[dir]}</kbd>`;
       }
-      const shown = formatKeyToken(tok, scMacDisplay, keepCtrl && tok.toLowerCase() === "control" ? true : isControlTabChord(chord));
+      const keepThisCtrl = keepCtrl && tok.toLowerCase() === "control" ? true : isControlTabChord(chord);
+      const mod = modifierKind(tok, keepThisCtrl);
+      if (mod) {
+        const title = MOD_TITLES[mod];
+        const hit = textTerms.some(
+          (t) => title.toLowerCase().includes(t) || tok.toLowerCase().includes(t) || mod.includes(t),
+        );
+        if (!scMacDisplay) {
+          const inner = hit ? highlightText(title, textTerms) : escCell(title);
+          return `<kbd${hit ? ' class="sc-hit"' : ""} title="${escCell(title)}">${inner}</kbd>`;
+        }
+        return `<kbd class="sc-kbd-icon${hit ? " sc-hit" : ""}" title="${escCell(title)}">${MOD_ICONS[mod]}</kbd>`;
+      }
+      const special = specialKind(tok);
+      if (special === "backspace" || special === "delete") {
+        const label = special === "backspace" ? "BS" : "Del";
+        const title = special === "backspace" ? "Backspace" : "Delete";
+        const hit = textTerms.some(
+          (t) =>
+            label.toLowerCase().includes(t) ||
+            title.toLowerCase().includes(t) ||
+            tok.toLowerCase().includes(t),
+        );
+        const inner = hit ? highlightText(label, textTerms) : label;
+        return `<kbd${hit ? ' class="sc-hit"' : ""} title="${title}">${inner}</kbd>`;
+      }
+      if (special) {
+        const title = SPECIAL_TITLES[special];
+        const hit = textTerms.some((t) => title.toLowerCase().includes(t) || tok.toLowerCase().includes(t));
+        return `<kbd class="sc-kbd-icon${hit ? " sc-hit" : ""}" title="${escCell(title)}">${SPECIAL_ICONS.enter}</kbd>`;
+      }
+      const page = tok.trim().toLowerCase();
+      if (page === "pageup" || page === "pgup" || page === "pagedown" || page === "pgdn") {
+        const label = page === "pageup" || page === "pgup" ? "PgUp" : "PgDn";
+        const hit = textTerms.some((t) => label.toLowerCase().includes(t) || page.includes(t));
+        const inner = hit ? highlightText(label, textTerms) : label;
+        return `<kbd${hit ? ' class="sc-hit"' : ""} title="${label === "PgUp" ? "PageUp" : "PageDown"}">${inner}</kbd>`;
+      }
+      const shown = formatKeyToken(tok, scMacDisplay, keepThisCtrl);
       const shownLow = shown.toLowerCase();
       const tokLow = tok.toLowerCase();
       const directHit = textTerms.some((t) => shownLow.includes(t));
@@ -301,7 +403,7 @@ function collectShortcutRows(): ShortcutRow[] {
       const defaults = defaultChordsForRow(group.title, keys);
       const shortcuts = effectiveChords(id, defaults);
       const shown = shortcuts.join(" / ");
-      const keyModified = shown !== defaults.join(" / ") || shown !== keys;
+      const keyModified = shown !== defaults.join(" / ");
       const disabled = disabledSet.has(id);
       let menu = "";
       for (const s of shortcuts) {
@@ -357,6 +459,24 @@ function normChordText(chord: string): string {
     .join("+");
 }
 
+function rerenderHelpKeep(tableWrap: HTMLElement, id: string): void {
+  renderHelpRows(tableWrap);
+  if (!id) return;
+  const row = tableWrap.querySelector<HTMLTableRowElement>(`tbody tr[data-sc-id="${CSS.escape(id)}"]`);
+  row?.focus();
+  row?.scrollIntoView({ block: "nearest" });
+}
+
+function startChangeBinding(id: string, tableWrap: HTMLElement): void {
+  if (!id) return;
+  openShortcutCaptureCallback((combo) => {
+    if (combo == null) return;
+    setRowChords(id, combo ? [combo] : []);
+    scSelectedId = id;
+    rerenderHelpKeep(tableWrap, id);
+  });
+}
+
 function renderHelpRows(tableWrap: HTMLElement): void {
   const tokens = scFilter
     .trim()
@@ -393,6 +513,7 @@ function renderHelpRows(tableWrap: HTMLElement): void {
       });
     })
     .sort((a, b) => {
+      if (a.modified !== b.modified) return a.modified ? -1 : 1;
       const av = scSortCol === "shortcut" ? a.shortcutSort : a[scSortCol];
       const bv = scSortCol === "shortcut" ? b.shortcutSort : b[scSortCol];
       const cmp = av.localeCompare(bv, undefined, { sensitivity: "base" });
@@ -424,7 +545,7 @@ function renderHelpRows(tableWrap: HTMLElement): void {
       ]
         .filter(Boolean)
         .join(" ");
-      return `<tr data-sc-id="${escCell(r.id)}" tabindex="0"${cls ? ` class="${cls}"` : ""}><td class="sc-sec">${secHtml}</td><td class="sc-menu">${formatMenuPath(r.menu, textTerms)}</td><td class="sc-when">${highlightText(r.when, textTerms)}</td><td class="sc-key">${keyLines}</td><td class="sc-cmd">${highlightText(r.command, textTerms)}</td></tr>`;
+      return `<tr data-sc-id="${escCell(r.id)}" tabindex="0" title="${escCell(rt.t.shortcutChange)}"${cls ? ` class="${cls}"` : ""}><td class="sc-sec">${secHtml}</td><td class="sc-menu">${formatMenuPath(r.menu, textTerms)}</td><td class="sc-when">${highlightText(r.when, textTerms)}</td><td class="sc-key">${keyLines}</td><td class="sc-cmd">${highlightText(r.command, textTerms)}</td></tr>`;
     })
     .join("");
   tableWrap.innerHTML = `<table class="shortcuts-table"><thead><tr><th data-sort="section">${hSection}${ind("section")}</th><th data-sort="menu">${hMenu}${ind("menu")}</th><th data-sort="when">${hWhen}${ind("when")}</th><th data-sort="shortcut">${hShortcut}${ind("shortcut")}</th><th data-sort="command">${hCommand}${ind("command")}</th></tr></thead><tbody>${trs}</tbody></table>`;
@@ -447,6 +568,14 @@ function renderHelpRows(tableWrap: HTMLElement): void {
       bodyRows.forEach((r) => r.classList.toggle("sc-selected", r === tr));
       tr.focus();
     });
+    tr.addEventListener("dblclick", (event) => {
+      event.preventDefault();
+      const id = tr.dataset.scId || "";
+      if (!id) return;
+      scSelectedId = id;
+      bodyRows.forEach((r) => r.classList.toggle("sc-selected", r === tr));
+      startChangeBinding(id, tableWrap);
+    });
     tr.addEventListener("keydown", (event) => {
       if (event.key === " ") {
         event.preventDefault();
@@ -458,10 +587,23 @@ function renderHelpRows(tableWrap: HTMLElement): void {
         else set.add(id);
         saveDisabledShortcuts(set);
         scSelectedId = id;
-        const scrollTop = tableWrap.scrollTop;
-        renderHelpRows(tableWrap);
-        tableWrap.scrollTop = scrollTop;
-        tableWrap.querySelector<HTMLTableRowElement>(`tbody tr[data-sc-id="${CSS.escape(id)}"]`)?.focus();
+        rerenderHelpKeep(tableWrap, id);
+      } else if (event.key === "Backspace") {
+        event.preventDefault();
+        event.stopPropagation();
+        const id = tr.dataset.scId || "";
+        if (!id) return;
+        resetRowChords(id);
+        scSelectedId = id;
+        rerenderHelpKeep(tableWrap, id);
+      } else if (event.key === "Delete") {
+        event.preventDefault();
+        event.stopPropagation();
+        const id = tr.dataset.scId || "";
+        if (!id) return;
+        setRowChords(id, []);
+        scSelectedId = id;
+        rerenderHelpKeep(tableWrap, id);
       } else if (event.key === "ArrowDown") {
         event.preventDefault();
         const next = bodyRows[Math.min(bodyRows.length - 1, idx + 1)];
@@ -500,7 +642,10 @@ function paintHelpTable(): void {
   stopScGrab();
   const body = document.querySelector<HTMLElement>("#help-body")!;
   const placeholder = rt.t.shortcutsFilterPlaceholder;
-  body.innerHTML = `<div class="shortcuts-filter-bar"><input type="search" class="shortcuts-filter" placeholder="${escCell(placeholder)}" value="${escCell(scFilter)}" autocomplete="off" spellcheck="false" /><span role="button" tabindex="0" class="shortcuts-grab" aria-label="Grab shortcut" title="Grab shortcut" aria-pressed="false">${KEYBOARD_GRAB_ICON}</span><span role="button" tabindex="0" class="shortcuts-mac${scMacDisplay ? " active" : ""}" aria-label="macOS key bindings" title="macOS key bindings" aria-pressed="${scMacDisplay ? "true" : "false"}">${MAC_KBD_ICON}</span><button type="button" class="shortcuts-edit" data-sc-edit="change">${escCell(rt.t.shortcutChange)}</button><button type="button" class="shortcuts-edit" data-sc-edit="add">${escCell(rt.t.shortcutAdd)}</button><button type="button" class="shortcuts-edit" data-sc-edit="remove">${escCell(rt.t.shortcutRemove)}</button><button type="button" class="shortcuts-edit" data-sc-edit="reset">${escCell(rt.t.shortcutReset)}</button></div><div class="shortcuts-table-wrap"></div>`;
+  const addLabel = escCell(rt.t.shortcutAdd);
+  const removeLabel = escCell(rt.t.shortcutRemove);
+  const resetLabel = escCell(rt.t.shortcutReset);
+  body.innerHTML = `<div class="shortcuts-filter-bar"><input type="search" class="shortcuts-filter" placeholder="${escCell(placeholder)}" value="${escCell(scFilter)}" autocomplete="off" spellcheck="false" /><span role="button" tabindex="0" class="shortcuts-grab" aria-label="Grab shortcut" title="Grab shortcut" aria-pressed="false">${KEYBOARD_GRAB_ICON}</span><span role="button" tabindex="0" class="shortcuts-mac${scMacDisplay ? " active" : ""}" aria-label="macOS key bindings" title="macOS key bindings" aria-pressed="${scMacDisplay ? "true" : "false"}">${MAC_KBD_ICON}</span><span role="button" tabindex="0" class="shortcuts-edit" data-sc-edit="add" aria-label="${addLabel}" title="${addLabel}">${SHORTCUT_ADD_ICON}</span><span role="button" tabindex="0" class="shortcuts-edit" data-sc-edit="remove" aria-label="${removeLabel}" title="${removeLabel}">${SHORTCUT_REMOVE_ICON}</span><span role="button" tabindex="0" class="shortcuts-edit" data-sc-edit="reset" aria-label="${resetLabel}" title="${resetLabel}">${SHORTCUT_RESET_ICON}</span></div><div class="shortcuts-table-wrap"></div>`;
   const input = body.querySelector<HTMLInputElement>(".shortcuts-filter")!;
   const grabBtn = body.querySelector<HTMLElement>(".shortcuts-grab")!;
   const macBtn = body.querySelector<HTMLElement>(".shortcuts-mac")!;
@@ -564,12 +709,10 @@ function paintHelpTable(): void {
   };
   const selectedRow = () => collectShortcutRows().find((r) => r.id === scSelectedId);
   const refreshKeep = () => {
-    const scrollTop = tableWrap.scrollTop;
-    renderHelpRows(tableWrap);
-    tableWrap.scrollTop = scrollTop;
+    rerenderHelpKeep(tableWrap, scSelectedId);
   };
-  body.querySelectorAll<HTMLButtonElement>("[data-sc-edit]").forEach((btn) => {
-    btn.addEventListener("click", () => {
+  body.querySelectorAll<HTMLElement>("[data-sc-edit]").forEach((btn) => {
+    const runEdit = () => {
       const row = selectedRow();
       if (!row) return;
       const act = btn.dataset.scEdit;
@@ -585,14 +728,17 @@ function paintHelpTable(): void {
       }
       openShortcutCaptureCallback((combo) => {
         if (combo == null) return;
-        if (act === "add") {
-          const next = combo ? [...row.shortcuts.filter((s) => s !== combo), combo] : row.shortcuts;
-          setRowChords(row.id, next);
-        } else {
-          setRowChords(row.id, combo ? [combo] : []);
-        }
+        const next = combo ? [...row.shortcuts.filter((s) => s !== combo), combo] : row.shortcuts;
+        setRowChords(row.id, next);
         refreshKeep();
       });
+    };
+    btn.addEventListener("click", runEdit);
+    btn.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        runEdit();
+      }
     });
   });
   grabBtn.addEventListener("click", toggleGrab);

@@ -3,6 +3,12 @@
 
 # Version History
 
+- [x] ![Lenik (谢继雷)](https://www.gravatar.com/avatar/b9cff3115cb2075bfd4f7d0e453e2fd5?s=64&d=identicon) v1.0.1 {.release .urgency-medium} [ assignee:: lenik ] [ fullname:: Lenik (谢继雷) ] [ email:: lenik@bodz.net ] [ priority:: 3 ] [ completion:: 2026-12-26 00:28 ] [ tags:: trixie ]
+  - [x] **Keyboard shortcuts dialog**: double-click a row to change its binding, Backspace to reset, and Delete to remove. Add, Remove, and Reset are icon-only toolbar controls matching the grab and macOS toggles. PC keyboards show Ctrl, Alt, and Shift as text. Key chips use a smaller regular-weight font and tighter padding. Backspace shows as BS and Delete as Del. Mac Shift is a filled arrow so it stays distinct from Up.
+  - [x] Keep Delete and other document keys from editing the file while the keyboard shortcuts dialog is open.
+  - [x] **Keyboard shortcuts dialog**: list modified and disabled rows at the top.
+  - [x] Apply remapped shortcuts by matching the pressed key and its code, then replaying the original chord on the focused target.
+
 - [x] ![Lenik (谢继雷)](https://www.gravatar.com/avatar/b9cff3115cb2075bfd4f7d0e453e2fd5?s=64&d=identicon) v1.0.0 {.release .urgency-medium} [ assignee:: lenik ] [ fullname:: Lenik (谢继雷) ] [ email:: lenik@bodz.net ] [ priority:: 3 ] [ completion:: 2026-12-25 23:07 ] [ tags:: trixie ]
   - [x] Open the 1.0 series after the unreleased 0.3.0 feature set.
 

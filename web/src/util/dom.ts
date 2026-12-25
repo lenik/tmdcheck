@@ -81,14 +81,129 @@ export function setSwitch(name: string, on: boolean): void {
   }
 }
 
-export function shortcutMatches(event: KeyboardEvent, spec: string): boolean {
-  const parts = spec.split("+").map((part) => part.trim()).filter(Boolean);
+const CODE_TO_KEY: Record<string, string> = {
+  Space: "space",
+  Quote: "'",
+  Backslash: "\\",
+  Slash: "/",
+  BracketLeft: "[",
+  BracketRight: "]",
+  Minus: "-",
+  Equal: "=",
+  Semicolon: ";",
+  Comma: ",",
+  Period: ".",
+  Backquote: "`",
+  Backspace: "backspace",
+  Delete: "delete",
+  Escape: "escape",
+  Enter: "enter",
+  Tab: "tab",
+  ArrowUp: "arrowup",
+  ArrowDown: "arrowdown",
+  ArrowLeft: "arrowleft",
+  ArrowRight: "arrowright",
+  PageUp: "pageup",
+  PageDown: "pagedown",
+  Home: "home",
+  End: "end",
+  Insert: "insert",
+  NumpadAdd: "+",
+  NumpadSubtract: "-",
+  NumpadMultiply: "*",
+  NumpadDivide: "/",
+  NumpadDecimal: ".",
+  IntlBackslash: "\\",
+};
+
+export function canonicalShortcutKey(name: string): string {
+  const t = name.trim().toLowerCase();
+  if (!t) return "";
+  if (t === " " || t === "space" || t === "spacebar") return "space";
+  if (t === "esc" || t === "escape") return "escape";
+  if (t === "return" || t === "enter") return "enter";
+  if (t === "del" || t === "delete") return "delete";
+  if (t === "bs" || t === "backspace") return "backspace";
+  if (t === "up" || t === "arrowup") return "arrowup";
+  if (t === "down" || t === "arrowdown") return "arrowdown";
+  if (t === "left" || t === "arrowleft") return "arrowleft";
+  if (t === "right" || t === "arrowright") return "arrowright";
+  if (t === "pgup" || t === "pageup") return "pageup";
+  if (t === "pgdn" || t === "pagedown") return "pagedown";
+  return t;
+}
+
+export function shortcutCodeForKey(key: string): string {
+  const canon = canonicalShortcutKey(key);
+  if (/^[a-z]$/.test(canon)) return `Key${canon.toUpperCase()}`;
+  if (/^[0-9]$/.test(canon)) return `Digit${canon}`;
+  if (/^f\d{1,2}$/.test(canon)) return canon.toUpperCase();
+  for (const [code, mapped] of Object.entries(CODE_TO_KEY)) {
+    if (canonicalShortcutKey(mapped) === canon) return code;
+  }
+  return "";
+}
+
+function splitShortcutSpec(spec: string): { mods: string[]; key: string } {
+  const s = spec.trim();
+  if (!s) return { mods: [], key: "" };
+  if (s === "+") return { mods: [], key: "+" };
+  let rest = s;
+  let trailingPlus = false;
+  if (rest.endsWith("++")) {
+    rest = rest.slice(0, -1);
+    trailingPlus = true;
+  }
+  const parts = rest
+    .split("+")
+    .map((part) => part.trim())
+    .filter(Boolean);
+  if (trailingPlus) return { mods: parts, key: "+" };
   const key = parts.pop() || "";
-  const want = (name: string) => parts.some((part) => part.toLowerCase() === name);
-  if (Boolean(event.ctrlKey || event.metaKey) !== (want("ctrl") || want("cmd") || want("meta"))) return false;
+  return { mods: parts, key };
+}
+
+function eventShortcutKeys(event: KeyboardEvent): Set<string> {
+  const out = new Set<string>();
+  const add = (value: string) => {
+    const canon = canonicalShortcutKey(value);
+    if (canon) out.add(canon);
+  };
+  const k = event.key;
+  if (k && k !== "Process" && k !== "Unidentified" && k !== "Dead") {
+    if (k.length === 1) {
+      const code = k.charCodeAt(0);
+      if ((event.ctrlKey || event.metaKey) && code >= 1 && code <= 26) {
+        add(String.fromCharCode(96 + code));
+      } else {
+        add(k);
+      }
+    } else {
+      add(k);
+    }
+  }
+  const code = event.code || "";
+  if (/^Key[A-Z]$/.test(code)) add(code.slice(3));
+  else if (/^Digit[0-9]$/.test(code) || /^Numpad[0-9]$/.test(code)) add(code.slice(-1));
+  else if (/^F\d{1,2}$/.test(code)) add(code);
+  else if (CODE_TO_KEY[code]) add(CODE_TO_KEY[code]);
+  return out;
+}
+
+export function shortcutMatches(event: KeyboardEvent, spec: string): boolean {
+  const { mods, key } = splitShortcutSpec(spec);
+  if (!key) return false;
+  const want = (name: string) => mods.some((part) => part.toLowerCase() === name);
+  const wantCtrl = want("ctrl") || want("control");
+  const wantMeta = want("cmd") || want("meta") || want("win") || want("super") || want("command");
+  if (wantCtrl || wantMeta) {
+    if (!(event.ctrlKey || event.metaKey)) return false;
+  } else if (event.ctrlKey || event.metaKey) {
+    return false;
+  }
   if (event.altKey !== want("alt")) return false;
   if (event.shiftKey !== want("shift")) return false;
-  return event.key.toLowerCase() === key.toLowerCase();
+  return eventShortcutKeys(event).has(canonicalShortcutKey(key));
 }
 
 export function isTabKey(event: KeyboardEvent): boolean {

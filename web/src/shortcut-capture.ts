@@ -10,8 +10,8 @@ function keyName(event: KeyboardEvent): string | null {
   if (["Control", "Shift", "Alt", "Meta", "OS", "Super", "Hyper"].includes(k)) {
     return null;
   }
-  if (/^F\d{1,2}$/i.test(k)) {
-    return k.toUpperCase();
+  if (/^F\d{1,2}$/i.test(k) || /^F\d{1,2}$/i.test(event.code)) {
+    return (k.startsWith("F") ? k : event.code).toUpperCase();
   }
   if (event.code.startsWith("Key") && event.code.length === 4) {
     return event.code.slice(3).toUpperCase();
@@ -19,10 +19,34 @@ function keyName(event: KeyboardEvent): string | null {
   if (event.code.startsWith("Digit") && event.code.length === 6) {
     return event.code.slice(5);
   }
-  if (k === " ") {
+  if (k === " " || event.code === "Space") {
     return "Space";
   }
-  return k.length === 1 ? k.toUpperCase() : k;
+  if (k && k !== "Process" && k !== "Unidentified" && k !== "Dead") {
+    return k.length === 1 ? k.toUpperCase() : k;
+  }
+  const code = event.code || "";
+  if (code === "Quote") return event.shiftKey ? '"' : "'";
+  if (code === "Backslash" || code === "IntlBackslash") return event.shiftKey ? "|" : "\\";
+  if (code === "Slash") return event.shiftKey ? "?" : "/";
+  if (code === "BracketLeft") return event.shiftKey ? "{" : "[";
+  if (code === "BracketRight") return event.shiftKey ? "}" : "]";
+  if (code === "Minus") return event.shiftKey ? "_" : "-";
+  if (code === "Equal") return event.shiftKey ? "+" : "=";
+  if (code === "Semicolon") return event.shiftKey ? ":" : ";";
+  if (code === "Comma") return event.shiftKey ? "<" : ",";
+  if (code === "Period") return event.shiftKey ? ">" : ".";
+  if (code === "Backquote") return event.shiftKey ? "~" : "`";
+  if (code === "Backspace") return "Backspace";
+  if (code === "Delete") return "Delete";
+  if (code === "Escape") return "Escape";
+  if (code === "Enter") return "Enter";
+  if (code === "Tab") return "Tab";
+  if (code.startsWith("Arrow")) return code;
+  if (code === "PageUp" || code === "PageDown" || code === "Home" || code === "End" || code === "Insert") {
+    return code;
+  }
+  return code || null;
 }
 
 function formatCaptured(event: KeyboardEvent): string | null {
