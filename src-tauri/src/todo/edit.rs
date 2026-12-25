@@ -262,6 +262,34 @@ pub(crate) fn task_lines(bodies: &[&str]) -> Vec<usize> {
     lines
 }
 
+fn is_list_item_line(body: &str) -> bool {
+    let mut s = body.trim_start();
+    while let Some(rest) = s.strip_prefix('>') {
+        s = rest.trim_start();
+    }
+    if s.starts_with("- ") || s.starts_with("* ") || s.starts_with("+ ") {
+        return true;
+    }
+    let digits = s.bytes().take_while(|b| b.is_ascii_digit()).count();
+    if digits > 0 && s.len() > digits + 1 {
+        let sep = s.as_bytes()[digits];
+        if (sep == b'.' || sep == b')') && s.as_bytes().get(digits + 1) == Some(&b' ') {
+            return true;
+        }
+    }
+    false
+}
+
+fn line_ending_of(chunk: &str) -> &str {
+    if chunk.ends_with("\r\n") {
+        "\r\n"
+    } else if chunk.ends_with('\n') {
+        "\n"
+    } else {
+        ""
+    }
+}
+
 pub fn swap_task_selection(
     text: &str,
     lines: &[usize],
@@ -278,16 +306,81 @@ pub fn swap_task_selection(
     let tasks = task_lines(&bodies);
     let first = *ordered.first().unwrap();
     let last = *ordered.last().unwrap();
+    if first == 0 || last > bodies.len() {
+        return Err("line number out of range".into());
+    }
+    let base_indent = indent_width(bodies[first - 1]);
+    let (block_start, _) = item_span(&bodies, first - 1);
+    let (_, block_end) = item_span(&bodies, last - 1);
+
     let neighbor = if delta < 0 {
-        tasks.iter().rev().find(|line| **line < first).copied()
+        let mut found = None;
+        for &cand in tasks.iter().rev() {
+            if cand >= first {
+                continue;
+            }
+            let cand_idx = cand - 1;
+            let cand_indent = indent_width(bodies[cand_idx]);
+            if cand_indent < base_indent {
+                break;
+            }
+            if cand_indent > base_indent {
+                continue;
+            }
+            let (_, cand_end) = item_span(&bodies, cand_idx);
+            if cand_end > block_start {
+                continue;
+            }
+            // Do not cross headings, paragraphs, or shallower items between cand_end and block_start
+            let blocked = (cand_end..block_start).any(|i| {
+                let b = bodies[i];
+                if b.trim().is_empty() {
+                    return false;
+                }
+                let ind = indent_width(b);
+                ind < base_indent || (ind == base_indent && !is_list_item_line(b))
+            });
+            if !blocked {
+                found = Some(cand);
+            }
+            break;
+        }
+        found
     } else {
-        tasks.iter().find(|line| **line > last).copied()
+        let mut found = None;
+        for &cand in &tasks {
+            let cand_idx = cand - 1;
+            if cand_idx < block_end {
+                continue;
+            }
+            let cand_indent = indent_width(bodies[cand_idx]);
+            if cand_indent < base_indent {
+                break;
+            }
+            if cand_indent > base_indent {
+                continue;
+            }
+            // Do not cross headings, paragraphs, or shallower items between block_end and cand_idx
+            let blocked = (block_end..cand_idx).any(|i| {
+                let b = bodies[i];
+                if b.trim().is_empty() {
+                    return false;
+                }
+                let ind = indent_width(b);
+                ind < base_indent || (ind == base_indent && !is_list_item_line(b))
+            });
+            if !blocked {
+                found = Some(cand);
+            }
+            break;
+        }
+        found
     };
+
     let Some(neighbor) = neighbor else {
         return Ok((text.to_string(), ordered));
     };
-    let (block_start, _) = item_span(&bodies, first - 1);
-    let (_, block_end) = item_span(&bodies, last - 1);
+
     let (near_start, near_end) = item_span(&bodies, neighbor - 1);
     if delta < 0 && near_end > block_start {
         return Ok((text.to_string(), ordered));
@@ -295,38 +388,57 @@ pub fn swap_task_selection(
     if delta > 0 && near_start < block_end {
         return Ok((text.to_string(), ordered));
     }
-    let block: Vec<&str> = chunks[block_start..block_end].to_vec();
-    let near: Vec<&str> = chunks[near_start..near_end].to_vec();
-    let mut out = String::new();
-    let mut i = 0usize;
-    while i < chunks.len() {
-        if delta < 0 && i == near_start {
-            for chunk in &block {
-                out.push_str(chunk);
-            }
-            for chunk in &near {
-                out.push_str(chunk);
-            }
-            i = block_end;
-            continue;
-        }
-        if delta > 0 && i == block_start {
-            for chunk in &near {
-                out.push_str(chunk);
-            }
-            for chunk in &block {
-                out.push_str(chunk);
-            }
-            i = near_end;
-            continue;
-        }
-        out.push_str(chunks[i]);
-        i += 1;
-    }
-    let shift = if delta < 0 {
-        -((near_end - near_start) as i32)
+
+    let (first_start, first_end, second_start, second_end) = if delta < 0 {
+        (near_start, near_end, block_start, block_end)
     } else {
-        (near_end - near_start) as i32
+        (block_start, block_end, near_start, near_end)
+    };
+
+    let mut first_span: Vec<String> = chunks[first_start..first_end]
+        .iter()
+        .map(|s| (*s).to_string())
+        .collect();
+    let middle: &[&str] = &chunks[first_end..second_start];
+    let mut second_span: Vec<String> = chunks[second_start..second_end]
+        .iter()
+        .map(|s| (*s).to_string())
+        .collect();
+
+    // If second_span was at EOF without a trailing newline, transfer the trailing
+    // line ending from first_span (now moving to EOF) onto second_span so lines never glue.
+    if let (Some(f_last), Some(s_last)) = (first_span.last_mut(), second_span.last_mut()) {
+        if line_ending_of(s_last).is_empty() {
+            let eol = line_ending_of(f_last).to_string();
+            if !eol.is_empty() {
+                let keep = f_last.len() - eol.len();
+                f_last.truncate(keep);
+                s_last.push_str(&eol);
+            }
+        }
+    }
+
+    let mut out = String::with_capacity(text.len());
+    for chunk in &chunks[..first_start] {
+        out.push_str(chunk);
+    }
+    for chunk in &second_span {
+        out.push_str(chunk);
+    }
+    for chunk in middle {
+        out.push_str(chunk);
+    }
+    for chunk in &first_span {
+        out.push_str(chunk);
+    }
+    for chunk in &chunks[second_end..] {
+        out.push_str(chunk);
+    }
+
+    let shift = if delta < 0 {
+        -((block_start - near_start) as i32)
+    } else {
+        (near_end - block_end) as i32
     };
     let moved = ordered
         .iter()

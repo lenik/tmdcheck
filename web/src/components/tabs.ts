@@ -1,6 +1,6 @@
 import { confirmCloseTab, showAlert } from "../alert";
 import { invoke } from "@tauri-apps/api/core";
-import { applyDoc } from "../doc";
+import { applyDoc, flushContentSync } from "../doc";
 import { rt } from "../state";
 import type { DocumentDto } from "../types";
 import { escHtml } from "../util/dom";
@@ -106,7 +106,9 @@ export function switchTab(delta: number): void {
   const idx = ids.indexOf(rt.doc.tab_id);
   const next = ids[(idx + delta + ids.length) % ids.length];
   if (next) {
-    void invoke<DocumentDto>("switch_tab", { id: next }).then((docNext) => applyDoc(docNext, true));
+    void flushContentSync()
+      .then(() => invoke<DocumentDto>("switch_tab", { id: next }))
+      .then((docNext) => applyDoc(docNext, true));
   }
 }
 

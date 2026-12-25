@@ -167,6 +167,41 @@ mod tests {
     }
 
     #[test]
+    fn swaps_parent_tasks_with_sublists_and_preserves_loose_blank_lines_and_eof() {
+        // Parent tasks with nested children swap as sibling blocks
+        let nested = "- [ ] p1\n  - [ ] c1\n- [ ] p2\n  - [ ] c2\n";
+        let (down, lines) = swap_task_selection(nested, &[1], 1).unwrap();
+        assert_eq!(down, "- [ ] p2\n  - [ ] c2\n- [ ] p1\n  - [ ] c1\n");
+        assert_eq!(lines, vec![3]);
+        let (back, lines) = swap_task_selection(&down, &lines, -1).unwrap();
+        assert_eq!(back, nested);
+        assert_eq!(lines, vec![1]);
+
+        // Nested child does not escape its parent
+        let (no_escape, lines) = swap_task_selection(nested, &[2], 1).unwrap();
+        assert_eq!(no_escape, nested);
+        assert_eq!(lines, vec![2]);
+
+        // Loose list preserves blank line between items
+        let loose = "- [ ] 1\n\n- [ ] 2\n";
+        let (l_down, lines) = swap_task_selection(loose, &[1], 1).unwrap();
+        assert_eq!(l_down, "- [ ] 2\n\n- [ ] 1\n");
+        assert_eq!(lines, vec![3]);
+        let (l_up, lines) = swap_task_selection(&l_down, &lines, -1).unwrap();
+        assert_eq!(l_up, loose);
+        assert_eq!(lines, vec![1]);
+
+        // EOF without trailing newline does not glue lines
+        let no_eof = "- [ ] 1\n- [ ] 2";
+        let (e_down, lines) = swap_task_selection(no_eof, &[1], 1).unwrap();
+        assert_eq!(e_down, "- [ ] 2\n- [ ] 1");
+        assert_eq!(lines, vec![2]);
+        let (e_up, lines) = swap_task_selection(&e_down, &lines, -1).unwrap();
+        assert_eq!(e_up, no_eof);
+        assert_eq!(lines, vec![1]);
+    }
+
+    #[test]
     fn inserts_clipboard_before_the_selected_line() {
         let src = "- [ ] a\n- [ ] b\n";
         let out = insert_before_line(src, 2, "- [ ] pasted");

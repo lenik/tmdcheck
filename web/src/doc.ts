@@ -42,7 +42,7 @@ import {
 import { placePreviewCaret, previewCaretLocation } from "./split-sync";
 import { openSettings } from "./settings";
 import { toggleImmersiveAsr } from "./speech";
-import { rt } from "./state";
+import { rt, type HistoryEntry } from "./state";
 import { fitToolbar } from "./toolbar-fit";
 import type { DocumentDto, Mode } from "./types";
 import { resolveSourceFontFamily, sourceFontFallbacksOf } from "./util/style";
@@ -432,23 +432,92 @@ export function applyChrome(): void {
   }
 }
 
-export function rememberEdit(previous: string): void {
+const UNDO_COALESCE_MS = 500;
+const UNDO_MAX = 120;
+
+export function captureHistoryEntry(
+  content: string,
+  overrides?: Partial<Omit<HistoryEntry, "content">>,
+): HistoryEntry {
+  const sel = rt.editor?.state?.selection?.main;
+  const activeEl = document.activeElement as HTMLElement | null;
+  const wasSource = Boolean(activeEl?.closest(".cm-editor") && rt.sourcePane?.contains(activeEl));
+  const wasDesign = Boolean(rt.designMode && rt.previewEl?.contains(activeEl));
+  return {
+    content,
+    sourceAnchor: overrides?.sourceAnchor ?? sel?.anchor ?? 0,
+    sourceHead: overrides?.sourceHead ?? sel?.head ?? 0,
+    focusLine: overrides?.focusLine ?? rt.focusLine,
+    selectedLines: overrides?.selectedLines ? [...overrides.selectedLines] : [...rt.selectedLines],
+    wasDesign: overrides?.wasDesign ?? wasDesign,
+    wasSource: overrides?.wasSource ?? wasSource,
+  };
+}
+
+export function breakUndoCoalesce(): void {
+  rt.lastCoalesce = null;
+}
+
+export function rememberEdit(
+  previous: string,
+  nextContent?: string,
+  opts?: {
+    coalesceKey?: string;
+    sourceAnchor?: number;
+    sourceHead?: number;
+    focusLine?: number;
+    selectedLines?: number[];
+    wasDesign?: boolean;
+    wasSource?: boolean;
+  },
+): void {
   if (rt.restoringHistory) {
     return;
   }
-  if (rt.undoStack[rt.undoStack.length - 1] === previous) {
+  if (nextContent !== undefined && nextContent === previous) {
     return;
   }
-  rt.undoStack.push(previous);
-  if (rt.undoStack.length > 80) {
+  const now = Date.now();
+  const key = opts?.coalesceKey;
+  if (
+    key &&
+    rt.lastCoalesce &&
+    rt.lastCoalesce.key === key &&
+    now - rt.lastCoalesce.at <= UNDO_COALESCE_MS &&
+    rt.undoStack.length > 0
+  ) {
+    rt.lastCoalesce.at = now;
+    rt.redoStack = [];
+    return;
+  }
+  rt.lastCoalesce = key ? { key, at: now } : null;
+  const top = rt.undoStack[rt.undoStack.length - 1];
+  if (top && top.content === previous) {
+    rt.redoStack = [];
+    return;
+  }
+  rt.undoStack.push(captureHistoryEntry(previous, opts));
+  if (rt.undoStack.length > UNDO_MAX) {
     rt.undoStack.shift();
   }
   rt.redoStack = [];
 }
 
-export function applyDoc(next: DocumentDto, replaceEditor: boolean): void {
+export function applyDoc(
+  next: DocumentDto,
+  replaceEditor: boolean,
+  opts?: { resetHistory?: boolean },
+): void {
   const prevTabId = rt.doc.tab_id;
   const switched = next.tab_id !== prevTabId;
+  const pathChangedInPlace = !switched && Boolean(rt.doc.path || next.path) && next.path !== rt.doc.path && !next.dirty;
+  const shouldResetHistory = Boolean(opts?.resetHistory) || pathChangedInPlace;
+
+  if (switched || shouldResetHistory || next.content !== rt.doc.content) {
+    cancelPendingContentSync();
+    rt.editSeq += 1;
+  }
+
   if (switched && prevTabId) {
     const pane = previewPane();
     rt.tabScroll.set(prevTabId, {
@@ -457,31 +526,54 @@ export function applyDoc(next: DocumentDto, replaceEditor: boolean): void {
       sourceTop: rt.editor.scrollDOM.scrollTop,
       sourceLeft: rt.editor.scrollDOM.scrollLeft,
     });
+    rt.tabHistory.set(prevTabId, {
+      undo: [...rt.undoStack],
+      redo: [...rt.redoStack],
+    });
   }
-  if (!rt.restoringHistory && next.content !== rt.doc.content && !switched) {
-    rememberEdit(rt.doc.content);
-  }
+
   if (switched) {
+    const restored = rt.tabHistory.get(next.tab_id);
+    rt.undoStack = restored ? [...restored.undo] : [];
+    rt.redoStack = restored ? [...restored.redo] : [];
+    rt.lastCoalesce = null;
+  } else if (shouldResetHistory) {
     rt.undoStack = [];
     rt.redoStack = [];
+    rt.tabHistory.delete(next.tab_id);
+    rt.lastCoalesce = null;
+  } else if (!rt.restoringHistory && next.content !== rt.doc.content) {
+    rememberEdit(rt.doc.content, next.content);
   }
-  const recoveredUndo = Array.isArray(next.undo_history) && next.undo_history.length > 0 ? next.undo_history : null;
+
+  // Prune history maps for closed tabs
+  if (Array.isArray(next.tabs) && next.tabs.length > 0) {
+    const alive = new Set(next.tabs.map((t) => t.id));
+    for (const id of [...rt.tabHistory.keys()]) {
+      if (!alive.has(id)) rt.tabHistory.delete(id);
+    }
+    for (const id of [...rt.consumedRecoveredUndo]) {
+      if (!alive.has(id)) rt.consumedRecoveredUndo.delete(id);
+    }
+  }
+
+  const recoveredUndo =
+    Array.isArray(next.undo_history) &&
+    next.undo_history.length > 0 &&
+    !rt.consumedRecoveredUndo.has(next.tab_id)
+      ? next.undo_history
+      : null;
   if (recoveredUndo) {
-    rt.undoStack = [...recoveredUndo];
+    rt.consumedRecoveredUndo.add(next.tab_id);
+    rt.undoStack = recoveredUndo.map((c) => captureHistoryEntry(c, { sourceAnchor: 0, sourceHead: 0, focusLine: 1, selectedLines: [] }));
     rt.redoStack = [];
+    rt.lastCoalesce = null;
   }
+
   rt.doc = { ...next, mode: asMode(next.mode) };
   if (replaceEditor) {
     rt.applyingRemote = true;
-    if (recoveredUndo) {
-      setEditorDoc(rt.editor, recoveredUndo[0], true, false);
-      for (let i = 1; i < recoveredUndo.length; i += 1) {
-        setEditorDoc(rt.editor, recoveredUndo[i], false, true);
-      }
-      setEditorDoc(rt.editor, rt.doc.content, false, true);
-    } else {
-      setEditorDoc(rt.editor, rt.doc.content, switched, !switched && !rt.restoringHistory);
-    }
+    setEditorDoc(rt.editor, rt.doc.content, switched || shouldResetHistory, false);
     rt.applyingRemote = false;
   }
   const s = rt.doc.settings;
@@ -585,11 +677,38 @@ export async function onOpen(): Promise<void> {
 }
 
 let contentSyncTimer = 0;
-let pendingContentSync: string | null = null;
+let pendingContentSync: { value: string; seq: number } | null = null;
 let contentSyncPromise: Promise<void> | null = null;
 
-export function scheduleContentSync(value: string): void {
-  pendingContentSync = value;
+export function cancelPendingContentSync(): void {
+  if (contentSyncTimer) {
+    window.clearTimeout(contentSyncTimer);
+    contentSyncTimer = 0;
+  }
+  pendingContentSync = null;
+}
+
+export function enqueueContentSync(value: string, seq: number): Promise<void> {
+  cancelPendingContentSync();
+  const run = rt.syncQueue
+    .catch(() => undefined)
+    .then(async () => {
+      if (seq !== rt.editSeq) {
+        return;
+      }
+      const next = await invoke<DocumentDto>("update_content", { content: value });
+      if (seq === rt.editSeq) {
+        rt.doc = { ...next, mode: asMode(next.mode) };
+        paintTabs();
+        paintStatus();
+      }
+    });
+  rt.syncQueue = run;
+  return run;
+}
+
+export function scheduleContentSync(value: string, seq = rt.editSeq): void {
+  pendingContentSync = { value, seq };
   window.clearTimeout(contentSyncTimer);
   contentSyncTimer = window.setTimeout(() => {
     contentSyncTimer = 0;
@@ -602,23 +721,16 @@ export async function flushContentSync(): Promise<void> {
     window.clearTimeout(contentSyncTimer);
     contentSyncTimer = 0;
   }
-  const value = pendingContentSync;
-  if (value === null) {
+  const pending = pendingContentSync;
+  if (pending === null) {
     if (contentSyncPromise) await contentSyncPromise;
+    await rt.syncQueue.catch(() => undefined);
     return;
   }
   pendingContentSync = null;
-  const run = invoke<DocumentDto>("update_content", { content: value })
-    .then((next) => {
-      if (pendingContentSync === null) {
-        rt.doc = { ...next, mode: asMode(next.mode) };
-        paintTabs();
-        paintStatus();
-      }
-    })
-    .finally(() => {
-      if (contentSyncPromise === run) contentSyncPromise = null;
-    });
+  const run = enqueueContentSync(pending.value, pending.seq).finally(() => {
+    if (contentSyncPromise === run) contentSyncPromise = null;
+  });
   contentSyncPromise = run;
   await run;
 }

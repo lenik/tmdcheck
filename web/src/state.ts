@@ -4,6 +4,16 @@ import { messages, type Locale } from "./i18n";
 import type { MediaTarget } from "./media";
 import { type TaskMark } from "./preview";
 import type { TaskGroup, TaskOrder } from "./task-organize";
+
+export type HistoryEntry = {
+  content: string;
+  sourceAnchor: number;
+  sourceHead: number;
+  focusLine: number;
+  selectedLines: number[];
+  wasDesign: boolean;
+  wasSource: boolean;
+};
 import type {
   DocumentDto,
   FontPrefs,
@@ -109,8 +119,14 @@ export const rt = {
   menuTab: null as number | null,
   dragTab: null as number | null,
   dragTask: null as number | null,
-  undoStack: [] as string[],
-  redoStack: [] as string[],
+  undoStack: [] as HistoryEntry[],
+  redoStack: [] as HistoryEntry[],
+  tabHistory: new Map<number, { undo: HistoryEntry[]; redo: HistoryEntry[] }>(),
+  consumedRecoveredUndo: new Set<number>(),
+  lastCoalesce: null as { key: string; at: number } | null,
+  editSeq: 0,
+  editQueue: Promise.resolve() as Promise<void>,
+  syncQueue: Promise.resolve() as Promise<void>,
   restoringHistory: false,
   fontChoices: [] as string[],
   recorder: null as MediaRecorder | null,

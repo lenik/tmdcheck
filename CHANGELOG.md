@@ -11,6 +11,7 @@
 - Task numbering: do not count nested task sublists under non-task list items toward subsequent root task numbering across Preview, Kanban, and Agenda
 - Design mode & images: selectable images with floating zoom-aware resize handle and Delete/Backspace/Arrow support, per-occurrence image sizing/alignment (no cross-sharing across identical src), and heading images supporting auto-sized icons vs normal/explicitly-sized images with context-menu toggle
 - Git hooks: add .githooks/deb-changelog-to-md and wire pre-commit to generate and stage CHANGELOG.md and CHANGELOG-zh_CN.md from debian/changelog*
+- Design swap & strict Undo/Redo: fix Alt+Up/Alt+Down caret jump in Design mode (keep caret inside &lt;p&gt; instead of trailing &lt;li&gt; newline, serialize swap/duplicate, swap sibling subtrees preserving loose blank lines and EOF); unify Undo/Redo across Source, Design, Preview, and Kanban into a single per-tab synchronous history stack with cursor/selection restoration, editSeq race protection, and strict edit+undo identity
 
 ## v0.2.13 (2026-12-25)
 

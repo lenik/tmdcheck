@@ -620,7 +620,7 @@ export function runMenuAct(act: string): void {
     void showConfirm(rt.t.revertConfirm, rt.t.revertFile).then((ok) => {
       if (!ok) return;
       void invoke<DocumentDto>("revert_document")
-        .then((next) => applyDoc(next, true))
+        .then((next) => applyDoc(next, true, { resetHistory: true }))
         .catch((err) => showAlert(String(err)));
     });
     return;

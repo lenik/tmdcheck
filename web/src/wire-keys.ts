@@ -271,6 +271,7 @@ window.addEventListener(
     if (event.altKey && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
       event.preventDefault();
       event.stopPropagation();
+      event.stopImmediatePropagation();
       commitDesignEdit();
       if (meta) {
         void duplicateSelection(event.key === "ArrowUp");
@@ -811,10 +812,21 @@ window.addEventListener("keydown", (event) => {
   } else if (event.shiftKey && key === "m") {
     event.preventDefault();
     rt.mediaInput.click();
-  } else if (!event.shiftKey && key === "z" && !(event.target instanceof HTMLElement && event.target.closest(".cm-editor"))) {
+  } else if (
+    !event.altKey &&
+    !event.shiftKey &&
+    key === "z" &&
+    !document.querySelector(".modal:not([hidden])") &&
+    !(event.target instanceof HTMLElement && event.target.closest("input, textarea, select, .modal, .dialog"))
+  ) {
     event.preventDefault();
     void undoEdit();
-  } else if (((event.shiftKey && key === "z") || (!event.shiftKey && key === "y")) && !(event.target instanceof HTMLElement && event.target.closest(".cm-editor"))) {
+  } else if (
+    !event.altKey &&
+    ((event.shiftKey && key === "z") || (!event.shiftKey && key === "y")) &&
+    !document.querySelector(".modal:not([hidden])") &&
+    !(event.target instanceof HTMLElement && event.target.closest("input, textarea, select, .modal, .dialog"))
+  ) {
     event.preventDefault();
     void redoEdit();
   }

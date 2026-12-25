@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import { applyDoc, rememberEdit } from "./doc";
+import { applyDoc } from "./doc";
 import { setEditorSearchHighlights } from "./editor";
 import { selectLines } from "./preview-ui";
 import { parseSchedule, setScheduleOnLine, stripPrivate } from "./schedule";
@@ -190,8 +190,7 @@ async function applyReplace(all: boolean): Promise<void> {
   }
   const next = lines.join("\n");
   if (next === rt.doc.content) return;
-  rememberEdit(rt.doc.content);
-  applyDoc(await invoke<DocumentDto>("update_content", { content: next }), false);
+  applyDoc(await invoke<DocumentDto>("update_content", { content: next }), true);
   computeMatches();
   updateCount();
   if (!all && lastMatches.length) {

@@ -131,7 +131,7 @@ rt.banner.addEventListener("click", (event) => {
     void invoke<DocumentDto>("reload_from_disk")
       .then((next) => {
         rt.banner.classList.remove("show");
-        applyDoc(next, true);
+        applyDoc(next, true, { resetHistory: true });
       })
       .catch((err) => showAlert(String(err)));
   }

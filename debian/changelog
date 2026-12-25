@@ -22,6 +22,13 @@ tmdcheck (0.3.0) trixie; urgency=medium
   * Git hooks: add .githooks/deb-changelog-to-md and wire pre-commit to
     generate and stage CHANGELOG.md and CHANGELOG-zh_CN.md from
     debian/changelog*
+  * Design swap & strict Undo/Redo: fix Alt+Up/Alt+Down caret jump in
+    Design mode (keep caret inside <p> instead of trailing <li> newline,
+    serialize swap/duplicate, swap sibling subtrees preserving loose
+    blank lines and EOF); unify Undo/Redo across Source, Design,
+    Preview, and Kanban into a single per-tab synchronous history stack
+    with cursor/selection restoration, editSeq race protection, and
+    strict edit+undo identity
 
  -- Lenik (谢继雷) <lenik@bodz.net>  Fri, 25 Dec 2026 16:57:20 +0800
 

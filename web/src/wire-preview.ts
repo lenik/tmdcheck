@@ -510,6 +510,9 @@ rt.previewEl.addEventListener("copy", (event) => handlePreviewCopyCut(event, fal
 rt.previewEl.addEventListener("cut", (event) => handlePreviewCopyCut(event, true));
 
 document.addEventListener("selectionchange", () => {
+  if (rt.syncingSelect) {
+    return;
+  }
   const selection = window.getSelection();
   const node = selection?.anchorNode;
   const host = node instanceof HTMLElement ? node : node?.parentElement;

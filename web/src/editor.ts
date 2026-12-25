@@ -1,4 +1,4 @@
-import { defaultKeymap, history, historyKeymap, indentLess, indentMore, redo } from "@codemirror/commands";
+import { defaultKeymap, history, indentLess, indentMore } from "@codemirror/commands";
 import { markdown } from "@codemirror/lang-markdown";
 import { HighlightStyle, indentUnit, syntaxHighlighting } from "@codemirror/language";
 import {
@@ -783,10 +783,16 @@ export function setEditorSearchHighlights(view: EditorView, hits: { from: number
   view.dispatch({ effects: setSearchHitsEffect.of(hits) });
 }
 
+export type EditorChangeMeta = {
+  coalesceKey?: string;
+  prevAnchor: number;
+  prevHead: number;
+};
+
 export function createEditor(
   parent: HTMLElement,
   doc: string,
-  onChange: (value: string) => void,
+  onChange: (value: string, meta: EditorChangeMeta) => void,
   tabSize = 4,
   tabAsSpaces = false,
   indentSize = 2,
@@ -813,7 +819,7 @@ export function createEditor(
         EditorState.allowMultipleSelections.of(true),
         drawSelection(),
         multiCursorKeymap,
-        keymap.of([...defaultKeymap, ...historyKeymap, { key: "Mod-Shift-z", run: redo, preventDefault: true }]),
+        keymap.of([...defaultKeymap]),
         indentConf.of(indentExtensions(tabSize, tabAsSpaces, indentSize)),
         sourceFontConf.of(sourceFontExtensions(DEFAULT_SOURCE_STACK, "14px", true)),
         autoPairConf.of(autoPairExtensions(true, true)),
@@ -823,7 +829,30 @@ export function createEditor(
         EditorView.lineWrapping,
         EditorView.updateListener.of((update) => {
           if (update.docChanged) {
-            onChange(update.state.doc.toString());
+            const prevSel = update.startState.selection.main;
+            let hasNewline = false;
+            update.changes.iterChanges((fromA, toA, _fromB, _toB, inserted) => {
+              if (inserted.lines > 1 || update.startState.doc.sliceString(fromA, toA).includes("\n")) {
+                hasNewline = true;
+              }
+            });
+            let coalesceKey: string | undefined;
+            if (!hasNewline && update.transactions.length > 0) {
+              if (update.transactions.every((tr) => tr.isUserEvent("input.type"))) {
+                coalesceKey = "cm-type";
+              } else if (
+                update.transactions.every(
+                  (tr) => tr.isUserEvent("delete.backward") || tr.isUserEvent("delete.forward"),
+                )
+              ) {
+                coalesceKey = "cm-del";
+              }
+            }
+            onChange(update.state.doc.toString(), {
+              coalesceKey,
+              prevAnchor: prevSel.anchor,
+              prevHead: prevSel.head,
+            });
           }
           if (update.selectionSet) {
             onSelect?.(view);
@@ -836,15 +865,26 @@ export function createEditor(
   return view;
 }
 
-export function setEditorDoc(view: EditorView, doc: string, resetHistory = false, recordHistory = false): void {
+export function setEditorDoc(
+  view: EditorView,
+  doc: string,
+  resetHistory = false,
+  recordHistory = false,
+  selectionOverride?: { anchor: number; head: number },
+): void {
   const current = view.state.doc.toString();
-  if (current === doc && !resetHistory) {
-    return;
-  }
-  const selection = view.state.selection.main;
+  const selection = selectionOverride ?? view.state.selection.main;
   const max = doc.length;
   const anchor = Math.max(0, Math.min(selection.anchor, max));
   const head = Math.max(0, Math.min(selection.head, max));
+  if (
+    current === doc &&
+    !resetHistory &&
+    view.state.selection.main.anchor === anchor &&
+    view.state.selection.main.head === head
+  ) {
+    return;
+  }
   const top = view.scrollDOM.scrollTop;
   const left = view.scrollDOM.scrollLeft;
 

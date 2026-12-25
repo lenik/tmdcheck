@@ -1,16 +1,28 @@
 import { showAlert } from "./alert";
+import { refreshAgendaView } from "./agenda";
 import { invoke } from "@tauri-apps/api/core";
 import { paintTabs } from "./components/tabs";
-import { applyDoc, rememberEdit } from "./doc";
+import {
+  applyDoc,
+  breakUndoCoalesce,
+  cancelPendingContentSync,
+  captureHistoryEntry,
+  enqueueContentSync,
+  rememberEdit,
+} from "./doc";
+import { refreshGitDiff } from "./git-gutter";
+import { renderGraphView } from "./graph";
 import { renderKanbanView } from "./kanban";
-import { editorLine } from "./editor";
+import { editorLine, setEditorDoc } from "./editor";
 import { parseIndent } from "./indent";
+import { refreshOutlineIfVisible } from "./nav";
 import { markGlyph, previewToMarkdown, type TaskMark } from "./preview";
 import { parseTaskSuffix, setPrivateOnTaskLine, toggleTaskClassOnLine } from "./task-syntax";
 import { commitDesignEdit, paintPreview, paintSelection, paintStatus, restoreDesignCaret, selectLines, stylesNow, taskLines } from "./preview-ui";
 import { organizePreviewTasks } from "./task-organize";
-import { asMode } from "./scroll-sync";
-import { rt } from "./state";
+import { asMode, holdScrollSync, previewPane } from "./scroll-sync";
+import { previewCaretLocation } from "./split-sync";
+import { rt, type HistoryEntry } from "./state";
 import type { DocumentDto } from "./types";
 import { applyItemStyle, plainStyle } from "./util/style";
 import {
@@ -606,9 +618,13 @@ async function applyTaskMarkEdits(edits: { line: number; mark: TaskMark }[]): Pr
     }
   }
 
+  let seq = rt.editSeq;
   if (changed) {
-    rememberEdit(prevContent);
-    rt.doc.content = lines.join("\n");
+    const nextContent = lines.join("\n");
+    cancelPendingContentSync();
+    rememberEdit(prevContent, nextContent);
+    seq = ++rt.editSeq;
+    rt.doc.content = nextContent;
     rt.doc.dirty = true;
     if (cmChanges.length) {
       rt.applyingRemote = true;
@@ -627,6 +643,9 @@ async function applyTaskMarkEdits(edits: { line: number; mark: TaskMark }[]): Pr
 
   try {
     const saved = await invoke<DocumentDto>("set_tasks", { edits, content: prevContent });
+    if (seq !== rt.editSeq) {
+      return;
+    }
     if (saved.content === rt.doc.content) {
       rt.doc = { ...saved, mode: asMode(saved.mode) };
       paintStatus();
@@ -635,6 +654,9 @@ async function applyTaskMarkEdits(edits: { line: number; mark: TaskMark }[]): Pr
       applyDoc(saved, true);
     }
   } catch (err) {
+    if (seq !== rt.editSeq) {
+      return;
+    }
     rt.doc.content = prevContent;
     paintPreview(true);
     showAlert(String(err));
@@ -680,7 +702,6 @@ export async function togglePrivate(): Promise<void> {
   if (!changed) {
     return;
   }
-  rememberEdit(rt.doc.content);
   const content = parts.join("\n");
   const top = rt.editor.scrollDOM.scrollTop;
   const left = rt.editor.scrollDOM.scrollLeft;
@@ -730,31 +751,98 @@ export async function deleteLine(): Promise<void> {
   }
 }
 
-export async function restoreContent(content: string): Promise<void> {
+function applyHistorySnapshot(entry: HistoryEntry): Promise<void> {
+  window.clearTimeout(rt.designTimer);
+  rt.designTimer = 0;
+  cancelPendingContentSync();
+  breakUndoCoalesce();
+
+  const pane = previewPane();
+  const paneTop = pane.scrollTop;
+  const paneLeft = pane.scrollLeft;
+  const srcTop = rt.editor.scrollDOM.scrollTop;
+  const srcLeft = rt.editor.scrollDOM.scrollLeft;
+
+  const seq = ++rt.editSeq;
   rt.restoringHistory = true;
   try {
-    applyDoc(await invoke<DocumentDto>("update_content", { content }), true);
+    rt.doc.content = entry.content;
+    rt.doc.dirty = true;
+
+    rt.applyingRemote = true;
+    setEditorDoc(rt.editor, entry.content, false, false, {
+      anchor: entry.sourceAnchor,
+      head: entry.sourceHead,
+    });
+    rt.applyingRemote = false;
+
+    paintPreview(true);
+    refreshOutlineIfVisible();
+    if (rt.doc.mode === "kanban") {
+      renderKanbanView();
+    } else if (rt.doc.mode === "graph") {
+      void renderGraphView();
+    }
+    refreshAgendaView();
+    if (rt.doc.mode === "source" || rt.doc.mode === "split") {
+      refreshGitDiff(rt.editor, rt.doc.path, entry.content, false);
+    }
+
+    const totalLines = Math.max(1, entry.content.split("\n").length);
+    const safeFocus = Math.max(1, Math.min(entry.focusLine || 1, totalLines));
+    const safeSel = entry.selectedLines.filter((ln) => ln >= 1 && ln <= totalLines);
+    rt.focusLine = safeFocus;
+    rt.selectedLines = safeSel;
+    rt.selectAnchor = safeSel[0] ?? safeFocus;
+    paintSelection();
+
+    holdScrollSync();
+    pane.scrollTop = paneTop;
+    pane.scrollLeft = paneLeft;
+    rt.editor.scrollDOM.scrollTop = srcTop;
+    rt.editor.scrollDOM.scrollLeft = srcLeft;
+
+    if (rt.designMode && asMode(rt.doc.mode) !== "source" && entry.wasDesign) {
+      restoreDesignCaret(safeFocus);
+    } else if (entry.wasSource && (asMode(rt.doc.mode) === "source" || asMode(rt.doc.mode) === "split")) {
+      rt.editor.focus();
+    }
+
+    paintTabs();
+    paintStatus();
   } finally {
     rt.restoringHistory = false;
   }
+
+  return enqueueContentSync(entry.content, seq);
 }
 
 export async function undoEdit(): Promise<void> {
+  // Flush any pending/uncommitted Design-mode DOM typing first so Ctrl+Z undoes that edit cleanly
+  if (rt.designMode && asMode(rt.doc.mode) !== "source") {
+    commitDesignEdit();
+  }
+  while (rt.undoStack.length > 0 && rt.undoStack[rt.undoStack.length - 1].content === rt.doc.content) {
+    rt.undoStack.pop();
+  }
   const previous = rt.undoStack.pop();
-  if (previous == null) {
+  if (!previous) {
     return;
   }
-  rt.redoStack.push(rt.doc.content);
-  await restoreContent(previous);
+  rt.redoStack.push(captureHistoryEntry(rt.doc.content));
+  await applyHistorySnapshot(previous);
 }
 
 export async function redoEdit(): Promise<void> {
+  while (rt.redoStack.length > 0 && rt.redoStack[rt.redoStack.length - 1].content === rt.doc.content) {
+    rt.redoStack.pop();
+  }
   const next = rt.redoStack.pop();
-  if (next == null) {
+  if (!next) {
     return;
   }
-  rt.undoStack.push(rt.doc.content);
-  await restoreContent(next);
+  rt.undoStack.push(captureHistoryEntry(rt.doc.content));
+  await applyHistorySnapshot(next);
 }
 
 function headingLevelOf(line: string): number {
@@ -869,34 +957,48 @@ export async function setHeadingLevel(level: number): Promise<void> {
   }
 }
 
-export async function swapSelection(delta: number): Promise<void> {
-  const focus = rt.focusLine || actionLines()[0] || 0;
-  if (focus > 0) {
-    try {
-      if (await trySwapHeadingSection(focus, delta)) {
-        return;
+export function swapSelection(delta: number): Promise<void> {
+  const run = rt.editQueue
+    .catch(() => undefined)
+    .then(async () => {
+      let designCaretLine = 0;
+      if (rt.designMode && asMode(rt.doc.mode) !== "source") {
+        commitDesignEdit();
+        designCaretLine = previewCaretLocation()?.line || 0;
       }
-    } catch (err) {
-      showAlert(String(err));
-      return;
-    }
-  }
-  const lines = actionLines();
-  try {
-    const result = await invoke<{ doc: DocumentDto; lines: number[] }>("swap_tasks", {
-      lines,
-      delta,
-      content: rt.doc.content,
+      const focus = designCaretLine || rt.focusLine || actionLines()[0] || 0;
+      if (focus > 0) {
+        try {
+          if (await trySwapHeadingSection(focus, delta)) {
+            return;
+          }
+        } catch (err) {
+          showAlert(String(err));
+          return;
+        }
+      }
+      let lines = actionLines();
+      if (designCaretLine > 0 && !lines.includes(designCaretLine)) {
+        lines = [designCaretLine];
+      }
+      try {
+        const result = await invoke<{ doc: DocumentDto; lines: number[] }>("swap_tasks", {
+          lines,
+          delta,
+          content: rt.doc.content,
+        });
+        applyDoc(result.doc, true);
+        if (result.lines.length > 0) {
+          const cursor = result.lines[result.lines.length - 1];
+          selectLines(result.lines, cursor, result.lines[0]);
+          restoreDesignCaret(cursor);
+        }
+      } catch (err) {
+        showAlert(String(err));
+      }
     });
-    applyDoc(result.doc, true);
-    if (result.lines.length > 0) {
-      const cursor = result.lines[result.lines.length - 1];
-      selectLines(result.lines, cursor, result.lines[0]);
-      restoreDesignCaret(cursor);
-    }
-  } catch (err) {
-    showAlert(String(err));
-  }
+  rt.editQueue = run;
+  return run;
 }
 
 export async function copySelection(cut: boolean): Promise<void> {
@@ -929,23 +1031,37 @@ export async function pasteBefore(): Promise<void> {
   }
 }
 
-export async function duplicateSelection(before = false): Promise<void> {
-  const lines = actionLines();
-  try {
-    const result = await invoke<{ doc: DocumentDto; lines: number[] }>("duplicate_tasks", {
-      lines,
-      content: rt.doc.content,
-      before,
+export function duplicateSelection(before = false): Promise<void> {
+  const run = rt.editQueue
+    .catch(() => undefined)
+    .then(async () => {
+      let designCaretLine = 0;
+      if (rt.designMode && asMode(rt.doc.mode) !== "source") {
+        commitDesignEdit();
+        designCaretLine = previewCaretLocation()?.line || 0;
+      }
+      let lines = actionLines();
+      if (designCaretLine > 0 && !lines.includes(designCaretLine)) {
+        lines = [designCaretLine];
+      }
+      try {
+        const result = await invoke<{ doc: DocumentDto; lines: number[] }>("duplicate_tasks", {
+          lines,
+          content: rt.doc.content,
+          before,
+        });
+        applyDoc(result.doc, true);
+        if (result.lines.length > 0) {
+          const cursor = result.lines[result.lines.length - 1];
+          selectLines(result.lines, cursor, result.lines[0]);
+          restoreDesignCaret(cursor);
+        }
+      } catch (err) {
+        showAlert(String(err));
+      }
     });
-    applyDoc(result.doc, true);
-    if (result.lines.length > 0) {
-      const cursor = result.lines[result.lines.length - 1];
-      selectLines(result.lines, cursor, result.lines[0]);
-      restoreDesignCaret(cursor);
-    }
-  } catch (err) {
-    showAlert(String(err));
-  }
+  rt.editQueue = run;
+  return run;
 }
 
 export async function insertSnippet(text: string, caretOffset?: number): Promise<void> {

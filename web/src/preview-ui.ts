@@ -2,8 +2,8 @@ import { computeMinimalTextDiff, diffDocAst, renderableBlocks } from "./doc-ast"
 import { getDocAst, refreshOutlineIfVisible } from "./nav";
 import { invoke } from "@tauri-apps/api/core";
 import { openColorDialog } from "./color-dialog";
-import { beginRename, moveTab, paintTabs, switchTab } from "./components/tabs";
-import { applyDoc, rememberEdit } from "./doc";
+import { beginRename, moveTab, switchTab } from "./components/tabs";
+import { applyDoc, cancelPendingContentSync, enqueueContentSync, rememberEdit } from "./doc";
 import {
   copySelection,
   deleteLine,
@@ -637,28 +637,55 @@ export function restoreDesignCaret(line: number): void {
   if (!item) {
     return;
   }
+  // Prefer the item's own direct <p> container so we never land on a trailing "\n" text
+  // node after </p> (which WebKitGTK/Chromium normalizes into the next <li>!) or inside a nested list.
+  const directP = item.querySelector<HTMLElement>(":scope > p");
+  const container = directP ?? item;
   const range = document.createRange();
-  const walker = document.createTreeWalker(item, NodeFilter.SHOW_TEXT);
+  const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
   let last: Text | null = null;
   let node = walker.nextNode();
   while (node) {
-    if (node.parentElement?.closest(".task-check")) {
+    if (node instanceof HTMLElement) {
+      if (node !== container && (node.tagName === "UL" || node.tagName === "OL")) {
+        break;
+      }
       node = walker.nextNode();
       continue;
     }
-    last = node as Text;
+    const textNode = node as Text;
+    const parent = textNode.parentElement;
+    if (
+      parent?.closest(".task-check, .task-num, .task-time, .task-lock, .task-exts, .fold-btn, .media-resize") ||
+      (parent === item && !directP && !(textNode.data || "").trim())
+    ) {
+      node = walker.nextNode();
+      continue;
+    }
+    // Skip trailing newline/whitespace text nodes directly inside <li> outside inline content
+    if (parent === item && textNode.previousElementSibling?.tagName === "P" && !(textNode.data || "").trim()) {
+      node = walker.nextNode();
+      continue;
+    }
+    last = textNode;
     node = walker.nextNode();
   }
   if (last) {
     range.setStart(last, last.data.length);
   } else {
-    range.selectNodeContents(item);
+    range.selectNodeContents(container);
     range.collapse(false);
   }
-  const selection = window.getSelection();
-  selection?.removeAllRanges();
-  selection?.addRange(range);
-  rt.previewEl.focus();
+  range.collapse(true);
+  rt.syncingSelect = true;
+  try {
+    const selection = window.getSelection();
+    selection?.removeAllRanges();
+    selection?.addRange(range);
+    rt.previewEl.focus({ preventScroll: true });
+  } finally {
+    rt.syncingSelect = false;
+  }
 }
 
 let zoomResizeWired = false;
@@ -726,7 +753,9 @@ export function commitDesignEdit(): void {
     return;
   }
   const prevContent = rt.doc.content;
-  rememberEdit(prevContent);
+  cancelPendingContentSync();
+  rememberEdit(prevContent, next, { wasDesign: true, wasSource: false });
+  const seq = ++rt.editSeq;
   rt.doc.content = next;
   rt.doc.dirty = true;
   const nextAst = getDocAst(next);
@@ -756,11 +785,7 @@ export function commitDesignEdit(): void {
   pane.scrollTop = paneTop;
   pane.scrollLeft = paneLeft;
   paintStatus();
-  void invoke<DocumentDto>("update_content", { content: next }).then((saved) => {
-    rt.doc = { ...saved, mode: asMode(saved.mode) };
-    paintTabs();
-    paintStatus();
-  });
+  void enqueueContentSync(next, seq);
 }
 
 export function switchSplitPaneWithCaret(): void {

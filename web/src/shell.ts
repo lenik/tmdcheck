@@ -814,17 +814,28 @@ rt.titlebar = document.querySelector<HTMLDivElement>("#titlebar")!;
 rt.editor = createEditor(
   rt.sourcePane,
   "",
-  (value) => {
+  (value, meta) => {
     if (rt.applyingRemote) {
       return;
     }
-    rememberEdit(rt.doc.content);
+    const prev = rt.doc.content;
+    if (prev === value) {
+      return;
+    }
+    rememberEdit(prev, value, {
+      coalesceKey: meta.coalesceKey,
+      sourceAnchor: meta.prevAnchor,
+      sourceHead: meta.prevHead,
+      wasSource: true,
+      wasDesign: false,
+    });
+    rt.editSeq += 1;
     rt.doc.content = value;
     rt.doc.dirty = true;
     schedulePreview();
     paintStatus();
     refreshGitDiff(rt.editor, rt.doc.path, value);
-    scheduleContentSync(value);
+    scheduleContentSync(value, rt.editSeq);
   },
   Math.max(1, Math.min(16, Number.parseInt(String(rt.doc.settings.tab_size || "4"), 10) || 4)),
   rt.doc.settings.tab_as_spaces !== false,
