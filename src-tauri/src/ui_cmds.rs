@@ -296,9 +296,20 @@ pub(crate) async fn save_settings(
         if let Some(v) = patch.remember_view_state {
             cfg.remember_view_state = v;
         }
-        if !view_patch.is_empty() && cfg.remember_view_state {
+        if !view_patch.is_empty() {
             let (file_key, view_key) = {
-                let session = state.session.lock().expect("session");
+                let mut session = state.session.lock().expect("session");
+                let vk = if session.mode.trim().is_empty() {
+                    "preview".to_string()
+                } else {
+                    session.mode.clone()
+                };
+                session
+                    .tab_mut()
+                    .view_overrides
+                    .entry(vk.clone())
+                    .or_default()
+                    .merge_from(&view_patch);
                 let fk = session
                     .tab()
                     .path
@@ -310,14 +321,11 @@ pub(crate) async fn save_settings(
                             .into_owned()
                     })
                     .unwrap_or_default();
-                let vk = if session.mode.trim().is_empty() {
-                    "preview".to_string()
-                } else {
-                    session.mode.clone()
-                };
                 (fk, vk)
             };
-            crate::filestate::save_view_task_settings(&file_key, &view_key, &view_patch);
+            if cfg.remember_view_state {
+                crate::filestate::save_view_task_settings(&file_key, &view_key, &view_patch);
+            }
         }
         if let Some(v) = patch.indent {
             cfg.indent = v;

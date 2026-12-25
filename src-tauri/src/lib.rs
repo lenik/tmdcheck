@@ -129,6 +129,7 @@ pub fn run() {
             disk_fp,
             watch: None,
             undo_history: Vec::new(),
+            view_overrides: std::collections::HashMap::new(),
         }],
         active: 0,
         mode: cfg.mode.clone(),

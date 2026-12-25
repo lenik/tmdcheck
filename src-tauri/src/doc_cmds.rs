@@ -149,6 +149,7 @@ pub(crate) async fn new_document(app: AppHandle, state: tauri::State<'_, AppStat
             disk_fp: content_fingerprint(""),
             watch: None,
             undo_history: Vec::new(),
+            view_overrides: std::collections::HashMap::new(),
         });
         session.active = session.tabs.len() - 1;
     } else {

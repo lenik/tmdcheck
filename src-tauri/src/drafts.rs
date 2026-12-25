@@ -444,6 +444,7 @@ pub(crate) fn recover_crash_drafts(
                 disk_fp,
                 watch: None,
                 undo_history: item.undo_history,
+                view_overrides: std::collections::HashMap::new(),
             });
             session.active = session.tabs.len() - 1;
             id

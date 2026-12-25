@@ -27,6 +27,27 @@ impl TaskViewSettingsPatch {
             && self.task_numbering_restart.is_none()
             && self.task_numbering_reversed.is_none()
     }
+
+    pub(crate) fn merge_from(&mut self, other: &TaskViewSettingsPatch) {
+        if other.task_order.is_some() {
+            self.task_order = other.task_order.clone();
+        }
+        if other.task_group.is_some() {
+            self.task_group = other.task_group.clone();
+        }
+        if other.show_group_header.is_some() {
+            self.show_group_header = other.show_group_header;
+        }
+        if other.task_numbering.is_some() {
+            self.task_numbering = other.task_numbering.clone();
+        }
+        if other.task_numbering_restart.is_some() {
+            self.task_numbering_restart = other.task_numbering_restart;
+        }
+        if other.task_numbering_reversed.is_some() {
+            self.task_numbering_reversed = other.task_numbering_reversed;
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

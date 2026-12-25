@@ -187,6 +187,7 @@ pub(crate) struct Tab {
     pub(crate) disk_fp: u64,
     pub(crate) watch: Option<FileWatch>,
     pub(crate) undo_history: Vec<String>,
+    pub(crate) view_overrides: std::collections::HashMap<String, crate::filestate::TaskViewSettingsPatch>,
 }
 
 impl Tab {
@@ -251,13 +252,16 @@ impl Session {
             file_sidebar: None,
             file_sidebar_compact: None,
         };
-        let resolved_task = crate::filestate::resolve_task_settings(
+        let mut resolved_task = crate::filestate::resolve_task_settings(
             &user_task_defaults,
             &tab.content,
             &file_key,
             view_key,
             cfg.remember_view_state,
         );
+        if let Some(in_mem) = tab.view_overrides.get(view_key) {
+            resolved_task.apply_override(in_mem);
+        }
         DocumentDto {
             path: tab.path.as_ref().map(|p| p.display().to_string()),
             content: tab.content.clone(),
@@ -542,6 +546,7 @@ pub(crate) fn load_tab(id: u64, path: PathBuf) -> Result<Tab, String> {
         tmp_save_count: 0,
         watch: None,
         undo_history: Vec::new(),
+        view_overrides: std::collections::HashMap::new(),
     })
 }
 
