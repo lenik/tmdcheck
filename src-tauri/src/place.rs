@@ -1,7 +1,7 @@
 // Copyright (C) 2026 Lenik <tmdcheck@bodz.net>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use crate::cli::{placement_key, preferred_start_width, Cli};
+use crate::cli::{diary_root, placement_key, Cli};
 use crate::config::{save_config, AppConfig, WindowGeom};
 use crate::session::AppState;
 use std::path::{Path, PathBuf};
@@ -34,7 +34,7 @@ pub(crate) fn is_drive_root(dir: &Path) -> bool {
 }
 
 pub(crate) fn find_project_dir(start: &Path) -> PathBuf {
-    let mut dir = if start.is_file() {
+    let mut dir = if start.is_file() || (!start.is_dir() && start.parent().is_some()) {
         start
             .parent()
             .map(Path::to_path_buf)
@@ -46,8 +46,12 @@ pub(crate) fn find_project_dir(start: &Path) -> PathBuf {
         dir = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("/"));
     }
     let home = home_dir();
+    let diary = diary_root();
     loop {
         if is_vcs_root(&dir) {
+            return dir;
+        }
+        if same_dir(&dir, &diary) {
             return dir;
         }
         if let Some(home) = home.as_ref() {
@@ -124,7 +128,7 @@ fn clamp_geom(geom: WindowGeom, mon_x: f64, mon_y: f64, mon_w: f64, mon_h: f64) 
     WindowGeom { x, y, w, h }
 }
 
-pub(crate) fn apply_window(win: &WebviewWindow, cli: &Cli, content: &str, cfg: &AppConfig) {
+pub(crate) fn apply_window(win: &WebviewWindow, cli: &Cli, _content: &str, cfg: &AppConfig) {
     if cli.borderless {
         let _ = win.set_decorations(false);
     }
@@ -142,19 +146,14 @@ pub(crate) fn apply_window(win: &WebviewWindow, cli: &Cli, content: &str, cfg: &
         .as_ref()
         .and_then(|monitor| cfg.monitor_geom.get(&monitor_key(monitor)).cloned());
     let (width, height) = if let Some((w, h)) = cli.geom {
-        (w.min(max_width), h.unwrap_or(720.0).min(max_height))
+        (w.min(max_width), h.unwrap_or((mon_h * 0.5).clamp(280.0, max_height)).min(max_height))
     } else if let Some(saved) = saved.as_ref() {
         (saved.w.min(max_width), saved.h.min(max_height))
     } else {
-        let height = win
-            .inner_size()
-            .ok()
-            .map(|s| {
-                let scale = win.scale_factor().unwrap_or(1.0);
-                s.height as f64 / scale
-            })
-            .unwrap_or(720.0);
-        (preferred_start_width(content, max_width), height.min(max_height))
+        (
+            (mon_w * 0.5).clamp(320.0, max_width),
+            (mon_h * 0.5).clamp(280.0, max_height),
+        )
     };
     let _ = win.set_min_size(Some(LogicalSize::new(320.0, 280.0)));
     let _ = win.set_size(LogicalSize::new(width, height));

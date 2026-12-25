@@ -362,8 +362,10 @@ pub struct AppConfig {
     pub mode: String,
     #[serde(default = "default_shortcut")]
     pub shortcut: String,
-    #[serde(default = "default_true")]
+    #[serde(default)]
     pub autosave: bool,
+    #[serde(default)]
+    pub debug_mode: bool,
     #[serde(default = "default_true")]
     pub tabs: bool,
     #[serde(default)]
@@ -479,6 +481,12 @@ pub struct AppConfig {
     pub source_font_fallbacks: Vec<String>,
     #[serde(default = "default_source_font_size")]
     pub source_font_size: String,
+    #[serde(default = "default_true")]
+    pub source_font_ligatures: bool,
+    #[serde(default = "default_icon_scale")]
+    pub outline_icon_scale: f64,
+    #[serde(default = "default_icon_scale")]
+    pub preview_section_icon_scale: f64,
     // Editor & general behavior
     #[serde(default = "default_true")]
     pub auto_pair_brackets: bool,
@@ -707,6 +715,10 @@ fn default_task_spacing() -> String {
     "4px".into()
 }
 
+fn default_icon_scale() -> f64 {
+    1.0
+}
+
 pub fn normalize_schedule_display(raw: &str) -> String {
     match raw.trim() {
         "above" | "below" | "left" | "hide" => raw.trim().to_string(),
@@ -766,13 +778,13 @@ fn default_source_indent_size() -> u8 {
 }
 
 pub fn default_source_font_family() -> String {
-    "PT Mono".into()
+    "Fira Code Light".into()
 }
 
 pub fn default_source_font_fallbacks() -> Vec<String> {
     vec![
-        "FiraCode Light".into(),
-        "FiraCode".into(),
+        "Fira Code".into(),
+        "PT Mono".into(),
         "Noto Sans Mono".into(),
         "monospace".into(),
     ]
@@ -843,7 +855,8 @@ impl Default for AppConfig {
             last_file: None,
             mode: default_mode(),
             shortcut: default_shortcut(),
-            autosave: true,
+            autosave: false,
+            debug_mode: false,
             tabs: true,
             hide_closed: false,
             show_done: true,
@@ -901,6 +914,9 @@ impl Default for AppConfig {
             source_font_family: default_source_font_family(),
             source_font_fallbacks: default_source_font_fallbacks(),
             source_font_size: default_source_font_size(),
+            source_font_ligatures: true,
+            outline_icon_scale: 1.0,
+            preview_section_icon_scale: 1.0,
             auto_pair_brackets: true,
             auto_pair_markdown: true,
             copy_markdown_plain: false,

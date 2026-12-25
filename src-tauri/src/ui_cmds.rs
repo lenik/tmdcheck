@@ -27,6 +27,7 @@ use tauri_plugin_global_shortcut::GlobalShortcutExt;
 #[derive(Deserialize)]
 pub(crate) struct SettingsPatch {
     pub(crate) autosave: Option<bool>,
+    pub(crate) debug_mode: Option<bool>,
     pub(crate) tabs: Option<bool>,
     pub(crate) hide_closed: Option<bool>,
     pub(crate) show_done: Option<bool>,
@@ -83,6 +84,9 @@ pub(crate) struct SettingsPatch {
     pub(crate) source_font_family: Option<String>,
     pub(crate) source_font_fallbacks: Option<Vec<String>>,
     pub(crate) source_font_size: Option<String>,
+    pub(crate) source_font_ligatures: Option<bool>,
+    pub(crate) outline_icon_scale: Option<f64>,
+    pub(crate) preview_section_icon_scale: Option<f64>,
     pub(crate) auto_pair_brackets: Option<bool>,
     pub(crate) auto_pair_markdown: Option<bool>,
     pub(crate) copy_markdown_plain: Option<bool>,
@@ -211,6 +215,9 @@ pub(crate) async fn save_settings(
         let prev_tray = cfg.show_tray;
         if let Some(v) = patch.autosave {
             cfg.autosave = v;
+        }
+        if let Some(v) = patch.debug_mode {
+            cfg.debug_mode = v;
         }
         if let Some(v) = patch.tabs {
             cfg.tabs = v;
@@ -402,6 +409,17 @@ pub(crate) async fn save_settings(
             } else {
                 trimmed.to_string()
             };
+        }
+        if let Some(v) = patch.source_font_ligatures { cfg.source_font_ligatures = v; }
+        if let Some(v) = patch.outline_icon_scale {
+            if v.is_finite() {
+                cfg.outline_icon_scale = v.clamp(0.2, 4.0);
+            }
+        }
+        if let Some(v) = patch.preview_section_icon_scale {
+            if v.is_finite() {
+                cfg.preview_section_icon_scale = v.clamp(0.2, 4.0);
+            }
         }
         if let Some(v) = patch.auto_pair_brackets { cfg.auto_pair_brackets = v; }
         if let Some(v) = patch.auto_pair_markdown { cfg.auto_pair_markdown = v; }
@@ -1016,9 +1034,28 @@ pub(crate) fn project_root(state: tauri::State<'_, AppState>) -> String {
         .to_string()
 }
 
+fn dir_has_visible_entry(dir: &Path, hidden: bool) -> bool {
+    let Ok(read) = fs::read_dir(dir) else {
+        return false;
+    };
+    for item in read.flatten() {
+        let name = item.file_name();
+        if !hidden && name.to_string_lossy().starts_with('.') {
+            continue;
+        }
+        return true;
+    }
+    false
+}
+
 #[tauri::command]
-pub(crate) fn list_dir(path: String, hidden: bool) -> Result<Vec<DirEntryDto>, String> {
+pub(crate) fn list_dir(
+    path: String,
+    hidden: bool,
+    skip_empty_dirs: Option<bool>,
+) -> Result<Vec<DirEntryDto>, String> {
     let root = PathBuf::from(&path);
+    let skip_empty = skip_empty_dirs.unwrap_or(false);
     let mut entries = Vec::new();
     let read = fs::read_dir(&root).map_err(|e| format!("{path}: {e}"))?;
     for item in read {
@@ -1031,6 +1068,9 @@ pub(crate) fn list_dir(path: String, hidden: bool) -> Result<Vec<DirEntryDto>, S
         }
         let full = item.path();
         let dir = full.is_dir();
+        if dir && skip_empty && !dir_has_visible_entry(&full, hidden) {
+            continue;
+        }
         entries.push(DirEntryDto {
             name,
             path: full.display().to_string(),

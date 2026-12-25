@@ -30,6 +30,7 @@ pub(crate) struct TabDto {
 #[derive(Clone, Serialize)]
 pub(crate) struct SettingsDto {
     pub(crate) autosave: bool,
+    pub(crate) debug_mode: bool,
     pub(crate) tabs: bool,
     pub(crate) hide_closed: bool,
     pub(crate) show_done: bool,
@@ -87,6 +88,9 @@ pub(crate) struct SettingsDto {
     pub(crate) source_font_family: String,
     pub(crate) source_font_fallbacks: Vec<String>,
     pub(crate) source_font_size: String,
+    pub(crate) source_font_ligatures: bool,
+    pub(crate) outline_icon_scale: f64,
+    pub(crate) preview_section_icon_scale: f64,
     pub(crate) auto_pair_brackets: bool,
     pub(crate) auto_pair_markdown: bool,
     pub(crate) copy_markdown_plain: bool,
@@ -133,6 +137,12 @@ pub(crate) struct DocumentDto {
     pub(crate) dirty: bool,
     pub(crate) can_revert: bool,
     pub(crate) save_count: u32,
+    pub(crate) user_save_count: u32,
+    pub(crate) auto_save_count: u32,
+    pub(crate) tmp_save_count: u32,
+    pub(crate) tmp_fs_available: bool,
+    pub(crate) tmp_draft_path: Option<String>,
+    pub(crate) undo_history: Vec<String>,
     pub(crate) mode: String,
     pub(crate) tab_id: u64,
     pub(crate) tabs: Vec<TabDto>,
@@ -166,9 +176,12 @@ pub(crate) struct Tab {
     pub(crate) content: String,
     pub(crate) loaded_content: String,
     pub(crate) dirty: bool,
-    pub(crate) save_count: u32,
+    pub(crate) user_save_count: u32,
+    pub(crate) auto_save_count: u32,
+    pub(crate) tmp_save_count: u32,
     pub(crate) disk_fp: u64,
     pub(crate) watch: Option<FileWatch>,
+    pub(crate) undo_history: Vec<String>,
 }
 
 impl Tab {
@@ -211,7 +224,14 @@ impl Session {
             content: tab.content.clone(),
             dirty: tab.is_dirty(),
             can_revert: tab.content != tab.loaded_content,
-            save_count: tab.save_count,
+            save_count: tab.user_save_count.saturating_add(tab.auto_save_count),
+            user_save_count: tab.user_save_count,
+            auto_save_count: tab.auto_save_count,
+            tmp_save_count: tab.tmp_save_count,
+            tmp_fs_available: crate::drafts::is_memfs_available(),
+            tmp_draft_path: crate::drafts::existing_tab_draft_path(tab.id)
+                .map(|p| p.display().to_string()),
+            undo_history: tab.undo_history.clone(),
             mode: self.mode.clone(),
             tab_id: tab.id,
             tabs: self
@@ -227,6 +247,7 @@ impl Session {
             tabs_enabled,
             settings: SettingsDto {
                 autosave: cfg.autosave,
+                debug_mode: cfg.debug_mode,
                 tabs: cfg.tabs,
                 hide_closed: !cfg.show_closed,
                 show_done: cfg.show_done,
@@ -288,6 +309,9 @@ impl Session {
                 } else {
                     cfg.source_font_size.clone()
                 },
+                source_font_ligatures: cfg.source_font_ligatures,
+                outline_icon_scale: cfg.outline_icon_scale,
+                preview_section_icon_scale: cfg.preview_section_icon_scale,
                 auto_pair_brackets: cfg.auto_pair_brackets,
                 auto_pair_markdown: cfg.auto_pair_markdown,
                 copy_markdown_plain: cfg.copy_markdown_plain,
@@ -469,8 +493,11 @@ pub(crate) fn load_tab(id: u64, path: PathBuf) -> Result<Tab, String> {
         content: content.clone(),
         loaded_content: content,
         dirty: false,
-        save_count: 0,
+        user_save_count: 0,
+        auto_save_count: 0,
+        tmp_save_count: 0,
         watch: None,
+        undo_history: Vec::new(),
     })
 }
 
@@ -523,19 +550,16 @@ pub(crate) fn write_active(state: &AppState, path: &Path, content: &str) -> Resu
     let tab = session.tab_mut();
     tab.path = Some(path.to_path_buf());
     tab.content = content.to_string();
+    tab.loaded_content = content.to_string();
     tab.dirty = false;
-    tab.save_count = tab.save_count.saturating_add(1);
+    tab.user_save_count = tab.user_save_count.saturating_add(1);
     tab.disk_fp = content_fingerprint(&out);
+    tab.undo_history.clear();
+    crate::drafts::remove_tab_draft(tab.id);
     Ok(())
 }
 
 pub(crate) fn flush_autosave(app: &AppHandle, state: &AppState) -> Result<bool, String> {
-    {
-        let session = state.session.lock().expect("session");
-        for tab in &session.tabs {
-            crate::drafts::sync_tab_draft(tab.id, tab.path.is_some(), &tab.content);
-        }
-    }
     let (autosave, ending) = {
         let cfg = state.config.lock().expect("config");
         (cfg.autosave, cfg.line_ending.clone())
@@ -570,8 +594,9 @@ pub(crate) fn flush_autosave(app: &AppHandle, state: &AppState) -> Result<bool, 
         if let Some(tab) = session.tabs.iter_mut().find(|t| t.id == id) {
             if tab.content == content {
                 tab.dirty = false;
+                crate::drafts::remove_tab_draft(tab.id);
             }
-            tab.save_count = tab.save_count.saturating_add(1);
+            tab.auto_save_count = tab.auto_save_count.saturating_add(1);
             tab.disk_fp = content_fingerprint(&out);
             attach_watch(app, tab);
             saved_any = true;

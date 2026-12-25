@@ -96,7 +96,7 @@ pub(crate) struct Cli {
     pub(crate) fragment: Option<String>,
 }
 
-pub(crate) fn resolve_today_doc() -> (PathBuf, PathBuf) {
+pub(crate) fn diary_root() -> PathBuf {
     #[cfg(target_os = "linux")]
     let docs_dir = glib::user_special_dir(glib::UserDirectory::Documents).unwrap_or_else(|| {
         std::env::var_os("HOME")
@@ -108,7 +108,11 @@ pub(crate) fn resolve_today_doc() -> (PathBuf, PathBuf) {
         .or_else(|| std::env::var_os("USERPROFILE"))
         .map(|h| PathBuf::from(h).join("Documents"))
         .unwrap_or_else(|| PathBuf::from("."));
-    let diary_root = docs_dir.join("Daily Logs");
+    docs_dir.join("Daily Logs")
+}
+
+pub(crate) fn resolve_today_doc() -> (PathBuf, PathBuf) {
+    let diary_root = diary_root();
     let (year, ym, ymd) = today_ymd();
     let dir = diary_root.join(&year).join(&ym);
     let _ = std::fs::create_dir_all(&dir);
@@ -388,6 +392,7 @@ pub(crate) fn line_columns(line: &str) -> usize {
     cols
 }
 
+#[allow(dead_code)]
 pub(crate) fn preferred_start_width(content: &str, max_width: f64) -> f64 {
     const COL_PX: f64 = 8.4;
     const MARGIN_COLS: usize = 8;

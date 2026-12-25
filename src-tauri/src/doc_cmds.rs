@@ -90,8 +90,17 @@ pub(crate) async fn update_content(
             doc_path = tab.path.clone();
             tab.content = content;
             tab.dirty = true;
+            tab.undo_history.clear();
             changed = true;
-            crate::drafts::sync_tab_draft(tab.id, tab.path.is_some(), &tab.content);
+            if crate::drafts::sync_tab_tmp(
+                tab.id,
+                tab.path.as_deref(),
+                &prev_content,
+                &tab.content,
+                "edit",
+            ) {
+                tab.tmp_save_count = tab.tmp_save_count.saturating_add(1);
+            }
         }
     }
     if !removed_wavs.is_empty() {
@@ -134,18 +143,26 @@ pub(crate) async fn new_document(app: AppHandle, state: tauri::State<'_, AppStat
             content: String::new(),
             loaded_content: String::new(),
             dirty: false,
-            save_count: 0,
+            user_save_count: 0,
+            auto_save_count: 0,
+            tmp_save_count: 0,
             disk_fp: content_fingerprint(""),
             watch: None,
+            undo_history: Vec::new(),
         });
         session.active = session.tabs.len() - 1;
     } else {
         let tab = session.tab_mut();
+        crate::drafts::remove_tab_draft(tab.id);
         tab.path = None;
         tab.title_override = None;
         tab.content.clear();
+        tab.loaded_content.clear();
         tab.dirty = false;
-        tab.save_count = 0;
+        tab.user_save_count = 0;
+        tab.auto_save_count = 0;
+        tab.tmp_save_count = 0;
+        tab.undo_history.clear();
         tab.disk_fp = content_fingerprint("");
         tab.watch = None;
     }
@@ -163,7 +180,20 @@ pub(crate) async fn open_path(
     state: tauri::State<'_, AppState>,
     path: String,
 ) -> Result<DocumentDto, String> {
-    let mut target = PathBuf::from(&path);
+    let expanded = if let Some(rest) = path.strip_prefix("~/") {
+        std::env::var_os("HOME")
+            .or_else(|| std::env::var_os("USERPROFILE"))
+            .map(|h| PathBuf::from(h).join(rest))
+            .unwrap_or_else(|| PathBuf::from(&path))
+    } else if path == "~" {
+        std::env::var_os("HOME")
+            .or_else(|| std::env::var_os("USERPROFILE"))
+            .map(PathBuf::from)
+            .unwrap_or_else(|| PathBuf::from(&path))
+    } else {
+        PathBuf::from(&path)
+    };
+    let mut target = expanded;
     let roots = demo_dirs();
     let canon = std::fs::canonicalize(&target).unwrap_or_else(|_| target.clone());
     for root in &roots {
@@ -206,8 +236,25 @@ pub(crate) fn save_dialog(app: &AppHandle) -> tauri_plugin_dialog::FileDialogBui
 }
 
 #[tauri::command]
-pub(crate) async fn open_dialog(app: AppHandle) -> Result<Option<DocumentDto>, String> {
-    let picked = file_dialog(&app).blocking_pick_file();
+pub(crate) async fn open_dialog(
+    app: AppHandle,
+    state: tauri::State<'_, AppState>,
+) -> Result<Option<DocumentDto>, String> {
+    let dir = {
+        let session = state.session.lock().expect("session");
+        session
+            .tab()
+            .path
+            .as_ref()
+            .and_then(|p| p.parent())
+            .filter(|p| p.is_dir())
+            .map(PathBuf::from)
+    };
+    let mut dialog = file_dialog(&app);
+    if let Some(dir) = dir {
+        dialog = dialog.set_directory(dir);
+    }
+    let picked = dialog.blocking_pick_file();
     let Some(file) = picked else {
         return Ok(None);
     };
@@ -298,9 +345,14 @@ pub(crate) fn apply_content_edit_with_action(
         let mut session = state.session.lock().expect("session");
         let tab = session.tab_mut();
         if tab.content != next {
-            prev_opt = Some(tab.content.clone());
+            let prev = tab.content.clone();
             tab.content = next.clone();
             tab.dirty = true;
+            tab.undo_history.clear();
+            if crate::drafts::sync_tab_tmp(tab.id, tab.path.as_deref(), &prev, &tab.content, action) {
+                tab.tmp_save_count = tab.tmp_save_count.saturating_add(1);
+            }
+            prev_opt = Some(prev);
         }
     }
     if let Some(prev) = prev_opt {
@@ -800,8 +852,12 @@ pub(crate) async fn close_tab(app: AppHandle, state: tauri::State<'_, AppState>,
         tab.path = None;
         tab.title_override = None;
         tab.content.clear();
+        tab.loaded_content.clear();
         tab.dirty = false;
-        tab.save_count = 0;
+        tab.user_save_count = 0;
+        tab.auto_save_count = 0;
+        tab.tmp_save_count = 0;
+        tab.undo_history.clear();
         tab.disk_fp = content_fingerprint("");
         tab.watch = None;
     } else if let Some(idx) = session.tabs.iter().position(|t| t.id == id) {

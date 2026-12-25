@@ -132,3 +132,5 @@ stamp-po
 stats/
 target/
 v-store
+*.edl
+
