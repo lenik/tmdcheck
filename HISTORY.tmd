@@ -3,7 +3,9 @@
 
 # Version History
 
-## v0.3.0 (2026-12-25)
+## ![Lenik (谢继雷)](https://www.gravatar.com/avatar/b9cff3115cb2075bfd4f7d0e453e2fd5?s=64&d=identicon) v0.3.0 (2026-12-25)
+
+> [Lenik (谢继雷)](mailto:lenik@bodz.net) · `trixie` · `urgency=medium`
 
 - [x] **Internal AST document modeling (doc-ast.ts)**: lossless block-level AST parser, prefix/suffix AST diff engine, and incremental single-block Preview rendering & Outline view-model updates with minimal CodeMirror text diffs on Preview-to-Source edits
 - [x] **Side Bar Outline**: reserve section-icon slots and uniform number column widths per heading level when icons are used so header text at that level stays left-aligned
@@ -21,7 +23,9 @@
 - [x] config.example.json, History view defaults & Folder view: add and install config.example.json; emit all History defaults via file header comment in HISTORY*.tmd (reversed=true, numbering=source, mode=split, sidebar=outline, sidebar_compact=false, look=plain) and apply per-file view/sidebar/indicator directives on document open; add "Remember view state for each file" preference (use filestate.db when on, ignore when off); always word-wrap and disable Compact mode in Folder view
 - [x] **Design swap & strict Undo/Redo**: fix Alt+Up/Alt+Down caret jump in Design mode (keep caret inside &lt;p&gt; instead of trailing &lt;li&gt; newline, serialize swap/duplicate, swap sibling subtrees preserving loose blank lines and EOF); unify Undo/Redo across Source, Design, Preview, and Kanban into a single per-tab synchronous history stack with cursor/selection restoration, editSeq race protection, and strict edit+undo identity
 
-## v0.2.13 (2026-12-25)
+## ![Lenik (谢继雷)](https://www.gravatar.com/avatar/b9cff3115cb2075bfd4f7d0e453e2fd5?s=64&d=identicon) v0.2.13 (2026-12-25)
+
+> [Lenik (谢继雷)](mailto:lenik@bodz.net) · `trixie` · `urgency=medium`
 
 - [x] **Sorting shortcuts (n/d/p/t & D/P/T)**: accept *-desc task_order/task_group in save_settings so cyclic asc/desc/none switching works reliably across Preview and Kanban
 - [x] **Kanban**: double-click opens the new Task Editor modal (state indicator, title, B/I/U/color/bg modifiers, CodeMirror indented body editor, and schedule/estimate/priority/private popups); Ctrl+click jumps to document view
@@ -33,13 +37,17 @@
 - [x] **Keyboard Shortcuts dialog & bindings**: responsive searchable/sortable table with match highlighting, icon-only key grabber (shortcut-column matching), display-only macOS toggle, Space-to-disable, Ctrl+Shift+Z Redo, separated Insert bullets/tasks/table (Ctrl+Alt+U/T/E), and always-visible Edit/List menu with Alt+Shift+O/U/T
 - [x] **Preview & performance**: support HTML &lt;img&gt; in text and headers, float-left section icons with configurable outline/preview icon scales, ordered-list sublist normalization, aligned task indicators/numbers/bullets, zoom viewport sizing for shell and modals, blob-URL media caching (CSP blob:), block-level incremental DOM patching, and debounced content sync
 
-## v0.2.12 (2026-12-21)
+## ![Lenik (谢继雷)](https://www.gravatar.com/avatar/b9cff3115cb2075bfd4f7d0e453e2fd5?s=64&d=identicon) v0.2.12 (2026-12-21)
+
+> [Lenik (谢继雷)](mailto:lenik@bodz.net) · `trixie` · `urgency=medium`
 
 - [x] **i18n**: complete missing translations across zh_TW, de, fr, es, it, ja, ko, ar, and ru (including Open Containing Folder, search, dialogs, tour, and export labels)
 - [x] **Preview command mode**: press 1-6 on non-list text lines to set H1..H6 (0 clears heading)
 - [x] **Preview editing**: Alt+Up/Alt+Down on H1..H6 headings swaps adjacent same-level sections as whole blocks
 
-## v0.2.11 (2026-12-21)
+## ![Lenik (谢继雷)](https://www.gravatar.com/avatar/b9cff3115cb2075bfd4f7d0e453e2fd5?s=64&d=identicon) v0.2.11 (2026-12-21)
+
+> [Lenik (谢继雷)](mailto:lenik@bodz.net) · `trixie` · `urgency=medium`
 
 - [x] **Tour**: fix .toolbar selector so task status and print steps highlight toolbar buttons accurately
 - [x] **Kanban**: fix priority lane headers (5..1 + none), show private lock icon on private cards, and support Shift+click contiguous range selection in lanes
@@ -50,7 +58,9 @@
 - [x] **Tasks**: prevent Tab indent from exceeding 1 level deeper than the parent list item
 - [x] **Completion**: add -t/--today and headless subcommands (agenda, check-due, export) to tmdcheck.bash
 
-## v0.2.10 (2026-12-21)
+## ![Lenik (谢继雷)](https://www.gravatar.com/avatar/b9cff3115cb2075bfd4f7d0e453e2fd5?s=64&d=identicon) v0.2.10 (2026-12-21)
+
+> [Lenik (谢继雷)](mailto:lenik@bodz.net) · `trixie` · `urgency=medium`
 
 - [x] Resolve demo docs by locale (including zh -> zh_CN) & translate demo menu filenames; add first-launch interactive Guided Tour; split Source/Split/Preview and Kanban/Graph tool groups; fix Source-mode encryption targeting line 1
 - [x] **Kanban**: remove filename from header, add icon-only reorder toggle & drag-and-drop insertion line, theme-aware lane headers, and render task CSS modifiers; whole-task B/I/U/color/background via {.bold .italic .underline color= background=}; configurable fill/repeat Priority symbols (!1..5), Task->Priority submenu & toolbar Priority picker; fix Preview task RMB Sort/Group submenu expansion
@@ -89,7 +99,9 @@
 - [x] **i18n**: add Traditional Chinese (zh_TW) and Russian (ru) UI translations, desktop, and AppStream entries
 - [x] **Window title**: keep custom titlebar and OS window title synced with current document name
 
-## v0.2.5 (2026-12-20)
+## ![Lenik (谢继雷)](https://www.gravatar.com/avatar/b9cff3115cb2075bfd4f7d0e453e2fd5?s=64&d=identicon) v0.2.5 (2026-12-20)
+
+> [Lenik (谢继雷)](mailto:lenik@bodz.net) · `unstable` · `urgency=medium`
 
 - [x] Fix virtual tab containment inside #stage and make F11 fullscreen hide chrome / use native OS fullscreen in Gallery
 - [x] Fix virtual tab visibility over .workspace, hide tabs/breadcrumbs in F11 fullscreen, filter empty Gantt labels/chips, fix Kanban WebKitGTK drag-and-drop, and populate Knowledge Graph backlink/outgoing lists
@@ -100,18 +112,24 @@
 - [x] Translate encryption/decryption dialog across all 9 locales, rename menu to Git Blame, add inline/bubble toggles & opacity setting (default 78%), show Git Blame hover bubble in Preview as well, and localize known author [pub.]lenik@bodz.net
 - [x] Record programmatic element insertions in CodeMirror undo history so inserted elements can be undone with Ctrl+Z; swap Source (Ctrl+1) and Preview (Ctrl+3) toolbar order and shortcuts
 
-## v0.2.4 (2026-12-20)
+## ![Lenik (谢继雷)](https://www.gravatar.com/avatar/b9cff3115cb2075bfd4f7d0e453e2fd5?s=64&d=identicon) v0.2.4 (2026-12-20)
+
+> [Lenik (谢继雷)](mailto:lenik@bodz.net) · `unstable` · `urgency=medium`
 
 - [x] Open Kanban, Backlinks & Knowledge Graph, and Agenda/Timeline in closable responsive tabs; localize About copyright with per-script author name and complete all 457 UI translations across all 9 locales
 
-## v0.2.3 (2026-12-20)
+## ![Lenik (谢继雷)](https://www.gravatar.com/avatar/b9cff3115cb2075bfd4f7d0e453e2fd5?s=64&d=identicon) v0.2.3 (2026-12-20)
+
+> [Lenik (谢继雷)](mailto:lenik@bodz.net) · `unstable` · `urgency=medium`
 
 - [x] Tighten task indicator spacing, add [[Print Sample]] demo link, reversible diff edit log, and hierarchical nested task numbering
 - [x] Add printing progress modal dialog with Ctrl+P double-trigger guard, real-time labelutils log parsing, and 5s take-label auto-close
 - [x] Add iOS-style image gallery modal on preview image double-click with zoom/pan, rotate/flip, thumbnail dock, and F11 black-background fullscreen
 - [x] Add localized Print Sample.tmd demos and [[Print Sample]] links across all 8 locales (zh_CN, fr, it, ja, ko, ar, de, es)
 
-## v0.2.2 (2026-12-18)
+## ![Lenik (谢继雷)](https://www.gravatar.com/avatar/b9cff3115cb2075bfd4f7d0e453e2fd5?s=64&d=identicon) v0.2.2 (2026-12-18)
+
+> [Lenik (谢继雷)](mailto:lenik@bodz.net) · `unstable` · `urgency=medium`
 
 - [x] Disable Save and Revert when the document is clean, show both Design/Run and Typewriter/Normal toggles in split view, add Order and Group By menus to the task-list RMB context menu, default task numbering to "In source order" with right-aligned inline numbers that never wrap onto a separate line in print, and parse named priority values (urgent/high/medium/low) for badge rendering.
 - [x] **Speed up local and release Rust builds**: drop mobile-only staticlib and cdylib crate types from tmdcheck_lib (rlib only), add a fast incremental Cargo quick profile (opt-level=1, lto=false, incremental=true, codegen-units=256) used automatically for Meson debug builds while keeping full release LTO for packaging/release builds, and reduce dev debug info to line-tables-only.
@@ -144,7 +162,9 @@
 - [x] Move demo/printing/printing.tmd to demo/printing.tmd and add translated printing.tmd demos for all 9 locales; regenerate printing demo previews at 150 DPI with exact paper dimensions (ACLAS 58mm x unlimited, XPrinter 100mm x 60mm landscape label, Generic PostScript A4 210mm x 297mm); fix missing square-root top bar (vinculum) and inline fraction wrapping in WeasyPrint print CSS.
 - [x] Rename styles-1..6.css to semantic filenames (base/chrome/settings/tasks/dialogs/features), add {.border .center} styling for printing demo previews, document actual label printer DPIs (ACLAS 203 DPI, XPrinter 300 DPI, Generic A4 150 DPI demo), and align task state indicators and monospace numbers cleanly in WeasyPrint label output.
 
-## v0.2.1 (2026-12-18)
+## ![Lenik (谢继雷)](https://www.gravatar.com/avatar/b9cff3115cb2075bfd4f7d0e453e2fd5?s=64&d=identicon) v0.2.1 (2026-12-18)
+
+> [Lenik (谢继雷)](mailto:lenik@bodz.net) · `unstable` · `urgency=medium`
 
 - [x] Fix "Use the system language" resolving to Chinese after a previous non-English session by returning the real OS locale from ui_locale() and mapping all 9 supported languages in src-tauri/src/i18n.rs.
 - [x] Speed up startup and silence benign GTK/Gdk/global-shortcut startup warnings: move git_file_diff/git_file_blame to async spawn_blocking, skip git gutter work in Preview mode, debounce window geometry disk writes, avoid redundant startup apply_window/save_config calls, and defer non-critical frontend init (theme switcher, demos, crash drafts) until after first paint.
@@ -152,7 +172,9 @@
 - [x] Recapture all 13 compact screenshots with the Tomboy (light) theme, including Indicator Look live hover preview on demo/overview.md.
 - [x] Derive the binary and About dialog version (TMDCHECK_VERSION) from VERSION / debian/changelog in src-tauri/build.rs instead of the static Cargo.toml package version.
 
-## v0.2.0 (2026-12-18)
+## ![Lenik (谢继雷)](https://www.gravatar.com/avatar/b9cff3115cb2075bfd4f7d0e453e2fd5?s=64&d=identicon) v0.2.0 (2026-12-18)
+
+> [Lenik (谢继雷)](mailto:lenik@bodz.net) · `unstable` · `urgency=medium`
 
 - [x] Add full keyboard navigation for file tree and breadcrumb popups (arrows, Enter/Space, Home/End, Escape, type-ahead, auto-focus on Ctrl+L).
 - [x] Support 3-zone drag-and-drop task reparenting (before/child/after) across nested indentation levels.
@@ -173,7 +195,9 @@
 - [x] Fix Escape key closing Settings instead of the Font Preferences or Shortcut Capture child dialog, auto-save Font Preferences and captured shortcuts on change, and support ~/.config/tmdcheck/.env defaults for ASR settings.
 - [x] Make palette color swatches sharp-cornered, fix Agenda tag chip vertical centering, render Font Preferences summary across separate lines, set default voice hotkeys to F3 (toggle recording), F4 (push to record), and F6 (toggle immersive ASR), fix statusbar flex compression (flex-shrink: 0 and min-height: 30px), and recapture compact screenshots covering schedules, schedule dialog, color palette, indicator looks, private tasks, appearance, voice, styles, print settings, and agenda.
 
-## v0.1.2 (2026-12-18)
+## ![Lenik (谢继雷)](https://www.gravatar.com/avatar/b9cff3115cb2075bfd4f7d0e453e2fd5?s=64&d=identicon) v0.1.2 (2026-12-18)
+
+> [Lenik (谢继雷)](mailto:lenik@bodz.net) · `unstable` · `urgency=medium`
 
 - [x] Fix Schedule dialog timeline ticks (0/3/6/9/12/15/18/21 grid aligned, no 24), single-slot click selection, and time-of-day shading (night light gray, dawn/dusk light blue, daytime white).
 - [x] Align menu check items and command icon items (16px indicator column).
@@ -182,7 +206,9 @@
 - [x] Install tmd alias symlink in bindir and bash-completion, and add .tmd/.md MIME and desktop editor associations.
 - [x] Add full UI and catalog translations for zfr i18n Tier 1 locales (fr, it, de, es, zh_CN, ja, ko, ar).
 
-## v0.1.1 (2026-12-17)
+## ![Lenik (谢继雷)](https://www.gravatar.com/avatar/b9cff3115cb2075bfd4f7d0e453e2fd5?s=64&d=identicon) v0.1.1 (2026-12-17)
+
+> [Lenik (谢继雷)](mailto:lenik@bodz.net) · `unstable` · `urgency=medium`
 
 - [x] Optimize printing for monochrome/thermal printers: predefined mono print styles (pure black ink, no theme background bleed, configurable 8pt default print font size), pass --scale fit for label printers unless continuous paper media is detected, and add an embedded loopback HTTP asset server (with LABELUTILS_BASE_URL and &lt;base href&gt;) to resolve relative document media and packaged app resources.
 - [x] **Prevent selecting GUI chrome (user-select**: none on app shell, Ctrl+A scoped to Preview content in Design mode or all tasks in Run mode), fix bottom-left theme & locale menu placement so panels are never cropped, make the Schedule dialog resizable & responsive with sharp rectangular timeline bar, non-wrapping End/Due label, compact YYYY-MM-DD date/time inputs with calendar & clear icons, working 24h/12h toggle, compact same-list end-only schedules onto the shared start-date column, and silence duplicate global hotkey warnings.
@@ -286,7 +312,9 @@
 - [x] Keep the file pane and the source view at regular weight, and show the file pane scrollbar only when the tree does not fit.
 - [x] Quit when the window closes, unless Keep running as tray app is on.
 
-## v0.1.0 (2026-12-17)
+## ![Lenik (谢继雷)](https://www.gravatar.com/avatar/b9cff3115cb2075bfd4f7d0e453e2fd5?s=64&d=identicon) v0.1.0 (2026-12-17)
+
+> [Lenik (谢继雷)](mailto:lenik@bodz.net) · `unstable` · `urgency=medium`
 
 - [x] Rewrite tmdcheck as a Tauri todo-markdown applet and editor.
 - [x] Add CodeMirror source editing, live preview, and click-to-toggle tasks.
@@ -364,6 +392,8 @@
 - [x] Show Tree, Places, and hidden files as small icons at the bottom of the file pane.
 - [x] Keep the Debian and RPM builds on the system Rust toolchain, install vibe-themes from the package registry, run unit tests from the crate cache, and package the translated man pages in an architecture-specific RPM.
 
-## v0.0.1 (2026-12-16)
+## ![Lenik](https://www.gravatar.com/avatar/9d1cd1d351670072e3ca59b28e5f0d2e?s=64&d=identicon) v0.0.1 (2026-12-16)
+
+> [Lenik](mailto:pub.lenik@bodz.net) · `unstable` · `urgency=medium`
 
 - [x] Initial release

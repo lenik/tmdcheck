@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import email.utils
+import hashlib
 import os
 import re
 import sys
@@ -113,8 +114,10 @@ def parse_debian_changelog(text: str) -> list[dict]:
                 "pkg": m_hdr.group("pkg"),
                 "ver": ver,
                 "dist": m_hdr.group("dist").strip(),
+                "meta": m_hdr.group("meta").strip(),
                 "entries": [],
                 "author": "",
+                "email": "",
                 "date": "",
             }
             cur_item = None
@@ -126,6 +129,7 @@ def parse_debian_changelog(text: str) -> list[dict]:
         m_tr = TRAILER_RE.match(raw_line)
         if m_tr:
             cur["author"] = m_tr.group("author").strip()
+            cur["email"] = m_tr.group("email").strip()
             cur["date"] = format_date(m_tr.group("date"))
             cur_item = None
             continue
@@ -161,6 +165,11 @@ def parse_debian_changelog(text: str) -> list[dict]:
     return stanzas
 
 
+def gravatar_url(addr: str, size: int = 64) -> str:
+    digest = hashlib.md5(addr.strip().lower().encode("utf-8")).hexdigest()
+    return f"https://www.gravatar.com/avatar/{digest}?s={size}&d=identicon"
+
+
 def render_tmd(stanzas: list[dict], title: str, rel_source: str) -> str:
     lines: list[str] = [
         f"<!-- Generated from {rel_source} by .githooks/deb-changelog-to-tmd -->",
@@ -172,13 +181,32 @@ def render_tmd(stanzas: list[dict], title: str, rel_source: str) -> str:
 
     for idx, st in enumerate(stanzas):
         date_str = st["date"]
-        heading = f"## v{st['ver']}"
+        icon_prefix = ""
+        if st["email"]:
+            alt = st["author"] or st["email"]
+            icon_prefix = f"![{alt}]({gravatar_url(st['email'])}) "
+        heading = f"## {icon_prefix}v{st['ver']}"
         if date_str:
             heading += f" ({date_str})"
         if st["dist"].upper() == "UNRELEASED":
             heading += " [UNRELEASED]"
         lines.append(heading)
         lines.append("")
+
+        meta_parts: list[str] = []
+        if st["author"] and st["email"]:
+            meta_parts.append(f"[{st['author']}](mailto:{st['email']})")
+        elif st["email"]:
+            meta_parts.append(f"[{st['email']}](mailto:{st['email']})")
+        elif st["author"]:
+            meta_parts.append(st["author"])
+        if st["dist"]:
+            meta_parts.append(f"`{st['dist']}`")
+        if st["meta"]:
+            meta_parts.append(f"`{st['meta']}`")
+        if meta_parts:
+            lines.append(f"> {' · '.join(meta_parts)}")
+            lines.append("")
 
         for entry in st["entries"]:
             if entry["kind"] == "group":
