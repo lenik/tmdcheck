@@ -1,3 +1,10 @@
+tmdcheck (1.0.3) trixie; urgency=medium
+
+  * 任务菜单：为“生命周期显示”补上时钟图标，并在悬停时展开“无 / 日程 / 全部”子菜单。
+  * 生命周期显示默认保持为日程；保存值为空或无法识别时也按日程处理。
+
+ -- Lenik (谢继雷) <lenik@bodz.net>  Sat, 26 Dec 2026 01:10:22 +0800
+
 tmdcheck (1.0.2) trixie; urgency=medium
 
   * 在本地、Debian 与 RPM 构建之间复用 Tauri GUI 缓存：把前端产物、戳记与 Cargo 产物放在 debian/build 之外，在 debhelper 环境下恢复真实的 Cargo/pnpm/sccache 目录，并用同一套稳定的加固编译选项编译本地 crate。

@@ -3,6 +3,10 @@
 
 # 版本历史
 
+- [x] ![Lenik (谢继雷)](https://www.gravatar.com/avatar/b9cff3115cb2075bfd4f7d0e453e2fd5?s=64&d=identicon) v1.0.3 {.release .urgency-medium} [ assignee:: lenik ] [ fullname:: Lenik (谢继雷) ] [ email:: lenik@bodz.net ] [ priority:: 3 ] [ completion:: 2026-12-26 01:10 ] [ tags:: trixie ]
+  - [x] **任务菜单**：为“生命周期显示”补上时钟图标，并在悬停时展开“无 / 日程 / 全部”子菜单。
+  - [x] 生命周期显示默认保持为日程；保存值为空或无法识别时也按日程处理。
+
 - [x] ![Lenik (谢继雷)](https://www.gravatar.com/avatar/b9cff3115cb2075bfd4f7d0e453e2fd5?s=64&d=identicon) v1.0.2 {.release .urgency-medium} [ assignee:: lenik ] [ fullname:: Lenik (谢继雷) ] [ email:: lenik@bodz.net ] [ priority:: 3 ] [ completion:: 2026-12-26 00:33 ] [ tags:: trixie ]
   - [x] 在本地、Debian 与 RPM 构建之间复用 Tauri GUI 缓存：把前端产物、戳记与 Cargo 产物放在 debian/build 之外，在 debhelper 环境下恢复真实的 Cargo/pnpm/sccache 目录，并用同一套稳定的加固编译选项编译本地 crate。
   - [x] 给 Debian rules 的 build 目标写上明确配方，避免本地 build/ 目录让软件包构建被跳过。

@@ -7,6 +7,7 @@ import { markGlyph, type TaskMark } from "./preview";
 import { paintStateStyles } from "./preview-ui";
 import { paintEnabledPrinters } from "./print";
 import { syncShortcutDisplay } from "./shortcut-capture";
+import { normalizeLifecycleDisplay } from "./schedule";
 import { defaultMediaPostProcess, rt } from "./state";
 import type { DocumentDto, StateStyle, StateStyles } from "./types";
 import { setSwitch } from "./util/dom";
@@ -211,7 +212,7 @@ export function openSettings(page = "general"): void {
   (form.elements.namedItem("outline_icon_scale") as HTMLInputElement).value = String(s.outline_icon_scale ?? 1.0);
   (form.elements.namedItem("preview_section_icon_scale") as HTMLInputElement).value = String(s.preview_section_icon_scale ?? 1.0);
   (form.elements.namedItem("schedule_display") as HTMLSelectElement).value = s.schedule_display || "right";
-  (form.elements.namedItem("lifecycle_display") as HTMLSelectElement).value = s.lifecycle_display || "schedule";
+  (form.elements.namedItem("lifecycle_display") as HTMLSelectElement).value = normalizeLifecycleDisplay(s.lifecycle_display);
   const lookSelect = form.elements.namedItem("look") as HTMLSelectElement;
   lookSelect.value = normalizeLook(s.look);
   paintLookSample(lookSelect.value);

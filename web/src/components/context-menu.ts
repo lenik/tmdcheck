@@ -105,6 +105,7 @@ export function menuIcon(act: string): string {
     "mode-kanban": icons.kanban,
     "mode-graph": icons.graph,
     "task-priority": icons.sort,
+    lifecycle: icons.clock,
     "share-doc": icons.share,
     "share-task": icons.shareTask,
     "share-app": icons.shareApp,

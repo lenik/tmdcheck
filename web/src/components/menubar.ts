@@ -30,6 +30,7 @@ import { exportIcsDialog, importIcsDialog, openCaldavModal } from "../ical";
 import { openKanbanModal, renderKanbanView } from "../kanban";
 import { openShareModal } from "../share";
 import { startGuidedTour } from "../tour";
+import { normalizeLifecycleDisplay } from "../schedule";
 import { openScheduleDialog } from "../schedule-dialog";
 import { openSettings } from "../settings";
 import { rt } from "../state";
@@ -187,9 +188,9 @@ export function menuItems(id: string): MenuItem[] {
         label: rt.t.lifecycleDisplay,
         act: "lifecycle",
         submenu: [
-          { label: rt.t.lifecycleNone, act: "lifecycle-none", checked: (rt.doc.settings.lifecycle_display || "schedule") === "none" },
-          { label: rt.t.lifecycleSchedule, act: "lifecycle-schedule", checked: (rt.doc.settings.lifecycle_display || "schedule") === "schedule" },
-          { label: rt.t.lifecycleAll, act: "lifecycle-all", checked: (rt.doc.settings.lifecycle_display || "schedule") === "all" },
+          { label: rt.t.lifecycleNone, act: "lifecycle-none", checked: normalizeLifecycleDisplay(rt.doc.settings.lifecycle_display) === "none" },
+          { label: rt.t.lifecycleSchedule, act: "lifecycle-schedule", checked: normalizeLifecycleDisplay(rt.doc.settings.lifecycle_display) === "schedule" },
+          { label: rt.t.lifecycleAll, act: "lifecycle-all", checked: normalizeLifecycleDisplay(rt.doc.settings.lifecycle_display) === "all" },
         ],
       },
       { label: rt.t.markPrivate, act: "private", accel: "Ctrl+'" },
@@ -505,6 +506,7 @@ export function isSubmenuAct(act: string | undefined): boolean {
     act === "nav-menu" ||
     act === "crypto-menu" ||
     act === "task-priority" ||
+    act === "lifecycle" ||
     act === "display-schedule" ||
     act === "task-order" ||
     act === "task-group" ||
@@ -515,7 +517,7 @@ export function isSubmenuAct(act: string | undefined): boolean {
 function submenuRoot(act: string): string {
   if (act === "list-type") return "edit";
   if (act === "display-schedule" || act === "nav-menu") return "view";
-  if (act === "task-order" || act === "task-group" || act === "task-numbering" || act === "crypto-menu" || act === "task-priority") return "task";
+  if (act === "task-order" || act === "task-group" || act === "task-numbering" || act === "crypto-menu" || act === "task-priority" || act === "lifecycle") return "task";
   return "file";
 }
 
