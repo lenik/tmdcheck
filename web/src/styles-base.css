@@ -416,6 +416,13 @@ body.editor-fullscreen .main-col {
   display: block;
 }
 
+.preview-body :is(h1, h2, h3, h4, h5, h6) img.section-icon.section-icon-inline {
+  float: none;
+  display: inline-block;
+  vertical-align: middle;
+  margin: 0 0.25em;
+}
+
 .nav-icon {
   display: inline-flex;
   align-items: center;

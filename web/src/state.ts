@@ -1,6 +1,7 @@
 import type { EditorView } from "@codemirror/view";
 import type { DocAst } from "./doc-ast";
 import { messages, type Locale } from "./i18n";
+import type { MediaTarget } from "./media";
 import { type TaskMark } from "./preview";
 import type { TaskGroup, TaskOrder } from "./task-organize";
 import type {
@@ -250,6 +251,8 @@ export const rt = {
   cycleQueue: Promise.resolve() as Promise<void>,
   tabScroll: new Map<number, { previewTop: number; previewLeft: number; sourceTop: number; sourceLeft: number }>(),
   imageMenuSrc: null as string | null,
+  imageMenuTarget: null as MediaTarget | null,
+  selectedMedia: null as HTMLElement | null,
   pickKind: null as PickKind | null,
   pickRows: 2,
   pickCols: 3,

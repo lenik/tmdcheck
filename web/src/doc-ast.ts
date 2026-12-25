@@ -65,17 +65,39 @@ const TASK_LINE_RE = /^\s*(?:>\s*)*(?:[-+*]|\d+[.)])\s+\[[ xX\-/]\]/;
 const TABLE_SEP_RE = /^\s*\|?\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)+\|?\s*$/;
 
 export function extractHeadingIcon(rawText: string): { iconSrc?: string; text: string } {
-  const mdImg = rawText.match(/^!\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)(?:\{[^}]*\})?\s+(.*)$/);
-  if (mdImg && mdImg[2].trim()) {
-    return { iconSrc: mdImg[1].trim(), text: mdImg[2].trim() };
+  const mdImg = rawText.match(/^!\[([^\]]*)\]\((?:<([^>]+)>|([^)\s]+))(?:\s+"([^"]*)")?\)((?:[ \t]?\\?\{[^{}]+\})*)\s+(.*)$/);
+  if (mdImg && mdImg[6].trim()) {
+    const rawAlt = mdImg[1] ?? "";
+    const src = (mdImg[2] ?? mdImg[3] ?? "").trim();
+    const title = mdImg[4] ?? "";
+    const blocks = mdImg[5] ?? "";
+    const hasExplicitIcon = /(?:^|[\s{])\.(?:icon|section-icon)(?=[\s}]|$)/i.test(blocks);
+    const hasNoIcon = /(?:^|[\s{])\.(?:no-icon|not-icon|image)(?=[\s}]|$)/i.test(blocks);
+    const hasExplicitSize =
+      /\|\s*(?:\d+\s*[xX×]\s*\d*|\d*[xX×]\s*\d+|\d+)\s*$/.test(rawAlt) ||
+      /^=?\s*(?:\d+\s*[xX×]\s*\d*|\d*[xX×]\s*\d+)$/.test(title.trim()) ||
+      /\b(?:width|height)\s*=|(?:^|[\s{])\d*[xX×]\d+(?=[\s}]|$)|(?:^|[\s{])\d+[xX×]\d*(?=[\s}]|$)/i.test(blocks);
+    if (hasExplicitIcon || (!hasNoIcon && !hasExplicitSize)) {
+      return { iconSrc: src, text: mdImg[6].trim() };
+    }
+    return { text: mdImg[6].trim() };
   }
   const htmlImg = rawText.match(/^<img\s+([^>]*?)\s*\/?>\s*(.+)$/i);
   if (htmlImg && htmlImg[2].trim()) {
-    const srcMatch = htmlImg[1].match(/\bsrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/i);
+    const attrStr = htmlImg[1];
+    const srcMatch = attrStr.match(/\bsrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/i);
     const src = (srcMatch?.[1] ?? srcMatch?.[2] ?? srcMatch?.[3] ?? "").trim();
-    if (src && !/^(?:javascript|vbscript):/i.test(src)) {
+    const classMatch = attrStr.match(/\bclass\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/i);
+    const cls = classMatch?.[1] ?? classMatch?.[2] ?? classMatch?.[3] ?? "";
+    const hasExplicitIcon = /(?:^|\s)(?:icon|section-icon)(?:\s|$)/i.test(cls);
+    const hasNoIcon = /(?:^|\s)(?:no-icon|not-icon|image)(?:\s|$)/i.test(cls);
+    const hasExplicitSize =
+      /\b(?:width|height)\s*=/i.test(attrStr) ||
+      /\bstyle\s*=\s*(?:"[^"]*(?:width|height)\s*:|'[^']*(?:width|height)\s*:)/i.test(attrStr);
+    if (src && !/^(?:javascript|vbscript):/i.test(src) && (hasExplicitIcon || (!hasNoIcon && !hasExplicitSize))) {
       return { iconSrc: src, text: htmlImg[2].trim() };
     }
+    return { text: htmlImg[2].trim() };
   }
   return { text: rawText.trim() };
 }

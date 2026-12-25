@@ -394,9 +394,55 @@ function underlinePlugin(md: MarkdownIt): void {
 const IMG_ATTR_HEAD_RE = /^[ \t]?\\?\{\s*([^{}]+?)\s*\}/;
 const SAFE_CSS_DIM_RE = /^\d+(?:\.\d+)?(?:px|%|em|rem|vw|vh|ch|cm|mm|in|pt)?$/i;
 
+const ICON_CLASS_RE = /(?:^|\s)(?:icon|section-icon)(?:\s|$)/i;
+const NO_ICON_CLASS_RE = /(?:^|\s)(?:no-icon|not-icon|image)(?:\s|$)/i;
+const STYLE_DIM_RE = /(?:^|;)\s*(?:width|height)\s*:/i;
+
+function stripStyleWidthHeight(style: string): string {
+  return style
+    .split(";")
+    .map((p) => p.trim())
+    .filter((p) => {
+      if (!p) return false;
+      const idx = p.indexOf(":");
+      if (idx < 0) return false;
+      const prop = p.slice(0, idx).trim().toLowerCase();
+      return prop !== "width" && prop !== "height";
+    })
+    .join(";");
+}
+
+function tokenHasExplicitImgSize(img: Token): boolean {
+  if (
+    img.attrGet("width") ||
+    img.attrGet("height") ||
+    img.attrGet("data-img-w") ||
+    img.attrGet("data-img-h")
+  ) {
+    return true;
+  }
+  const style = img.attrGet("style") || "";
+  return STYLE_DIM_RE.test(style);
+}
+
+function clearTokenExplicitImgSize(img: Token): void {
+  if (img.attrs) {
+    img.attrs = img.attrs.filter(
+      ([k]) => k !== "width" && k !== "height" && k !== "data-img-w" && k !== "data-img-h",
+    );
+  }
+  const style = img.attrGet("style") || "";
+  if (style) {
+    const cleaned = stripStyleWidthHeight(style);
+    if (cleaned) img.attrSet("style", cleaned);
+    else if (img.attrs) img.attrs = img.attrs.filter(([k]) => k !== "style");
+  }
+}
+
 function imagePlugin(md: MarkdownIt): void {
-  md.core.ruler.after("inline", "tmd_image_attrs", (state) => {
-    for (const token of state.tokens) {
+  md.core.ruler.after("html_img", "tmd_image_attrs", (state) => {
+    for (let ti = 0; ti < state.tokens.length; ti += 1) {
+      const token = state.tokens[ti];
       if (token.type !== "inline" || !token.children) continue;
       const children = token.children;
       for (let i = 0; i < children.length; i += 1) {
@@ -436,7 +482,7 @@ function imagePlugin(md: MarkdownIt): void {
           img.attrSet("title", "");
         }
 
-        // 3. Preferred `{width=... height=...}` / `{.rounded}` / `{WxH}` immediately following `![alt](src)`
+        // 3. Preferred `{width=... height=...}` / `{.rounded}` / `{WxH}` immediately following `![alt](src)` or `<img ...>`
         const nextTok = children[i + 1];
         if (nextTok && nextTok.type === "text" && nextTok.content) {
           let rest = nextTok.content;
@@ -479,11 +525,13 @@ function imagePlugin(md: MarkdownIt): void {
             img.attrSet("data-img-h", heightRaw);
           }
         }
+        const existingClasses = (img.attrGet("data-img-classes") || "").split(/\s+/).filter(Boolean);
         for (const c of classes) {
           img.attrJoin("class", c);
+          if (!existingClasses.includes(c)) existingClasses.push(c);
         }
-        if (classes.length) {
-          img.attrSet("data-img-classes", classes.join(" "));
+        if (existingClasses.length) {
+          img.attrSet("data-img-classes", existingClasses.join(" "));
         }
         if (id) {
           img.attrSet("id", id);
@@ -492,11 +540,58 @@ function imagePlugin(md: MarkdownIt): void {
         const extraStyle = buildSafeCssStyleFromAttrs(extraAttrs);
         if (extraStyle) styles.push(extraStyle);
         if (Object.keys(extraAttrs).length) {
-          img.attrSet("data-img-attrs", JSON.stringify(extraAttrs));
+          let mergedAttrs: Record<string, string> = {};
+          const prevAttrs = img.attrGet("data-img-attrs");
+          if (prevAttrs) {
+            try {
+              mergedAttrs = JSON.parse(prevAttrs) as Record<string, string>;
+            } catch {
+              mergedAttrs = {};
+            }
+          }
+          img.attrSet("data-img-attrs", JSON.stringify({ ...mergedAttrs, ...extraAttrs }));
         }
         if (styles.length) {
           const prev = img.attrGet("style") || "";
           img.attrSet("style", prev ? `${prev};${styles.join(";")}` : styles.join(";"));
+        }
+      }
+
+      // Classify heading images as auto-sized section icons vs normal images:
+      // - Explicit `.icon` / `.section-icon` -> always auto-sized icon
+      // - Explicit `.no-icon` / `.not-icon` / `.image`, or explicit width/height -> normal image (not icon)
+      // - Leading image before heading text with no explicit size/no-icon -> default auto-sized section icon
+      if (ti > 0 && state.tokens[ti - 1]?.type === "heading_open" && children.length > 0) {
+        let firstNonWs = -1;
+        for (let ci = 0; ci < children.length; ci += 1) {
+          const c = children[ci];
+          if (c.type === "text" && !c.content.trim()) continue;
+          firstNonWs = ci;
+          break;
+        }
+        const hasAfterText =
+          firstNonWs >= 0 &&
+          children.slice(firstNonWs + 1).some((c) => c.type !== "text" || c.content.trim().length > 0);
+
+        for (let ci = 0; ci < children.length; ci += 1) {
+          const img = children[ci];
+          if (img.type !== "image") continue;
+          const cls = img.attrGet("class") || "";
+          const explicitIcon = ICON_CLASS_RE.test(cls);
+          const explicitNoIcon = NO_ICON_CLASS_RE.test(cls);
+          const isLeading = ci === firstNonWs && hasAfterText;
+
+          if (explicitIcon) {
+            clearTokenExplicitImgSize(img);
+            if (!/(?:^|\s)section-icon(?:\s|$)/.test(cls)) {
+              img.attrJoin("class", "section-icon");
+            }
+            if (!isLeading) {
+              img.attrJoin("class", "section-icon-inline");
+            }
+          } else if (isLeading && !explicitNoIcon && !tokenHasExplicitImgSize(img)) {
+            img.attrJoin("class", "section-icon");
+          }
         }
       }
     }
@@ -632,13 +727,40 @@ function htmlImgPlugin(md: MarkdownIt): void {
           altTok.content = alt;
           img.children = [altTok];
           if (attrs.title) img.attrSet("title", attrs.title);
-          if (attrs.width && SAFE_CSS_DIM_RE.test(attrs.width)) img.attrSet("width", attrs.width);
-          if (attrs.height && SAFE_CSS_DIM_RE.test(attrs.height)) img.attrSet("height", attrs.height);
-          if (attrs.class) img.attrJoin("class", attrs.class);
-          if (attrs.id) img.attrSet("id", attrs.id);
+          const styles: string[] = [];
+          if (attrs.width && SAFE_CSS_DIM_RE.test(attrs.width)) {
+            if (/^\d+$/.test(attrs.width)) {
+              img.attrSet("width", attrs.width);
+              styles.push(`width:${attrs.width}px`);
+            } else {
+              styles.push(`width:${attrs.width}`);
+              img.attrSet("data-img-w", attrs.width);
+            }
+          }
+          if (attrs.height && SAFE_CSS_DIM_RE.test(attrs.height)) {
+            if (/^\d+$/.test(attrs.height)) {
+              img.attrSet("height", attrs.height);
+              styles.push(`height:${attrs.height}px`);
+            } else {
+              styles.push(`height:${attrs.height}`);
+              img.attrSet("data-img-h", attrs.height);
+            }
+          }
+          if (attrs.class) {
+            const clsList = attrs.class.split(/\s+/).filter(Boolean);
+            for (const c of clsList) img.attrJoin("class", c);
+            if (clsList.length) img.attrSet("data-img-classes", clsList.join(" "));
+          }
+          if (attrs.id) {
+            img.attrSet("id", attrs.id);
+            img.attrSet("data-img-id", attrs.id);
+          }
           if (attrs.style) {
             const safe = sanitizeImgStyle(attrs.style);
-            if (safe) img.attrSet("style", safe);
+            if (safe) styles.push(safe);
+          }
+          if (styles.length) {
+            img.attrSet("style", styles.join(";"));
           }
           next.push(img);
           cursor = match.index + match[0].length;
@@ -650,25 +772,6 @@ function htmlImgPlugin(md: MarkdownIt): void {
         }
       }
       token.children = next;
-
-      // Leading image before heading text is treated as a section icon
-      if (ti > 0 && state.tokens[ti - 1]?.type === "heading_open" && token.children.length > 0) {
-        let firstNonWs = -1;
-        for (let ci = 0; ci < token.children.length; ci += 1) {
-          const c = token.children[ci];
-          if (c.type === "text" && !c.content.trim()) continue;
-          firstNonWs = ci;
-          break;
-        }
-        if (firstNonWs >= 0 && token.children[firstNonWs].type === "image") {
-          const hasAfterText = token.children
-            .slice(firstNonWs + 1)
-            .some((c) => c.type !== "text" || c.content.trim().length > 0);
-          if (hasAfterText) {
-            token.children[firstNonWs].attrJoin("class", "section-icon");
-          }
-        }
-      }
     }
   });
 }
@@ -1116,6 +1219,7 @@ function inlineMarkdown(node: Node): string {
     node.classList.contains("task-enc-unlocked") ||
     node.classList.contains("task-group-head") ||
     node.classList.contains("fold-btn") ||
+    node.classList.contains("media-resize") ||
     node.classList.contains("br-vis")
   ) {
     return "";

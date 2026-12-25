@@ -955,6 +955,13 @@ pub(crate) async fn media_data_url(state: tauri::State<'_, AppState>, src: Strin
     if src.starts_with("data:") || src.starts_with("http://") || src.starts_with("https://") {
         return Ok(src);
     }
+    let file_src = src
+        .split('#')
+        .next()
+        .unwrap_or(&src)
+        .split('?')
+        .next()
+        .unwrap_or(&src);
     let doc = state
         .session
         .lock()
@@ -963,7 +970,7 @@ pub(crate) async fn media_data_url(state: tauri::State<'_, AppState>, src: Strin
         .path
         .clone();
     let path = {
-        let p = PathBuf::from(&src);
+        let p = PathBuf::from(file_src);
         if p.is_absolute() {
             p
         } else if let Some(parent) = doc.as_ref().and_then(|d| d.parent()) {

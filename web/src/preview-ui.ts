@@ -26,6 +26,8 @@ import { configureEditor, editorLine, setEditorDoc } from "./editor";
 import { openEstimateDialog } from "./estimate-dialog";
 import { fmt } from "./i18n";
 import { indentCss, lineHeightCss, taskSpacingCss } from "./indent";
+import { stripSrcQueryHash } from "./media";
+import { positionMediaOverlay } from "./media-edit";
 import { alignScheduleColumns, decorateFoldsAndAnchors } from "./preview-enhance";
 import { organizePreviewTasks, type TaskGroup, type TaskOrder } from "./task-organize";
 import { countTasks, decoratePreviewMedia, previewToMarkdown, renderPreview, renderPreviewBlock, type PreviewRenderPrefs } from "./preview";
@@ -380,12 +382,13 @@ function dataUrlToBlobUrl(dataUrl: string): string {
 }
 
 export function resolveMediaDataUrl(decoded: string): Promise<string> {
-  const key = `${rt.doc.path || ""}::${decoded}`;
+  const filePath = stripSrcQueryHash(decoded);
+  const key = `${rt.doc.path || ""}::${filePath}`;
   const cached = mediaUrlCache.get(key);
   if (cached) return Promise.resolve(cached);
   const pending = mediaUrlPending.get(key);
   if (pending) return pending;
-  const p = invoke<string>("media_data_url", { src: decoded })
+  const p = invoke<string>("media_data_url", { src: filePath })
     .then((dataUrl) => {
       const blobUrl = dataUrlToBlobUrl(dataUrl);
       mediaUrlCache.set(key, blobUrl);
@@ -409,7 +412,7 @@ function applyCachedMediaSync(root: ParentNode): boolean {
     }
     const decoded = decodeURIComponent(src);
     el.setAttribute("data-src", decoded);
-    const cached = mediaUrlCache.get(`${rt.doc.path || ""}::${decoded}`);
+    const cached = mediaUrlCache.get(`${rt.doc.path || ""}::${stripSrcQueryHash(decoded)}`);
     if (cached) {
       el.setAttribute("src", cached);
     } else {
@@ -471,7 +474,7 @@ export async function hydrateMedia(): Promise<void> {
     }
     const decoded = decodeURIComponent(src);
     el.setAttribute("data-src", decoded);
-    const key = `${rt.doc.path || ""}::${decoded}`;
+    const key = `${rt.doc.path || ""}::${stripSrcQueryHash(decoded)}`;
     const cached = mediaUrlCache.get(key);
     if (cached) {
       el.setAttribute("src", cached);
@@ -497,16 +500,13 @@ export async function hydrateMedia(): Promise<void> {
 export function paintMediaHandles(): void {
   rt.previewEl.querySelectorAll(".media-resize").forEach((node) => node.remove());
   if (!rt.designMode) {
+    positionMediaOverlay();
     return;
   }
   rt.previewEl.querySelectorAll<HTMLElement>("img,video").forEach((el) => {
-    const handle = document.createElement("span");
-    handle.className = "media-resize";
-    handle.dataset.resize = "1";
-    handle.contentEditable = "false";
     el.draggable = false;
-    el.insertAdjacentElement("afterend", handle);
   });
+  positionMediaOverlay();
 }
 
 export function stylesNow(): StateStyles {
@@ -677,6 +677,7 @@ export function applyZoom(): void {
     shell.style.width = isDefault ? "" : vw;
     shell.style.height = isDefault ? "" : vh;
   }
+  positionMediaOverlay();
   if (!zoomResizeWired) {
     zoomResizeWired = true;
     window.addEventListener("resize", () => {

@@ -29,8 +29,15 @@ import { closeTabFromEvent } from "./components/tabs";
 import { commitLocale, commitLook, hideLocaleMenu, hideLookMenu, previewLook } from "./components/theme-locale";
 import { applyDoc, onChromeClick, onNew } from "./doc";
 import { deleteLine, markLine } from "./edit-actions";
-import { replaceImageAlign } from "./media";
-import { wireMediaEdit } from "./media-edit";
+import {
+  findMediaTarget,
+  locateMediaElement,
+  readElementSize,
+  replaceImageAlign,
+  replaceImageIconMode,
+  resetImageSize,
+} from "./media";
+import { selectMediaElement, wireMediaEdit } from "./media-edit";
 import { clipSrcOnLine, convertSelection, mediaClipLine, previewContextItems, selectionHasClip, toggleRecord } from "./media-ui";
 import { closeLocationBar, handleNavKeydown, isNavCompact, jumpToOutlineHeading, openLocationBar, paintNav, toggleNavCompact } from "./nav";
 import {
@@ -376,17 +383,37 @@ rt.previewEl.addEventListener("contextmenu", (event) => {
     }
   }
   const img = target?.closest<HTMLImageElement>("img");
-  if (img) {
-    const src = img.dataset.src || img.getAttribute("src") || "";
-    if (src) {
+  if (img && !img.closest(".task-check, .task-lock, .task-time-icon")) {
+    const mediaTarget = findMediaTarget(rt.previewEl, img);
+    if (mediaTarget.src) {
       event.preventDefault();
-      rt.imageMenuSrc = src;
-      showMenu(event.clientX, event.clientY, [
+      if (rt.designMode) {
+        selectMediaElement(img, true);
+      }
+      rt.imageMenuSrc = mediaTarget.src;
+      rt.imageMenuTarget = mediaTarget;
+      const items: Array<{ label: string; act: string; sep?: boolean }> = [
         { label: rt.t.alignLeft, act: "img-align-left" },
         { label: rt.t.alignCenter, act: "img-align-center" },
         { label: rt.t.alignRight, act: "img-align-right" },
         { label: rt.t.alignDefault, act: "img-align-none" },
-      ]);
+      ];
+      const sz = readElementSize(img);
+      const hasExplicitSize = Boolean(sz.w || sz.h || img.dataset.imgW || img.dataset.imgH);
+      if (mediaTarget.isHeading || hasExplicitSize) {
+        items.push({ label: "", act: "", sep: true });
+      }
+      if (mediaTarget.isHeading) {
+        if (mediaTarget.isIcon) {
+          items.push({ label: rt.t.imgHeaderNormal, act: "img-header-normal" });
+        } else {
+          items.push({ label: rt.t.imgHeaderIcon, act: "img-header-icon" });
+        }
+      }
+      if (hasExplicitSize) {
+        items.push({ label: rt.t.imgResetSize, act: "img-reset-size" });
+      }
+      showMenu(event.clientX, event.clientY, items);
       return;
     }
   }
@@ -1012,20 +1039,38 @@ rt.menuEl.addEventListener("click", (event) => {
     (act === "img-align-left" ||
       act === "img-align-center" ||
       act === "img-align-right" ||
-      act === "img-align-none") &&
+      act === "img-align-none" ||
+      act === "img-header-icon" ||
+      act === "img-header-normal" ||
+      act === "img-reset-size") &&
     rt.imageMenuSrc
   ) {
     const src = rt.imageMenuSrc;
+    const mediaTarget = rt.imageMenuTarget ?? { src };
     rt.imageMenuSrc = null;
-    const align =
-      act === "img-align-left"
-        ? "left"
-        : act === "img-align-center"
-          ? "center"
-          : act === "img-align-right"
-            ? "right"
-            : "";
-    const next = replaceImageAlign(rt.doc.content, src, align);
+    rt.imageMenuTarget = null;
+    let next = rt.doc.content;
+    if (act === "img-header-icon" || act === "img-header-normal") {
+      next = replaceImageIconMode(
+        rt.doc.content,
+        src,
+        act === "img-header-icon" ? "icon" : "normal",
+        Boolean(mediaTarget.isLeadingInHeading),
+        mediaTarget,
+      );
+    } else if (act === "img-reset-size") {
+      next = resetImageSize(rt.doc.content, src, mediaTarget);
+    } else {
+      const align =
+        act === "img-align-left"
+          ? "left"
+          : act === "img-align-center"
+            ? "center"
+            : act === "img-align-right"
+              ? "right"
+              : "";
+      next = replaceImageAlign(rt.doc.content, src, align, mediaTarget);
+    }
     if (next !== rt.doc.content) {
       const pane = previewPane();
       const paneTop = pane.scrollTop;
@@ -1038,6 +1083,10 @@ rt.menuEl.addEventListener("click", (event) => {
         pane.scrollLeft = paneLeft;
         rt.editor.scrollDOM.scrollTop = srcTop;
         rt.editor.scrollDOM.scrollLeft = srcLeft;
+        if (rt.designMode) {
+          const reEl = locateMediaElement(rt.previewEl, mediaTarget, "image");
+          if (reEl) selectMediaElement(reEl, true);
+        }
       };
       void invoke<DocumentDto>("update_content", { content: next }).then((doc) => {
         holdScrollSync();

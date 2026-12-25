@@ -14,6 +14,11 @@ tmdcheck (0.3.0) trixie; urgency=medium
   * Task numbering: do not count nested task sublists under non-task
     list items toward subsequent root task numbering across Preview,
     Kanban, and Agenda
+  * Design mode & images: selectable images with floating zoom-aware
+    resize handle and Delete/Backspace/Arrow support, per-occurrence
+    image sizing/alignment (no cross-sharing across identical src), and
+    heading images supporting auto-sized icons vs normal/explicitly-
+    sized images with context-menu toggle
 
  -- Lenik (谢继雷) <lenik@bodz.net>  Fri, 25 Dec 2026 16:57:20 +0800
 
