@@ -32,7 +32,7 @@ import { deleteLine, markLine } from "./edit-actions";
 import { replaceImageAlign } from "./media";
 import { wireMediaEdit } from "./media-edit";
 import { clipSrcOnLine, convertSelection, mediaClipLine, previewContextItems, selectionHasClip, toggleRecord } from "./media-ui";
-import { handleNavKeydown, paintNav } from "./nav";
+import { closeLocationBar, handleNavKeydown, jumpToOutlineHeading, openLocationBar, paintNav } from "./nav";
 import {
   commitDesignEdit,
   currentPreviewPrefs,
@@ -687,17 +687,64 @@ rt.toolbarEl.addEventListener("contextmenu", (event: Event) => {
 
 rt.statusEl.addEventListener("click", onChromeClick);
 
-rt.crumbsEl.addEventListener("click", (event) => {
-  const button = (event.target as HTMLElement).closest<HTMLElement>("[data-crumb]");
-  const path = button?.dataset.crumb;
-  if (!path) {
+function commitLocationBar(): void {
+  const input = rt.crumbsEl.querySelector<HTMLInputElement>(".crumb-loc-input");
+  const raw = input?.value.trim() ?? "";
+  if (!raw) {
+    closeLocationBar();
     return;
   }
-  const parent = path.slice(0, path.lastIndexOf("/")) || "/";
-  void showCrumbDir(parent);
+  void invoke<DocumentDto>("open_path", { path: raw })
+    .then((next) => {
+      closeLocationBar();
+      applyDoc(next, true);
+    })
+    .catch((err) => showAlert(`${rt.t.openFailed}\n${String(err)}`));
+}
+
+rt.crumbsEl.addEventListener("click", (event) => {
+  const target = event.target as HTMLElement;
+  const locAct = target.closest<HTMLElement>("[data-loc-act]")?.dataset.locAct;
+  if (locAct === "ok") {
+    commitLocationBar();
+    return;
+  }
+  if (locAct === "cancel") {
+    closeLocationBar();
+    return;
+  }
+  if (rt.crumbsEl.dataset.editing === "1") {
+    return;
+  }
+  const button = target.closest<HTMLElement>("[data-crumb]");
+  if (button) {
+    const path = button.dataset.crumb;
+    if (!path) {
+      return;
+    }
+    const parent = path.slice(0, path.lastIndexOf("/")) || "/";
+    void showCrumbDir(parent);
+    return;
+  }
+  if (!target.closest(".crumb-sep")) {
+    hideMenu();
+    openLocationBar();
+  }
 });
 
 rt.crumbsEl.addEventListener("keydown", (event) => {
+  if (rt.crumbsEl.dataset.editing === "1") {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      event.stopPropagation();
+      commitLocationBar();
+    } else if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      closeLocationBar();
+    }
+    return;
+  }
   const crumbs = [...rt.crumbsEl.querySelectorAll<HTMLButtonElement>(".crumb")];
   if (!crumbs.length) return;
   const active = document.activeElement instanceof HTMLButtonElement ? crumbs.indexOf(document.activeElement) : -1;
@@ -731,14 +778,52 @@ rt.navEl.addEventListener("keydown", (event) => {
 
 rt.navEl.addEventListener("click", (event) => {
   const mode = (event.target as HTMLElement).closest<HTMLElement>("[data-nav-mode]")?.dataset.navMode;
-  if (mode === "tree" || mode === "places") {
+  if (mode === "tree" || mode === "places" || mode === "outline") {
     rt.navMode = mode;
+    void paintNav();
+    return;
+  }
+  if ((event.target as HTMLElement).closest("[data-nav-compact]")) {
+    rt.navCompact = !rt.navCompact;
+    try {
+      localStorage.setItem("tmdcheck-nav-compact", rt.navCompact ? "1" : "0");
+    } catch {
+      /* ignore */
+    }
+    void paintNav();
+    return;
+  }
+  if ((event.target as HTMLElement).closest("[data-nav-wrap]")) {
+    rt.navOutlineWrap = !rt.navOutlineWrap;
+    try {
+      localStorage.setItem("tmdcheck-nav-outline-wrap", rt.navOutlineWrap ? "1" : "0");
+    } catch {
+      /* ignore */
+    }
     void paintNav();
     return;
   }
   if ((event.target as HTMLElement).closest("[data-nav-hidden]")) {
     rt.navHidden = !rt.navHidden;
     void paintNav();
+    return;
+  }
+  const outlineToggle = (event.target as HTMLElement).closest<HTMLElement>("[data-outline-toggle]");
+  if (outlineToggle?.dataset.outlineToggle) {
+    event.stopPropagation();
+    const ln = Number(outlineToggle.dataset.outlineToggle);
+    if (ln > 0) {
+      if (rt.navOutlineCollapsed.has(ln)) rt.navOutlineCollapsed.delete(ln);
+      else rt.navOutlineCollapsed.add(ln);
+      void paintNav();
+    }
+    return;
+  }
+  const outlineRow = (event.target as HTMLElement).closest<HTMLElement>("[data-nav-line]");
+  if (outlineRow?.dataset.navLine) {
+    const line = Number(outlineRow.dataset.navLine);
+    const hidx = Number(outlineRow.dataset.navHidx ?? "-1");
+    if (line > 0) jumpToOutlineHeading(line, hidx);
     return;
   }
   const row = (event.target as HTMLElement).closest<HTMLElement>("[data-nav-path]");
@@ -758,6 +843,18 @@ rt.navEl.addEventListener("click", (event) => {
   void invoke<DocumentDto>("open_path", { path })
     .then((next) => applyDoc(next, true))
     .catch((err) => showAlert(`${rt.t.openFailed}\n${String(err)}`));
+});
+
+rt.navBody.addEventListener("contextmenu", (event) => {
+  event.preventDefault();
+  event.stopPropagation();
+  const items: { label: string; act: string; checked?: boolean }[] = [
+    { label: rt.t.navCompact, act: "nav-compact", checked: rt.navCompact },
+  ];
+  if (rt.navMode === "outline") {
+    items.push({ label: rt.t.navWrap, act: "nav-outline-wrap", checked: rt.navOutlineWrap });
+  }
+  showMenu(event.clientX, event.clientY, items);
 });
 
 window.addEventListener("keyup", (event) => {

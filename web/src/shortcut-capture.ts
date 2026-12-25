@@ -1,5 +1,6 @@
 import { applySettings } from "./settings";
 import { rt } from "./state";
+import { formatAccel, IS_MAC } from "./util/dom";
 
 let captureTarget: HTMLInputElement | null = null;
 
@@ -29,7 +30,7 @@ function formatCaptured(event: KeyboardEvent): string | null {
     return null;
   }
   const parts: string[] = [];
-  if (event.metaKey) parts.push("Win");
+  if (event.metaKey) parts.push(IS_MAC ? "Cmd" : "Win");
   if (event.ctrlKey) parts.push("Ctrl");
   if (event.altKey) parts.push("Alt");
   if (event.shiftKey) parts.push("Shift");
@@ -40,7 +41,7 @@ function formatCaptured(event: KeyboardEvent): string | null {
 export function syncShortcutDisplay(name: string, value: string): void {
   const el = document.querySelector<HTMLElement>(`[data-shortcut-display="${name}"]`);
   if (el) {
-    el.textContent = value.trim() || "—";
+    el.textContent = value.trim() ? formatAccel(value.trim()) : "—";
   }
 }
 

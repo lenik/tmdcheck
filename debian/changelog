@@ -10,6 +10,34 @@ tmdcheck (0.2.13) trixie; urgency=medium
   * macOS port: scope glib and gettext-rs to Linux targets with pure-
     Rust/POSIX fallbacks so macOS builds cleanly without Homebrew
     dependencies
+  * Navigation & breadcrumbs: viewport-bounded scrollable breadcrumb
+    menus, skip empty directories, multi-char typeahead, and inline
+    location bar on clicking empty breadcrumb space
+  * Side Bar: rename View/Files to Side Bar submenu (Files Alt+Shift+F,
+    Places Alt+Shift+P, Outline Alt+Shift+H), add Ctrl+B fallback
+    toggle, hierarchical numbered collapsible Outline with tree lines &
+    section icons, footer icon toggles (Compact, Line wrap, Show
+    hidden), horizontal scrolling on Files/Places, and RMB view options
+  * Source editor & fonts: multi-cursor support (Alt+Shift+Up/Down,
+    Esc), list-prefix Tab/Shift+Tab level indentation, aligned Tab
+    spaces, visible whitespace/control chars, Fira Code Light default
+    font with source_font_ligatures preference
+  * Drafts & revert: add debug_mode toggle, default autosave to false,
+    separate user/auto/tmp save counters, memfs-verified tmp saves with
+    .edl undo-history crash recovery, and preserve user-save baseline
+    for Revert
+  * Keyboard Shortcuts dialog & bindings: responsive searchable/sortable
+    table with match highlighting, icon-only key grabber (shortcut-
+    column matching), display-only macOS toggle, Space-to-disable,
+    Ctrl+Shift+Z Redo, separated Insert bullets/tasks/table
+    (Ctrl+Alt+U/T/E), and always-visible Edit/List menu with
+    Alt+Shift+O/U/T
+  * Preview & performance: support HTML <img> in text and headers,
+    float-left section icons with configurable outline/preview icon
+    scales, ordered-list sublist normalization, aligned task
+    indicators/numbers/bullets, zoom viewport sizing for shell and
+    modals, blob-URL media caching (CSP blob:), block-level incremental
+    DOM patching, and debounced content sync
 
  -- Lenik (谢继雷) <lenik@bodz.net>  Mon, 21 Dec 2026 17:33:59 +0800
 

@@ -1019,12 +1019,19 @@ export function isListOrTaskLine(lineNo: number): boolean {
 }
 
 export function hasActiveListOrTask(): boolean {
+  const lines = rt.doc.content.split("\n");
+  if (asMode(rt.doc.mode) === "source" || sourceFocused()) {
+    return isListOrTaskLine(editorLine(rt.editor));
+  }
+  const selNode = window.getSelection()?.anchorNode;
+  const host = selNode instanceof HTMLElement ? selNode : selNode?.parentElement;
+  if (host && rt.previewEl.contains(host)) {
+    const lineNode = host.closest<HTMLElement>("[data-line]");
+    const ln = Number(lineNode?.dataset.line || "0");
+    if (ln >= 1 && ln <= lines.length) return isListOrTaskLine(ln);
+  }
   if (rt.selectedLines.some((ln) => isListOrTaskLine(ln))) return true;
   if (isListOrTaskLine(rt.focusLine)) return true;
-  if (rt.editor) {
-    const ln = rt.editor.state.doc.lineAt(rt.editor.state.selection.main.head).number;
-    if (isListOrTaskLine(ln)) return true;
-  }
   return false;
 }
 
@@ -1036,8 +1043,23 @@ function indentWidth(prefix: string): number {
 
 export async function convertListType(target: "numbers" | "bullets" | "tasks"): Promise<void> {
   const lines = rt.doc.content.split("\n");
+  let seed = 0;
+  if (asMode(rt.doc.mode) === "source" || sourceFocused()) {
+    seed = editorLine(rt.editor);
+  } else {
+    const selNode = window.getSelection()?.anchorNode;
+    const host = selNode instanceof HTMLElement ? selNode : selNode?.parentElement;
+    if (host && rt.previewEl.contains(host)) {
+      const lineNode = host.closest<HTMLElement>("[data-line]");
+      const ln = Number(lineNode?.dataset.line || "0");
+      if (ln >= 1 && ln <= lines.length) seed = ln;
+    }
+  }
   const picked = actionLines().filter((ln) => ln >= 1 && ln <= lines.length);
-  const seed = picked.length > 0 ? picked[0] : Math.max(1, Math.min(lines.length, rt.focusLine || 1));
+  if (!seed) {
+    seed = picked.length > 0 ? picked[0] : Math.max(1, Math.min(lines.length, rt.focusLine || 1));
+  }
+  seed = Math.max(1, Math.min(lines.length, seed));
   const seedMatch = LIST_LINE_RE.exec(lines[seed - 1] ?? "");
 
   const targets = new Set<number>();

@@ -4,7 +4,9 @@ import { rt } from "../state";
 export function hideMenu(): void {
   rt.menuEl.hidden = true;
   rt.menuEl.innerHTML = "";
+  rt.menuEl.style.maxHeight = "";
   delete rt.menuEl.dataset.owner;
+  delete rt.menuEl.dataset.crumbPath;
 }
 
 export function menuIcon(act: string): string {

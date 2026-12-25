@@ -560,6 +560,119 @@ function colorSpanPlugin(md: MarkdownIt): void {
   });
 }
 
+const SAFE_IMG_STYLE_PROPS = new Set([
+  "width",
+  "height",
+  "max-width",
+  "max-height",
+  "vertical-align",
+  "border-radius",
+  "margin",
+  "margin-left",
+  "margin-right",
+  "margin-top",
+  "margin-bottom",
+  "object-fit",
+]);
+
+function sanitizeImgStyle(raw: string): string {
+  const out: string[] = [];
+  for (const part of raw.split(";")) {
+    const idx = part.indexOf(":");
+    if (idx < 0) continue;
+    const prop = part.slice(0, idx).trim().toLowerCase();
+    const val = part.slice(idx + 1).trim();
+    if (!SAFE_IMG_STYLE_PROPS.has(prop)) continue;
+    if (/url\s*\(|expression\s*\(|javascript:/i.test(val)) continue;
+    out.push(`${prop}:${val}`);
+  }
+  return out.join(";");
+}
+
+function parseHtmlImgAttrs(attrStr: string): Record<string, string> {
+  const attrs: Record<string, string> = {};
+  const re = /([a-zA-Z_:][a-zA-Z0-9_.:-]*)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(attrStr))) {
+    const k = m[1].toLowerCase();
+    const v = m[2] ?? m[3] ?? m[4] ?? "";
+    attrs[k] = v;
+  }
+  return attrs;
+}
+
+function htmlImgPlugin(md: MarkdownIt): void {
+  md.core.ruler.after("color_span", "html_img", (state) => {
+    for (let ti = 0; ti < state.tokens.length; ti += 1) {
+      const token = state.tokens[ti];
+      if (token.type !== "inline" || !token.children) continue;
+      const next: typeof token.children = [];
+      for (const child of token.children) {
+        if (child.type !== "text" || !/<img\b/i.test(child.content)) {
+          next.push(child);
+          continue;
+        }
+        const pattern = /<img\s+([^>]*?)\s*\/?>/gi;
+        let cursor = 0;
+        let match: RegExpExecArray | null;
+        while ((match = pattern.exec(child.content))) {
+          const attrs = parseHtmlImgAttrs(match[1]);
+          const src = (attrs.src || "").trim();
+          if (!src || /^(?:javascript|vbscript):/i.test(src)) continue;
+          if (match.index > cursor) {
+            const t = new state.Token("text", "", 0);
+            t.content = child.content.slice(cursor, match.index);
+            next.push(t);
+          }
+          const img = new state.Token("image", "img", 0);
+          img.attrSet("src", src);
+          const alt = attrs.alt ?? "";
+          img.attrSet("alt", alt);
+          const altTok = new state.Token("text", "", 0);
+          altTok.content = alt;
+          img.children = [altTok];
+          if (attrs.title) img.attrSet("title", attrs.title);
+          if (attrs.width && SAFE_CSS_DIM_RE.test(attrs.width)) img.attrSet("width", attrs.width);
+          if (attrs.height && SAFE_CSS_DIM_RE.test(attrs.height)) img.attrSet("height", attrs.height);
+          if (attrs.class) img.attrJoin("class", attrs.class);
+          if (attrs.id) img.attrSet("id", attrs.id);
+          if (attrs.style) {
+            const safe = sanitizeImgStyle(attrs.style);
+            if (safe) img.attrSet("style", safe);
+          }
+          next.push(img);
+          cursor = match.index + match[0].length;
+        }
+        if (cursor < child.content.length) {
+          const tail = new state.Token("text", "", 0);
+          tail.content = child.content.slice(cursor);
+          next.push(tail);
+        }
+      }
+      token.children = next;
+
+      // Leading image before heading text is treated as a section icon
+      if (ti > 0 && state.tokens[ti - 1]?.type === "heading_open" && token.children.length > 0) {
+        let firstNonWs = -1;
+        for (let ci = 0; ci < token.children.length; ci += 1) {
+          const c = token.children[ci];
+          if (c.type === "text" && !c.content.trim()) continue;
+          firstNonWs = ci;
+          break;
+        }
+        if (firstNonWs >= 0 && token.children[firstNonWs].type === "image") {
+          const hasAfterText = token.children
+            .slice(firstNonWs + 1)
+            .some((c) => c.type !== "text" || c.content.trim().length > 0);
+          if (hasAfterText) {
+            token.children[firstNonWs].attrJoin("class", "section-icon");
+          }
+        }
+      }
+    }
+  });
+}
+
 function wikiLinkPlugin(md: MarkdownIt): void {
   md.core.ruler.after("inline", "tmd_wiki_links", (state) => {
     for (const token of state.tokens) {
@@ -869,6 +982,7 @@ const md = new MarkdownIt({
   .use(mediaPlugin)
   .use(underlinePlugin)
   .use(colorSpanPlugin)
+  .use(htmlImgPlugin)
   .use(wikiLinkPlugin)
   .use(mathPlugin)
   .use(inlineExtPlugin)
@@ -877,12 +991,64 @@ const md = new MarkdownIt({
   .use(fencePlugin)
   .use(imagePlugin);
 
+function normalizeOrderedSublists(source: string): string {
+  const lines = source.split("\n");
+  const stack: { rawIndent: number; targetIndent: number; markerWidth: number }[] = [];
+  let inFence: string | null = null;
+  let changed = false;
+  for (let i = 0; i < lines.length; i += 1) {
+    const line = lines[i];
+    const fence = line.match(/^\s*(`{3,}|~{3,})/);
+    if (fence) {
+      const ch = fence[1][0];
+      if (!inFence) inFence = ch;
+      else if (inFence === ch) inFence = null;
+      continue;
+    }
+    if (inFence) continue;
+    if (!line.trim()) {
+      continue;
+    }
+    const m = line.match(/^([ \t]*)((?:\d+[.)]|[-+*])[ \t]+)(.*)$/);
+    if (!m) {
+      let lead = 0;
+      for (const ch of line) {
+        if (ch === " ") lead += 1;
+        else if (ch === "\t") lead += 4;
+        else break;
+      }
+      while (stack.length > 0 && lead <= stack[stack.length - 1].rawIndent) {
+        stack.pop();
+      }
+      continue;
+    }
+    let rawIndent = 0;
+    for (const ch of m[1]) rawIndent += ch === "\t" ? 4 : 1;
+    while (stack.length > 0 && rawIndent <= stack[stack.length - 1].rawIndent) {
+      stack.pop();
+    }
+    const parent = stack[stack.length - 1];
+    let targetIndent = rawIndent;
+    if (parent) {
+      const minChild = parent.targetIndent + parent.markerWidth;
+      if (targetIndent < minChild) {
+        const extra = minChild - targetIndent;
+        lines[i] = " ".repeat(extra) + line;
+        targetIndent = minChild;
+        changed = true;
+      }
+    }
+    stack.push({ rawIndent, targetIndent, markerWidth: m[2].length });
+  }
+  return changed ? lines.join("\n") : source;
+}
+
 export function renderPreview(source: string, ext = true, prefs: PreviewRenderPrefs = {}): string {
   if (!source.trim()) {
     return "";
   }
   md.set({ breaks: Boolean(prefs.preserveWhitespace) });
-  return md.render(source, { ext, prefs, _eqNum: 0 });
+  return md.render(normalizeOrderedSublists(source), { ext, prefs, _eqNum: 0 });
 }
 
 export function decoratePreviewMedia(root: ParentNode): void {

@@ -212,16 +212,7 @@ function insertTaskNumber(li: HTMLElement, label: string, widthCh: number): void
   span.contentEditable = "false";
   span.style.minWidth = `${widthCh}ch`;
   span.textContent = label;
-  const p = li.querySelector<HTMLElement>(":scope > p");
-  if (p) {
-    const checkInP = p.querySelector<HTMLElement>(":scope > .task-check");
-    if (checkInP) {
-      checkInP.insertAdjacentElement("afterend", span);
-    } else {
-      p.prepend(span);
-    }
-    return;
-  }
+  li.style.setProperty("--task-num-w", `${widthCh}ch`);
   const check = li.querySelector<HTMLElement>(":scope > .task-check");
   if (check) {
     check.insertAdjacentElement("afterend", span);
@@ -235,33 +226,43 @@ function numberTaskList(
   mode: "source" | "sequence",
   prefix: string,
   startNum: number,
+  restartNested = true,
 ): number {
-  const items = [...list.children].filter(
-    (c): c is HTMLElement => c instanceof HTMLElement && c.classList.contains("task-item"),
+  const directLis = [...list.children].filter(
+    (c): c is HTMLElement => c instanceof HTMLElement && c.tagName === "LI",
   );
-  if (!items.length) return startNum;
-
-  const ordered =
+  const taskItems = directLis.filter((li) => li.classList.contains("task-item"));
+  const orderedTasks =
     mode === "source"
-      ? [...items].sort((a, b) => Number(a.dataset.line || 0) - Number(b.dataset.line || 0))
-      : items;
+      ? [...taskItems].sort((a, b) => Number(a.dataset.line || 0) - Number(b.dataset.line || 0))
+      : taskItems;
 
-  const labels = ordered.map((_, idx) => `${prefix}${startNum + idx}.`);
-  const widthCh = Math.max(...labels.map((l) => l.length));
+  const taskRank = new Map<HTMLElement, number>();
+  orderedTasks.forEach((li, idx) => taskRank.set(li, startNum + idx));
+  const widthCh = orderedTasks.length
+    ? Math.max(...orderedTasks.map((_, idx) => `${prefix}${startNum + idx}.`.length))
+    : 0;
 
-  ordered.forEach((li, idx) => {
-    const numStr = `${prefix}${startNum + idx}`;
-    insertTaskNumber(li, `${numStr}.`, widthCh);
-    // Nested task lists ALWAYS restart at 1 within their parent item (e.g. 5.1., 5.1.1.)
+  let next = startNum + orderedTasks.length;
+  for (const li of directLis) {
     const childLists = [...li.children].filter(
       (c): c is HTMLElement => c instanceof HTMLElement && (c.tagName === "UL" || c.tagName === "OL"),
     );
-    for (const childList of childLists) {
-      numberTaskList(childList, mode, `${numStr}.`, 1);
+    const rank = taskRank.get(li);
+    if (rank !== undefined) {
+      const numStr = `${prefix}${rank}`;
+      insertTaskNumber(li, `${numStr}.`, widthCh);
+      for (const childList of childLists) {
+        numberTaskList(childList, mode, `${numStr}.`, 1, true);
+      }
+    } else {
+      for (const childList of childLists) {
+        next = numberTaskList(childList, mode, prefix, restartNested ? 1 : next, restartNested);
+      }
     }
-  });
+  }
 
-  return startNum + ordered.length;
+  return next;
 }
 
 function applyTaskNumbering(
@@ -270,6 +271,7 @@ function applyTaskNumbering(
   restartPerList: boolean,
 ): void {
   root.querySelectorAll(".task-num").forEach((el) => el.remove());
+  root.querySelectorAll<HTMLElement>("li.task-item").forEach((li) => li.style.removeProperty("--task-num-w"));
   if (mode === "none") return;
 
   // Root lists are those not nested inside another <li>
@@ -279,11 +281,9 @@ function applyTaskNumbering(
 
   let nextRoot = 1;
   for (const list of rootLists) {
-    const hasTasks = [...list.children].some(
-      (c) => c instanceof HTMLElement && c.classList.contains("task-item"),
-    );
-    if (!hasTasks) continue;
+    const hasAnyTask = Boolean(list.querySelector("li.task-item"));
+    if (!hasAnyTask) continue;
     const start = restartPerList ? 1 : nextRoot;
-    nextRoot = numberTaskList(list, mode, "", start);
+    nextRoot = numberTaskList(list, mode, "", start, restartPerList);
   }
 }

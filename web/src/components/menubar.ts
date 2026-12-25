@@ -17,7 +17,7 @@ import {
   hasActiveListOrTask,
 } from "../edit-actions";
 import { convertSelection, showMediaMenu, toggleRecord, toolAnchor } from "../media-ui";
-import { fileIcon, navChildren, toggleNav } from "../nav";
+import { fileIcon, focusNavRow, navChildren, paintNav, toggleNav } from "../nav";
 import { exportPdfDoc, exportStandaloneHtml, printDoc } from "../print";
 import { openAgendaModal } from "../agenda";
 import { openCommandPalette } from "../command-palette";
@@ -34,7 +34,7 @@ import { rt } from "../state";
 import { editTable, type TableAct } from "../table";
 import { openTemplatesModal } from "../templates";
 import type { DocumentDto, MenuItem } from "../types";
-import { escHtml } from "../util/dom";
+import { escHtml, formatAccel } from "../util/dom";
 import { hideMenu, menuIcon } from "./context-menu";
 import { hidePick, showPick } from "./grid-picker";
 
@@ -132,20 +132,16 @@ export function menuItems(id: string): MenuItem[] {
       { label: rt.t.paste, act: "paste", accel: "Ctrl+V" },
       { label: "", act: "", sep: true },
       { label: rt.t.deleteItem, act: "delete", accel: "Ctrl+D" },
-      ...(hasActiveListOrTask()
-        ? [
-            { label: "", act: "", sep: true },
-            {
-              label: rt.t.listMenu,
-              act: "list-type",
-              submenu: [
-                { label: rt.t.listNumbers, act: "list-numbers" },
-                { label: rt.t.listBullets, act: "list-bullets" },
-                { label: rt.t.listTasks, act: "list-tasks" },
-              ],
-            },
-          ]
-        : []),
+      { label: "", act: "", sep: true },
+      {
+        label: rt.t.listMenu,
+        act: "list-type",
+        submenu: [
+          { label: rt.t.listNumbers, act: "list-numbers", accel: "Alt+Shift+O", disabled: !hasActiveListOrTask() },
+          { label: rt.t.listBullets, act: "list-bullets", accel: "Alt+Shift+U", disabled: !hasActiveListOrTask() },
+          { label: rt.t.listTasks, act: "list-tasks", accel: "Alt+Shift+T", disabled: !hasActiveListOrTask() },
+        ],
+      },
       { label: "", act: "", sep: true },
       { label: rt.t.settings, act: "settings", accel: "Ctrl+," },
     ];
@@ -156,7 +152,8 @@ export function menuItems(id: string): MenuItem[] {
       { label: rt.t.insertTemplate, act: "insert-template" },
       { label: rt.t.insertList, act: "insert-list", accel: "Ctrl+Alt+O" },
       { label: rt.t.insertBullets, act: "insert-bullets", accel: "Ctrl+Alt+U" },
-      { label: rt.t.insertTable, act: "insert-table", accel: "Ctrl+Alt+T" },
+      { label: rt.t.insertTasks, act: "insert-tasks", accel: "Ctrl+Alt+T" },
+      { label: rt.t.insertTable, act: "insert-table", accel: "Ctrl+Alt+E" },
       { label: "", act: "", sep: true },
       { label: rt.t.insertImage, act: "insert-image", accel: "Ctrl+Alt+I" },
       { label: rt.t.insertVideo, act: "insert-video", accel: "Ctrl+Alt+V" },
@@ -264,7 +261,15 @@ export function menuItems(id: string): MenuItem[] {
         ],
       },
       { label: "", act: "", sep: true },
-      { label: rt.t.navigator, act: "nav", accel: "Ctrl+L", checked: rt.navOpen },
+      {
+        label: rt.t.navigator,
+        act: "nav-menu",
+        submenu: [
+          { label: rt.t.navTree, act: "nav-files", accel: "Alt+Shift+F", checked: rt.navOpen && rt.navMode === "tree" },
+          { label: rt.t.navPlaces, act: "nav-places", accel: "Alt+Shift+P", checked: rt.navOpen && rt.navMode === "places" },
+          { label: rt.t.navOutline, act: "nav-outline", accel: "Alt+Shift+H", checked: rt.navOpen && rt.navMode === "outline" },
+        ],
+      },
       { label: `${rt.t.knowledgeGraph}…`, act: "knowledge-graph", accel: "Ctrl+Alt+G" },
       { label: rt.t.gitInlineBlame, act: "toggle-git-blame", checked: isGitBlameEnabled() },
       { label: rt.t.showMenu, act: "toggle-menubar", accel: "F10", checked: Boolean(rt.doc.settings.show_menubar) },
@@ -299,11 +304,48 @@ export function paintMenubar(): void {
 
 let crumbDirCurrent = "";
 let crumbIndex = 0;
+let crumbPrefix = "";
+let crumbPrefixAt = 0;
+
+function commonPrefixLen(a: string, b: string): number {
+  const lim = Math.min(a.length, b.length);
+  let i = 0;
+  while (i < lim && a[i] === b[i]) i += 1;
+  return i;
+}
+
+function findCrumbMatch(names: string[], prefix: string): number {
+  if (!names.length) return -1;
+  const exact = names.findIndex((n) => n.startsWith(prefix));
+  if (exact >= 0) return exact;
+  let bestIdx = 0;
+  let bestPref = -1;
+  for (let i = 0; i < names.length; i += 1) {
+    const p = commonPrefixLen(names[i], prefix);
+    if (p > bestPref) {
+      bestPref = p;
+      bestIdx = i;
+    }
+  }
+  if (bestPref > 0) {
+    let closest = bestIdx;
+    for (let i = 0; i < names.length; i += 1) {
+      if (commonPrefixLen(names[i], prefix) !== bestPref) continue;
+      if (names[i] >= prefix) return i;
+      closest = i;
+    }
+    return closest;
+  }
+  const ge = names.findIndex((n) => n >= prefix);
+  return ge >= 0 ? ge : names.length - 1;
+}
 
 export async function showCrumbDir(path: string, focusPopup = true): Promise<void> {
   crumbDirCurrent = path;
   crumbIndex = 0;
-  const entries = await navChildren(path);
+  crumbPrefix = "";
+  crumbPrefixAt = 0;
+  const entries = await navChildren(path, true);
   rt.menuEl.hidden = false;
   rt.menuEl.dataset.owner = "crumb";
   rt.menuEl.dataset.crumbPath = path;
@@ -317,8 +359,11 @@ export async function showCrumbDir(path: string, focusPopup = true): Promise<voi
     .join("");
   const anchor = rt.crumbsEl.querySelector<HTMLElement>(`[data-crumb="${CSS.escape(path)}"]`) ?? rt.crumbsEl;
   const rect = anchor.getBoundingClientRect();
+  const top = rect.bottom + 2;
+  rt.menuEl.style.maxHeight = `${Math.max(120, Math.floor(window.innerHeight - top - 8))}px`;
+  rt.menuEl.scrollTop = 0;
   rt.menuEl.style.left = `${Math.max(8, Math.min(rect.left, window.innerWidth - rt.menuEl.offsetWidth - 8))}px`;
-  rt.menuEl.style.top = `${rect.bottom + 2}px`;
+  rt.menuEl.style.top = `${top}px`;
   if (focusPopup) {
     rt.menuEl.querySelector<HTMLButtonElement>("button")?.focus();
   }
@@ -336,21 +381,29 @@ export function handleCrumbPopupKey(event: KeyboardEvent): boolean {
   };
   if (event.key === "ArrowDown") {
     event.preventDefault();
+    event.stopPropagation();
+    crumbPrefix = "";
     setActive((crumbIndex + 1) % buttons.length);
     return true;
   }
   if (event.key === "ArrowUp") {
     event.preventDefault();
+    event.stopPropagation();
+    crumbPrefix = "";
     setActive((crumbIndex - 1 + buttons.length) % buttons.length);
     return true;
   }
   if (event.key === "Home") {
     event.preventDefault();
+    event.stopPropagation();
+    crumbPrefix = "";
     setActive(0);
     return true;
   }
   if (event.key === "End") {
     event.preventDefault();
+    event.stopPropagation();
+    crumbPrefix = "";
     setActive(buttons.length - 1);
     return true;
   }
@@ -358,42 +411,64 @@ export function handleCrumbPopupKey(event: KeyboardEvent): boolean {
     const btn = buttons[crumbIndex];
     if (btn?.dataset.crumbDir === "1" && btn.dataset.crumbOpen) {
       event.preventDefault();
+      event.stopPropagation();
       void showCrumbDir(btn.dataset.crumbOpen, true);
       return true;
     }
     return false;
   }
+  if (event.key === "Backspace" && crumbPrefix.length > 0 && Date.now() - crumbPrefixAt <= 1200) {
+    event.preventDefault();
+    event.stopPropagation();
+    crumbPrefix = crumbPrefix.slice(0, -1);
+    crumbPrefixAt = Date.now();
+    if (crumbPrefix.length > 0) {
+      const names = buttons.map((b) => (b.textContent || "").trim().replace(/\/$/, "").toLowerCase());
+      const hit = findCrumbMatch(names, crumbPrefix);
+      if (hit >= 0) setActive(hit);
+    }
+    return true;
+  }
   if (event.key === "ArrowLeft" || event.key === "Backspace") {
     if (crumbDirCurrent && crumbDirCurrent !== "/") {
       event.preventDefault();
+      event.stopPropagation();
       const parent = crumbDirCurrent.slice(0, crumbDirCurrent.lastIndexOf("/")) || "/";
       void showCrumbDir(parent, true);
       return true;
     }
     return false;
   }
-  if (event.key === "Enter" || event.key === " ") {
+  if (event.key === "Enter" || (event.key === " " && crumbPrefix.length === 0)) {
     event.preventDefault();
+    event.stopPropagation();
+    crumbPrefix = "";
     buttons[crumbIndex]?.click();
     return true;
   }
   if (event.key === "Escape") {
     event.preventDefault();
+    event.stopPropagation();
+    crumbPrefix = "";
     hideMenu();
     rt.crumbsEl.querySelector<HTMLButtonElement>(".crumb")?.focus();
     return true;
   }
   if (!event.ctrlKey && !event.metaKey && !event.altKey && event.key.length === 1) {
-    const ch = event.key.toLowerCase();
-    for (let step = 1; step <= buttons.length; step += 1) {
-      const i = (crumbIndex + step) % buttons.length;
-      const name = (buttons[i].textContent || "").trim().toLowerCase();
-      if (name.startsWith(ch)) {
-        event.preventDefault();
-        setActive(i);
-        return true;
-      }
+    event.preventDefault();
+    event.stopPropagation();
+    const now = Date.now();
+    if (now - crumbPrefixAt > 1200) {
+      crumbPrefix = "";
     }
+    crumbPrefixAt = now;
+    crumbPrefix += event.key.toLowerCase();
+    const names = buttons.map((b) => (b.textContent || "").trim().replace(/\/$/, "").toLowerCase());
+    const hit = findCrumbMatch(names, crumbPrefix);
+    if (hit >= 0) {
+      setActive(hit);
+    }
+    return true;
   }
   return false;
 }
@@ -403,6 +478,8 @@ export function isSubmenuAct(act: string | undefined): boolean {
     act === "recents" ||
     act === "demo" ||
     act === "export-sync" ||
+    act === "list-type" ||
+    act === "nav-menu" ||
     act === "crypto-menu" ||
     act === "task-priority" ||
     act === "display-schedule" ||
@@ -413,7 +490,8 @@ export function isSubmenuAct(act: string | undefined): boolean {
 }
 
 function submenuRoot(act: string): string {
-  if (act === "display-schedule") return "view";
+  if (act === "list-type") return "edit";
+  if (act === "display-schedule" || act === "nav-menu") return "view";
   if (act === "task-order" || act === "task-group" || act === "task-numbering" || act === "crypto-menu" || act === "task-priority") return "task";
   return "file";
 }
@@ -484,7 +562,7 @@ export function showAppMenu(id: string): void {
         item.checked !== undefined
           ? `<span class="menu-check">${item.checked ? "✓" : ""}</span>`
           : `<span class="menu-icon">${menuIcon(item.act)}</span>`;
-      const more = item.submenu ? `<span class="accel">▸</span>` : `<span class="accel">${item.accel ?? ""}</span>`;
+      const more = item.submenu ? `<span class="accel">▸</span>` : `<span class="accel">${escHtml(formatAccel(item.accel ?? ""))}</span>`;
       const dis = item.disabled ? " disabled" : "";
       return `<button type="button" class="${(checked + active).trim()}" data-app-menu="${item.act}"${dis}>${lead}<span>${escHtml(item.label)}</span>${more}</button>`;
     })
@@ -530,7 +608,7 @@ export function moveMenu(delta: number): void {
 
 export function runMenuAct(act: string): void {
   hideAppMenu();
-  if (act !== "insert-list" && act !== "insert-bullets" && act !== "insert-table") {
+  if (act !== "insert-list" && act !== "insert-bullets" && act !== "insert-tasks" && act !== "insert-table") {
     hidePick();
   }
   if (isSubmenuAct(act)) {
@@ -548,15 +626,15 @@ export function runMenuAct(act: string): void {
     return;
   }
   if (act === "list-numbers") {
-    void convertListType("numbers");
+    if (hasActiveListOrTask()) void convertListType("numbers");
     return;
   }
   if (act === "list-bullets") {
-    void convertListType("bullets");
+    if (hasActiveListOrTask()) void convertListType("bullets");
     return;
   }
   if (act === "list-tasks") {
-    void convertListType("tasks");
+    if (hasActiveListOrTask()) void convertListType("tasks");
     return;
   }
   if (act === "new" || act === "new-tab") void onNew();
@@ -677,6 +755,36 @@ export function runMenuAct(act: string): void {
     }
   }
   if (act === "nav") toggleNav();
+  if (act === "nav-files" || act === "nav-places" || act === "nav-outline") {
+    const nextMode = act === "nav-files" ? "tree" : act === "nav-places" ? "places" : "outline";
+    if (rt.navOpen && rt.navMode === nextMode) {
+      rt.navOpen = false;
+      void paintNav();
+    } else {
+      rt.navOpen = true;
+      rt.navMode = nextMode;
+      void paintNav().then(() => focusNavRow());
+    }
+    return;
+  }
+  if (act === "nav-compact") {
+    rt.navCompact = !rt.navCompact;
+    try {
+      localStorage.setItem("tmdcheck-nav-compact", rt.navCompact ? "1" : "0");
+    } catch {
+      /* ignore */
+    }
+    void paintNav();
+  }
+  if (act === "nav-outline-wrap") {
+    rt.navOutlineWrap = !rt.navOutlineWrap;
+    try {
+      localStorage.setItem("tmdcheck-nav-outline-wrap", rt.navOutlineWrap ? "1" : "0");
+    } catch {
+      /* ignore */
+    }
+    void paintNav();
+  }
   if (act === "toggle-menubar") {
     void invoke<DocumentDto>("save_settings", { patch: { show_menubar: !rt.doc.settings.show_menubar } }).then((next) => applyDoc(next, false));
   }
@@ -713,9 +821,9 @@ export function runMenuAct(act: string): void {
   if (act === "paste") void pasteBefore();
   if (act === "media") rt.mediaInput.click();
   if (act === "insert-task") void insertSnippet("- [ ] item\n");
-  if (act === "insert-list" || act === "insert-bullets" || act === "insert-table") {
-    const anchor = toolAnchor(act) ?? rt.menubar;
-    showPick(anchor, act === "insert-table" ? "table" : act === "insert-bullets" ? "bullets" : "list");
+  if (act === "insert-list" || act === "insert-bullets" || act === "insert-tasks" || act === "insert-table") {
+    const anchor = toolAnchor(act === "insert-tasks" ? "insert-bullets" : act) ?? rt.menubar;
+    showPick(anchor, act === "insert-table" ? "table" : act === "insert-tasks" ? "tasks" : act === "insert-bullets" ? "bullets" : "list");
   }
   if (act === "insert-image") rt.imageInput.click();
   if (act === "insert-media") {

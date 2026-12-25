@@ -207,7 +207,10 @@
 
 .modal {
   position: fixed;
-  inset: 0;
+  top: 0;
+  left: 0;
+  width: var(--app-vw, 100vw);
+  height: var(--app-vh, 100vh);
   z-index: 30;
   display: grid;
   place-items: center;

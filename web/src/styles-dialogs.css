@@ -946,3 +946,16 @@ input, textarea, .cm-editor, .cm-content, .cm-line,
   font-size: 13px;
 }
 
+.debug-info {
+  margin-top: 8px;
+  padding: 6px 8px;
+  border: 1px dashed var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--muted);
+  font-family: ui-monospace, monospace;
+  font-size: 11px;
+  line-height: 1.35;
+  word-break: break-all;
+}
+

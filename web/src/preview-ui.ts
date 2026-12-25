@@ -1,3 +1,4 @@
+import { refreshOutlineIfVisible } from "./nav";
 import { invoke } from "@tauri-apps/api/core";
 import { openColorDialog } from "./color-dialog";
 import { beginRename, moveTab, paintTabs, switchTab } from "./components/tabs";
@@ -213,8 +214,9 @@ export function toggleTypewriterMode(): void {
         sourceTabSize: Math.max(1, Math.min(16, Number(s.source_tab_size) || 4)),
         sourceIndentSize: Math.max(1, Math.min(16, Number(s.source_indent_size) || 4)),
         sourceTabAsSpaces: s.source_tab_as_spaces !== false,
-        sourceFontFamily: resolveSourceFontFamily(s.source_font_family ?? "PT Mono", sourceFontFallbacksOf(s)),
+        sourceFontFamily: resolveSourceFontFamily(s.source_font_family ?? "Fira Code Light", sourceFontFallbacksOf(s)),
         sourceFontSize: s.source_font_size || "14px",
+        sourceFontLigatures: s.source_font_ligatures !== false,
         autoPairBrackets: s.auto_pair_brackets !== false,
         autoPairMarkdown: s.auto_pair_markdown !== false,
         spellCheck: Boolean(s.spell_check),
@@ -327,7 +329,20 @@ export function paintStatus(): void {
   rt.tasksEl.textContent =
     counts.total > 0 ? fmt(rt.t.tasks, { done: counts.done, total: counts.total }) : "";
   const saves = rt.doc.save_count ?? 0;
-  rt.stateEl.textContent = `${rt.doc.dirty ? rt.t.unsaved : rt.t.saved} (${saves})`;
+  const userSaves = rt.doc.user_save_count ?? saves;
+  const autoSaves = rt.doc.auto_save_count ?? 0;
+  const tmpSaves = rt.doc.tmp_save_count ?? 0;
+  const debug = Boolean(rt.doc.settings.debug_mode);
+  const stateLabel = rt.doc.dirty ? rt.t.unsaved : rt.t.saved;
+  if (debug) {
+    const memTag = rt.doc.tmp_fs_available === false ? " [no memfs]" : "";
+    rt.stateEl.textContent = `${stateLabel} (${saves} | u:${userSaves} a:${autoSaves} t:${tmpSaves}${memTag})`;
+    const tmpPath = rt.doc.tmp_draft_path || "none";
+    rt.stateEl.title = `tab#${rt.doc.tab_id} | mode=${rt.doc.mode} | autosave=${rt.doc.settings.autosave} | can_revert=${Boolean(rt.doc.can_revert)} | user=${userSaves}, auto=${autoSaves}, tmp=${tmpSaves} | memfs=${Boolean(rt.doc.tmp_fs_available)} | tmp=${tmpPath}`;
+  } else {
+    rt.stateEl.textContent = `${stateLabel} (${saves})`;
+    rt.stateEl.title = `User: ${userSaves}, Auto: ${autoSaves}, Tmp: ${tmpSaves}`;
+  }
   rt.stateEl.className = rt.doc.dirty ? "dirty" : "";
   const saveBtn = document.querySelector<HTMLButtonElement>('[data-act="save"]');
   if (saveBtn) saveBtn.disabled = !rt.doc.dirty;
@@ -342,20 +357,137 @@ export function paintStatus(): void {
   }
 }
 
-export async function hydrateMedia(): Promise<void> {
-  const images = rt.previewEl.querySelectorAll<HTMLImageElement | HTMLMediaElement>("img,video,audio,source");
-  for (const el of images) {
+const mediaUrlCache = new Map<string, string>();
+const mediaUrlPending = new Map<string, Promise<string>>();
+
+function dataUrlToBlobUrl(dataUrl: string): string {
+  if (!dataUrl.startsWith("data:")) return dataUrl;
+  const comma = dataUrl.indexOf(",");
+  if (comma < 0) return dataUrl;
+  const meta = dataUrl.slice(5, comma);
+  const body = dataUrl.slice(comma + 1);
+  const mime = meta.split(";")[0] || "application/octet-stream";
+  const isBase64 = meta.includes(";base64");
+  try {
+    const bytes = isBase64
+      ? Uint8Array.from(atob(body), (c) => c.charCodeAt(0))
+      : new TextEncoder().encode(decodeURIComponent(body));
+    return URL.createObjectURL(new Blob([bytes], { type: mime }));
+  } catch {
+    return dataUrl;
+  }
+}
+
+export function resolveMediaDataUrl(decoded: string): Promise<string> {
+  const key = `${rt.doc.path || ""}::${decoded}`;
+  const cached = mediaUrlCache.get(key);
+  if (cached) return Promise.resolve(cached);
+  const pending = mediaUrlPending.get(key);
+  if (pending) return pending;
+  const p = invoke<string>("media_data_url", { src: decoded })
+    .then((dataUrl) => {
+      const blobUrl = dataUrlToBlobUrl(dataUrl);
+      mediaUrlCache.set(key, blobUrl);
+      mediaUrlPending.delete(key);
+      return blobUrl;
+    })
+    .catch((err) => {
+      mediaUrlPending.delete(key);
+      throw err;
+    });
+  mediaUrlPending.set(key, p);
+  return p;
+}
+
+function applyCachedMediaSync(root: ParentNode): boolean {
+  let hasUncached = false;
+  root.querySelectorAll<HTMLImageElement | HTMLMediaElement>("img,video,audio,source").forEach((el) => {
     const src = el.getAttribute("src");
-    if (!src || src.startsWith("data:") || src.startsWith("http")) {
+    if (!src || src.startsWith("data:") || src.startsWith("blob:") || src.startsWith("http")) {
+      return;
+    }
+    const decoded = decodeURIComponent(src);
+    el.setAttribute("data-src", decoded);
+    const cached = mediaUrlCache.get(`${rt.doc.path || ""}::${decoded}`);
+    if (cached) {
+      el.setAttribute("src", cached);
+    } else {
+      hasUncached = true;
+    }
+  });
+  return hasUncached;
+}
+
+function patchDomChildren(live: Element, next: Element): void {
+  const liveNodes = [...live.childNodes];
+  const nextNodes = [...next.childNodes];
+  const max = Math.max(liveNodes.length, nextNodes.length);
+  for (let i = 0; i < max; i += 1) {
+    const cur = liveNodes[i];
+    const target = nextNodes[i];
+    if (!target) {
+      cur?.remove();
       continue;
     }
-    try {
-      const decoded = decodeURIComponent(src);
-      el.setAttribute("data-src", decoded);
-      el.setAttribute("src", await invoke<string>("media_data_url", { src: decoded }));
-    } catch {
-      /* leave the original src */
+    if (!cur) {
+      live.appendChild(target);
+      continue;
     }
+    if (cur.nodeType === target.nodeType) {
+      if (cur.nodeType === Node.TEXT_NODE) {
+        if (cur.textContent !== target.textContent) {
+          cur.textContent = target.textContent;
+        }
+        continue;
+      }
+      if (cur instanceof HTMLElement && target instanceof HTMLElement && cur.tagName === target.tagName) {
+        if (cur.outerHTML === target.outerHTML) {
+          continue;
+        }
+        if (cur.tagName === "UL" || cur.tagName === "OL" || cur.tagName === "LI") {
+          for (const attr of [...cur.attributes]) {
+            if (!target.hasAttribute(attr.name)) cur.removeAttribute(attr.name);
+          }
+          for (const attr of [...target.attributes]) {
+            if (cur.getAttribute(attr.name) !== attr.value) cur.setAttribute(attr.name, attr.value);
+          }
+          patchDomChildren(cur, target);
+          continue;
+        }
+      }
+    }
+    live.replaceChild(target, cur);
+  }
+}
+
+export async function hydrateMedia(): Promise<void> {
+  const images = rt.previewEl.querySelectorAll<HTMLImageElement | HTMLMediaElement>("img,video,audio,source");
+  const tasks: Promise<void>[] = [];
+  for (const el of images) {
+    const src = el.getAttribute("src");
+    if (!src || src.startsWith("data:") || src.startsWith("blob:") || src.startsWith("http")) {
+      continue;
+    }
+    const decoded = decodeURIComponent(src);
+    el.setAttribute("data-src", decoded);
+    const key = `${rt.doc.path || ""}::${decoded}`;
+    const cached = mediaUrlCache.get(key);
+    if (cached) {
+      el.setAttribute("src", cached);
+      continue;
+    }
+    tasks.push(
+      resolveMediaDataUrl(decoded)
+        .then((url) => {
+          el.setAttribute("src", url);
+        })
+        .catch(() => {
+          /* leave the original src */
+        }),
+    );
+  }
+  if (tasks.length) {
+    await Promise.all(tasks);
   }
   decoratePreviewMedia(rt.previewEl);
   paintMediaHandles();
@@ -528,9 +660,30 @@ export function restoreDesignCaret(line: number): void {
   rt.previewEl.focus();
 }
 
+let zoomResizeWired = false;
+
 export function applyZoom(): void {
   rt.workspace.style.zoom = "";
+  document.documentElement.style.setProperty("--app-zoom", String(rt.zoom));
   document.body.style.zoom = String(rt.zoom);
+  const vw = `${Math.floor(window.innerWidth / rt.zoom)}px`;
+  const vh = `${Math.floor(window.innerHeight / rt.zoom)}px`;
+  const isDefault = Math.abs(rt.zoom - 1) < 0.001;
+  document.documentElement.style.setProperty("--app-vw", isDefault ? "100vw" : vw);
+  document.documentElement.style.setProperty("--app-vh", isDefault ? "100vh" : vh);
+  const shell = document.getElementById("shell");
+  if (shell) {
+    shell.style.width = isDefault ? "" : vw;
+    shell.style.height = isDefault ? "" : vh;
+  }
+  if (!zoomResizeWired) {
+    zoomResizeWired = true;
+    window.addEventListener("resize", () => {
+      if (Math.abs(rt.zoom - 1) >= 0.001) {
+        applyZoom();
+      }
+    });
+  }
 }
 
 export function previewHasFocus(): boolean {
@@ -662,12 +815,24 @@ export function paintPreview(force = false): void {
   if (!force && previewHasFocus()) {
     return;
   }
+  if (!force && asMode(rt.doc.mode) === "source") {
+    return;
+  }
   const pane = previewPane();
   const previewTop = pane.scrollTop;
   const html = renderPreview(rt.doc.content, extensionsEnabled(), currentPreviewPrefs());
   rt.taskOrder = (rt.doc.settings.task_order || "default") as typeof rt.taskOrder;
   rt.taskGroup = (rt.doc.settings.task_group || "none") as typeof rt.taskGroup;
-  rt.previewEl.innerHTML = html || `<p class="empty">${rt.t.emptyPreview}</p>`;
+
+  const staging = document.createElement("div");
+  staging.innerHTML = html || `<p class="empty">${rt.t.emptyPreview}</p>`;
+  decorateFoldsAndAnchors(staging);
+  organizePreviewTasks(staging);
+  const hasUncachedMedia = applyCachedMediaSync(staging);
+  decoratePreviewMedia(staging);
+
+  patchDomChildren(rt.previewEl, staging);
+
   rt.previewEl.classList.toggle("hide-done", rt.doc.settings.show_done === false);
   rt.previewEl.classList.toggle("hide-closed", rt.doc.settings.show_closed === false);
   rt.previewEl.classList.toggle("hide-private", rt.doc.settings.show_hidden === false);
@@ -681,6 +846,14 @@ export function paintPreview(force = false): void {
   rt.previewEl.style.tabSize = String(rt.doc.settings.tab_size || "4").trim() || "4";
   rt.previewEl.style.setProperty("--task-spacing", taskSpacingCss(rt.doc.settings.task_spacing || "4px"));
   rt.previewEl.style.setProperty("--task-indent", indentCss(rt.doc.settings.indent || "4em"));
+  document.documentElement.style.setProperty(
+    "--outline-icon-scale",
+    String(rt.doc.settings.outline_icon_scale ?? 1.0),
+  );
+  document.documentElement.style.setProperty(
+    "--preview-section-icon-scale",
+    String(rt.doc.settings.preview_section_icon_scale ?? 1.0),
+  );
   paintStateStyles();
   const lines = taskLines();
   rt.selectedLines = rt.selectedLines.filter((line) => lines.includes(line));
@@ -691,16 +864,21 @@ export function paintPreview(force = false): void {
   holdScrollSync();
   pane.scrollTop = previewTop;
   paintDesign();
-  decorateFoldsAndAnchors(rt.previewEl);
-  organizePreviewTasks(rt.previewEl);
   alignScheduleColumns(rt.previewEl);
   paintStatus();
-  void hydrateMedia();
+  if (hasUncachedMedia) {
+    void hydrateMedia();
+  } else {
+    paintMediaHandles();
+  }
 }
 
 export function schedulePreview(): void {
   window.clearTimeout(rt.previewTimer);
-  rt.previewTimer = window.setTimeout(paintPreview, 60);
+  rt.previewTimer = window.setTimeout(() => {
+    paintPreview();
+    refreshOutlineIfVisible();
+  }, 120);
 }
 
 export function moveTableCell(back: boolean): boolean {
@@ -1069,7 +1247,7 @@ export function handlePreviewKey(event: KeyboardEvent): boolean {
   }
   const k = event.key.toLowerCase();
   if (meta && !event.altKey && !event.shiftKey && k === "z") { event.preventDefault(); void undoEdit(); return true; }
-  if (meta && !event.altKey && !event.shiftKey && k === "y") { event.preventDefault(); void redoEdit(); return true; }
+  if (meta && !event.altKey && ((event.shiftKey && k === "z") || (!event.shiftKey && k === "y"))) { event.preventDefault(); void redoEdit(); return true; }
   if (meta && !event.altKey && !event.shiftKey && k === "d") { event.preventDefault(); void deleteLine(); return true; }
   if (meta && !event.altKey && !event.shiftKey && k === "c") { event.preventDefault(); void copySelection(false); return true; }
   if (meta && !event.altKey && !event.shiftKey && k === "x") { event.preventDefault(); void copySelection(true); return true; }

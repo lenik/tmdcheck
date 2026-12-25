@@ -338,10 +338,17 @@ window.addEventListener(
   true,
 );
 
+window.addEventListener(
+  "keydown",
+  (event) => {
+    if (handleCrumbPopupKey(event)) {
+      return;
+    }
+  },
+  true,
+);
+
 window.addEventListener("keydown", (event) => {
-  if (handleCrumbPopupKey(event)) {
-    return;
-  }
   if (!rt.pickEl.hidden && rt.pickKind) {
     if (event.key === "ArrowRight") {
       event.preventDefault();
@@ -425,7 +432,40 @@ window.addEventListener("keydown", (event) => {
       return;
     }
   }
-  if (event.altKey && !event.ctrlKey && !event.metaKey) {
+  if (event.altKey && event.shiftKey && !event.ctrlKey && !event.metaKey) {
+    const key = event.code.startsWith("Key") && event.code.length === 4 ? event.code.slice(3).toLowerCase() : event.key.toLowerCase();
+    if (key === "o") {
+      event.preventDefault();
+      runMenuAct("list-numbers");
+      return;
+    }
+    if (key === "u") {
+      event.preventDefault();
+      runMenuAct("list-bullets");
+      return;
+    }
+    if (key === "t") {
+      event.preventDefault();
+      runMenuAct("list-tasks");
+      return;
+    }
+    if (key === "f") {
+      event.preventDefault();
+      runMenuAct("nav-files");
+      return;
+    }
+    if (key === "p") {
+      event.preventDefault();
+      runMenuAct("nav-places");
+      return;
+    }
+    if (key === "h") {
+      event.preventDefault();
+      runMenuAct("nav-outline");
+      return;
+    }
+  }
+  if (event.altKey && !event.shiftKey && !event.ctrlKey && !event.metaKey) {
     const key = event.key.toLowerCase();
     const root = menuRoots().find((item) => item.access.toLowerCase() === key);
     if (root) {
@@ -459,7 +499,7 @@ window.addEventListener("keydown", (event) => {
     runMenuAct("toggle-menubar");
     return;
   }
-  if (event.key === "F11") {
+  if (event.key === "F11" || (event.ctrlKey && event.metaKey && !event.altKey && !event.shiftKey && event.key.toLowerCase() === "f")) {
     event.preventDefault();
     void invoke<boolean>("window_toggle_fullscreen").then((on) => {
       document.body.classList.toggle("editor-fullscreen", on);
@@ -523,18 +563,38 @@ window.addEventListener("keydown", (event) => {
     searchNext(event.shiftKey);
     return;
   }
-  if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === "l") {
-    event.preventDefault();
-    toggleNav();
-    return;
-  }
   if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && ["b", "i", "u"].includes(event.key.toLowerCase())) {
     const active = document.activeElement as HTMLElement | null;
     const inField = active && (active.tagName === "INPUT" || active.tagName === "TEXTAREA");
+    const key = event.key.toLowerCase();
     if (!inField && rt.settingsEl.hidden && !rt.openMenu) {
+      if (key === "b") {
+        const mode = asMode(rt.doc.mode);
+        const inNav = Boolean(active && rt.navEl.contains(active));
+        const hasPreviewSel = Boolean(
+          window.getSelection()?.toString().trim() &&
+            rt.previewEl.contains(window.getSelection()?.anchorNode ?? null),
+        );
+        const hasTaskTarget =
+          !inNav &&
+          (rt.selectedLines.length > 0 ||
+            (rt.focusLine > 0 && Boolean(rt.previewEl.querySelector(`.task-item[data-line="${rt.focusLine}"]`))));
+        const boldSupported =
+          mode === "source" ||
+          sourceFocused() ||
+          (rt.designMode && !inNav) ||
+          hasPreviewSel ||
+          hasTaskTarget;
+        event.preventDefault();
+        if (boldSupported) {
+          formatSelection("bold");
+        } else {
+          toggleNav();
+        }
+        return;
+      }
       event.preventDefault();
-      const key = event.key.toLowerCase();
-      formatSelection(key === "b" ? "bold" : key === "i" ? "italic" : "underline");
+      formatSelection(key === "i" ? "italic" : "underline");
       return;
     }
   }
@@ -598,13 +658,16 @@ window.addEventListener("keydown", (event) => {
     return;
   }
   const key = event.code.startsWith("Key") && event.code.length === 4 ? event.code.slice(3).toLowerCase() : event.key.toLowerCase();
-  if (event.altKey && (key === "o" || key === "l")) {
+  if (event.altKey && key === "o") {
     event.preventDefault();
     insertPick("list", 1, 3);
-  } else if (event.altKey && (key === "u" || key === "b")) {
+  } else if (event.altKey && key === "u") {
     event.preventDefault();
     insertPick("bullets", 1, 3);
-  } else if (event.altKey && (key === "t" || key === "e")) {
+  } else if (event.altKey && key === "t") {
+    event.preventDefault();
+    insertPick("tasks", 1, 3);
+  } else if (event.altKey && key === "e") {
     event.preventDefault();
     runMenuAct("insert-table");
   } else if (event.altKey && key === "i") {
@@ -734,7 +797,7 @@ window.addEventListener("keydown", (event) => {
     event.preventDefault();
     rt.zoom = 1;
     applyZoom();
-  } else if (key === "l") {
+  } else if (key === "l" && false) {
     event.preventDefault();
     toggleNav();
   } else if (key === ",") {
@@ -751,7 +814,7 @@ window.addEventListener("keydown", (event) => {
   } else if (!event.shiftKey && key === "z" && !(event.target instanceof HTMLElement && event.target.closest(".cm-editor"))) {
     event.preventDefault();
     void undoEdit();
-  } else if (!event.shiftKey && key === "y" && !(event.target instanceof HTMLElement && event.target.closest(".cm-editor"))) {
+  } else if (((event.shiftKey && key === "z") || (!event.shiftKey && key === "y")) && !(event.target instanceof HTMLElement && event.target.closest(".cm-editor"))) {
     event.preventDefault();
     void redoEdit();
   }

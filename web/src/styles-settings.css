@@ -243,8 +243,8 @@
 
 .dialog {
   min-width: 320px;
-  max-width: min(560px, calc(100vw - 32px));
-  max-height: calc(100vh - 32px);
+  max-width: min(560px, calc(var(--app-vw, 100vw) - 32px));
+  max-height: calc(var(--app-vh, 100vh) - 32px);
   overflow: auto;
   padding: 16px;
   border-radius: 8px;
