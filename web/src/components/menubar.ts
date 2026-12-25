@@ -17,7 +17,7 @@ import {
   hasActiveListOrTask,
 } from "../edit-actions";
 import { convertSelection, showMediaMenu, toggleRecord, toolAnchor } from "../media-ui";
-import { fileIcon, focusNavRow, navChildren, paintNav, toggleNav } from "../nav";
+import { fileIcon, focusNavRow, navChildren, paintNav, toggleNav, toggleNavCompact } from "../nav";
 import { exportPdfDoc, exportStandaloneHtml, printDoc } from "../print";
 import { openAgendaModal } from "../agenda";
 import { openCommandPalette } from "../command-palette";
@@ -768,13 +768,7 @@ export function runMenuAct(act: string): void {
     return;
   }
   if (act === "nav-compact") {
-    rt.navCompact = !rt.navCompact;
-    try {
-      localStorage.setItem("tmdcheck-nav-compact", rt.navCompact ? "1" : "0");
-    } catch {
-      /* ignore */
-    }
-    void paintNav();
+    toggleNavCompact();
   }
   if (act === "nav-outline-wrap") {
     rt.navOutlineWrap = !rt.navOutlineWrap;

@@ -32,7 +32,7 @@ import { deleteLine, markLine } from "./edit-actions";
 import { replaceImageAlign } from "./media";
 import { wireMediaEdit } from "./media-edit";
 import { clipSrcOnLine, convertSelection, mediaClipLine, previewContextItems, selectionHasClip, toggleRecord } from "./media-ui";
-import { closeLocationBar, handleNavKeydown, jumpToOutlineHeading, openLocationBar, paintNav } from "./nav";
+import { closeLocationBar, handleNavKeydown, isNavCompact, jumpToOutlineHeading, openLocationBar, paintNav, toggleNavCompact } from "./nav";
 import {
   commitDesignEdit,
   currentPreviewPrefs,
@@ -784,13 +784,7 @@ rt.navEl.addEventListener("click", (event) => {
     return;
   }
   if ((event.target as HTMLElement).closest("[data-nav-compact]")) {
-    rt.navCompact = !rt.navCompact;
-    try {
-      localStorage.setItem("tmdcheck-nav-compact", rt.navCompact ? "1" : "0");
-    } catch {
-      /* ignore */
-    }
-    void paintNav();
+    toggleNavCompact();
     return;
   }
   if ((event.target as HTMLElement).closest("[data-nav-wrap]")) {
@@ -849,7 +843,7 @@ rt.navBody.addEventListener("contextmenu", (event) => {
   event.preventDefault();
   event.stopPropagation();
   const items: { label: string; act: string; checked?: boolean }[] = [
-    { label: rt.t.navCompact, act: "nav-compact", checked: rt.navCompact },
+    { label: rt.t.navCompact, act: "nav-compact", checked: isNavCompact() },
   ];
   if (rt.navMode === "outline") {
     items.push({ label: rt.t.navWrap, act: "nav-outline-wrap", checked: rt.navOutlineWrap });

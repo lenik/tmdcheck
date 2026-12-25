@@ -1,4 +1,5 @@
-import { refreshOutlineIfVisible } from "./nav";
+import { computeMinimalTextDiff, diffDocAst, renderableBlocks } from "./doc-ast";
+import { getDocAst, refreshOutlineIfVisible } from "./nav";
 import { invoke } from "@tauri-apps/api/core";
 import { openColorDialog } from "./color-dialog";
 import { beginRename, moveTab, paintTabs, switchTab } from "./components/tabs";
@@ -27,7 +28,7 @@ import { fmt } from "./i18n";
 import { indentCss, lineHeightCss, taskSpacingCss } from "./indent";
 import { alignScheduleColumns, decorateFoldsAndAnchors } from "./preview-enhance";
 import { organizePreviewTasks, type TaskGroup, type TaskOrder } from "./task-organize";
-import { countTasks, decoratePreviewMedia, previewToMarkdown, renderPreview, type PreviewRenderPrefs } from "./preview";
+import { countTasks, decoratePreviewMedia, previewToMarkdown, renderPreview, renderPreviewBlock, type PreviewRenderPrefs } from "./preview";
 import { resolveSchedStyle, SCHED_KINDS } from "./schedule";
 import { asMode, holdScrollSync, isMarkdownDoc, previewPane, revealPreviewLine } from "./scroll-sync";
 import { openSearchDialog } from "./search-dialog";
@@ -723,15 +724,25 @@ export function commitDesignEdit(): void {
   if (next === rt.doc.content) {
     return;
   }
-  rememberEdit(rt.doc.content);
+  const prevContent = rt.doc.content;
+  rememberEdit(prevContent);
   rt.doc.content = next;
   rt.doc.dirty = true;
+  const nextAst = getDocAst(next);
+  rt.renderedAst = nextAst;
+  rt.renderedBlockNodes = [];
+  refreshOutlineIfVisible();
   const pane = previewPane();
   const paneTop = pane.scrollTop;
   const paneLeft = pane.scrollLeft;
   holdScrollSync();
   rt.applyingRemote = true;
-  setEditorDoc(rt.editor, next);
+  const textDiff = computeMinimalTextDiff(rt.editor.state.doc.toString(), next);
+  if (textDiff) {
+    rt.editor.dispatch({ changes: textDiff });
+  } else {
+    setEditorDoc(rt.editor, next);
+  }
   rt.applyingRemote = false;
   resyncPreviewLines(next);
   const caret = previewCaretLocation();
@@ -811,6 +822,77 @@ export function extensionsEnabled(path = rt.doc.path): boolean {
   return true;
 }
 
+const REF_DEF_RE = /^\s*\[[^\]]+\]:\s+\S/m;
+
+function shiftNodeDataLines(nodes: Node[], delta: number): void {
+  if (!delta) return;
+  const bump = (el: HTMLElement) => {
+    const ln = el.getAttribute("data-line");
+    if (ln && /^\d+$/.test(ln)) el.setAttribute("data-line", String(Number(ln) + delta));
+    const end = el.getAttribute("data-line-end");
+    if (end && /^\d+$/.test(end)) el.setAttribute("data-line-end", String(Number(end) + delta));
+  };
+  for (const n of nodes) {
+    if (!(n instanceof HTMLElement)) continue;
+    bump(n);
+    n.querySelectorAll<HTMLElement>("[data-line], [data-line-end]").forEach(bump);
+  }
+}
+
+function buildAstBlockNodes(
+  raw: string,
+  startLine: number,
+  ext: boolean,
+  prefs: PreviewRenderPrefs,
+): { nodes: Node[]; hasUncached: boolean } {
+  const box = document.createElement("div");
+  box.innerHTML = renderPreviewBlock(raw, startLine, ext, prefs);
+  decorateFoldsAndAnchors(box);
+  const hasUncached = applyCachedMediaSync(box);
+  decoratePreviewMedia(box);
+  return { nodes: [...box.childNodes], hasUncached };
+}
+
+function renderFullPreviewDom(
+  ext: boolean,
+  prefs: PreviewRenderPrefs,
+): { hasUncached: boolean; ast: ReturnType<typeof getDocAst>; blockNodes: Node[][] } {
+  const ast = getDocAst(rt.doc.content);
+  const blocks = renderableBlocks(ast);
+  const canTrackBlocks =
+    blocks.length > 0 &&
+    rt.taskOrder === "default" &&
+    rt.taskGroup === "none" &&
+    !REF_DEF_RE.test(ast.source);
+
+  if (canTrackBlocks) {
+    const staging = document.createElement("div");
+    const blockNodes: Node[][] = [];
+    let hasUncached = false;
+    for (const b of blocks) {
+      const built = buildAstBlockNodes(b.raw, b.startLine, ext, prefs);
+      if (built.hasUncached) hasUncached = true;
+      for (const n of built.nodes) staging.appendChild(n);
+      blockNodes.push(built.nodes);
+    }
+    organizePreviewTasks(staging);
+    // Replace live DOM cleanly (or patch if previous existed)
+    rt.previewEl.replaceChildren(...staging.childNodes);
+    // Re-collect live node references per block (staging children were moved into previewEl)
+    return { hasUncached, ast, blockNodes };
+  }
+
+  const html = renderPreview(rt.doc.content, ext, prefs);
+  const staging = document.createElement("div");
+  staging.innerHTML = html || `<p class="empty">${rt.t.emptyPreview}</p>`;
+  decorateFoldsAndAnchors(staging);
+  organizePreviewTasks(staging);
+  const hasUncached = applyCachedMediaSync(staging);
+  decoratePreviewMedia(staging);
+  patchDomChildren(rt.previewEl, staging);
+  return { hasUncached, ast, blockNodes: [] };
+}
+
 export function paintPreview(force = false): void {
   if (!force && previewHasFocus()) {
     return;
@@ -820,18 +902,102 @@ export function paintPreview(force = false): void {
   }
   const pane = previewPane();
   const previewTop = pane.scrollTop;
-  const html = renderPreview(rt.doc.content, extensionsEnabled(), currentPreviewPrefs());
+  const ext = extensionsEnabled();
+  const prefs = currentPreviewPrefs();
   rt.taskOrder = (rt.doc.settings.task_order || "default") as typeof rt.taskOrder;
   rt.taskGroup = (rt.doc.settings.task_group || "none") as typeof rt.taskGroup;
 
-  const staging = document.createElement("div");
-  staging.innerHTML = html || `<p class="empty">${rt.t.emptyPreview}</p>`;
-  decorateFoldsAndAnchors(staging);
-  organizePreviewTasks(staging);
-  const hasUncachedMedia = applyCachedMediaSync(staging);
-  decoratePreviewMedia(staging);
+  const prefsKey = JSON.stringify({
+    path: rt.doc.path,
+    ext,
+    prefs,
+    order: rt.taskOrder,
+    group: rt.taskGroup,
+    num: rt.doc.settings.task_numbering || "source",
+    numRestart: Boolean(rt.doc.settings.task_numbering_restart),
+  });
 
-  patchDomChildren(rt.previewEl, staging);
+  const nextAst = getDocAst(rt.doc.content);
+  const nextBlocks = renderableBlocks(nextAst);
+  const canIncremental =
+    !force &&
+    prefsKey === rt.renderedPrefsKey &&
+    rt.renderedAst !== null &&
+    rt.renderedBlockNodes.length > 0 &&
+    nextBlocks.length > 0 &&
+    rt.taskOrder === "default" &&
+    rt.taskGroup === "none" &&
+    !REF_DEF_RE.test(nextAst.source) &&
+    !REF_DEF_RE.test(rt.renderedAst.source);
+
+  let hasUncachedMedia = false;
+
+  if (canIncremental) {
+    const diff = diffDocAst(rt.renderedAst, nextAst);
+    if (diff.changed) {
+      const prevGroups = rt.renderedBlockNodes;
+      const nextGroups: Node[][] = new Array(nextBlocks.length);
+      let cursorRef: Node | null = rt.previewEl.firstChild;
+
+      const advancePast = (nodes: Node[]) => {
+        const last = nodes[nodes.length - 1];
+        if (last && last.parentNode === rt.previewEl) {
+          cursorRef = last.nextSibling;
+        }
+      };
+
+      for (const patch of diff.patches) {
+        if (patch.op === "keep") {
+          const kept = prevGroups[patch.prevIndex] ?? [];
+          if (patch.lineDelta !== 0) {
+            shiftNodeDataLines(kept, patch.lineDelta);
+          }
+          nextGroups[patch.nextIndex] = kept;
+          advancePast(kept);
+        } else if (patch.op === "remove") {
+          const oldNodes = prevGroups[patch.prevIndex] ?? [];
+          advancePast(oldNodes);
+          for (const n of oldNodes) {
+            if (n.parentNode === rt.previewEl) n.parentNode.removeChild(n);
+          }
+        } else if (patch.op === "update") {
+          const oldNodes = prevGroups[patch.prevIndex] ?? [];
+          const built = buildAstBlockNodes(patch.block.raw, patch.block.startLine, ext, prefs);
+          if (built.hasUncached) hasUncachedMedia = true;
+          const firstOld = oldNodes.find((n) => n.parentNode === rt.previewEl) ?? cursorRef;
+          const anchor = firstOld;
+          for (const n of built.nodes) {
+            rt.previewEl.insertBefore(n, anchor);
+          }
+          advancePast(oldNodes);
+          for (const n of oldNodes) {
+            if (n.parentNode === rt.previewEl) n.parentNode.removeChild(n);
+          }
+          nextGroups[patch.nextIndex] = built.nodes;
+          if (!oldNodes.length) advancePast(built.nodes);
+        } else if (patch.op === "insert") {
+          const built = buildAstBlockNodes(patch.block.raw, patch.block.startLine, ext, prefs);
+          if (built.hasUncached) hasUncachedMedia = true;
+          for (const n of built.nodes) {
+            rt.previewEl.insertBefore(n, cursorRef);
+          }
+          nextGroups[patch.nextIndex] = built.nodes;
+        }
+      }
+
+      rt.renderedAst = nextAst;
+      rt.renderedBlockNodes = nextGroups;
+      if (diff.tasksChanged) {
+        organizePreviewTasks(rt.previewEl);
+      }
+    }
+  } else {
+    const full = renderFullPreviewDom(ext, prefs);
+    hasUncachedMedia = full.hasUncached;
+    rt.renderedAst = full.ast;
+    rt.renderedBlockNodes = full.blockNodes;
+    rt.renderedPrefsKey = prefsKey;
+  }
 
   rt.previewEl.classList.toggle("hide-done", rt.doc.settings.show_done === false);
   rt.previewEl.classList.toggle("hide-closed", rt.doc.settings.show_closed === false);

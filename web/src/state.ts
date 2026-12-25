@@ -1,4 +1,5 @@
 import type { EditorView } from "@codemirror/view";
+import type { DocAst } from "./doc-ast";
 import { messages, type Locale } from "./i18n";
 import { type TaskMark } from "./preview";
 import type { TaskGroup, TaskOrder } from "./task-organize";
@@ -53,9 +54,18 @@ export const rt = {
   designMode: false,
   navOpen: false,
   navMode: "tree" as "tree" | "places" | "outline",
-  navCompact: safeStorageGet("tmdcheck-nav-compact") === "1",
+  navCompact: {
+    tree: (safeStorageGet("tmdcheck-nav-compact-tree") ?? safeStorageGet("tmdcheck-nav-compact")) === "1",
+    places: (safeStorageGet("tmdcheck-nav-compact-places") ?? safeStorageGet("tmdcheck-nav-compact")) === "1",
+    outline: (safeStorageGet("tmdcheck-nav-compact-outline") ?? safeStorageGet("tmdcheck-nav-compact")) === "1",
+  } as Record<"tree" | "places" | "outline", boolean>,
   navOutlineWrap: safeStorageGet("tmdcheck-nav-outline-wrap") !== "0",
   navOutlineCollapsed: new Set<number>(),
+  outlineHeadingsHash: -1,
+  docAst: null as DocAst | null,
+  renderedAst: null as DocAst | null,
+  renderedBlockNodes: [] as Node[][],
+  renderedPrefsKey: "",
   navHidden: false,
   navExpanded: new Set<string>(),
   projectRoot: "",

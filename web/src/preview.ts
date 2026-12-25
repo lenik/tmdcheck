@@ -1051,6 +1051,22 @@ export function renderPreview(source: string, ext = true, prefs: PreviewRenderPr
   return md.render(normalizeOrderedSublists(source), { ext, prefs, _eqNum: 0 });
 }
 
+export function renderPreviewBlock(
+  blockRaw: string,
+  startLine: number,
+  ext = true,
+  prefs: PreviewRenderPrefs = {},
+): string {
+  if (!blockRaw.trim()) return "";
+  md.set({ breaks: Boolean(prefs.preserveWhitespace) });
+  const html = md.render(normalizeOrderedSublists(blockRaw), { ext, prefs, _eqNum: 0 });
+  const delta = startLine - 1;
+  if (delta === 0) return html;
+  return html.replace(/\bdata-line(-end)?="(\d+)"/g, (_m, end, num) => {
+    return `data-line${end || ""}="${Number(num) + delta}"`;
+  });
+}
+
 export function decoratePreviewMedia(root: ParentNode): void {
   root.querySelectorAll<HTMLElement>("img,video").forEach((el) => {
     const size = readElementSize(el);

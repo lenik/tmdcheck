@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import { parseDocAst, type AstHeadingInfo } from "./doc-ast";
 import { icons } from "./icons";
 import { rt } from "./state";
 import type { DirEntry, PlaceEntry } from "./types";
@@ -127,51 +128,34 @@ export function expandToCurrent(): void {
   }
 }
 
-export type OutlineHeading = { level: number; text: string; line: number; iconSrc?: string };
+export type OutlineHeading = AstHeadingInfo;
+
+export function isNavCompact(mode: "tree" | "places" | "outline" = rt.navMode): boolean {
+  return Boolean(rt.navCompact[mode]);
+}
+
+export function toggleNavCompact(mode: "tree" | "places" | "outline" = rt.navMode): void {
+  rt.navCompact[mode] = !rt.navCompact[mode];
+  try {
+    localStorage.setItem(`tmdcheck-nav-compact-${mode}`, rt.navCompact[mode] ? "1" : "0");
+  } catch {
+    /* ignore */
+  }
+  void paintNav();
+}
+
+export function getDocAst(content = rt.doc.content): NonNullable<typeof rt.docAst> {
+  if (rt.docAst && rt.docAst.source === content) {
+    return rt.docAst;
+  }
+  rt.docAst = parseDocAst(content);
+  return rt.docAst;
+}
 
 const outlineIconCache = new Map<string, string>();
 
-function extractLeadingHeadingIcon(rawText: string): { iconSrc?: string; text: string } {
-  const mdImg = rawText.match(/^!\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)(?:\{[^}]*\})?\s+(.*)$/);
-  if (mdImg && mdImg[2].trim()) {
-    return { iconSrc: mdImg[1].trim(), text: mdImg[2].trim() };
-  }
-  const htmlImg = rawText.match(/^<img\s+([^>]*?)\s*\/?>\s*(.+)$/i);
-  if (htmlImg && htmlImg[2].trim()) {
-    const srcMatch = htmlImg[1].match(/\bsrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/i);
-    const src = (srcMatch?.[1] ?? srcMatch?.[2] ?? srcMatch?.[3] ?? "").trim();
-    if (src && !/^(?:javascript|vbscript):/i.test(src)) {
-      return { iconSrc: src, text: htmlImg[2].trim() };
-    }
-  }
-  return { text: rawText.trim() };
-}
-
 export function parseOutlineHeadings(content: string): OutlineHeading[] {
-  const lines = content.split(/\r?\n/);
-  const out: OutlineHeading[] = [];
-  let inFence: string | null = null;
-  for (let i = 0; i < lines.length; i += 1) {
-    const raw = lines[i];
-    const fence = raw.match(/^\s*(`{3,}|~{3,})/);
-    if (fence) {
-      const marker = fence[1][0];
-      if (!inFence) inFence = marker;
-      else if (inFence === marker) inFence = null;
-      continue;
-    }
-    if (inFence) continue;
-    const m = raw.match(/^\s*(#{1,6})\s+(.+?)(?:\s+#+\s*)?$/);
-    if (m) {
-      const { iconSrc, text } = extractLeadingHeadingIcon(m[2].trim());
-      const cleanText = text
-        .replace(/<img\s+[^>]*\/?>/gi, "")
-        .replace(/!\[([^\]]*)\]\([^)]+\)(?:\{[^}]*\})?/g, "$1")
-        .trim();
-      out.push({ level: m[1].length, text: cleanText || text, line: i + 1, iconSrc });
-    }
-  }
-  return out;
+  return getDocAst(content).headings;
 }
 
 export type OutlineNode = OutlineHeading & {
@@ -205,7 +189,11 @@ function buildOutlineTree(headings: OutlineHeading[]): OutlineNode[] {
   return roots;
 }
 
-function renderOutlineNodes(nodes: OutlineNode[]): string {
+function renderOutlineNodes(
+  nodes: OutlineNode[],
+  levelsWithIcon: Set<number>,
+  levelNumWidth: Map<number, number>,
+): string {
   return nodes
     .map((node) => {
       const hasChildren = node.children.length > 0;
@@ -214,11 +202,15 @@ function renderOutlineNodes(nodes: OutlineNode[]): string {
       const cached = node.iconSrc ? outlineIconCache.get(`${rt.doc.path || ""}::${node.iconSrc}`) : undefined;
       const iconHtml = node.iconSrc
         ? `<img class="nav-outline-icon" src="${escHtml(cached || node.iconSrc)}" data-icon-src="${escHtml(node.iconSrc)}" alt="" />`
-        : "";
-      const row = `<button type="button" class="nav-row nav-outline-row" role="treeitem"${hasChildren ? ` aria-expanded="${collapsed ? "false" : "true"}"` : ""} data-nav-line="${node.line}" data-nav-hidx="${node.hidx}" data-nav-depth="${node.depth}" data-nav-has-children="${hasChildren ? "1" : "0"}"><span class="nav-twist"${hasChildren ? ` data-outline-toggle="${node.line}"` : ""}>${twist}</span>${iconHtml}<span class="nav-outline-num">${escHtml(node.num)}</span><span class="nav-label">${escHtml(node.text)}</span></button>`;
+        : levelsWithIcon.has(node.level)
+          ? `<span class="nav-outline-icon nav-outline-icon-spacer" aria-hidden="true"></span>`
+          : "";
+      const numW = levelNumWidth.get(node.level) ?? 0;
+      const numStyle = numW > 0 ? ` style="min-width:${numW}ch"` : "";
+      const row = `<button type="button" class="nav-row nav-outline-row" role="treeitem"${hasChildren ? ` aria-expanded="${collapsed ? "false" : "true"}"` : ""} data-nav-line="${node.line}" data-nav-hidx="${node.hidx}" data-nav-depth="${node.depth}" data-nav-has-children="${hasChildren ? "1" : "0"}"><span class="nav-twist"${hasChildren ? ` data-outline-toggle="${node.line}"` : ""}>${twist}</span>${iconHtml}<span class="nav-outline-num"${numStyle}>${escHtml(node.num)}</span><span class="nav-label">${escHtml(node.text)}</span></button>`;
       const childrenHtml =
         hasChildren && !collapsed
-          ? `<div class="nav-outline-children">${renderOutlineNodes(node.children)}</div>`
+          ? `<div class="nav-outline-children">${renderOutlineNodes(node.children, levelsWithIcon, levelNumWidth)}</div>`
           : "";
       return `<div class="nav-outline-node">${row}${childrenHtml}</div>`;
     })
@@ -280,7 +272,9 @@ export function jumpToOutlineHeading(line: number, headingIndex?: number): void 
 }
 
 export function refreshOutlineIfVisible(): void {
-  if (rt.navOpen && rt.navMode === "outline") {
+  if (!rt.navOpen || rt.navMode !== "outline") return;
+  const ast = getDocAst(rt.doc.content);
+  if (ast.headingsHash !== rt.outlineHeadingsHash) {
     void paintNav();
   }
 }
@@ -311,17 +305,18 @@ export async function paintNav(): Promise<void> {
   compactBtn.setAttribute("aria-label", rt.t.navCompact);
   wrapBtn.setAttribute("aria-label", rt.t.navWrap);
   hiddenBtn.setAttribute("aria-label", rt.t.navHidden);
+  const compact = isNavCompact();
   treeBtn.classList.toggle("active", rt.navMode === "tree");
   placesBtn.classList.toggle("active", rt.navMode === "places");
   outlineBtn.classList.toggle("active", rt.navMode === "outline");
-  compactBtn.classList.toggle("active", rt.navCompact);
+  compactBtn.classList.toggle("active", compact);
   wrapBtn.classList.toggle("active", rt.navOutlineWrap);
   hiddenBtn.classList.toggle("active", rt.navHidden);
   wrapBtn.hidden = rt.navMode !== "outline";
   hiddenBtn.hidden = rt.navMode === "outline";
   rt.navBody.classList.toggle("nav-mode-outline", rt.navMode === "outline");
   rt.navBody.classList.toggle("nav-outline-wrap", rt.navOutlineWrap);
-  rt.navBody.classList.toggle("nav-compact", rt.navCompact);
+  rt.navBody.classList.toggle("nav-compact", compact);
   const current = rt.doc.path;
   const follow = current !== rt.navSyncPath;
   if (follow) {
@@ -340,9 +335,21 @@ export async function paintNav(): Promise<void> {
   }
   const rows: string[] = [];
   if (rt.navMode === "outline") {
-    const headings = parseOutlineHeadings(rt.doc.content);
-    const tree = buildOutlineTree(headings);
-    rows.push(`<div class="nav-outline-root">${renderOutlineNodes(tree)}</div>`);
+    const ast = getDocAst(rt.doc.content);
+    rt.outlineHeadingsHash = ast.headingsHash;
+    const tree = buildOutlineTree(ast.headings);
+    const levelsWithIcon = new Set<number>();
+    const levelNumWidth = new Map<number, number>();
+    const scanLevels = (nodes: OutlineNode[]) => {
+      for (const n of nodes) {
+        if (n.iconSrc) levelsWithIcon.add(n.level);
+        const cur = levelNumWidth.get(n.level) ?? 0;
+        if (n.num.length > cur) levelNumWidth.set(n.level, n.num.length);
+        if (n.children.length) scanLevels(n.children);
+      }
+    };
+    scanLevels(tree);
+    rows.push(`<div class="nav-outline-root">${renderOutlineNodes(tree, levelsWithIcon, levelNumWidth)}</div>`);
   } else if (rt.navMode === "tree") {
     const root = (await invoke<string>("project_root").catch(() => "")) || (current ? current.slice(0, current.lastIndexOf("/")) || "/" : "/");
     rt.projectRoot = root;

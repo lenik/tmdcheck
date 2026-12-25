@@ -376,15 +376,21 @@ body.editor-fullscreen .main-col {
   font-size: 11px;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
+  text-align: right;
 }
 
 .nav-outline-icon {
-  height: calc(var(--outline-icon-size, 1.15em) * var(--outline-icon-scale, 1));
-  width: calc(var(--outline-icon-size, 1.15em) * var(--outline-icon-scale, 1));
+  height: calc(var(--outline-icon-size, 1.3em) * var(--outline-icon-scale, 1));
+  width: calc(var(--outline-icon-size, 1.3em) * var(--outline-icon-scale, 1));
   flex: 0 0 auto;
   object-fit: cover;
   border-radius: var(--outline-icon-radius, 3px);
   display: block;
+}
+
+.nav-outline-icon-spacer {
+  visibility: hidden;
+  pointer-events: none;
 }
 
 .nav-tree.nav-compact .nav-outline-icon {

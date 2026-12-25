@@ -1,3 +1,19 @@
+tmdcheck (0.3.0) trixie; urgency=medium
+
+  * Internal AST document modeling (doc-ast.ts): lossless block-level
+    AST parser, prefix/suffix AST diff engine, and incremental single-
+    block Preview rendering & Outline view-model updates with minimal
+    CodeMirror text diffs on Preview-to-Source edits
+  * Side Bar Outline: reserve section-icon slots and uniform number
+    column widths per heading level when icons are used so header text
+    at that level stays left-aligned
+  * Side Bar Compact mode: track and persist Compact state independently
+    for Files, Places, and Outline views
+  * Changelog: sync Chinese changelog (debian/changelog-zh_CN) across
+    0.2.10 through 0.3.0
+
+ -- Lenik (谢继雷) <lenik@bodz.net>  Fri, 25 Dec 2026 16:57:20 +0800
+
 tmdcheck (0.2.13) trixie; urgency=medium
 
   * Sorting shortcuts (n/d/p/t & D/P/T): accept *-desc
@@ -39,7 +55,7 @@ tmdcheck (0.2.13) trixie; urgency=medium
     modals, blob-URL media caching (CSP blob:), block-level incremental
     DOM patching, and debounced content sync
 
- -- Lenik (谢继雷) <lenik@bodz.net>  Mon, 21 Dec 2026 17:33:59 +0800
+ -- Lenik (谢继雷) <lenik@bodz.net>  Fri, 25 Dec 2026 16:58:00 +0800
 
 tmdcheck (0.2.12) trixie; urgency=medium
 
