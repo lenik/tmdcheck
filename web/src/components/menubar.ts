@@ -231,6 +231,7 @@ export function menuItems(id: string): MenuItem[] {
           { label: rt.t.numberingSequence, act: "task-numbering-sequence", checked: (rt.doc.settings.task_numbering || "source") === "sequence" },
           { label: "", act: "", sep: true },
           { label: rt.t.numberingRestart, act: "task-numbering-restart", checked: Boolean(rt.doc.settings.task_numbering_restart) },
+          { label: rt.t.numberingReversed, act: "task-numbering-reversed", checked: Boolean(rt.doc.settings.task_numbering_reversed) },
         ],
       },
       { label: "", act: "", sep: true },
@@ -695,6 +696,13 @@ export function runMenuAct(act: string): void {
     rt.doc.settings.task_numbering_restart = nextVal;
     paintPreview(true);
     void invoke<DocumentDto>("save_settings", { patch: { task_numbering_restart: nextVal } }).then((next) => applyDoc(next, false));
+    return;
+  }
+  if (act === "task-numbering-reversed") {
+    const nextVal = !rt.doc.settings.task_numbering_reversed;
+    rt.doc.settings.task_numbering_reversed = nextVal;
+    paintPreview(true);
+    void invoke<DocumentDto>("save_settings", { patch: { task_numbering_reversed: nextVal } }).then((next) => applyDoc(next, false));
     return;
   }
   if (act.startsWith("sched-display-")) {

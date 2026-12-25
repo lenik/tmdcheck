@@ -60,6 +60,7 @@ export const zh_TW: Messages = {
   numberingSource: "按原始碼順序",
   numberingSequence: "按顯示順序",
   numberingRestart: "每個列表重新編號",
+  numberingReversed: "倒序編號",
   orderDefault: "預設",
   orderDue: "截止時間",
   orderStart: "開始時間",

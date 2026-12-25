@@ -60,6 +60,7 @@ export const zh_CN: Messages = {
   numberingSource: "按源码顺序",
   numberingSequence: "按显示顺序",
   numberingRestart: "每个列表重新编号",
+  numberingReversed: "倒序编号",
   orderDefault: "默认",
   orderDue: "截止时间",
   orderStart: "开始时间",

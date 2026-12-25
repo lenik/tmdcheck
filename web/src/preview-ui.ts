@@ -958,6 +958,7 @@ export function paintPreview(force = false): void {
     group: rt.taskGroup,
     num: rt.doc.settings.task_numbering || "source",
     numRestart: Boolean(rt.doc.settings.task_numbering_restart),
+    numReversed: Boolean(rt.doc.settings.task_numbering_reversed),
   });
 
   const nextAst = getDocAst(rt.doc.content);

@@ -339,6 +339,11 @@ body.editor-fullscreen .main-col {
   overflow-wrap: anywhere;
 }
 
+.nav-outline-row .nav-label {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
 .nav-tree.nav-compact .nav-row {
   padding-top: 0;
   padding-bottom: 0;
@@ -377,6 +382,8 @@ body.editor-fullscreen .main-col {
   color: var(--muted);
   font-variant-numeric: tabular-nums;
   text-align: right;
+  white-space: nowrap;
+  box-sizing: border-box;
 }
 
 .nav-outline-icon {
@@ -444,6 +451,8 @@ body.editor-fullscreen .main-col {
 
 .nav-twist {
   width: 1em;
+  flex: 0 0 1em;
+  text-align: center;
   color: var(--muted);
 }
 

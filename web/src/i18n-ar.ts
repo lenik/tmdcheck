@@ -446,6 +446,7 @@ export const ar: Partial<Messages> = {
   numberingSource: "حسب ترتيب المصدر",
   numberingSequence: "بالتسلسل",
   numberingRestart: "إعادة الترقيم لكل قائمة",
+  numberingReversed: "معكوس",
   settingsEditor: "المحرر",
   settingsMarkdown: "Markdown",
   settingsMedia: "الوسائط",

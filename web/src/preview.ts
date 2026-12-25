@@ -1357,7 +1357,8 @@ function blockMarkdown(node: Node, indent = "", prefs: PreviewRenderPrefs = {}):
     const ordered = tag === "OL";
     const ulMarker = prefs.ulMarker === "+" || prefs.ulMarker === "*" ? prefs.ulMarker : "-";
     const olOnes = prefs.olStyle === "ones";
-    let index = Number(node.getAttribute("start") || "1");
+    const startNum = Number(node.getAttribute("start") || "1");
+    let index = startNum;
     let out = "";
     const liChildren = [...node.children].filter(
       (child): child is HTMLElement =>
@@ -1373,8 +1374,10 @@ function blockMarkdown(node: Node, indent = "", prefs: PreviewRenderPrefs = {}):
         return 0;
       });
     }
-    for (const child of liChildren) {
-      const marker = ordered ? `${olOnes ? 1 : index}. ` : `${ulMarker} `;
+    for (let ci = 0; ci < liChildren.length; ci += 1) {
+      const child = liChildren[ci];
+      const keepStart = ci === 0 && startNum !== 1;
+      const marker = ordered ? `${olOnes && !keepStart ? 1 : index}. ` : `${ulMarker} `;
       index += 1;
       const nested: HTMLElement[] = [];
       const textParts: string[] = [];

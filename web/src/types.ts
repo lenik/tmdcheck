@@ -97,6 +97,7 @@ export type SettingsDto = {
   show_group_header: boolean;
   task_numbering: string;
   task_numbering_restart: boolean;
+  task_numbering_reversed: boolean;
   indent: string;
   tab_size: string;
   tab_as_spaces: boolean;

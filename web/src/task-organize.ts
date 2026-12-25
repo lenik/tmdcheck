@@ -145,6 +145,7 @@ export function organizePreviewTasks(root: HTMLElement): void {
   const showHeader = Boolean(rt.doc.settings.show_group_header);
   const numbering = (rt.doc.settings.task_numbering || "source") as "none" | "source" | "sequence";
   const restartPerList = Boolean(rt.doc.settings.task_numbering_restart);
+  const reversed = Boolean(rt.doc.settings.task_numbering_reversed);
 
   if (order !== "default" || group !== "none") {
     const lists = [...root.querySelectorAll<HTMLElement>("ul, ol")];
@@ -203,7 +204,25 @@ export function organizePreviewTasks(root: HTMLElement): void {
     }
   }
 
-  applyTaskNumbering(root, numbering, restartPerList);
+  applyTaskNumbering(root, numbering, restartPerList, reversed);
+}
+
+function explicitOlStart(list: HTMLElement): number | null {
+  if (list.tagName !== "OL") return null;
+  const raw = list.getAttribute("start");
+  if (!raw) return null;
+  const parsed = Number(raw);
+  return Number.isFinite(parsed) && parsed !== 1 ? parsed : null;
+}
+
+function directTaskCount(list: HTMLElement): number {
+  let n = 0;
+  for (const c of list.children) {
+    if (c instanceof HTMLElement && c.tagName === "LI" && c.classList.contains("task-item")) {
+      n += 1;
+    }
+  }
+  return n;
 }
 
 function insertTaskNumber(li: HTMLElement, label: string, widthCh: number): void {
@@ -226,6 +245,7 @@ function numberTaskList(
   mode: "source" | "sequence",
   prefix: string,
   startNum: number,
+  reversed: boolean,
 ): number {
   const directLis = [...list.children].filter(
     (c): c is HTMLElement => c instanceof HTMLElement && c.tagName === "LI",
@@ -236,10 +256,17 @@ function numberTaskList(
       ? [...taskItems].sort((a, b) => Number(a.dataset.line || 0) - Number(b.dataset.line || 0))
       : taskItems;
 
+  const olStart = explicitOlStart(list);
+  const baseStart = olStart !== null ? olStart : startNum;
+
   const taskRank = new Map<HTMLElement, number>();
-  orderedTasks.forEach((li, idx) => taskRank.set(li, startNum + idx));
-  const widthCh = orderedTasks.length
-    ? Math.max(...orderedTasks.map((_, idx) => `${prefix}${startNum + idx}.`.length))
+  const count = orderedTasks.length;
+  orderedTasks.forEach((li, idx) => {
+    const rank = reversed ? baseStart + (count - 1 - idx) : baseStart + idx;
+    taskRank.set(li, rank);
+  });
+  const widthCh = count
+    ? Math.max(...orderedTasks.map((li) => `${prefix}${taskRank.get(li) ?? baseStart}.`.length))
     : 0;
 
   for (const li of directLis) {
@@ -251,24 +278,25 @@ function numberTaskList(
       const numStr = `${prefix}${rank}`;
       insertTaskNumber(li, `${numStr}.`, widthCh);
       for (const childList of childLists) {
-        numberTaskList(childList, mode, `${numStr}.`, 1);
+        numberTaskList(childList, mode, `${numStr}.`, 1, reversed);
       }
     } else {
       // Nested task sublists under a non-task list item always start at 1
-      // and must not advance the outer/root task counter.
+      // (or their explicit <ol start>) and must not advance the outer/root task counter.
       for (const childList of childLists) {
-        numberTaskList(childList, mode, "", 1);
+        numberTaskList(childList, mode, "", 1, reversed);
       }
     }
   }
 
-  return startNum + orderedTasks.length;
+  return baseStart + count;
 }
 
 function applyTaskNumbering(
   root: HTMLElement,
   mode: "none" | "source" | "sequence",
   restartPerList: boolean,
+  reversed: boolean,
 ): void {
   root.querySelectorAll(".task-num").forEach((el) => el.remove());
   root.querySelectorAll<HTMLElement>("li.task-item").forEach((li) => li.style.removeProperty("--task-num-w"));
@@ -276,14 +304,33 @@ function applyTaskNumbering(
 
   // Root lists are those not nested inside another <li>
   const rootLists = [...root.querySelectorAll<HTMLElement>("ul, ol")].filter(
-    (list) => !list.parentElement?.closest("li"),
+    (list) => !list.parentElement?.closest("li") && Boolean(list.querySelector("li.task-item")),
   );
+
+  if (reversed && !restartPerList) {
+    let remaining = 0;
+    for (const list of rootLists) {
+      if (explicitOlStart(list) === null) {
+        remaining += directTaskCount(list);
+      }
+    }
+    for (const list of rootLists) {
+      const olStart = explicitOlStart(list);
+      if (olStart !== null) {
+        numberTaskList(list, mode, "", olStart, true);
+      } else {
+        const count = directTaskCount(list);
+        const start = Math.max(1, remaining - count + 1);
+        numberTaskList(list, mode, "", start, true);
+        remaining -= count;
+      }
+    }
+    return;
+  }
 
   let nextRoot = 1;
   for (const list of rootLists) {
-    const hasAnyTask = Boolean(list.querySelector("li.task-item"));
-    if (!hasAnyTask) continue;
     const start = restartPerList ? 1 : nextRoot;
-    nextRoot = numberTaskList(list, mode, "", start);
+    nextRoot = numberTaskList(list, mode, "", start, reversed);
   }
 }

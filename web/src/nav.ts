@@ -206,7 +206,7 @@ function renderOutlineNodes(
           ? `<span class="nav-outline-icon nav-outline-icon-spacer" aria-hidden="true"></span>`
           : "";
       const numW = levelNumWidth.get(node.level) ?? 0;
-      const numStyle = numW > 0 ? ` style="min-width:${numW}ch"` : "";
+      const numStyle = numW > 0 ? ` style="width:${numW}ch;min-width:${numW}ch"` : "";
       const row = `<button type="button" class="nav-row nav-outline-row" role="treeitem"${hasChildren ? ` aria-expanded="${collapsed ? "false" : "true"}"` : ""} data-nav-line="${node.line}" data-nav-hidx="${node.hidx}" data-nav-depth="${node.depth}" data-nav-has-children="${hasChildren ? "1" : "0"}"><span class="nav-twist"${hasChildren ? ` data-outline-toggle="${node.line}"` : ""}>${twist}</span>${iconHtml}<span class="nav-outline-num"${numStyle}>${escHtml(node.num)}</span><span class="nav-label">${escHtml(node.text)}</span></button>`;
       const childrenHtml =
         hasChildren && !collapsed

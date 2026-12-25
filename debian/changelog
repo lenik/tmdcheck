@@ -39,6 +39,13 @@ tmdcheck (0.3.0) trixie; urgency=medium
     Persona, Vibe, Festival, and Country groups so switching theme also
     transforms headers, bullets, ordered numbers, tables, blockquotes,
     code blocks, and horizontal rules
+  * Outline wrap alignment, ordered-list start offset & Reversed task
+    numbering: fix flex shrinking of .nav-twist and fixed-width
+    .nav-outline-num so wrapped outline rows stay aligned; honor non-1
+    <ol start> offsets in ordered task lists (with subsequent items
+    incrementing by 1); add Reversed toggle under Task Numbering
+    (numbering 1 from the last) without affecting ordinary ordered lists
+    or heading numbers
   * Design swap & strict Undo/Redo: fix Alt+Up/Alt+Down caret jump in
     Design mode (keep caret inside <p> instead of trailing <li> newline,
     serialize swap/duplicate, swap sibling subtrees preserving loose

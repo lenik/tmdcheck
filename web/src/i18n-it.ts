@@ -446,6 +446,7 @@ export const it: Partial<Messages> = {
   numberingSource: "In ordine sorgente",
   numberingSequence: "Sequenziale",
   numberingRestart: "Ricomincia per ogni elenco",
+  numberingReversed: "Invertito",
   settingsEditor: "Editor",
   settingsMarkdown: "Markdown",
   settingsMedia: "Media",

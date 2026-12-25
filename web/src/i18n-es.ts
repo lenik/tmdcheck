@@ -446,6 +446,7 @@ export const es: Partial<Messages> = {
   numberingSource: "En orden fuente",
   numberingSequence: "En secuencia",
   numberingRestart: "Reiniciar en cada lista",
+  numberingReversed: "Invertido",
   settingsEditor: "Editor",
   settingsMarkdown: "Markdown",
   settingsMedia: "Medios",

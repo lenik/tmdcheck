@@ -446,6 +446,7 @@ export const ja: Partial<Messages> = {
   numberingSource: "ソース順",
   numberingSequence: "連番",
   numberingRestart: "リストごとに振り直す",
+  numberingReversed: "逆順",
   settingsEditor: "エディター",
   settingsMarkdown: "Markdown",
   settingsMedia: "メディア",

@@ -47,8 +47,11 @@ function extractBoardCards(content: string): BoardCard[] {
   let inFence = false;
   const numberingMode = rt.doc.settings.task_numbering || "none";
   const restartRoot = Boolean(rt.doc.settings.task_numbering_restart);
+  const reversed = Boolean(rt.doc.settings.task_numbering_reversed);
   let rootSeq = 0;
-  const stack: { indent: number; count: number; currentIsTask: boolean }[] = [];
+  let rootGroupId = 0;
+  const stack: { indent: number; count: number; start: number; groupId: number; currentIsTask: boolean }[] = [];
+  const cardPaths: { groupId: number; num: number }[][] = [];
 
   lines.forEach((raw, idx) => {
     const trimmed = raw.trimStart();
@@ -71,7 +74,8 @@ function extractBoardCards(content: string): BoardCard[] {
         if (stack.length > 0 && stack[stack.length - 1].indent === indent) {
           stack[stack.length - 1].currentIsTask = false;
         } else {
-          stack.push({ indent, count: 0, currentIsTask: false });
+          rootGroupId += 1;
+          stack.push({ indent, count: 0, start: 1, groupId: rootGroupId, currentIsTask: false });
         }
       } else if (stack.length === 0 || indent <= stack[0].indent) {
         stack.length = 0;
@@ -83,13 +87,18 @@ function extractBoardCards(content: string): BoardCard[] {
       stack.pop();
     }
     let num = "";
+    const ordMatch = trimmed.match(/^(?:>\s*)*(\d+)[.)]\s/);
+    const explicitStart = ordMatch ? Number(ordMatch[1]) : 1;
     if (numberingMode !== "none") {
       if (stack.length === 0 || stack[stack.length - 1].indent < indent) {
         if (stack.length === 0) {
-          rootSeq += 1;
-          stack.push({ indent, count: rootSeq, currentIsTask: true });
+          const useStart = explicitStart !== 1 ? explicitStart : restartRoot ? 1 : rootSeq + 1;
+          rootSeq = useStart;
+          const gid = restartRoot || explicitStart !== 1 ? ++rootGroupId : 0;
+          stack.push({ indent, count: useStart, start: useStart, groupId: gid, currentIsTask: true });
         } else {
-          stack.push({ indent, count: 1, currentIsTask: true });
+          const useStart = explicitStart !== 1 ? explicitStart : 1;
+          stack.push({ indent, count: useStart, start: useStart, groupId: ++rootGroupId, currentIsTask: true });
         }
       } else {
         const top = stack[stack.length - 1];
@@ -105,10 +114,11 @@ function extractBoardCards(content: string): BoardCard[] {
       while (startIdx > 0 && stack[startIdx - 1].currentIsTask) {
         startIdx -= 1;
       }
-      num = `${stack
-        .slice(startIdx)
-        .map((s) => s.count)
-        .join(".")}.`;
+      const path = stack.slice(startIdx).map((s) => ({ groupId: s.groupId, num: s.count }));
+      cardPaths.push(path);
+      num = `${path.map((p) => p.num).join(".")}.`;
+    } else {
+      cardPaths.push([]);
     }
     const body = raw.replace(/^\s*(?:>\s*)*(?:[-+*]|\d+[.)])\s+\[[ xX\-/]\]\s*/, "");
     const suffix = parseTaskSuffix(body);
@@ -135,6 +145,29 @@ function extractBoardCards(content: string): BoardCard[] {
       cssStyle: buildSafeCssStyleFromAttrs(suffix.attrs),
     });
   });
+  if (reversed && numberingMode !== "none") {
+    const groupMin = new Map<number, number>();
+    const groupMax = new Map<number, number>();
+    for (const path of cardPaths) {
+      for (const seg of path) {
+        const curMin = groupMin.get(seg.groupId);
+        const curMax = groupMax.get(seg.groupId);
+        if (curMin === undefined || seg.num < curMin) groupMin.set(seg.groupId, seg.num);
+        if (curMax === undefined || seg.num > curMax) groupMax.set(seg.groupId, seg.num);
+      }
+    }
+    cards.forEach((card, i) => {
+      const path = cardPaths[i];
+      if (!path?.length) return;
+      card.num = `${path
+        .map((seg) => {
+          const mn = groupMin.get(seg.groupId) ?? 1;
+          const mx = groupMax.get(seg.groupId) ?? seg.num;
+          return mn + (mx - seg.num);
+        })
+        .join(".")}.`;
+    });
+  }
   return sortBoardCards(cards);
 }
 

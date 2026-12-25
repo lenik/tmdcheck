@@ -446,6 +446,7 @@ export const ko: Partial<Messages> = {
   numberingSource: "소스 순서",
   numberingSequence: "순차 번호",
   numberingRestart: "목록마다 번호 다시 시작",
+  numberingReversed: "역순",
   settingsEditor: "편집기",
   settingsMarkdown: "Markdown",
   settingsMedia: "미디어",

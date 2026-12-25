@@ -85,6 +85,7 @@ const en = {
   numberingSource: "In source order",
   numberingSequence: "In sequence",
   numberingRestart: "Restart for each list",
+  numberingReversed: "Reversed",
   orderDefault: "Default",
   orderDue: "Due",
   orderStart: "Start",

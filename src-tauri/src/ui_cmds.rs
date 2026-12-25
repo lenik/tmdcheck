@@ -38,6 +38,7 @@ pub(crate) struct SettingsPatch {
     pub(crate) show_group_header: Option<bool>,
     pub(crate) task_numbering: Option<String>,
     pub(crate) task_numbering_restart: Option<bool>,
+    pub(crate) task_numbering_reversed: Option<bool>,
     pub(crate) indent: Option<String>,
     pub(crate) tab_size: Option<String>,
     pub(crate) tab_as_spaces: Option<bool>,
@@ -284,6 +285,9 @@ pub(crate) async fn save_settings(
         }
         if let Some(v) = patch.task_numbering_restart {
             cfg.task_numbering_restart = v;
+        }
+        if let Some(v) = patch.task_numbering_reversed {
+            cfg.task_numbering_reversed = v;
         }
         if let Some(v) = patch.indent {
             cfg.indent = v;

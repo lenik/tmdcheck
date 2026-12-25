@@ -386,6 +386,8 @@ pub struct AppConfig {
     pub task_numbering: String,
     #[serde(default)]
     pub task_numbering_restart: bool,
+    #[serde(default)]
+    pub task_numbering_reversed: bool,
     #[serde(default = "default_indent")]
     pub indent: String,
     #[serde(default = "default_tab_size", deserialize_with = "de_string_or_u8")]
@@ -867,6 +869,7 @@ impl Default for AppConfig {
             show_group_header: false,
             task_numbering: default_task_numbering(),
             task_numbering_restart: false,
+            task_numbering_reversed: false,
             indent: default_indent(),
             tab_size: default_tab_size(),
             tab_as_spaces: true,
