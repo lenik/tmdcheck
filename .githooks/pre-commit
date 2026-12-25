@@ -1,5 +1,5 @@
 #!/bin/bash
-# Update VERSION and Markdown CHANGELOG*.md files from debian/changelog*.
+# Update VERSION and TMDcheck HISTORY*.tmd files from debian/changelog*.
 # VERSION is allowed to differ from git describe (meson prefers git).
 #
 # Enable: git config core.hooksPath .githooks
@@ -47,9 +47,9 @@ if [ -f "$changelog" ]; then
     fi
 fi
 
-converter=$root/.githooks/deb-changelog-to-md
-if [ ! -x "$converter" ] && [ -x "$script_dir/deb-changelog-to-md" ]; then
-    converter=$script_dir/deb-changelog-to-md
+converter=$root/.githooks/deb-changelog-to-tmd
+if [ ! -x "$converter" ] && [ -x "$script_dir/deb-changelog-to-tmd" ]; then
+    converter=$script_dir/deb-changelog-to-tmd
 fi
 
 if [ -x "$converter" ]; then
@@ -66,11 +66,11 @@ if [ -x "$converter" ]; then
         fi
     }
 
-    convert_one "$root/debian/changelog" "$root/CHANGELOG.md" "debian/changelog"
+    convert_one "$root/debian/changelog" "$root/HISTORY.tmd" "debian/changelog"
     for loc_cl in "$root"/debian/changelog-*; do
         [ -f "$loc_cl" ] || continue
         base=$(basename "$loc_cl")
         suffix=${base#changelog-}
-        convert_one "$loc_cl" "$root/CHANGELOG-${suffix}.md" "debian/${base}"
+        convert_one "$loc_cl" "$root/HISTORY-${suffix}.tmd" "debian/${base}"
     done
 fi

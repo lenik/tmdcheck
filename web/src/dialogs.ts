@@ -1,7 +1,8 @@
 import { invoke } from "@tauri-apps/api/core";
 import { menuItems, menuRoots } from "./components/menubar";
+import { applyDoc } from "./doc";
 import { rt } from "./state";
-import type { MenuItem } from "./types";
+import type { DocumentDto, MenuItem } from "./types";
 import { formatAccel, formatKeyToken, IS_MAC, isControlTabChord, setText } from "./util/dom";
 
 export async function loadVersionInfo(): Promise<{ version: string; changelog: string; changelog_zh: string }> {
@@ -22,6 +23,14 @@ export async function showAbout(): Promise<void> {
 }
 
 export async function showHistory(): Promise<void> {
+  rt.aboutEl.hidden = true;
+  try {
+    const doc = await invoke<DocumentDto>("open_history_doc", { locale: rt.locale });
+    applyDoc(doc, true);
+    return;
+  } catch {
+    // Fallback to embedded changelog text if HISTORY.tmd is unavailable on disk.
+  }
   const body = document.querySelector("#history-body")!;
   try {
     const info = await loadVersionInfo();

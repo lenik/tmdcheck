@@ -161,22 +161,26 @@ export function refreshDemos(): Promise<void> {
     .catch(() => {});
 }
 
-export function syncDemoLocale(): Promise<void> {
-  return invoke<DocumentDto | null>("switch_demo_locale", { locale: rt.locale })
+export function syncDemoLocale(prevLocale?: string): Promise<void> {
+  return invoke<DocumentDto | null>("switch_demo_locale", {
+    locale: rt.locale,
+    prevLocale: prevLocale ?? null,
+  })
     .then((updated) => {
       if (updated) {
-        applyDoc(updated, true);
+        applyDoc(updated, true, { resetHistory: true });
       }
     })
     .catch(() => {});
 }
 
 export function commitLocale(nextLocale: string): void {
+  const prevLocale = rt.locale;
   void invoke<DocumentDto>("save_settings", { patch: { locale: nextLocale } }).then((next) => {
     applyLocaleSetting(next.settings.locale);
     applyChrome();
     applyDoc(next, false);
     void refreshDemos();
-    void syncDemoLocale();
+    void syncDemoLocale(prevLocale);
   });
 }

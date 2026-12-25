@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Convert a Debian changelog file into GitHub-flavored Markdown.
+"""Convert a Debian changelog file into a TMDcheck (.tmd) history document.
 
 Usage:
-    deb-changelog-to-md <input-debian-changelog> [output.md] [--title TITLE]
+    deb-changelog-to-tmd <input-debian-changelog> [output.tmd] [--title TITLE]
 
-If output.md is omitted, prints to stdout. When output.md is given, writes only
-when the generated content differs from the existing file (returns exit 0;
-prints a short message on stderr if updated).
+Uses TMDcheck task checkboxes (`- [x]`) on log items and bolds leading topic
+prefixes (`Topic: ...` / `主题：...`) so HISTORY.tmd renders cleanly in Preview,
+Outline, and Kanban.
 """
 
 from __future__ import annotations
@@ -27,6 +27,8 @@ TRAILER_RE = re.compile(
 AUTHOR_GROUP_RE = re.compile(r"^  \[\s*(.+?)\s*\]\s*$")
 BULLET_RE = re.compile(r"^(?P<indent> {2,})(?P<marker>[*+-])\s+(?P<text>.*)$")
 RAW_HTML_TAG_RE = re.compile(r"<(/?[A-Za-z][A-Za-z0-9_-]*(?:\s[^<>]*)?/?)>")
+EN_TOPIC_RE = re.compile(r"^([A-Za-z0-9][A-Za-z0-9 /+_.()&-]{1,46})(: )(.+)$")
+ZH_TOPIC_RE = re.compile(r"^([^：:\n]{2,24})(：)(.+)$")
 
 
 def is_cjk_char(ch: str) -> bool:
@@ -53,11 +55,24 @@ def join_wrapped(prev: str, cont: str) -> str:
 
 
 def escape_raw_tags(text: str) -> str:
-    """Escape bare <tag> tokens outside inline backticks so Markdown renders them literally."""
+    """Escape bare <tag> tokens outside inline backticks so Preview renders them literally."""
     parts = text.split("`")
     for i in range(0, len(parts), 2):
         parts[i] = RAW_HTML_TAG_RE.sub(lambda m: f"&lt;{m.group(1)}&gt;", parts[i])
     return "`".join(parts)
+
+
+def format_topic_prefix(text: str) -> str:
+    """Bold concise `Topic: ...` or `主题：...` prefixes for scannable TMD rendering."""
+    if text.startswith(("**", "`", "[", "http://", "https://")):
+        return text
+    m_zh = ZH_TOPIC_RE.match(text)
+    if m_zh and not any(ch in m_zh.group(1) for ch in ("。", "，", "；", "、")):
+        return f"**{m_zh.group(1)}**{m_zh.group(2)}{m_zh.group(3)}"
+    m_en = EN_TOPIC_RE.match(text)
+    if m_en and not m_en.group(1).lower().startswith(("http", "https", "file")):
+        return f"**{m_en.group(1)}**{m_en.group(2)}{m_en.group(3)}"
+    return text
 
 
 def format_date(raw_date: str) -> str:
@@ -71,14 +86,14 @@ def format_date(raw_date: str) -> str:
 def default_title_for(src_path: Path) -> str:
     name = src_path.name
     if "zh_CN" in name or "zh-CN" in name:
-        return "变更日志"
+        return "版本历史"
     if "zh_TW" in name or "zh-TW" in name:
-        return "變更日誌"
+        return "版本歷史"
     if name.endswith("-ja"):
-        return "変更履歴"
+        return "バージョン履歴"
     if name.endswith("-ko"):
-        return "변경 로그"
-    return "Changelog"
+        return "버전 기록"
+    return "Version History"
 
 
 def parse_debian_changelog(text: str) -> list[dict]:
@@ -146,9 +161,9 @@ def parse_debian_changelog(text: str) -> list[dict]:
     return stanzas
 
 
-def render_markdown(stanzas: list[dict], title: str, rel_source: str) -> str:
+def render_tmd(stanzas: list[dict], title: str, rel_source: str) -> str:
     lines: list[str] = [
-        f"<!-- Generated from {rel_source} by .githooks/deb-changelog-to-md -->",
+        f"<!-- Generated from {rel_source} by .githooks/deb-changelog-to-tmd -->",
         "",
         f"# {title}",
         "",
@@ -170,7 +185,8 @@ def render_markdown(stanzas: list[dict], title: str, rel_source: str) -> str:
                 lines.append("")
             else:
                 indent = "  " * entry["level"]
-                lines.append(f"{indent}- {escape_raw_tags(entry['text'])}")
+                body = format_topic_prefix(escape_raw_tags(entry["text"]))
+                lines.append(f"{indent}- [x] {body}")
 
         if idx < len(stanzas) - 1:
             lines.append("")
@@ -179,32 +195,32 @@ def render_markdown(stanzas: list[dict], title: str, rel_source: str) -> str:
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description="Convert Debian changelog to Markdown.")
+    ap = argparse.ArgumentParser(description="Convert Debian changelog to TMDcheck .tmd history.")
     ap.add_argument("input", help="Path to Debian changelog file")
-    ap.add_argument("output", nargs="?", help="Optional output Markdown path")
-    ap.add_argument("--title", help="Top-level Markdown heading")
+    ap.add_argument("output", nargs="?", help="Optional output .tmd path")
+    ap.add_argument("--title", help="Top-level heading")
     ap.add_argument("--source-label", help="Relative source path shown in header comment")
     args = ap.parse_args()
 
     src = Path(args.input)
     if not src.is_file():
-        print(f"deb-changelog-to-md: not found: {src}", file=sys.stderr)
+        print(f"deb-changelog-to-tmd: not found: {src}", file=sys.stderr)
         return 1
 
     text = src.read_text(encoding="utf-8")
     stanzas = parse_debian_changelog(text)
     title = args.title or default_title_for(src)
     rel_source = args.source_label or os.path.join("debian", src.name)
-    md = render_markdown(stanzas, title, rel_source)
+    tmd = render_tmd(stanzas, title, rel_source)
 
     if not args.output:
-        sys.stdout.write(md)
+        sys.stdout.write(tmd)
         return 0
 
     dst = Path(args.output)
     old = dst.read_text(encoding="utf-8") if dst.is_file() else None
-    if old != md:
-        dst.write_text(md, encoding="utf-8")
+    if old != tmd:
+        dst.write_text(tmd, encoding="utf-8")
         print(f"pre-commit: updated {dst.name} from {rel_source}", file=sys.stderr)
     return 0
 

@@ -129,6 +129,8 @@ install_data(
         'LICENSE',
         'README.md',
         'README-zh_CN.md',
+        'HISTORY.tmd',
+        'HISTORY-zh_CN.tmd',
     ],
     install_dir: pkgdocdir,
 )

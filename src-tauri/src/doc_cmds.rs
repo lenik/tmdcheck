@@ -786,16 +786,162 @@ pub(crate) fn list_demos(locale: Option<String>) -> Vec<String> {
     Vec::new()
 }
 
+fn doc_dirs() -> Vec<PathBuf> {
+    let mut candidates: Vec<PathBuf> = Vec::new();
+    if let Ok(exe) = std::env::current_exe() {
+        if let Some(dir) = exe.parent() {
+            candidates.push(dir.to_path_buf());
+            if let Some(parent) = dir.parent() {
+                candidates.push(parent.to_path_buf());
+                candidates.push(parent.join("share/doc/tmdcheck"));
+            }
+        }
+    }
+    candidates.push(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(".."));
+    candidates.push(PathBuf::from("/usr/share/doc/tmdcheck"));
+    candidates.push(PathBuf::from("/usr/local/share/doc/tmdcheck"));
+    let mut out: Vec<PathBuf> = Vec::new();
+    for dir in candidates {
+        if !dir.is_dir() {
+            continue;
+        }
+        let canon = std::fs::canonicalize(&dir).unwrap_or(dir);
+        if !out.contains(&canon) {
+            out.push(canon);
+        }
+    }
+    out
+}
+
+fn is_known_locale_tag(tag: &str) -> bool {
+    let norm = tag.replace('-', "_").to_ascii_lowercase();
+    const KNOWN: &[&str] = &[
+        "ar", "bn", "cs", "de", "en", "en_gb", "en_us", "eo", "es", "fr", "he", "hi", "id", "it",
+        "ja", "ko", "nl", "pl", "pt", "pt_br", "pt_pt", "ru", "sv", "ta", "te", "th", "tr", "uk",
+        "ur", "vi", "zh", "zh_cn", "zh_hk", "zh_sg", "zh_tw",
+    ];
+    KNOWN.contains(&norm.as_str())
+}
+
+fn split_locale_stem(stem: &str) -> (String, Option<String>) {
+    if let Some((left, right)) = stem.rsplit_once('-') {
+        if !left.is_empty() && is_known_locale_tag(right) {
+            return (left.to_string(), Some(right.to_string()));
+        }
+        if let Some((prefix, lang)) = left.rsplit_once('-') {
+            if !prefix.is_empty() {
+                let combined = format!("{lang}_{right}");
+                if is_known_locale_tag(&combined) {
+                    return (prefix.to_string(), Some(format!("{lang}-{right}")));
+                }
+            }
+        }
+    }
+    (stem.to_string(), None)
+}
+
+fn locale_tag_matches(tag: &str, locale: &str) -> bool {
+    let t = tag.replace('-', "_").to_ascii_lowercase();
+    let l = locale.replace('-', "_").to_ascii_lowercase();
+    if t == l {
+        return true;
+    }
+    let t_lang = t.split('_').next().unwrap_or("");
+    let l_lang = l.split('_').next().unwrap_or("");
+    if t_lang != l_lang || t_lang.is_empty() {
+        return false;
+    }
+    !t.contains('_') || !l.contains('_')
+}
+
+fn find_localized_sibling(dir: &Path, base: &str, ext: &str, locale: &str) -> Option<PathBuf> {
+    for cand in locale_candidates(locale) {
+        let p = dir.join(format!("{base}-{cand}.{ext}"));
+        if p.is_file() {
+            return Some(std::fs::canonicalize(&p).unwrap_or(p));
+        }
+        if cand.contains('_') {
+            let hyphen = cand.replace('_', "-");
+            let p2 = dir.join(format!("{base}-{hyphen}.{ext}"));
+            if p2.is_file() {
+                return Some(std::fs::canonicalize(&p2).unwrap_or(p2));
+            }
+        }
+    }
+    None
+}
+
+fn resolve_locale_sibling(
+    current: &Path,
+    prev_locale: Option<&str>,
+    next_locale: &str,
+) -> Option<PathBuf> {
+    let dir = current.parent()?;
+    let stem = current.file_stem()?.to_str()?;
+    let ext = current.extension()?.to_str()?;
+    let (base, current_tag) = split_locale_stem(stem);
+
+    match current_tag {
+        Some(tag) => {
+            if let Some(prev) = prev_locale {
+                if !locale_tag_matches(&tag, prev) {
+                    return None;
+                }
+            }
+        }
+        None => {
+            if let Some(prev) = prev_locale {
+                if !locale_candidates(prev).is_empty()
+                    && find_localized_sibling(dir, &base, ext, prev).is_some()
+                {
+                    return None;
+                }
+            }
+        }
+    }
+
+    let target = find_localized_sibling(dir, &base, ext, next_locale).or_else(|| {
+        let def = dir.join(format!("{base}.{ext}"));
+        def.is_file()
+            .then(|| std::fs::canonicalize(&def).unwrap_or(def))
+    })?;
+    let cur_canon = std::fs::canonicalize(current).unwrap_or_else(|_| current.to_path_buf());
+    (target != cur_canon).then_some(target)
+}
+
+fn resolve_history_doc(locale: Option<&str>) -> Option<PathBuf> {
+    for dir in doc_dirs() {
+        if let Some(loc) = locale {
+            if let Some(found) = find_localized_sibling(&dir, "HISTORY", "tmd", loc) {
+                return Some(found);
+            }
+        }
+        let fallback = dir.join("HISTORY.tmd");
+        if fallback.is_file() {
+            return Some(std::fs::canonicalize(&fallback).unwrap_or(fallback));
+        }
+    }
+    None
+}
+
+#[tauri::command]
+pub(crate) fn open_history_doc(
+    app: AppHandle,
+    locale: Option<String>,
+) -> Result<DocumentDto, String> {
+    let target = resolve_history_doc(locale.as_deref())
+        .ok_or_else(|| "HISTORY.tmd not found".to_string())?;
+    open_into_session(&app, target)
+}
+
 #[tauri::command]
 pub(crate) fn switch_demo_locale(
     app: AppHandle,
     state: tauri::State<'_, AppState>,
     locale: String,
+    prev_locale: Option<String>,
 ) -> Result<Option<DocumentDto>, String> {
     let roots = demo_dirs();
-    if roots.is_empty() {
-        return Ok(None);
-    }
     let mut changed = false;
     {
         let mut session = state.session.lock().expect("session");
@@ -806,14 +952,20 @@ pub(crate) fn switch_demo_locale(
             let Some(current) = tab.path.as_ref() else {
                 continue;
             };
-            let Some((root, filename)) = match_demo_doc(current, &roots) else {
+            let target = if let Some((root, filename)) = match_demo_doc(current, &roots) {
+                let candidate = resolve_demo_for_locale(&root, &filename, Some(&locale));
+                let cur_canon = std::fs::canonicalize(current).unwrap_or_else(|_| current.clone());
+                if candidate != cur_canon && candidate.is_file() {
+                    Some(candidate)
+                } else {
+                    None
+                }
+            } else {
+                resolve_locale_sibling(current, prev_locale.as_deref(), &locale)
+            };
+            let Some(target) = target else {
                 continue;
             };
-            let target = resolve_demo_for_locale(&root, &filename, Some(&locale));
-            let cur_canon = std::fs::canonicalize(current).unwrap_or_else(|_| current.clone());
-            if target == cur_canon || !target.is_file() {
-                continue;
-            }
             let Ok(content) = std::fs::read_to_string(&target) else {
                 continue;
             };
@@ -823,6 +975,7 @@ pub(crate) fn switch_demo_locale(
             tab.path = Some(target);
             tab.dirty = false;
             tab.title_override = None;
+            tab.undo_history.clear();
             attach_watch(&app, tab);
             changed = true;
         }
@@ -948,5 +1101,55 @@ mod tests {
         );
 
         let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn resolve_locale_sibling_switches_clean_localized_docs() {
+        let root = std::env::temp_dir().join(format!(
+            "tmdcheck-locale-sibling-test-{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(&root).unwrap();
+
+        let en = root.join("HISTORY.tmd");
+        let zh = root.join("HISTORY-zh_CN.tmd");
+        let ja = root.join("HISTORY-ja.tmd");
+        std::fs::write(&en, "# EN\n").unwrap();
+        std::fs::write(&zh, "# ZH\n").unwrap();
+        std::fs::write(&ja, "# JA\n").unwrap();
+
+        let en_c = std::fs::canonicalize(&en).unwrap();
+        let zh_c = std::fs::canonicalize(&zh).unwrap();
+        let ja_c = std::fs::canonicalize(&ja).unwrap();
+
+        // Default file in en -> switches to zh_CN
+        assert_eq!(resolve_locale_sibling(&en, Some("en"), "zh_CN"), Some(zh_c.clone()));
+        // Localized zh_CN file in zh_CN -> switches back to default en
+        assert_eq!(resolve_locale_sibling(&zh, Some("zh_CN"), "en"), Some(en_c.clone()));
+        // Localized zh_CN file in zh_CN -> switches to ja
+        assert_eq!(resolve_locale_sibling(&zh, Some("zh_CN"), "ja"), Some(ja_c.clone()));
+        // Localized zh_CN file in zh_CN -> switches to fr (unavailable) -> falls back to default
+        assert_eq!(resolve_locale_sibling(&zh, Some("zh_CN"), "fr"), Some(en_c.clone()));
+        // Fallback default file while in fr (no HISTORY-fr.tmd) -> switches to zh_CN
+        assert_eq!(resolve_locale_sibling(&en, Some("fr"), "zh_CN"), Some(zh_c.clone()));
+        // User explicitly opened HISTORY-ja.tmd while UI locale is en -> does NOT switch
+        assert_eq!(resolve_locale_sibling(&ja, Some("en"), "zh_CN"), None);
+        // User explicitly opened default HISTORY.tmd while UI locale is zh_CN (even though HISTORY-zh_CN.tmd exists) -> does NOT switch
+        assert_eq!(resolve_locale_sibling(&en, Some("zh_CN"), "ja"), None);
+
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn resolve_history_doc_finds_localized_and_fallback() {
+        let zh = resolve_history_doc(Some("zh_CN")).expect("HISTORY-zh_CN.tmd");
+        assert_eq!(zh.file_name().and_then(|s| s.to_str()), Some("HISTORY-zh_CN.tmd"));
+
+        let en = resolve_history_doc(Some("en")).expect("HISTORY.tmd");
+        assert_eq!(en.file_name().and_then(|s| s.to_str()), Some("HISTORY.tmd"));
+
+        let fallback = resolve_history_doc(Some("fr")).expect("HISTORY.tmd fallback");
+        assert_eq!(fallback.file_name().and_then(|s| s.to_str()), Some("HISTORY.tmd"));
     }
 }

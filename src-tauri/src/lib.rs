@@ -209,6 +209,7 @@ pub fn run() {
             close_tab,
             list_demos,
             open_containing_folder,
+            open_history_doc,
             switch_demo_locale,
             list_crash_drafts,
             recover_crash_drafts,
