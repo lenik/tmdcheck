@@ -1,0 +1,335 @@
+use rusqlite::{params, Connection, OptionalExtension};
+use std::path::{Path, PathBuf};
+use std::time::{SystemTime, UNIX_EPOCH};
+
+use crate::config::config_dir;
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub(crate) struct TaskViewSettingsPatch {
+    pub task_order: Option<String>,
+    pub task_group: Option<String>,
+    pub show_group_header: Option<bool>,
+    pub task_numbering: Option<String>,
+    pub task_numbering_restart: Option<bool>,
+    pub task_numbering_reversed: Option<bool>,
+}
+
+impl TaskViewSettingsPatch {
+    pub(crate) fn is_empty(&self) -> bool {
+        self.task_order.is_none()
+            && self.task_group.is_none()
+            && self.show_group_header.is_none()
+            && self.task_numbering.is_none()
+            && self.task_numbering_restart.is_none()
+            && self.task_numbering_reversed.is_none()
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct ResolvedTaskSettings {
+    pub task_order: String,
+    pub task_group: String,
+    pub show_group_header: bool,
+    pub task_numbering: String,
+    pub task_numbering_restart: bool,
+    pub task_numbering_reversed: bool,
+}
+
+impl ResolvedTaskSettings {
+    pub(crate) fn apply_override(&mut self, patch: &TaskViewSettingsPatch) {
+        if let Some(ref v) = patch.task_order {
+            self.task_order = v.clone();
+        }
+        if let Some(ref v) = patch.task_group {
+            self.task_group = v.clone();
+        }
+        if let Some(v) = patch.show_group_header {
+            self.show_group_header = v;
+        }
+        if let Some(ref v) = patch.task_numbering {
+            self.task_numbering = v.clone();
+        }
+        if let Some(v) = patch.task_numbering_restart {
+            self.task_numbering_restart = v;
+        }
+        if let Some(v) = patch.task_numbering_reversed {
+            self.task_numbering_reversed = v;
+        }
+    }
+}
+
+pub(crate) fn filestate_db_path() -> PathBuf {
+    config_dir().join("filestate.db")
+}
+
+fn open_db_at(path: &Path) -> Result<Connection, rusqlite::Error> {
+    if let Some(parent) = path.parent() {
+        let _ = std::fs::create_dir_all(parent);
+    }
+    let conn = Connection::open(path)?;
+    conn.execute_batch(
+        "CREATE TABLE IF NOT EXISTS view_task_settings (
+            file_path TEXT NOT NULL,
+            view_key TEXT NOT NULL,
+            task_order TEXT,
+            task_group TEXT,
+            show_group_header INTEGER,
+            task_numbering TEXT,
+            task_numbering_restart INTEGER,
+            task_numbering_reversed INTEGER,
+            updated_at INTEGER NOT NULL,
+            PRIMARY KEY (file_path, view_key)
+        );",
+    )?;
+    Ok(conn)
+}
+
+pub(crate) fn load_view_task_settings(file_path: &str, view_key: &str) -> TaskViewSettingsPatch {
+    load_view_task_settings_at(&filestate_db_path(), file_path, view_key)
+}
+
+fn load_view_task_settings_at(
+    db_path: &Path,
+    file_path: &str,
+    view_key: &str,
+) -> TaskViewSettingsPatch {
+    let Ok(conn) = open_db_at(db_path) else {
+        return TaskViewSettingsPatch::default();
+    };
+    let row = conn
+        .query_row(
+            "SELECT task_order, task_group, show_group_header,
+                    task_numbering, task_numbering_restart, task_numbering_reversed
+             FROM view_task_settings
+             WHERE file_path = ?1 AND view_key = ?2",
+            params![file_path, view_key],
+            |r| {
+                Ok(TaskViewSettingsPatch {
+                    task_order: r.get(0)?,
+                    task_group: r.get(1)?,
+                    show_group_header: r.get::<_, Option<i64>>(2)?.map(|v| v != 0),
+                    task_numbering: r.get(3)?,
+                    task_numbering_restart: r.get::<_, Option<i64>>(4)?.map(|v| v != 0),
+                    task_numbering_reversed: r.get::<_, Option<i64>>(5)?.map(|v| v != 0),
+                })
+            },
+        )
+        .optional();
+    row.ok().flatten().unwrap_or_default()
+}
+
+pub(crate) fn save_view_task_settings(
+    file_path: &str,
+    view_key: &str,
+    patch: &TaskViewSettingsPatch,
+) {
+    save_view_task_settings_at(&filestate_db_path(), file_path, view_key, patch);
+}
+
+fn save_view_task_settings_at(
+    db_path: &Path,
+    file_path: &str,
+    view_key: &str,
+    patch: &TaskViewSettingsPatch,
+) {
+    if patch.is_empty() {
+        return;
+    }
+    let Ok(conn) = open_db_at(db_path) else {
+        return;
+    };
+    let mut merged = load_view_task_settings_at(db_path, file_path, view_key);
+    if patch.task_order.is_some() {
+        merged.task_order = patch.task_order.clone();
+    }
+    if patch.task_group.is_some() {
+        merged.task_group = patch.task_group.clone();
+    }
+    if patch.show_group_header.is_some() {
+        merged.show_group_header = patch.show_group_header;
+    }
+    if patch.task_numbering.is_some() {
+        merged.task_numbering = patch.task_numbering.clone();
+    }
+    if patch.task_numbering_restart.is_some() {
+        merged.task_numbering_restart = patch.task_numbering_restart;
+    }
+    if patch.task_numbering_reversed.is_some() {
+        merged.task_numbering_reversed = patch.task_numbering_reversed;
+    }
+    let now = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_secs() as i64)
+        .unwrap_or(0);
+    let _ = conn.execute(
+        "INSERT INTO view_task_settings (
+            file_path, view_key, task_order, task_group, show_group_header,
+            task_numbering, task_numbering_restart, task_numbering_reversed, updated_at
+        ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
+        ON CONFLICT(file_path, view_key) DO UPDATE SET
+            task_order = excluded.task_order,
+            task_group = excluded.task_group,
+            show_group_header = excluded.show_group_header,
+            task_numbering = excluded.task_numbering,
+            task_numbering_restart = excluded.task_numbering_restart,
+            task_numbering_reversed = excluded.task_numbering_reversed,
+            updated_at = excluded.updated_at",
+        params![
+            file_path,
+            view_key,
+            merged.task_order,
+            merged.task_group,
+            merged.show_group_header.map(|b| if b { 1i64 } else { 0i64 }),
+            merged.task_numbering,
+            merged.task_numbering_restart.map(|b| if b { 1i64 } else { 0i64 }),
+            merged.task_numbering_reversed.map(|b| if b { 1i64 } else { 0i64 }),
+            now,
+        ],
+    );
+}
+
+fn parse_bool(val: &str) -> Option<bool> {
+    match val.trim().to_ascii_lowercase().as_str() {
+        "1" | "true" | "yes" | "on" => Some(true),
+        "0" | "false" | "no" | "off" => Some(false),
+        _ => None,
+    }
+}
+
+/// Parse per-file task settings from special header comments in the first 30 lines:
+/// `<!-- tmd: task_order=due; task_group=priority; task_numbering=sequence; task_numbering_restart=true; task_numbering_reversed=true; show_group_header=true -->`
+/// Also accepts `<!-- tmdcheck: ... -->` and shorthand keys (`order`, `group`, `numbering`, `restart`, `reversed`, `group_header`).
+pub(crate) fn parse_file_header_task_settings(content: &str) -> TaskViewSettingsPatch {
+    let mut out = TaskViewSettingsPatch::default();
+    let head: String = content.lines().take(30).collect::<Vec<_>>().join("\n");
+    let mut rest = head.as_str();
+    while let Some(start) = rest.find("<!--") {
+        let after = &rest[start + 4..];
+        let Some(end) = after.find("-->") else { break };
+        let body = after[..end].trim();
+        rest = &after[end + 3..];
+
+        let lower = body.to_ascii_lowercase();
+        let payload = if lower.starts_with("tmdcheck:") {
+            body["tmdcheck:".len()..].trim()
+        } else if lower.starts_with("tmd:") {
+            body["tmd:".len()..].trim()
+        } else {
+            continue;
+        };
+
+        for part in payload.split(|c| c == ';' || c == ',') {
+            for token in part.split_whitespace() {
+                let Some((raw_k, raw_v)) = token.split_once('=') else {
+                    continue;
+                };
+                let k = raw_k.trim().to_ascii_lowercase();
+                let v = raw_v.trim().trim_matches('"').trim_matches('\'');
+                match k.as_str() {
+                    "task_order" | "order" => {
+                        if matches!(
+                            v,
+                            "default"
+                                | "due"
+                                | "due-desc"
+                                | "start"
+                                | "start-desc"
+                                | "priority"
+                                | "priority-desc"
+                                | "alpha"
+                                | "alpha-desc"
+                                | "state"
+                                | "state-desc"
+                        ) {
+                            out.task_order = Some(v.to_string());
+                        }
+                    }
+                    "task_group" | "group" => {
+                        if matches!(
+                            v,
+                            "none" | "due" | "due-desc" | "priority" | "priority-desc" | "tag" | "tag-desc" | "state" | "state-desc"
+                        ) {
+                            out.task_group = Some(v.to_string());
+                        }
+                    }
+                    "show_group_header" | "group_header" => {
+                        if let Some(b) = parse_bool(v) {
+                            out.show_group_header = Some(b);
+                        }
+                    }
+                    "task_numbering" | "numbering" => {
+                        if matches!(v, "none" | "source" | "sequence") {
+                            out.task_numbering = Some(v.to_string());
+                        }
+                    }
+                    "task_numbering_restart" | "restart" => {
+                        if let Some(b) = parse_bool(v) {
+                            out.task_numbering_restart = Some(b);
+                        }
+                    }
+                    "task_numbering_reversed" | "reversed" => {
+                        if let Some(b) = parse_bool(v) {
+                            out.task_numbering_reversed = Some(b);
+                        }
+                    }
+                    _ => {}
+                }
+            }
+        }
+    }
+    out
+}
+
+pub(crate) fn resolve_task_settings(
+    user_defaults: &ResolvedTaskSettings,
+    file_content: &str,
+    file_path: &str,
+    view_key: &str,
+) -> ResolvedTaskSettings {
+    let mut resolved = user_defaults.clone();
+    let per_file = parse_file_header_task_settings(file_content);
+    resolved.apply_override(&per_file);
+    let per_view = load_view_task_settings(file_path, view_key);
+    resolved.apply_override(&per_view);
+    resolved
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_file_header_comment_settings() {
+        let doc = "<!-- tmd: order=due; group=priority; numbering=sequence; restart=true; reversed=true; group_header=false -->\n# Title\n";
+        let p = parse_file_header_task_settings(doc);
+        assert_eq!(p.task_order.as_deref(), Some("due"));
+        assert_eq!(p.task_group.as_deref(), Some("priority"));
+        assert_eq!(p.task_numbering.as_deref(), Some("sequence"));
+        assert_eq!(p.task_numbering_restart, Some(true));
+        assert_eq!(p.task_numbering_reversed, Some(true));
+        assert_eq!(p.show_group_header, Some(false));
+    }
+
+    #[test]
+    fn filestate_db_roundtrip_and_cascade() {
+        let db = std::env::temp_dir().join(format!("tmdcheck-filestate-test-{}.db", std::process::id()));
+        let _ = std::fs::remove_file(&db);
+
+        let patch = TaskViewSettingsPatch {
+            task_order: Some("priority-desc".into()),
+            task_numbering_reversed: Some(true),
+            ..Default::default()
+        };
+        save_view_task_settings_at(&db, "/tmp/demo.tmd", "kanban", &patch);
+
+        let loaded = load_view_task_settings_at(&db, "/tmp/demo.tmd", "kanban");
+        assert_eq!(loaded.task_order.as_deref(), Some("priority-desc"));
+        assert_eq!(loaded.task_numbering_reversed, Some(true));
+        assert_eq!(loaded.task_group, None);
+
+        let other_view = load_view_task_settings_at(&db, "/tmp/demo.tmd", "preview");
+        assert!(other_view.is_empty());
+
+        let _ = std::fs::remove_file(&db);
+    }
+}

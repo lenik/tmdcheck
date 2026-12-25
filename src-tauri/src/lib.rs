@@ -9,6 +9,7 @@ mod doc_cmds;
 mod drafts;
 mod export_cmds;
 mod files;
+mod filestate;
 mod git_cmds;
 mod headless;
 mod i18n;

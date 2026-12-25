@@ -220,6 +220,35 @@ impl Session {
 
     pub(crate) fn dto(&self, cfg: &AppConfig, window: &WindowDto, tabs_enabled: bool) -> DocumentDto {
         let tab = self.tab();
+        let file_key = tab
+            .path
+            .as_ref()
+            .map(|p| {
+                std::fs::canonicalize(p)
+                    .unwrap_or_else(|_| p.clone())
+                    .to_string_lossy()
+                    .into_owned()
+            })
+            .unwrap_or_default();
+        let view_key = if self.mode.trim().is_empty() {
+            "preview"
+        } else {
+            self.mode.as_str()
+        };
+        let user_task_defaults = crate::filestate::ResolvedTaskSettings {
+            task_order: cfg.task_order.clone(),
+            task_group: cfg.task_group.clone(),
+            show_group_header: cfg.show_group_header,
+            task_numbering: cfg.task_numbering.clone(),
+            task_numbering_restart: cfg.task_numbering_restart,
+            task_numbering_reversed: cfg.task_numbering_reversed,
+        };
+        let resolved_task = crate::filestate::resolve_task_settings(
+            &user_task_defaults,
+            &tab.content,
+            &file_key,
+            view_key,
+        );
         DocumentDto {
             path: tab.path.as_ref().map(|p| p.display().to_string()),
             content: tab.content.clone(),
@@ -254,12 +283,12 @@ impl Session {
                 show_done: cfg.show_done,
                 show_closed: cfg.show_closed,
                 show_hidden: cfg.show_hidden,
-                task_order: cfg.task_order.clone(),
-                task_group: cfg.task_group.clone(),
-                show_group_header: cfg.show_group_header,
-                task_numbering: cfg.task_numbering.clone(),
-                task_numbering_restart: cfg.task_numbering_restart,
-                task_numbering_reversed: cfg.task_numbering_reversed,
+                task_order: resolved_task.task_order,
+                task_group: resolved_task.task_group,
+                show_group_header: resolved_task.show_group_header,
+                task_numbering: resolved_task.task_numbering,
+                task_numbering_restart: resolved_task.task_numbering_restart,
+                task_numbering_reversed: resolved_task.task_numbering_reversed,
                 indent: cfg.indent.clone(),
                 tab_size: cfg.tab_size.clone(),
                 tab_as_spaces: cfg.tab_as_spaces,

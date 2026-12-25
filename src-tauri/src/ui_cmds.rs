@@ -240,6 +240,7 @@ pub(crate) async fn save_settings(
         if let Some(v) = patch.show_hidden {
             cfg.show_hidden = v;
         }
+        let mut view_patch = crate::filestate::TaskViewSettingsPatch::default();
         if let Some(v) = patch.task_order {
             let trimmed = v.trim();
             if matches!(
@@ -256,7 +257,7 @@ pub(crate) async fn save_settings(
                     | "state"
                     | "state-desc"
             ) {
-                cfg.task_order = trimmed.to_string();
+                view_patch.task_order = Some(trimmed.to_string());
             }
         }
         if let Some(v) = patch.task_group {
@@ -270,24 +271,49 @@ pub(crate) async fn save_settings(
                     | "state-desc"
                     | "due"
                     | "due-desc"
+                    | "tag"
+                    | "tag-desc"
             ) {
-                cfg.task_group = trimmed.to_string();
+                view_patch.task_group = Some(trimmed.to_string());
             }
         }
         if let Some(v) = patch.show_group_header {
-            cfg.show_group_header = v;
+            view_patch.show_group_header = Some(v);
         }
         if let Some(v) = patch.task_numbering {
             let trimmed = v.trim();
             if matches!(trimmed, "none" | "source" | "sequence") {
-                cfg.task_numbering = trimmed.to_string();
+                view_patch.task_numbering = Some(trimmed.to_string());
             }
         }
         if let Some(v) = patch.task_numbering_restart {
-            cfg.task_numbering_restart = v;
+            view_patch.task_numbering_restart = Some(v);
         }
         if let Some(v) = patch.task_numbering_reversed {
-            cfg.task_numbering_reversed = v;
+            view_patch.task_numbering_reversed = Some(v);
+        }
+        if !view_patch.is_empty() {
+            let (file_key, view_key) = {
+                let session = state.session.lock().expect("session");
+                let fk = session
+                    .tab()
+                    .path
+                    .as_ref()
+                    .map(|p| {
+                        std::fs::canonicalize(p)
+                            .unwrap_or_else(|_| p.clone())
+                            .to_string_lossy()
+                            .into_owned()
+                    })
+                    .unwrap_or_default();
+                let vk = if session.mode.trim().is_empty() {
+                    "preview".to_string()
+                } else {
+                    session.mode.clone()
+                };
+                (fk, vk)
+            };
+            crate::filestate::save_view_task_settings(&file_key, &view_key, &view_patch);
         }
         if let Some(v) = patch.indent {
             cfg.indent = v;

@@ -55,6 +55,12 @@ tmdcheck (0.3.0) trixie; urgency=medium
     pre-heading or first-header icon, left-aligned filename, Show Title/
     Compact/Wrap/Show Hidden toggles, cached restrained directory
     refresh across tab switches, and a bottom-right Refresh button
+  * Task view settings cascade (per view -> per file -> per user ->
+    default): store per-view task order/group/numbering overrides in
+    SQLite (~/.config/tmdcheck/filestate.db), parse per-file overrides
+    from header comments (<!-- tmd: order=...; group=...; numbering=...;
+    restart=...; reversed=... -->), and preserve per-user config.json
+    defaults untouched by UI view switches
   * Design swap & strict Undo/Redo: fix Alt+Up/Alt+Down caret jump in
     Design mode (keep caret inside <p> instead of trailing <li> newline,
     serialize swap/duplicate, swap sibling subtrees preserving loose
