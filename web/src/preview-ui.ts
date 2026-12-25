@@ -361,6 +361,7 @@ export function paintStatus(): void {
 }
 
 const mediaUrlCache = new Map<string, string>();
+const mediaInflight = new Map<string, Promise<string>>();
 const mediaUrlPending = new Map<string, Promise<string>>();
 
 function dataUrlToBlobUrl(dataUrl: string): string {
@@ -420,13 +421,15 @@ function applyCachedMediaSync(root: ParentNode): boolean {
   let hasUncached = false;
   root.querySelectorAll<HTMLImageElement | HTMLMediaElement>("img,video,audio,source").forEach((el) => {
     const src = el.getAttribute("src");
-    if (!src || src.startsWith("data:") || src.startsWith("blob:") || src.startsWith("http")) {
+    if (!src || src.startsWith("data:") || src.startsWith("blob:")) {
       syncImageShapeOutside(el);
       return;
     }
-    const decoded = decodeURIComponent(src);
+    const isRemote = src.startsWith("http://") || src.startsWith("https://");
+    const decoded = isRemote ? src : decodeURIComponent(src);
     el.setAttribute("data-src", decoded);
-    const cached = mediaUrlCache.get(`${rt.doc.path || ""}::${stripSrcQueryHash(decoded)}`);
+    const cacheKey = isRemote ? `remote::${decoded}` : `${rt.doc.path || ""}::${stripSrcQueryHash(decoded)}`;
+    const cached = mediaUrlCache.get(cacheKey);
     if (cached) {
       el.setAttribute("src", cached);
       syncImageShapeOutside(el);
@@ -484,20 +487,33 @@ export async function hydrateMedia(): Promise<void> {
   const tasks: Promise<void>[] = [];
   for (const el of images) {
     const src = el.getAttribute("src");
-    if (!src || src.startsWith("data:") || src.startsWith("blob:") || src.startsWith("http")) {
+    if (!src || src.startsWith("data:") || src.startsWith("blob:")) {
       continue;
     }
-    const decoded = decodeURIComponent(src);
+    const isRemote = src.startsWith("http://") || src.startsWith("https://");
+    const decoded = isRemote ? src : decodeURIComponent(src);
     el.setAttribute("data-src", decoded);
-    const key = `${rt.doc.path || ""}::${stripSrcQueryHash(decoded)}`;
+    const key = isRemote ? `remote::${decoded}` : `${rt.doc.path || ""}::${stripSrcQueryHash(decoded)}`;
     const cached = mediaUrlCache.get(key);
     if (cached) {
       el.setAttribute("src", cached);
       syncImageShapeOutside(el);
       continue;
     }
+    let pending = mediaInflight.get(key);
+    if (!pending) {
+      pending = resolveMediaDataUrl(decoded)
+        .then((url) => {
+          mediaUrlCache.set(key, url);
+          return url;
+        })
+        .finally(() => {
+          mediaInflight.delete(key);
+        });
+      mediaInflight.set(key, pending);
+    }
     tasks.push(
-      resolveMediaDataUrl(decoded)
+      pending
         .then((url) => {
           el.setAttribute("src", url);
           syncImageShapeOutside(el);

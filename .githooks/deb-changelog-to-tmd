@@ -170,22 +170,18 @@ def gravatar_url(addr: str, size: int = 64) -> str:
     return f"https://www.gravatar.com/avatar/{digest}?s={size}&d=identicon"
 
 
-def urgency_icon(meta: str) -> str:
+def urgency_class(meta: str) -> str:
     m = re.search(r"urgency\s*=\s*([a-zA-Z]+)", meta or "")
     level = (m.group(1).lower() if m else "low")
-    return {
-        "low": "🟢",
-        "medium": "🟡",
-        "high": "🟠",
-        "emergency": "🔴",
-        "critical": "🔴",
-    }.get(level, "⚪")
+    if level not in ("low", "medium", "high", "emergency", "critical"):
+        level = "low"
+    return f"urgency-{level}"
 
 
 def render_tmd(stanzas: list[dict], title: str, rel_source: str) -> str:
     lines: list[str] = [
         f"<!-- Generated from {rel_source} by .githooks/deb-changelog-to-tmd -->",
-        "<!-- tmd: reversed=true; numbering=source; mode=split; sidebar=outline; sidebar_compact=false; look=plain -->",
+        "<!-- tmd: reversed=true; numbering=source; mode=split; sidebar=outline; sidebar_compact=false; look=plain; css=HISTORY.css -->",
         "",
         f"# {title}",
         "",
@@ -206,11 +202,9 @@ def render_tmd(stanzas: list[dict], title: str, rel_source: str) -> str:
         lines.append("")
 
         meta_parts: list[str] = []
-        urg_ico = urgency_icon(st["meta"])
+        urg_cls = urgency_class(st["meta"])
         if st["dist"]:
-            meta_parts.append(f"{urg_ico} `{st['dist']}`")
-        else:
-            meta_parts.append(urg_ico)
+            meta_parts.append(f"`{st['dist']}`")
         if st["author"] and st["email"]:
             meta_parts.append(f"[{st['author']}](mailto:{st['email']})")
         elif st["email"]:
@@ -218,7 +212,7 @@ def render_tmd(stanzas: list[dict], title: str, rel_source: str) -> str:
         elif st["author"]:
             meta_parts.append(st["author"])
         if meta_parts:
-            lines.append(f"> {' · '.join(meta_parts)}")
+            lines.append(f"> {' · '.join(meta_parts)} {{.release-meta .{urg_cls}}}")
             lines.append("")
 
         for entry in st["entries"]:

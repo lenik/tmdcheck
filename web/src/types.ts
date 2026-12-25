@@ -102,6 +102,7 @@ export type SettingsDto = {
   file_mode?: string | null;
   file_sidebar?: string | null;
   file_sidebar_compact?: boolean | null;
+  file_css?: string | null;
   indent: string;
   tab_size: string;
   tab_as_spaces: boolean;

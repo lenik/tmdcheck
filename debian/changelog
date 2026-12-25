@@ -76,8 +76,16 @@ tmdcheck (0.3.0) trixie; urgency=medium
     Preview, and Kanban into a single per-tab synchronous history stack
     with cursor/selection restoration, editSeq race protection, and
     strict edit+undo identity
+  * Gravatar rendering, per-doc CSS & HISTORY.css: proxy remote HTTP(S)
+    images through media_data_url (honoring env proxy or local proxy
+    fallback with in-memory cache and request deduplication) so Gravatar
+    icons render reliably across Preview, Outline, and Folder views;
+    support trailing {.class} attributes on blockquotes/blocks and
+    per-file css=<href> view control comments (<!-- tmd: ... css=... -->);
+    replace urgency emojis in HISTORY*.tmd with {.release-meta
+    .urgency-<level>} styled by installed HISTORY.css
 
- -- Lenik (谢继雷) <lenik@bodz.net>  Fri, 25 Dec 2026 16:57:20 +0800
+ -- Lenik (谢继雷) <lenik@bodz.net>  Fri, 25 Dec 2026 19:08:00 +0800
 
 tmdcheck (0.2.13) trixie; urgency=medium
 

@@ -991,12 +991,91 @@ fn urlencoding_decode(src: &str) -> String {
     String::from_utf8(out).unwrap_or_else(|_| src.to_string())
 }
 
+fn fetch_remote_media_data_url(url: &str) -> Result<String, String> {
+    use std::collections::HashMap;
+    use std::io::Read;
+    use std::sync::{Mutex, OnceLock};
+    use std::time::Duration;
+
+    static CACHE: OnceLock<Mutex<HashMap<String, String>>> = OnceLock::new();
+    let cache = CACHE.get_or_init(|| Mutex::new(HashMap::new()));
+    if let Some(hit) = cache.lock().expect("remote cache").get(url).cloned() {
+        return Ok(hit);
+    }
+
+    let try_fetch = |proxy_url: Option<&str>| -> Result<(String, Vec<u8>), String> {
+        let mut builder = ureq::AgentBuilder::new()
+            .timeout_connect(Duration::from_secs(4))
+            .timeout_read(Duration::from_secs(6));
+        if let Some(p) = proxy_url {
+            if let Ok(proxy) = ureq::Proxy::new(p) {
+                builder = builder.proxy(proxy);
+            }
+        }
+        let resp = builder
+            .build()
+            .get(url)
+            .set("User-Agent", "tmdcheck/0.3")
+            .call()
+            .map_err(|e| e.to_string())?;
+        let ct = resp.content_type().to_string();
+        let mut buf = Vec::new();
+        resp.into_reader()
+            .take(5 * 1024 * 1024)
+            .read_to_end(&mut buf)
+            .map_err(|e| e.to_string())?;
+        Ok((ct, buf))
+    };
+
+    let env_proxy = std::env::var("https_proxy")
+        .or_else(|_| std::env::var("HTTPS_PROXY"))
+        .or_else(|_| std::env::var("http_proxy"))
+        .or_else(|_| std::env::var("HTTP_PROXY"))
+        .ok()
+        .filter(|s| !s.trim().is_empty());
+
+    let fetched = if let Some(ref p) = env_proxy {
+        try_fetch(Some(p.as_str())).or_else(|_| try_fetch(None))
+    } else {
+        let local_proxy_up = std::net::TcpStream::connect_timeout(
+            &std::net::SocketAddr::from(([127, 0, 0, 1], 8118)),
+            Duration::from_millis(150),
+        )
+        .is_ok();
+        if local_proxy_up {
+            try_fetch(Some("http://localhost:8118")).or_else(|_| try_fetch(None))
+        } else {
+            try_fetch(None)
+        }
+    };
+
+    let (ct, bytes) = fetched?;
+    let mime = if ct.is_empty() || ct == "application/octet-stream" {
+        "image/png"
+    } else {
+        ct.as_str()
+    };
+    let b64 = base64::engine::general_purpose::STANDARD.encode(bytes);
+    let data_url = format!("data:{mime};base64,{b64}");
+    cache
+        .lock()
+        .expect("remote cache")
+        .insert(url.to_string(), data_url.clone());
+    Ok(data_url)
+}
+
 #[tauri::command]
 pub(crate) async fn media_data_url(state: tauri::State<'_, AppState>, src: String) -> Result<String, String> {
-    let src = urlencoding_decode(&src);
-    if src.starts_with("data:") || src.starts_with("http://") || src.starts_with("https://") {
+    if src.starts_with("data:") {
         return Ok(src);
     }
+    if src.starts_with("http://") || src.starts_with("https://") {
+        let url = src.clone();
+        return tauri::async_runtime::spawn_blocking(move || fetch_remote_media_data_url(&url))
+            .await
+            .map_err(|e| e.to_string())?;
+    }
+    let src = urlencoding_decode(&src);
     let file_src = src
         .split('#')
         .next()

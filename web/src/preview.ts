@@ -1076,6 +1076,46 @@ function fencePlugin(md: MarkdownIt): void {
   };
 }
 
+function blockClassPlugin(md: MarkdownIt): void {
+  const TRAIL_CLASS_RE = /\s*\{([^}]+)\}\s*$/;
+  md.core.ruler.after("tmd_image_attrs", "tmd_block_classes", (state) => {
+    for (let i = 0; i < state.tokens.length; i += 1) {
+      const tok = state.tokens[i];
+      if (tok.type !== "inline" || !tok.children || tok.children.length === 0) continue;
+      // Find last non-empty text child
+      let lastIdx = tok.children.length - 1;
+      while (lastIdx >= 0 && tok.children[lastIdx].type === "softbreak") lastIdx -= 1;
+      if (lastIdx < 0) continue;
+      const last = tok.children[lastIdx];
+      if (last.type !== "text") continue;
+      const m = last.content.match(TRAIL_CLASS_RE);
+      if (!m) continue;
+      const parsed = parseCssModifierBody(m[1]);
+      if (!parsed || (!parsed.classes.length && !parsed.id && !Object.keys(parsed.attrs).length)) {
+        continue;
+      }
+      // Find enclosing block open token (paragraph_open, heading_open, or blockquote_open)
+      const openTok = i > 0 ? state.tokens[i - 1] : null;
+      if (!openTok || !openTok.type.endsWith("_open")) continue;
+      // Don't hijack task list item modifiers (handled by task-syntax)
+      if (openTok.type === "paragraph_open" && i >= 2 && state.tokens[i - 2]?.type === "list_item_open") {
+        continue;
+      }
+      last.content = last.content.slice(0, last.content.length - m[0].length);
+      const targets = [openTok];
+      if (openTok.type === "paragraph_open" && i >= 2 && state.tokens[i - 2]?.type === "blockquote_open") {
+        targets.push(state.tokens[i - 2]);
+      }
+      for (const target of targets) {
+        for (const cls of parsed.classes) {
+          target.attrJoin("class", cls);
+        }
+        if (parsed.id) target.attrSet("id", parsed.id);
+      }
+    }
+  });
+}
+
 const md = new MarkdownIt({
   html: false,
   linkify: true,
@@ -1092,7 +1132,8 @@ const md = new MarkdownIt({
   .use(smartPunctPlugin)
   .use(whitespacePlugin)
   .use(fencePlugin)
-  .use(imagePlugin);
+  .use(imagePlugin)
+  .use(blockClassPlugin);
 
 function normalizeOrderedSublists(source: string): string {
   const lines = source.split("\n");

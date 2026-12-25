@@ -212,6 +212,7 @@ pub fn run() {
             list_demos,
             open_containing_folder,
             open_history_doc,
+            read_doc_css,
             switch_demo_locale,
             list_crash_drafts,
             recover_crash_drafts,

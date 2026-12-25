@@ -15,8 +15,9 @@ tmdcheck (0.3.0) trixie; urgency=medium
   * config.example.json、历史视图默认项与文件夹视图：新增并安装 config.example.json；由转换脚本在 HISTORY*.tmd 顶部写入完整视图默认注释（reversed=true; numbering=source; mode=split; sidebar=outline; sidebar_compact=false; look=plain）并在打开文档时自动应用；新增「为每个文件记住视图状态」首选项（开启时读写 filestate.db，关闭时忽略数据库）；文件夹视图固定自动换行并禁用紧凑模式。
   * 设计模式任务交换与统一撤销/重做：修复设计模式 Alt+上/下 交换任务后光标误落到 <li> 末尾换行符导致跳选下一条任务的问题，串行化交换/复制并支持同级带子列表块交换且保留宽松列表空行与文件尾换行；将源码、设计、预览与看板统一为单栈按标签页保存的同步撤销/重做历史，恢复光标与选区、以 editSeq 消除异步竞态并确保编辑后撤销严格还原。
   * 同步更新中文变更日志（debian/changelog-zh_CN，补齐 0.2.10 至 0.3.0）。
+  * Gravatar 渲染、按文档加载 CSS 与 HISTORY.css：通过后端 media_data_url 代理拉取并缓存远程 HTTP(S) 图片（优先使用环境代理或本地代理并合并并发请求），使 Gravatar 头像在预览、大纲与文件夹视图中稳定显示；支持块级末尾 {.class} 类修饰符与文件头视图控制注释中的 css=<href> 指令；将 HISTORY*.tmd 中的紧急程度 emoji 替换为 {.release-meta .urgency-<level>} 并设计及安装配套样式表 HISTORY.css。
 
- -- Lenik (谢继雷) <lenik@bodz.net>  Fri, 25 Dec 2026 16:58:00 +0800
+ -- Lenik (谢继雷) <lenik@bodz.net>  Fri, 25 Dec 2026 19:08:00 +0800
 
 tmdcheck (0.2.13) trixie; urgency=medium
 

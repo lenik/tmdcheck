@@ -1,11 +1,11 @@
 <!-- Generated from debian/changelog by .githooks/deb-changelog-to-tmd -->
-<!-- tmd: reversed=true; numbering=source; mode=split; sidebar=outline; sidebar_compact=false; look=plain -->
+<!-- tmd: reversed=true; numbering=source; mode=split; sidebar=outline; sidebar_compact=false; look=plain; css=HISTORY.css -->
 
 # Version History
 
 ## ![Lenik (谢继雷)](https://www.gravatar.com/avatar/b9cff3115cb2075bfd4f7d0e453e2fd5?s=64&d=identicon) v0.3.0 (2026-12-25)
 
-> 🟡 `trixie` · [Lenik (谢继雷)](mailto:lenik@bodz.net)
+> `trixie` · [Lenik (谢继雷)](mailto:lenik@bodz.net) {.release-meta .urgency-medium}
 
 - [x] **Internal AST document modeling (doc-ast.ts)**: lossless block-level AST parser, prefix/suffix AST diff engine, and incremental single-block Preview rendering & Outline view-model updates with minimal CodeMirror text diffs on Preview-to-Source edits
 - [x] **Side Bar Outline**: reserve section-icon slots and uniform number column widths per heading level when icons are used so header text at that level stays left-aligned
@@ -22,10 +22,11 @@
 - [x] Task view settings cascade (per view -> per file -> per user -> default): store per-view task order/group/numbering overrides in SQLite (~/.config/tmdcheck/filestate.db), parse per-file overrides from header comments (<!-- tmd: order=...; group=...; numbering=...; restart=...; reversed=... -->), and preserve per-user config.json defaults untouched by UI view switches
 - [x] config.example.json, History view defaults & Folder view: add and install config.example.json; emit all History defaults via file header comment in HISTORY*.tmd (reversed=true, numbering=source, mode=split, sidebar=outline, sidebar_compact=false, look=plain) and apply per-file view/sidebar/indicator directives on document open; add "Remember view state for each file" preference (use filestate.db when on, ignore when off); always word-wrap and disable Compact mode in Folder view
 - [x] **Design swap & strict Undo/Redo**: fix Alt+Up/Alt+Down caret jump in Design mode (keep caret inside &lt;p&gt; instead of trailing &lt;li&gt; newline, serialize swap/duplicate, swap sibling subtrees preserving loose blank lines and EOF); unify Undo/Redo across Source, Design, Preview, and Kanban into a single per-tab synchronous history stack with cursor/selection restoration, editSeq race protection, and strict edit+undo identity
+- [x] Gravatar rendering, per-doc CSS & HISTORY.css: proxy remote HTTP(S) images through media_data_url (honoring env proxy or local proxy fallback with in-memory cache and request deduplication) so Gravatar icons render reliably across Preview, Outline, and Folder views; support trailing {.class} attributes on blockquotes/blocks and per-file css=&lt;href&gt; view control comments (<!-- tmd: ... css=... -->); replace urgency emojis in HISTORY*.tmd with {.release-meta .urgency-&lt;level&gt;} styled by installed HISTORY.css
 
 ## ![Lenik (谢继雷)](https://www.gravatar.com/avatar/b9cff3115cb2075bfd4f7d0e453e2fd5?s=64&d=identicon) v0.2.13 (2026-12-25)
 
-> 🟡 `trixie` · [Lenik (谢继雷)](mailto:lenik@bodz.net)
+> `trixie` · [Lenik (谢继雷)](mailto:lenik@bodz.net) {.release-meta .urgency-medium}
 
 - [x] **Sorting shortcuts (n/d/p/t & D/P/T)**: accept *-desc task_order/task_group in save_settings so cyclic asc/desc/none switching works reliably across Preview and Kanban
 - [x] **Kanban**: double-click opens the new Task Editor modal (state indicator, title, B/I/U/color/bg modifiers, CodeMirror indented body editor, and schedule/estimate/priority/private popups); Ctrl+click jumps to document view
@@ -39,7 +40,7 @@
 
 ## ![Lenik (谢继雷)](https://www.gravatar.com/avatar/b9cff3115cb2075bfd4f7d0e453e2fd5?s=64&d=identicon) v0.2.12 (2026-12-21)
 
-> 🟡 `trixie` · [Lenik (谢继雷)](mailto:lenik@bodz.net)
+> `trixie` · [Lenik (谢继雷)](mailto:lenik@bodz.net) {.release-meta .urgency-medium}
 
 - [x] **i18n**: complete missing translations across zh_TW, de, fr, es, it, ja, ko, ar, and ru (including Open Containing Folder, search, dialogs, tour, and export labels)
 - [x] **Preview command mode**: press 1-6 on non-list text lines to set H1..H6 (0 clears heading)
@@ -47,7 +48,7 @@
 
 ## ![Lenik (谢继雷)](https://www.gravatar.com/avatar/b9cff3115cb2075bfd4f7d0e453e2fd5?s=64&d=identicon) v0.2.11 (2026-12-21)
 
-> 🟡 `trixie` · [Lenik (谢继雷)](mailto:lenik@bodz.net)
+> `trixie` · [Lenik (谢继雷)](mailto:lenik@bodz.net) {.release-meta .urgency-medium}
 
 - [x] **Tour**: fix .toolbar selector so task status and print steps highlight toolbar buttons accurately
 - [x] **Kanban**: fix priority lane headers (5..1 + none), show private lock icon on private cards, and support Shift+click contiguous range selection in lanes
@@ -60,7 +61,7 @@
 
 ## ![Lenik (谢继雷)](https://www.gravatar.com/avatar/b9cff3115cb2075bfd4f7d0e453e2fd5?s=64&d=identicon) v0.2.10 (2026-12-21)
 
-> 🟡 `trixie` · [Lenik (谢继雷)](mailto:lenik@bodz.net)
+> `trixie` · [Lenik (谢继雷)](mailto:lenik@bodz.net) {.release-meta .urgency-medium}
 
 - [x] Resolve demo docs by locale (including zh -> zh_CN) & translate demo menu filenames; add first-launch interactive Guided Tour; split Source/Split/Preview and Kanban/Graph tool groups; fix Source-mode encryption targeting line 1
 - [x] **Kanban**: remove filename from header, add icon-only reorder toggle & drag-and-drop insertion line, theme-aware lane headers, and render task CSS modifiers; whole-task B/I/U/color/background via {.bold .italic .underline color= background=}; configurable fill/repeat Priority symbols (!1..5), Task->Priority submenu & toolbar Priority picker; fix Preview task RMB Sort/Group submenu expansion
@@ -101,7 +102,7 @@
 
 ## ![Lenik (谢继雷)](https://www.gravatar.com/avatar/b9cff3115cb2075bfd4f7d0e453e2fd5?s=64&d=identicon) v0.2.5 (2026-12-20)
 
-> 🟡 `unstable` · [Lenik (谢继雷)](mailto:lenik@bodz.net)
+> `unstable` · [Lenik (谢继雷)](mailto:lenik@bodz.net) {.release-meta .urgency-medium}
 
 - [x] Fix virtual tab containment inside #stage and make F11 fullscreen hide chrome / use native OS fullscreen in Gallery
 - [x] Fix virtual tab visibility over .workspace, hide tabs/breadcrumbs in F11 fullscreen, filter empty Gantt labels/chips, fix Kanban WebKitGTK drag-and-drop, and populate Knowledge Graph backlink/outgoing lists
@@ -114,13 +115,13 @@
 
 ## ![Lenik (谢继雷)](https://www.gravatar.com/avatar/b9cff3115cb2075bfd4f7d0e453e2fd5?s=64&d=identicon) v0.2.4 (2026-12-20)
 
-> 🟡 `unstable` · [Lenik (谢继雷)](mailto:lenik@bodz.net)
+> `unstable` · [Lenik (谢继雷)](mailto:lenik@bodz.net) {.release-meta .urgency-medium}
 
 - [x] Open Kanban, Backlinks & Knowledge Graph, and Agenda/Timeline in closable responsive tabs; localize About copyright with per-script author name and complete all 457 UI translations across all 9 locales
 
 ## ![Lenik (谢继雷)](https://www.gravatar.com/avatar/b9cff3115cb2075bfd4f7d0e453e2fd5?s=64&d=identicon) v0.2.3 (2026-12-20)
 
-> 🟡 `unstable` · [Lenik (谢继雷)](mailto:lenik@bodz.net)
+> `unstable` · [Lenik (谢继雷)](mailto:lenik@bodz.net) {.release-meta .urgency-medium}
 
 - [x] Tighten task indicator spacing, add [[Print Sample]] demo link, reversible diff edit log, and hierarchical nested task numbering
 - [x] Add printing progress modal dialog with Ctrl+P double-trigger guard, real-time labelutils log parsing, and 5s take-label auto-close
@@ -129,7 +130,7 @@
 
 ## ![Lenik (谢继雷)](https://www.gravatar.com/avatar/b9cff3115cb2075bfd4f7d0e453e2fd5?s=64&d=identicon) v0.2.2 (2026-12-18)
 
-> 🟡 `unstable` · [Lenik (谢继雷)](mailto:lenik@bodz.net)
+> `unstable` · [Lenik (谢继雷)](mailto:lenik@bodz.net) {.release-meta .urgency-medium}
 
 - [x] Disable Save and Revert when the document is clean, show both Design/Run and Typewriter/Normal toggles in split view, add Order and Group By menus to the task-list RMB context menu, default task numbering to "In source order" with right-aligned inline numbers that never wrap onto a separate line in print, and parse named priority values (urgent/high/medium/low) for badge rendering.
 - [x] **Speed up local and release Rust builds**: drop mobile-only staticlib and cdylib crate types from tmdcheck_lib (rlib only), add a fast incremental Cargo quick profile (opt-level=1, lto=false, incremental=true, codegen-units=256) used automatically for Meson debug builds while keeping full release LTO for packaging/release builds, and reduce dev debug info to line-tables-only.
@@ -164,7 +165,7 @@
 
 ## ![Lenik (谢继雷)](https://www.gravatar.com/avatar/b9cff3115cb2075bfd4f7d0e453e2fd5?s=64&d=identicon) v0.2.1 (2026-12-18)
 
-> 🟡 `unstable` · [Lenik (谢继雷)](mailto:lenik@bodz.net)
+> `unstable` · [Lenik (谢继雷)](mailto:lenik@bodz.net) {.release-meta .urgency-medium}
 
 - [x] Fix "Use the system language" resolving to Chinese after a previous non-English session by returning the real OS locale from ui_locale() and mapping all 9 supported languages in src-tauri/src/i18n.rs.
 - [x] Speed up startup and silence benign GTK/Gdk/global-shortcut startup warnings: move git_file_diff/git_file_blame to async spawn_blocking, skip git gutter work in Preview mode, debounce window geometry disk writes, avoid redundant startup apply_window/save_config calls, and defer non-critical frontend init (theme switcher, demos, crash drafts) until after first paint.
@@ -174,7 +175,7 @@
 
 ## ![Lenik (谢继雷)](https://www.gravatar.com/avatar/b9cff3115cb2075bfd4f7d0e453e2fd5?s=64&d=identicon) v0.2.0 (2026-12-18)
 
-> 🟡 `unstable` · [Lenik (谢继雷)](mailto:lenik@bodz.net)
+> `unstable` · [Lenik (谢继雷)](mailto:lenik@bodz.net) {.release-meta .urgency-medium}
 
 - [x] Add full keyboard navigation for file tree and breadcrumb popups (arrows, Enter/Space, Home/End, Escape, type-ahead, auto-focus on Ctrl+L).
 - [x] Support 3-zone drag-and-drop task reparenting (before/child/after) across nested indentation levels.
@@ -197,7 +198,7 @@
 
 ## ![Lenik (谢继雷)](https://www.gravatar.com/avatar/b9cff3115cb2075bfd4f7d0e453e2fd5?s=64&d=identicon) v0.1.2 (2026-12-18)
 
-> 🟡 `unstable` · [Lenik (谢继雷)](mailto:lenik@bodz.net)
+> `unstable` · [Lenik (谢继雷)](mailto:lenik@bodz.net) {.release-meta .urgency-medium}
 
 - [x] Fix Schedule dialog timeline ticks (0/3/6/9/12/15/18/21 grid aligned, no 24), single-slot click selection, and time-of-day shading (night light gray, dawn/dusk light blue, daytime white).
 - [x] Align menu check items and command icon items (16px indicator column).
@@ -208,7 +209,7 @@
 
 ## ![Lenik (谢继雷)](https://www.gravatar.com/avatar/b9cff3115cb2075bfd4f7d0e453e2fd5?s=64&d=identicon) v0.1.1 (2026-12-17)
 
-> 🟡 `unstable` · [Lenik (谢继雷)](mailto:lenik@bodz.net)
+> `unstable` · [Lenik (谢继雷)](mailto:lenik@bodz.net) {.release-meta .urgency-medium}
 
 - [x] Optimize printing for monochrome/thermal printers: predefined mono print styles (pure black ink, no theme background bleed, configurable 8pt default print font size), pass --scale fit for label printers unless continuous paper media is detected, and add an embedded loopback HTTP asset server (with LABELUTILS_BASE_URL and &lt;base href&gt;) to resolve relative document media and packaged app resources.
 - [x] **Prevent selecting GUI chrome (user-select**: none on app shell, Ctrl+A scoped to Preview content in Design mode or all tasks in Run mode), fix bottom-left theme & locale menu placement so panels are never cropped, make the Schedule dialog resizable & responsive with sharp rectangular timeline bar, non-wrapping End/Due label, compact YYYY-MM-DD date/time inputs with calendar & clear icons, working 24h/12h toggle, compact same-list end-only schedules onto the shared start-date column, and silence duplicate global hotkey warnings.
@@ -314,7 +315,7 @@
 
 ## ![Lenik (谢继雷)](https://www.gravatar.com/avatar/b9cff3115cb2075bfd4f7d0e453e2fd5?s=64&d=identicon) v0.1.0 (2026-12-17)
 
-> 🟡 `unstable` · [Lenik (谢继雷)](mailto:lenik@bodz.net)
+> `unstable` · [Lenik (谢继雷)](mailto:lenik@bodz.net) {.release-meta .urgency-medium}
 
 - [x] Rewrite tmdcheck as a Tauri todo-markdown applet and editor.
 - [x] Add CodeMirror source editing, live preview, and click-to-toggle tasks.
@@ -394,6 +395,6 @@
 
 ## ![Lenik](https://www.gravatar.com/avatar/9d1cd1d351670072e3ca59b28e5f0d2e?s=64&d=identicon) v0.0.1 (2026-12-16)
 
-> 🟡 `unstable` · [Lenik](mailto:pub.lenik@bodz.net)
+> `unstable` · [Lenik](mailto:pub.lenik@bodz.net) {.release-meta .urgency-medium}
 
 - [x] Initial release

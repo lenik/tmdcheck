@@ -936,6 +936,37 @@ pub(crate) fn open_history_doc(
 }
 
 #[tauri::command]
+pub(crate) fn read_doc_css(
+    state: tauri::State<'_, AppState>,
+    href: String,
+) -> Result<String, String> {
+    let rel = href.trim();
+    if rel.is_empty() || rel.contains("..") {
+        return Err("Invalid CSS href".into());
+    }
+    let doc_dir = state
+        .session
+        .lock()
+        .expect("session")
+        .tab()
+        .path
+        .as_ref()
+        .and_then(|p| p.parent().map(|d| d.to_path_buf()));
+    let mut dirs = Vec::new();
+    if let Some(d) = doc_dir {
+        dirs.push(d);
+    }
+    dirs.extend(doc_dirs());
+    for dir in dirs {
+        let cand = dir.join(rel);
+        if cand.is_file() {
+            return std::fs::read_to_string(&cand).map_err(|e| e.to_string());
+        }
+    }
+    Err(format!("CSS file not found: {rel}"))
+}
+
+#[tauri::command]
 pub(crate) fn switch_demo_locale(
     app: AppHandle,
     state: tauri::State<'_, AppState>,

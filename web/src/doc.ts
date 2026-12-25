@@ -504,6 +504,35 @@ export function rememberEdit(
   rt.redoStack = [];
 }
 
+let activeDocCssKey = "";
+function syncDocCss(path: string | null, cssHref: string | null | undefined): void {
+  const key = cssHref ? `${path || ""}::${cssHref}` : "";
+  if (key === activeDocCssKey) return;
+  activeDocCssKey = key;
+  let el = document.querySelector<HTMLStyleElement>("#tmd-doc-css");
+  if (!cssHref) {
+    if (el) el.textContent = "";
+    return;
+  }
+  if (!el) {
+    el = document.createElement("style");
+    el.id = "tmd-doc-css";
+    document.head.appendChild(el);
+  }
+  const styleEl = el;
+  void invoke<string>("read_doc_css", { href: cssHref })
+    .then((cssText) => {
+      if (activeDocCssKey === key) {
+        styleEl.textContent = cssText;
+      }
+    })
+    .catch(() => {
+      if (activeDocCssKey === key) {
+        styleEl.textContent = "";
+      }
+    });
+}
+
 export function applyDoc(
   next: DocumentDto,
   replaceEditor: boolean,
@@ -513,6 +542,8 @@ export function applyDoc(
   const switched = next.tab_id !== prevTabId;
   const pathChangedInPlace = !switched && Boolean(rt.doc.path || next.path) && next.path !== rt.doc.path && !next.dirty;
   const shouldResetHistory = Boolean(opts?.resetHistory) || pathChangedInPlace;
+
+  syncDocCss(next.path, next.settings.file_css);
 
   if (switched || pathChangedInPlace) {
     const fsb = next.settings.file_sidebar;

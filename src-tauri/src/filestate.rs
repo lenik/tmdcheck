@@ -16,6 +16,7 @@ pub(crate) struct TaskViewSettingsPatch {
     pub mode: Option<String>,
     pub sidebar: Option<String>,
     pub sidebar_compact: Option<bool>,
+    pub css: Option<String>,
 }
 
 impl TaskViewSettingsPatch {
@@ -62,6 +63,7 @@ pub(crate) struct ResolvedTaskSettings {
     pub file_mode: Option<String>,
     pub file_sidebar: Option<String>,
     pub file_sidebar_compact: Option<bool>,
+    pub file_css: Option<String>,
 }
 
 impl ResolvedTaskSettings {
@@ -95,6 +97,9 @@ impl ResolvedTaskSettings {
         }
         if patch.sidebar_compact.is_some() {
             self.file_sidebar_compact = patch.sidebar_compact;
+        }
+        if patch.css.is_some() {
+            self.file_css = patch.css.clone();
         }
     }
 }
@@ -338,6 +343,11 @@ pub(crate) fn parse_file_header_task_settings(content: &str) -> TaskViewSettings
                             out.sidebar_compact = Some(b);
                         }
                     }
+                    "css" | "style" | "stylesheet" => {
+                        if !v.is_empty() && !v.contains("..") {
+                            out.css = Some(v.to_string());
+                        }
+                    }
                     _ => {}
                 }
             }
@@ -369,7 +379,7 @@ mod tests {
 
     #[test]
     fn parses_file_header_comment_settings() {
-        let doc = "<!-- tmd: order=due; group=priority; numbering=sequence; restart=true; reversed=true; group_header=false -->\n# Title\n";
+        let doc = "<!-- tmd: order=due; group=priority; numbering=sequence; restart=true; reversed=true; group_header=false; css=HISTORY.css -->\n# Title\n";
         let p = parse_file_header_task_settings(doc);
         assert_eq!(p.task_order.as_deref(), Some("due"));
         assert_eq!(p.task_group.as_deref(), Some("priority"));
@@ -377,6 +387,7 @@ mod tests {
         assert_eq!(p.task_numbering_restart, Some(true));
         assert_eq!(p.task_numbering_reversed, Some(true));
         assert_eq!(p.show_group_header, Some(false));
+        assert_eq!(p.css.as_deref(), Some("HISTORY.css"));
     }
 
     #[test]

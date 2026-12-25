@@ -46,6 +46,7 @@ pub(crate) struct SettingsDto {
     pub(crate) file_mode: Option<String>,
     pub(crate) file_sidebar: Option<String>,
     pub(crate) file_sidebar_compact: Option<bool>,
+    pub(crate) file_css: Option<String>,
     pub(crate) indent: String,
     pub(crate) tab_size: String,
     pub(crate) tab_as_spaces: bool,
@@ -251,6 +252,7 @@ impl Session {
             file_mode: None,
             file_sidebar: None,
             file_sidebar_compact: None,
+            file_css: None,
         };
         let mut resolved_task = crate::filestate::resolve_task_settings(
             &user_task_defaults,
@@ -306,6 +308,7 @@ impl Session {
                 file_mode: resolved_task.file_mode,
                 file_sidebar: resolved_task.file_sidebar,
                 file_sidebar_compact: resolved_task.file_sidebar_compact,
+                file_css: resolved_task.file_css,
                 indent: cfg.indent.clone(),
                 tab_size: cfg.tab_size.clone(),
                 tab_as_spaces: cfg.tab_as_spaces,

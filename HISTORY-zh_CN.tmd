@@ -1,11 +1,11 @@
 <!-- Generated from debian/changelog-zh_CN by .githooks/deb-changelog-to-tmd -->
-<!-- tmd: reversed=true; numbering=source; mode=split; sidebar=outline; sidebar_compact=false; look=plain -->
+<!-- tmd: reversed=true; numbering=source; mode=split; sidebar=outline; sidebar_compact=false; look=plain; css=HISTORY.css -->
 
 # 版本历史
 
 ## ![Lenik (谢继雷)](https://www.gravatar.com/avatar/b9cff3115cb2075bfd4f7d0e453e2fd5?s=64&d=identicon) v0.3.0 (2026-12-25)
 
-> 🟡 `trixie` · [Lenik (谢继雷)](mailto:lenik@bodz.net)
+> `trixie` · [Lenik (谢继雷)](mailto:lenik@bodz.net) {.release-meta .urgency-medium}
 
 - [x] **内部文档 AST 建模（doc-ast.ts）**：新增无损块级 Markdown AST 解析器、前缀/后缀 AST 差异引擎，按 AST diff 仅重渲染变更块并按需更新大纲视图模型；预览/设计模式回写源码时使用最小增量文本 diff 更新 CodeMirror，大幅减少重绘开销。
 - [x] **侧边栏大纲对齐**：当某一标题层级使用了章节图标时，为同层级未配图标的标题保留等宽图标占位并统一编号列宽，使该层级所有标题文字严格左对齐。
@@ -22,10 +22,11 @@
 - [x] config.example.json、历史视图默认项与文件夹视图：新增并安装 config.example.json；由转换脚本在 HISTORY*.tmd 顶部写入完整视图默认注释（reversed=true; numbering=source; mode=split; sidebar=outline; sidebar_compact=false; look=plain）并在打开文档时自动应用；新增「为每个文件记住视图状态」首选项（开启时读写 filestate.db，关闭时忽略数据库）；文件夹视图固定自动换行并禁用紧凑模式。
 - [x] **设计模式任务交换与统一撤销/重做**：修复设计模式 Alt+上/下 交换任务后光标误落到 &lt;li&gt; 末尾换行符导致跳选下一条任务的问题，串行化交换/复制并支持同级带子列表块交换且保留宽松列表空行与文件尾换行；将源码、设计、预览与看板统一为单栈按标签页保存的同步撤销/重做历史，恢复光标与选区、以 editSeq 消除异步竞态并确保编辑后撤销严格还原。
 - [x] 同步更新中文变更日志（debian/changelog-zh_CN，补齐 0.2.10 至 0.3.0）。
+- [x] Gravatar 渲染、按文档加载 CSS 与 HISTORY.css：通过后端 media_data_url 代理拉取并缓存远程 HTTP(S) 图片（优先使用环境代理或本地代理并合并并发请求），使 Gravatar 头像在预览、大纲与文件夹视图中稳定显示；支持块级末尾 {.class} 类修饰符与文件头视图控制注释中的 css=&lt;href&gt; 指令；将 HISTORY*.tmd 中的紧急程度 emoji 替换为 {.release-meta .urgency-&lt;level&gt;} 并设计及安装配套样式表 HISTORY.css。
 
 ## ![Lenik (谢继雷)](https://www.gravatar.com/avatar/b9cff3115cb2075bfd4f7d0e453e2fd5?s=64&d=identicon) v0.2.13 (2026-12-25)
 
-> 🟡 `trixie` · [Lenik (谢继雷)](mailto:lenik@bodz.net)
+> `trixie` · [Lenik (谢继雷)](mailto:lenik@bodz.net) {.release-meta .urgency-medium}
 
 - [x] **排序快捷键（n/d/p/t 与 D/P/T）**：save_settings 支持 *-desc 排序与分组参数，确保预览与看板的升序/降序/默认循环切换稳定生效。
 - [x] **看板任务编辑弹窗**：双击卡片打开独立任务编辑器（状态指示、标题、B/I/U/前景色/背景色修饰、CodeMirror 缩进正文编辑及排期/工时/优先级/私密弹窗）；Ctrl+单击直接跳转至文档对应行。
@@ -39,7 +40,7 @@
 
 ## ![Lenik (谢继雷)](https://www.gravatar.com/avatar/b9cff3115cb2075bfd4f7d0e453e2fd5?s=64&d=identicon) v0.2.12 (2026-12-21)
 
-> 🟡 `trixie` · [Lenik (谢继雷)](mailto:lenik@bodz.net)
+> `trixie` · [Lenik (谢继雷)](mailto:lenik@bodz.net) {.release-meta .urgency-medium}
 
 - [x] **国际化补全**：补全 zh_TW、de、fr、es、it、ja、ko、ar、ru 缺失的界面翻译（含打开所在文件夹、搜索、弹窗、引导与导出标签）。
 - [x] **预览命令模式**：在非列表文本行按 1–6 设置 H1..H6 标题（按 0 清除标题）。
@@ -47,7 +48,7 @@
 
 ## ![Lenik (谢继雷)](https://www.gravatar.com/avatar/b9cff3115cb2075bfd4f7d0e453e2fd5?s=64&d=identicon) v0.2.11 (2026-12-21)
 
-> 🟡 `trixie` · [Lenik (谢继雷)](mailto:lenik@bodz.net)
+> `trixie` · [Lenik (谢继雷)](mailto:lenik@bodz.net) {.release-meta .urgency-medium}
 
 - [x] **功能引导**：修复 .toolbar 选择器，使任务状态与打印引导步骤准确高亮工具栏按钮。
 - [x] **看板**：修复优先级泳道标题（5..1 + 无优先级）、私密卡片显示锁图标、支持泳道内 Shift+单击连续多选。
@@ -60,7 +61,7 @@
 
 ## ![Lenik (谢继雷)](https://www.gravatar.com/avatar/b9cff3115cb2075bfd4f7d0e453e2fd5?s=64&d=identicon) v0.2.10 (2026-12-21)
 
-> 🟡 `trixie` · [Lenik (谢继雷)](mailto:lenik@bodz.net)
+> `trixie` · [Lenik (谢继雷)](mailto:lenik@bodz.net) {.release-meta .urgency-medium}
 
 - [x] 按当前语言解析示例文档（含 zh -> zh_CN）并翻译示例菜单文件名；新增首次启动交互式功能引导；拆分源码/分栏/预览与看板/图谱工具栏分组；修复源码模式加密误作用于第 1 行的问题。
 - [x] **看板**：移除标题栏文件名、新增图标化排序开关与拖拽插入线、主题自适应泳道标题并渲染任务 CSS 修饰；支持整条任务 {.bold .italic .underline color= background=} 修饰；可配置填充/重复优先级符号（!1..5）及「任务 → 优先级」子菜单与工具栏选择器；修复预览任务右键排序/分组子菜单展开问题。
@@ -70,14 +71,14 @@
 
 ## ![Lenik (谢继雷)](https://www.gravatar.com/avatar/b9cff3115cb2075bfd4f7d0e453e2fd5?s=64&d=identicon) v0.2.9 (2026-12-21) [UNRELEASED]
 
-> 🟡 `UNRELEASED` · [Lenik (谢继雷)](mailto:lenik@bodz.net)
+> `UNRELEASED` · [Lenik (谢继雷)](mailto:lenik@bodz.net) {.release-meta .urgency-medium}
 
 - [x] 看板任务文本改为环绕第一行状态指示器排版，第 2 行起占满整张卡片宽度。
 - [x] 修复看板中通过右键菜单或快捷键修改任务状态（完成/关闭/取消）及调整排序（截止/开始/优先级/字母/状态）未实时生效的问题。
 
 ## ![Lenik (谢继雷)](https://www.gravatar.com/avatar/b9cff3115cb2075bfd4f7d0e453e2fd5?s=64&d=identicon) v0.2.8 (2026-12-21) [UNRELEASED]
 
-> 🟡 `UNRELEASED` · [Lenik (谢继雷)](mailto:lenik@bodz.net)
+> `UNRELEASED` · [Lenik (谢继雷)](mailto:lenik@bodz.net) {.release-meta .urgency-medium}
 
 - [x] **预览与看板新增快捷键盘命令**：`C` 前景色、`B` 背景色（以及 `I`/`U` 修饰与 `Ctrl+B/I/U`）。
 - [x] 看板卡片改为单击选中（支持与预览相同的 `1..5`、`C`/`B`/`I`/`U`、`Space` 切换完成状态及完整任务右键菜单），双击才跳转至预览/源码位置。
@@ -86,7 +87,7 @@
 
 ## ![Lenik (谢继雷)](https://www.gravatar.com/avatar/b9cff3115cb2075bfd4f7d0e453e2fd5?s=64&d=identicon) v0.2.7 (2026-12-21) [UNRELEASED]
 
-> 🟡 `UNRELEASED` · [Lenik (谢继雷)](mailto:lenik@bodz.net)
+> `UNRELEASED` · [Lenik (谢继雷)](mailto:lenik@bodz.net) {.release-meta .urgency-medium}
 
 - [x] 编辑器源码字体拆分为“首选字体”下拉选择（默认 PT Mono）与“字体偏好”回退列表（默认 FiraCode Light、FiraCode、Noto Sans Mono、monospace）。
 - [x] 修复未勾选子菜单项缺失图标的问题（未勾选时显示菜单图标，勾选时显示 ✓）。
@@ -103,7 +104,7 @@
 
 ## ![Lenik (谢继雷)](https://www.gravatar.com/avatar/b9cff3115cb2075bfd4f7d0e453e2fd5?s=64&d=identicon) v0.2.6 (2026-12-21)
 
-> 🟡 `unstable` · [Lenik (谢继雷)](mailto:lenik@bodz.net)
+> `unstable` · [Lenik (谢继雷)](mailto:lenik@bodz.net) {.release-meta .urgency-medium}
 
 - [x] 按当前语言自动解析示例文档（含 zh -> zh_CN）并翻译示例菜单文件名；新增首次启动交互式功能引导（Guided Tour，涵盖 ASR 语音、智能媒体优化、配色同步看板、实时切换看板、日程/时间线、排序分组编号、标签打印与左下角状态提示）。
 - [x] **看板视图优化**：移除标题栏文件名、图标化拖拽重排开关与插入指示线、主题自适应泳道标题、渲染任务 CSS 修饰；支持整条任务 {.bold .italic .underline color= background=} 修饰（预览选中任务支持 Ctrl+B/I/U）；可配置填充/重复优先级符号（!1..5）及预设符号按钮。
@@ -112,7 +113,7 @@
 
 ## ![Lenik (谢继雷)](https://www.gravatar.com/avatar/b9cff3115cb2075bfd4f7d0e453e2fd5?s=64&d=identicon) v0.2.5 (2026-12-20)
 
-> 🟡 `unstable` · [Lenik (谢继雷)](mailto:lenik@bodz.net)
+> `unstable` · [Lenik (谢继雷)](mailto:lenik@bodz.net) {.release-meta .urgency-medium}
 
 - [x] 修复虚拟标签页在 #stage 内的定位与 F11 全屏隐藏界面元素；修复看板 WebKitGTK 拖拽与知识图谱反向/正向链接列表。
 - [x] 新增带 Gravatar 头像缓存的 Git Blame 悬停气泡（源码与预览均支持）及透明度设置；新增视图快捷键（Alt+G 时间线、Alt+K 看板、Alt+A 日程、Ctrl+Alt+G 知识图谱），并将看板（Ctrl+4）与知识图谱（Ctrl+5）转为可切换文档视图。
@@ -120,20 +121,20 @@
 
 ## ![Lenik (谢继雷)](https://www.gravatar.com/avatar/b9cff3115cb2075bfd4f7d0e453e2fd5?s=64&d=identicon) v0.2.4 (2026-12-20)
 
-> 🟡 `unstable` · [Lenik (谢继雷)](mailto:lenik@bodz.net)
+> `unstable` · [Lenik (谢继雷)](mailto:lenik@bodz.net) {.release-meta .urgency-medium}
 
 - [x] 支持在可关闭的响应式标签页中打开看板、反向链接与知识图谱及日程/时间线；本地化关于对话框版权信息并补全 9 种语言全部 457 条界面翻译。
 
 ## ![Lenik (谢继雷)](https://www.gravatar.com/avatar/b9cff3115cb2075bfd4f7d0e453e2fd5?s=64&d=identicon) v0.2.3 (2026-12-20)
 
-> 🟡 `unstable` · [Lenik (谢继雷)](mailto:lenik@bodz.net)
+> `unstable` · [Lenik (谢继雷)](mailto:lenik@bodz.net) {.release-meta .urgency-medium}
 
 - [x] 收紧任务指示器间距，新增 [[Print Sample]] 多语言示例、可逆差异编辑日志与层级嵌套任务编号。
 - [x] 新增打印进度弹窗（防 Ctrl+P 双重触发、实时解析 labelutils 日志、取标签后 5 秒自动关闭）与双击预览图片弹出 iOS 风格图片画廊（缩放/平移/旋转/翻转/缩略图栏/F11 黑底全屏）。
 
 ## ![Lenik (谢继雷)](https://www.gravatar.com/avatar/b9cff3115cb2075bfd4f7d0e453e2fd5?s=64&d=identicon) v0.2.2 (2026-12-18)
 
-> 🟡 `unstable` · [Lenik (谢继雷)](mailto:lenik@bodz.net)
+> `unstable` · [Lenik (谢继雷)](mailto:lenik@bodz.net) {.release-meta .urgency-medium}
 
 - [x] **改进任务分组（Group by）**：不折叠列表，仅按分组将同类任务排列在一起；新增“显示任务分组标题”开关（默认关闭），开启时标题向左反缩进半格且使用贴合文字宽度的短下划线而非通栏下划线。
 - [x] 新增“任务 → 显示已完成项（Show done）”开关，并持久化保存全部任务视图设置（排序、分组、显示分组标题、显示已完成/已关闭/隐藏项），重启后自动恢复。
@@ -142,7 +143,7 @@
 
 ## ![Lenik (谢继雷)](https://www.gravatar.com/avatar/b9cff3115cb2075bfd4f7d0e453e2fd5?s=64&d=identicon) v0.2.1 (2026-12-18)
 
-> 🟡 `unstable` · [Lenik (谢继雷)](mailto:lenik@bodz.net)
+> `unstable` · [Lenik (谢继雷)](mailto:lenik@bodz.net) {.release-meta .urgency-medium}
 
 - [x] 修复切换为“跟随系统语言”时因 `ui_locale()` 返回旧配置而被误判为中文的问题，改为始终返回真实操作系统语言并支持全部 9 种界面语言映射。
 - [x] 大幅优化应用启动速度并消除无害的 GTK/Gdk/全局快捷键启动警告：将 `git_file_diff`/`git_file_blame` 移至后台异步线程、预览模式跳过 Git 边栏扫描、窗口几何位置改为防抖延迟落盘、移除启动时重复的窗口布局与配置写入，并将主题切换器/示例扫描/崩溃草稿检查延后至首屏渲染之后。
@@ -152,7 +153,7 @@
 
 ## ![Lenik (谢继雷)](https://www.gravatar.com/avatar/b9cff3115cb2075bfd4f7d0e453e2fd5?s=64&d=identicon) v0.2.0 (2026-12-18)
 
-> 🟡 `unstable` · [Lenik (谢继雷)](mailto:lenik@bodz.net)
+> `unstable` · [Lenik (谢继雷)](mailto:lenik@bodz.net) {.release-meta .urgency-medium}
 
 - [x] 为文件树与面包屑弹出菜单补全完整键盘导航（方向键、Enter/Space、Home/End、Escape、键入首字母跳转及 Ctrl+L 自动聚焦）。
 - [x] 支持跨缩进层级的三区拖拽任务重排与父子层级调整（上方/子任务/下方）。
@@ -175,7 +176,7 @@
 
 ## ![Lenik (谢继雷)](https://www.gravatar.com/avatar/b9cff3115cb2075bfd4f7d0e453e2fd5?s=64&d=identicon) v0.1.2 (2026-12-18)
 
-> 🟡 `unstable` · [Lenik (谢继雷)](mailto:lenik@bodz.net)
+> `unstable` · [Lenik (谢继雷)](mailto:lenik@bodz.net) {.release-meta .urgency-medium}
 
 - [x] 修复日程对话框时间轴刻度（0/3/6/9/12/15/18/21 网格对齐，不显示 24）、单击单格选中（30 分钟）及时段背景色（夜间浅灰、早晚浅蓝、日间纯白）。
 - [x] 统一菜单勾选项与图标命令项的左侧对齐（16px 图标/勾选列宽）。
@@ -186,7 +187,7 @@
 
 ## ![Lenik (谢继雷)](https://www.gravatar.com/avatar/b9cff3115cb2075bfd4f7d0e453e2fd5?s=64&d=identicon) v0.1.1 (2026-12-17)
 
-> 🟡 `unstable` · [Lenik (谢继雷)](mailto:lenik@bodz.net)
+> `unstable` · [Lenik (谢继雷)](mailto:lenik@bodz.net) {.release-meta .urgency-medium}
 
 - [x] 优化打印 HTML/CSS 渲染（适配 WeasyPrint 与热敏标签打印机，精准排版复选框、日程、表格、代码块，移除冲突的 @page 边距），并在源码构建运行 aclas/xprinter 时自动通过 PYTHONPATH 使用工作区 ../labelutils/src。
 - [x] 新增“文件 → 恢复至已加载状态”（不受自动保存覆盖影响），隐私任务图标改为钥匙，修复任务排序/分组子菜单不弹出的问题，完善 Ctrl+1/2/3 视图切换时的光标与滚动同步，并为拖拽排序增加水平插入指示线与精确子任务拖拽。
@@ -290,7 +291,7 @@
 
 ## ![Lenik (谢继雷)](https://www.gravatar.com/avatar/b9cff3115cb2075bfd4f7d0e453e2fd5?s=64&d=identicon) v0.1.0 (2026-12-17)
 
-> 🟡 `unstable` · [Lenik (谢继雷)](mailto:lenik@bodz.net)
+> `unstable` · [Lenik (谢继雷)](mailto:lenik@bodz.net) {.release-meta .urgency-medium}
 
 - [x] 将 tmdcheck 重写为 Tauri 待办 Markdown 小组件和编辑器。
 - [x] 加入 CodeMirror 源码编辑、即时预览，以及点击切换待办项。
@@ -372,6 +373,6 @@
 
 ## ![Lenik](https://www.gravatar.com/avatar/9d1cd1d351670072e3ca59b28e5f0d2e?s=64&d=identicon) v0.0.1 (2026-12-16)
 
-> 🟡 `unstable` · [Lenik](mailto:pub.lenik@bodz.net)
+> `unstable` · [Lenik](mailto:pub.lenik@bodz.net) {.release-meta .urgency-medium}
 
 - [x] 首次发布

@@ -224,7 +224,12 @@ function renderOutlineNodes(
       const hasChildren = node.children.length > 0;
       const collapsed = hasChildren && rt.navOutlineCollapsed.has(node.line);
       const twist = hasChildren ? (collapsed ? "▸" : "▾") : "";
-      const cached = node.iconSrc ? outlineIconCache.get(`${rt.doc.path || ""}::${node.iconSrc}`) : undefined;
+      const iconKey = node.iconSrc
+        ? node.iconSrc.startsWith("http://") || node.iconSrc.startsWith("https://")
+          ? `remote::${node.iconSrc}`
+          : `${rt.doc.path || ""}::${node.iconSrc}`
+        : "";
+      const cached = iconKey ? outlineIconCache.get(iconKey) : undefined;
       const iconHtml = node.iconSrc
         ? `<img class="nav-outline-icon" src="${escHtml(cached || node.iconSrc)}" data-icon-src="${escHtml(node.iconSrc)}" alt="" />`
         : levelsWithIcon.has(node.level)
@@ -246,15 +251,16 @@ async function hydrateOutlineIcons(): Promise<void> {
   const imgs = rt.navBody.querySelectorAll<HTMLImageElement>("img.nav-outline-icon[data-icon-src]");
   for (const img of imgs) {
     const raw = img.dataset.iconSrc || "";
-    if (!raw || raw.startsWith("data:") || raw.startsWith("blob:") || raw.startsWith("http")) continue;
-    const key = `${rt.doc.path || ""}::${raw}`;
+    if (!raw || raw.startsWith("data:") || raw.startsWith("blob:")) continue;
+    const isRemote = raw.startsWith("http://") || raw.startsWith("https://");
+    const key = isRemote ? `remote::${raw}` : `${rt.doc.path || ""}::${raw}`;
     const cached = outlineIconCache.get(key);
     if (cached) {
       img.src = cached;
       continue;
     }
     try {
-      const decoded = decodeURIComponent(raw);
+      const decoded = isRemote ? raw : decodeURIComponent(raw);
       const dataUrl = await invoke<string>("media_data_url", { src: decoded });
       let url = dataUrl;
       if (dataUrl.startsWith("data:")) {
@@ -360,17 +366,18 @@ async function hydrateFolderIcons(): Promise<void> {
   for (const img of imgs) {
     const raw = img.dataset.iconSrc || "";
     const docPath = img.dataset.docPath || "";
-    if (!raw || raw.startsWith("data:") || raw.startsWith("blob:") || raw.startsWith("http")) continue;
+    if (!raw || raw.startsWith("data:") || raw.startsWith("blob:")) continue;
+    const isRemote = raw.startsWith("http://") || raw.startsWith("https://");
     const dir = docPath.slice(0, docPath.lastIndexOf("/"));
-    const resolved = raw.startsWith("/") ? raw : dir ? `${dir}/${raw}` : raw;
-    const key = `folder::${resolved}`;
+    const resolved = isRemote ? raw : raw.startsWith("/") ? raw : dir ? `${dir}/${raw}` : raw;
+    const key = isRemote ? `remote::${raw}` : `folder::${resolved}`;
     const cached = outlineIconCache.get(key);
     if (cached) {
       img.src = cached;
       continue;
     }
     try {
-      const url = await invoke<string>("read_media", { path: resolved });
+      const url = await invoke<string>("media_data_url", { src: resolved });
       if (url) {
         outlineIconCache.set(key, url);
         img.src = url;
