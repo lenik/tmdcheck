@@ -203,6 +203,8 @@ export const zh_TW: Messages = {
   fontSelectPlaceholder: "選擇系統字型…",
   navTree: "樹形",
   navFolder: "資料夾",
+  navShowTitle: "顯示標題",
+  navRefresh: "重新整理",
   navPlaces: "位置",
   navOutline: "大綱",
   navCompact: "緊湊檢視",

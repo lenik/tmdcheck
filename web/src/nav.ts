@@ -94,9 +94,24 @@ export function navRow(entry: DirEntry, depth: number, current: string | null): 
   return `<button type="button" class="nav-row${active}" role="treeitem"${expandedAttr} aria-selected="${current === entry.path ? "true" : "false"}" data-nav-path="${escHtml(entry.path)}" data-nav-dir="${entry.dir ? "1" : "0"}" data-nav-depth="${depth}" style="padding-left:${8 + depth * 12}px"><span class="nav-twist">${twist}</span><span class="nav-icon">${navIcon(entry)}</span><span>${escHtml(entry.name)}</span></button>`;
 }
 
+const navDirCache = new Map<string, DirEntry[]>();
+const folderDocsCache = new Map<string, FolderDocDto[]>();
+
+export function refreshNav(): void {
+  navDirCache.clear();
+  folderDocsCache.clear();
+  outlineIconCache.clear();
+  void paintNav();
+}
+
 export async function navChildren(path: string, skipEmptyDirs = false): Promise<DirEntry[]> {
+  const key = `${path}::${rt.navHidden ? "1" : "0"}::${skipEmptyDirs ? "1" : "0"}`;
+  const cached = navDirCache.get(key);
+  if (cached) return cached;
   try {
-    return await invoke<DirEntry[]>("list_dir", { path, hidden: rt.navHidden, skipEmptyDirs });
+    const entries = await invoke<DirEntry[]>("list_dir", { path, hidden: rt.navHidden, skipEmptyDirs });
+    navDirCache.set(key, entries);
+    return entries;
   } catch {
     return [];
   }
@@ -375,40 +390,52 @@ export async function paintNav(): Promise<void> {
   const outlineBtn = document.querySelector<HTMLButtonElement>("#nav-outline")!;
   const compactBtn = document.querySelector<HTMLButtonElement>("#nav-compact")!;
   const wrapBtn = document.querySelector<HTMLButtonElement>("#nav-wrap")!;
+  const showTitleBtn = document.querySelector<HTMLButtonElement>("#nav-show-title")!;
   const hiddenBtn = document.querySelector<HTMLButtonElement>("#nav-hidden")!;
+  const refreshBtn = document.querySelector<HTMLButtonElement>("#nav-refresh")!;
   treeBtn.innerHTML = icons.navTree;
   folderBtn.innerHTML = icons.folder;
   placesBtn.innerHTML = icons.navPlaces;
   outlineBtn.innerHTML = icons.navOutline;
   compactBtn.innerHTML = icons.navCompact;
   wrapBtn.innerHTML = icons.navWrap;
+  showTitleBtn.innerHTML = icons.navOutline;
   hiddenBtn.innerHTML = icons.navHidden;
+  refreshBtn.innerHTML = icons.revert;
   treeBtn.title = rt.t.navTree;
   folderBtn.title = rt.t.navFolder;
   placesBtn.title = rt.t.navPlaces;
   outlineBtn.title = rt.t.navOutline;
   compactBtn.title = rt.t.navCompact;
   wrapBtn.title = rt.t.navWrap;
+  showTitleBtn.title = rt.t.navShowTitle;
   hiddenBtn.title = rt.t.navHidden;
+  refreshBtn.title = rt.t.navRefresh;
   treeBtn.setAttribute("aria-label", rt.t.navTree);
   folderBtn.setAttribute("aria-label", rt.t.navFolder);
   placesBtn.setAttribute("aria-label", rt.t.navPlaces);
   outlineBtn.setAttribute("aria-label", rt.t.navOutline);
   compactBtn.setAttribute("aria-label", rt.t.navCompact);
   wrapBtn.setAttribute("aria-label", rt.t.navWrap);
+  showTitleBtn.setAttribute("aria-label", rt.t.navShowTitle);
   hiddenBtn.setAttribute("aria-label", rt.t.navHidden);
+  refreshBtn.setAttribute("aria-label", rt.t.navRefresh);
   const compact = isNavCompact();
   treeBtn.classList.toggle("active", rt.navMode === "tree");
   folderBtn.classList.toggle("active", rt.navMode === "folder");
   placesBtn.classList.toggle("active", rt.navMode === "places");
   outlineBtn.classList.toggle("active", rt.navMode === "outline");
   compactBtn.classList.toggle("active", compact);
-  wrapBtn.classList.toggle("active", rt.navOutlineWrap);
+  wrapBtn.classList.toggle("active", rt.navMode === "folder" ? rt.navFolderWrap : rt.navOutlineWrap);
+  showTitleBtn.classList.toggle("active", rt.navFolderShowTitle);
   hiddenBtn.classList.toggle("active", rt.navHidden);
-  wrapBtn.hidden = rt.navMode !== "outline";
-  hiddenBtn.hidden = rt.navMode === "outline" || rt.navMode === "folder";
+  wrapBtn.hidden = rt.navMode !== "outline" && rt.navMode !== "folder";
+  showTitleBtn.hidden = rt.navMode !== "folder";
+  hiddenBtn.hidden = rt.navMode === "outline";
+  refreshBtn.hidden = rt.navMode === "outline";
   rt.navBody.classList.toggle("nav-mode-outline", rt.navMode === "outline");
-  rt.navBody.classList.toggle("nav-outline-wrap", rt.navOutlineWrap);
+  rt.navBody.classList.toggle("nav-outline-wrap", rt.navMode === "outline" && rt.navOutlineWrap);
+  rt.navBody.classList.toggle("nav-folder-wrap", rt.navMode === "folder" && rt.navFolderWrap);
   rt.navBody.classList.toggle("nav-compact", compact);
   const current = rt.doc.path;
   const follow = current !== rt.navSyncPath;
@@ -445,13 +472,22 @@ export async function paintNav(): Promise<void> {
     rows.push(`<div class="nav-outline-root">${renderOutlineNodes(tree, levelsWithIcon, levelNumWidth)}</div>`);
   } else if (rt.navMode === "folder") {
     const dir = current ? current.slice(0, current.lastIndexOf("/")) || "/" : rt.projectRoot || ".";
-    const docs = await invoke<FolderDocDto[]>("list_folder_docs", { dir }).catch(() => [] as FolderDocDto[]);
+    const cacheKey = `${dir}::${rt.navHidden ? "1" : "0"}`;
+    let docs = folderDocsCache.get(cacheKey);
+    if (!docs) {
+      docs = await invoke<FolderDocDto[]>("list_folder_docs", {
+        dir,
+        showHidden: rt.navHidden,
+      }).catch(() => [] as FolderDocDto[]);
+      folderDocsCache.set(cacheKey, docs);
+    }
     for (const d of docs) {
       const active = d.path === current ? " active" : "";
       const iconHtml = d.icon
         ? `<img class="nav-folder-icon" src="${escHtml(d.icon)}" data-icon-src="${escHtml(d.icon)}" data-doc-path="${escHtml(d.path)}" alt="" />`
         : `<span class="nav-folder-icon">${icons.file}</span>`;
-      const titleHtml = d.title ? `<span class="nav-folder-title">${escHtml(d.title)}</span>` : "";
+      const titleHtml =
+        rt.navFolderShowTitle && d.title ? `<span class="nav-folder-title">${escHtml(d.title)}</span>` : "";
       rows.push(
         `<button type="button" class="nav-row nav-folder-row${active}" data-nav-path="${escHtml(d.path)}" data-nav-dir="0">${iconHtml}<span class="nav-folder-meta"><span class="nav-folder-name">${escHtml(d.name)}</span>${titleHtml}</span></button>`,
       );

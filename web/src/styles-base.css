@@ -258,10 +258,12 @@ body.editor-fullscreen .main-col {
 .nav-folder-row {
   display: flex;
   align-items: flex-start;
+  justify-content: flex-start;
   gap: 8px;
   padding: 6px 8px;
   white-space: normal;
   min-width: 0;
+  text-align: left;
 }
 
 .nav-folder-icon {
@@ -285,9 +287,11 @@ body.editor-fullscreen .main-col {
 .nav-folder-meta {
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   min-width: 0;
   flex: 1 1 0;
   gap: 1px;
+  text-align: left;
 }
 
 .nav-folder-name {
@@ -296,6 +300,8 @@ body.editor-fullscreen .main-col {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  max-width: 100%;
+  text-align: left;
 }
 
 .nav-folder-title {
@@ -304,6 +310,19 @@ body.editor-fullscreen .main-col {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  max-width: 100%;
+  text-align: left;
+}
+
+.nav-tree.nav-folder-wrap {
+  overflow-x: hidden;
+}
+
+.nav-tree.nav-folder-wrap .nav-folder-name,
+.nav-tree.nav-folder-wrap .nav-folder-title {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
 }
 
 .nav-tree.nav-compact .nav-folder-row {

@@ -455,6 +455,11 @@ window.addEventListener("keydown", (event) => {
       runMenuAct("nav-files");
       return;
     }
+    if (key === "d") {
+      event.preventDefault();
+      runMenuAct("nav-folder");
+      return;
+    }
     if (key === "p") {
       event.preventDefault();
       runMenuAct("nav-places");

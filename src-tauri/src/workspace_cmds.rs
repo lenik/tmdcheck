@@ -725,6 +725,7 @@ fn extract_doc_title_and_icon(text: &str) -> (String, Option<String>) {
     let mut title = String::new();
     let mut icon: Option<String> = None;
     let mut in_fence = false;
+    let mut seen_heading = false;
 
     for raw in text.lines() {
         let trimmed = raw.trim_start();
@@ -736,13 +737,21 @@ fn extract_doc_title_and_icon(text: &str) -> (String, Option<String>) {
             continue;
         }
         let hashes = trimmed.bytes().take_while(|&b| b == b'#').count();
-        if !(1..=6).contains(&hashes) {
+        let is_heading = (1..=6).contains(&hashes)
+            && trimmed
+                .as_bytes()
+                .get(hashes)
+                .is_some_and(|&b| b == b' ' || b == b'\t');
+        if !is_heading {
+            if !seen_heading && icon.is_none() {
+                if let Some(src) = extract_first_img_src(trimmed) {
+                    icon = Some(src);
+                }
+            }
             continue;
         }
+        seen_heading = true;
         let after = &trimmed[hashes..];
-        if !after.starts_with(' ') && !after.starts_with('\t') {
-            continue;
-        }
         let heading = after.trim().trim_end_matches('#').trim();
         if icon.is_none() {
             if let Some(src) = extract_first_img_src(heading) {
@@ -830,13 +839,24 @@ fn strip_inline_imgs_and_markup(s: &str) -> String {
 }
 
 #[tauri::command]
-pub(crate) fn list_folder_docs(dir: String) -> Result<Vec<FolderDocDto>, String> {
+pub(crate) fn list_folder_docs(
+    dir: String,
+    show_hidden: Option<bool>,
+) -> Result<Vec<FolderDocDto>, String> {
+    let include_hidden = show_hidden.unwrap_or(false);
     let root = PathBuf::from(&dir);
     let rd = std::fs::read_dir(&root).map_err(|e| e.to_string())?;
     let mut out = Vec::new();
     for entry in rd.flatten() {
         let path = entry.path();
         if !path.is_file() {
+            continue;
+        }
+        let name = path
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        if !include_hidden && name.starts_with('.') {
             continue;
         }
         let ext = path
@@ -846,10 +866,6 @@ pub(crate) fn list_folder_docs(dir: String) -> Result<Vec<FolderDocDto>, String>
         if !matches!(ext.as_deref(), Some("md" | "tmd" | "markdown" | "mdown" | "mkd")) {
             continue;
         }
-        let name = path
-            .file_name()
-            .map(|n| n.to_string_lossy().into_owned())
-            .unwrap_or_default();
         let text = std::fs::read_to_string(&path).unwrap_or_default();
         let (title, icon) = extract_doc_title_and_icon(&text);
         out.push(FolderDocDto {

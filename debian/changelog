@@ -51,8 +51,10 @@ tmdcheck (0.3.0) trixie; urgency=medium
     Outline headers; rename About dialog button to History; add
     draggable side-bar/content splitter persisted in localStorage;
     suppress rendering of HTML comments (<!-- ... -->) outside code; add
-    Side Bar Folder view listing sibling documents with their first
-    header icon as document icon and document title below filename
+    Side Bar Folder view (Alt+Shift+D) listing sibling documents with
+    pre-heading or first-header icon, left-aligned filename, Show Title/
+    Compact/Wrap/Show Hidden toggles, cached restrained directory
+    refresh across tab switches, and a bottom-right Refresh button
   * Design swap & strict Undo/Redo: fix Alt+Up/Alt+Down caret jump in
     Design mode (keep caret inside <p> instead of trailing <li> newline,
     serialize swap/duplicate, swap sibling subtrees preserving loose

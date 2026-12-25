@@ -72,6 +72,8 @@ export const rt = {
     outline: (safeStorageGet("tmdcheck-nav-compact-outline") ?? safeStorageGet("tmdcheck-nav-compact")) === "1",
   } as Record<"tree" | "folder" | "places" | "outline", boolean>,
   navOutlineWrap: safeStorageGet("tmdcheck-nav-outline-wrap") !== "0",
+  navFolderWrap: safeStorageGet("tmdcheck-nav-folder-wrap") === "1",
+  navFolderShowTitle: safeStorageGet("tmdcheck-nav-folder-show-title") !== "0",
   navOutlineCollapsed: new Set<number>(),
   outlineHeadingsHash: -1,
   docAst: null as DocAst | null,

@@ -203,6 +203,8 @@ export const zh_CN: Messages = {
   fontSelectPlaceholder: "选择系统字体…",
   navTree: "树形",
   navFolder: "文件夹",
+  navShowTitle: "显示标题",
+  navRefresh: "刷新",
   navPlaces: "位置",
   navOutline: "大纲",
   navCompact: "紧凑视图",

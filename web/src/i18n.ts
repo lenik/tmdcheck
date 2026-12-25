@@ -228,6 +228,8 @@ const en = {
   fontSelectPlaceholder: "Choose installed font…",
   navTree: "Tree",
   navFolder: "Folder",
+  navShowTitle: "Show title",
+  navRefresh: "Refresh",
   navPlaces: "Places",
   navOutline: "Outline",
   navCompact: "Compact view",

@@ -267,7 +267,7 @@ export function menuItems(id: string): MenuItem[] {
         act: "nav-menu",
         submenu: [
           { label: rt.t.navTree, act: "nav-files", accel: "Alt+Shift+F", checked: rt.navOpen && rt.navMode === "tree" },
-          { label: rt.t.navFolder, act: "nav-folder", checked: rt.navOpen && rt.navMode === "folder" },
+          { label: rt.t.navFolder, act: "nav-folder", accel: "Alt+Shift+D", checked: rt.navOpen && rt.navMode === "folder" },
           { label: rt.t.navPlaces, act: "nav-places", accel: "Alt+Shift+P", checked: rt.navOpen && rt.navMode === "places" },
           { label: rt.t.navOutline, act: "nav-outline", accel: "Alt+Shift+H", checked: rt.navOpen && rt.navMode === "outline" },
         ],

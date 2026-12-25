@@ -41,7 +41,7 @@ import {
 } from "./media";
 import { selectMediaElement, wireMediaEdit } from "./media-edit";
 import { clipSrcOnLine, convertSelection, mediaClipLine, previewContextItems, selectionHasClip, toggleRecord } from "./media-ui";
-import { closeLocationBar, handleNavKeydown, isNavCompact, jumpToOutlineHeading, openLocationBar, paintNav, toggleNavCompact } from "./nav";
+import { closeLocationBar, handleNavKeydown, isNavCompact, jumpToOutlineHeading, openLocationBar, paintNav, refreshNav, toggleNavCompact } from "./nav";
 import {
   commitDesignEdit,
   currentPreviewPrefs,
@@ -838,13 +838,36 @@ rt.navEl.addEventListener("click", (event) => {
     return;
   }
   if ((event.target as HTMLElement).closest("[data-nav-wrap]")) {
-    rt.navOutlineWrap = !rt.navOutlineWrap;
+    if (rt.navMode === "folder") {
+      rt.navFolderWrap = !rt.navFolderWrap;
+      try {
+        localStorage.setItem("tmdcheck-nav-folder-wrap", rt.navFolderWrap ? "1" : "0");
+      } catch {
+        /* ignore */
+      }
+    } else {
+      rt.navOutlineWrap = !rt.navOutlineWrap;
+      try {
+        localStorage.setItem("tmdcheck-nav-outline-wrap", rt.navOutlineWrap ? "1" : "0");
+      } catch {
+        /* ignore */
+      }
+    }
+    void paintNav();
+    return;
+  }
+  if ((event.target as HTMLElement).closest("[data-nav-show-title]")) {
+    rt.navFolderShowTitle = !rt.navFolderShowTitle;
     try {
-      localStorage.setItem("tmdcheck-nav-outline-wrap", rt.navOutlineWrap ? "1" : "0");
+      localStorage.setItem("tmdcheck-nav-folder-show-title", rt.navFolderShowTitle ? "1" : "0");
     } catch {
       /* ignore */
     }
     void paintNav();
+    return;
+  }
+  if ((event.target as HTMLElement).closest("[data-nav-refresh]")) {
+    refreshNav();
     return;
   }
   if ((event.target as HTMLElement).closest("[data-nav-hidden]")) {

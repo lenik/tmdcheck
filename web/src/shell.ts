@@ -89,7 +89,9 @@ rt.app.innerHTML = `
           <div class="nav-actions">
             <button type="button" data-nav-compact id="nav-compact"></button>
             <button type="button" data-nav-wrap id="nav-wrap"></button>
+            <button type="button" data-nav-show-title id="nav-show-title"></button>
             <button type="button" data-nav-hidden id="nav-hidden"></button>
+            <button type="button" data-nav-refresh id="nav-refresh"></button>
           </div>
         </div>
       </aside>
