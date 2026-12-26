@@ -241,7 +241,7 @@ fn push_unique(out: &mut Vec<String>, value: &str) {
     }
 }
 
-fn trailing_id(text: &str) -> Option<(usize, &str)> {
+pub(crate) fn trailing_id(text: &str) -> Option<(usize, &str)> {
     let trimmed = text.trim_end_matches([' ', '\t']);
     let caret = trimmed.rfind('^')?;
     let id = &trimmed[caret + 1..];
@@ -280,7 +280,7 @@ fn is_css_modifier(inner: &str) -> bool {
 }
 
 /// Remove trailing suffix fields, IDs, and CSS modifiers to get the visible text.
-fn visible_text(text: &str) -> &str {
+pub(crate) fn visible_text(text: &str) -> &str {
     let mut rest = text;
     if let Some((caret, _)) = trailing_id(rest) {
         rest = &rest[..caret];
@@ -331,7 +331,7 @@ fn visible_text(text: &str) -> &str {
     rest.trim_end_matches([' ', '\t'])
 }
 
-fn inline_tokens(text: &str, sigil: u8) -> Vec<String> {
+pub(crate) fn inline_tokens(text: &str, sigil: u8) -> Vec<String> {
     let bytes = text.as_bytes();
     let mut out = Vec::new();
     let mut i = 0;

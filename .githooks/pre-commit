@@ -68,6 +68,20 @@ stamp_text(root / "src-tauri" / "Cargo.toml", r'(?m)^version = "[^"]*"', f'versi
 stamp_text(root / "src-tauri" / "tauri.conf.json", r'(?m)^  "version": "[^"]*"', f'  "version": "{ver}"')
 stamp_text(root / "web" / "package.json", r'(?m)^  "version": "[^"]*"', f'  "version": "{ver}"')
 
+stamp_text(root / "crates" / "tmd-cli" / "Cargo.toml", r'(?m)^version = "[^"]*"', f'version = "{ver}"')
+cli_lock = root / "crates" / "tmd-cli" / "Cargo.lock"
+if cli_lock.is_file():
+    text = cli_lock.read_text()
+    new, n = re.subn(
+        r'(?m)^(name = "tmd-cli"\nversion = ")[^"]*(")',
+        rf"\g<1>{ver}\2",
+        text,
+        count=1,
+    )
+    if n and new != text:
+        cli_lock.write_text(new)
+        print(f"pre-commit: crates/tmd-cli/Cargo.lock tmd-cli -> {ver}")
+
 lock = root / "src-tauri" / "Cargo.lock"
 if lock.is_file():
     text = lock.read_text()
@@ -88,6 +102,11 @@ PY
             src-tauri/Cargo.lock \
             src-tauri/tauri.conf.json \
             web/package.json
+        for cli_file in crates/tmd-cli/Cargo.toml crates/tmd-cli/Cargo.lock; do
+            if [ -f "$root/$cli_file" ]; then
+                git -C "$root" add -- "$cli_file"
+            fi
+        done
     fi
 fi
 

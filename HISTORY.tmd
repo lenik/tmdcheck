@@ -13,6 +13,7 @@
   - [x] Add layout profiles, custom saved layouts, and keyboard shortcuts for switching layouts.
   - [x] Add a GTK3 desktop panel applet with MATE Panel, AppIndicator, and system tray support.
   - [x] Add an SDK guide to the demo documents and translate it into all demo languages.
+  - [x] Add the tmd command-line utility, built on the Rust SDK, with task filters, editing, printing, trend charts, and an automatically synchronized SQLite index.
 
 - [x] ![Lenik (谢继雷)](https://www.gravatar.com/avatar/b9cff3115cb2075bfd4f7d0e453e2fd5?s=64&d=identicon) v1.0.3 {.release .urgency-medium} [ assignee:: lenik ] [ fullname:: Lenik (谢继雷) ] [ email:: lenik@bodz.net ] [ priority:: 3 ] [ completion:: 2026-12-26 01:10 ] [ tags:: trixie ]
   - [x] **Task menu**: give Lifecycle display a clock icon and open its None / Schedule / All submenu on hover.

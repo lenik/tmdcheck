@@ -9,6 +9,7 @@ tmdcheck (1.1.0) trixie; urgency=medium
   * 添加布局配置、自定义保存布局以及切换布局的键盘快捷键。
   * 添加 GTK3 桌面面板小程序，支持 MATE 面板、AppIndicator 和系统托盘。
   * 在演示文档中添加 SDK 指南，并将其翻译为演示文档支持的所有语言。
+  * 添加基于 Rust SDK 的 tmd 命令行工具，支持任务过滤、编辑、打印、趋势图表，以及自动同步的 SQLite 索引。
 
  -- Lenik (谢继雷) <lenik@bodz.net>  Sat, 26 Dec 2026 10:48:20 +0800
 

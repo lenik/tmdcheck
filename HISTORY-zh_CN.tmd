@@ -13,6 +13,7 @@
   - [x] 添加布局配置、自定义保存布局以及切换布局的键盘快捷键。
   - [x] 添加 GTK3 桌面面板小程序，支持 MATE 面板、AppIndicator 和系统托盘。
   - [x] 在演示文档中添加 SDK 指南，并将其翻译为演示文档支持的所有语言。
+  - [x] 添加基于 Rust SDK 的 tmd 命令行工具，支持任务过滤、编辑、打印、趋势图表，以及自动同步的 SQLite 索引。
 
 - [x] ![Lenik (谢继雷)](https://www.gravatar.com/avatar/b9cff3115cb2075bfd4f7d0e453e2fd5?s=64&d=identicon) v1.0.3 {.release .urgency-medium} [ assignee:: lenik ] [ fullname:: Lenik (谢继雷) ] [ email:: lenik@bodz.net ] [ priority:: 3 ] [ completion:: 2026-12-26 01:10 ] [ tags:: trixie ]
   - [x] **任务菜单**：为“生命周期显示”补上时钟图标，并在悬停时展开“无 / 日程 / 全部”子菜单。

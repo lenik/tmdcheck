@@ -135,3 +135,5 @@ v-store
 *.edl
 
 /crates/tmd-core/Cargo.lock
+
+!/crates/tmd-cli/Cargo.lock

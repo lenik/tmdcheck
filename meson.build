@@ -81,13 +81,23 @@ tmdcheck_exe = custom_target(
     console: true,
 )
 
-if host_machine.system() != 'windows'
-    install_symlink(
-        'tmd',
-        pointing_to: 'tmdcheck',
-        install_dir: bindir,
-    )
-endif
+tmd_cli_exe = custom_target(
+    'tmd-cli',
+    output: 'tmd',
+    command: [
+        bash,
+        files('scripts/build-cli.sh'),
+        meson.project_build_root(),
+        meson.project_source_root(),
+        '@OUTPUT@',
+        get_option('buildtype'),
+    ],
+    build_by_default: true,
+    build_always_stale: true,
+    install: true,
+    install_dir: bindir,
+    console: true,
+)
 
 install_data(
     'tmdcheck.bash',
@@ -95,13 +105,11 @@ install_data(
     rename: 'tmdcheck',
 )
 
-if host_machine.system() != 'windows'
-    install_symlink(
-        'tmd',
-        pointing_to: 'tmdcheck',
-        install_dir: datadir / 'bash-completion' / 'completions',
-    )
-endif
+install_data(
+    'tmd.bash',
+    install_dir: datadir / 'bash-completion' / 'completions',
+    rename: 'tmd',
+)
 
 if host_machine.system() == 'linux'
     subdir('panel')
@@ -150,6 +158,11 @@ install_data(
         'config.example.json',
     ],
     install_dir: pkgdocdir,
+)
+
+install_data(
+    ['crates/tmd-cli/README.md', 'crates/tmd-cli/README-zh_CN.md'],
+    install_dir: pkgdocdir / 'crates' / 'tmd-cli',
 )
 
 install_data(
@@ -229,6 +242,7 @@ test(
             BUILD_ROOT="@1@"
             . "@2@/scripts/tauri-build-env.sh"
             tmdcheck_prepare_build_env
+            cargo test --offline --locked --manifest-path "@2@/crates/tmd-cli/Cargo.toml" --target-dir "$TMDCHECK_CARGO_TARGET" -p tmd-cli
             exec cargo test --offline --locked --manifest-path "@0@" --target-dir "$TMDCHECK_CARGO_TARGET" -p tmdcheck -p tmd-core
         '''.format(
             meson.project_source_root() / 'src-tauri' / 'Cargo.toml',
@@ -298,10 +312,10 @@ run_target(
             mandir="@3@"
             mkdir -p "$bindir" "$datadir/bash-completion/completions" "$mandir/man1"
             sudo ln -sfn "@BUILD_ROOT@/tmdcheck" "$bindir/tmdcheck"
-            sudo ln -sfn "tmdcheck" "$bindir/tmd"
+            sudo ln -sfn "@BUILD_ROOT@/tmd" "$bindir/tmd"
             sudo ln -sfn "@BUILD_ROOT@/tmdcheck.1" "$mandir/man1/tmdcheck.1"
             sudo ln -sfn "@SOURCE_ROOT@/tmdcheck.bash" "$datadir/bash-completion/completions/tmdcheck"
-            sudo ln -sfn "tmdcheck" "$datadir/bash-completion/completions/tmd"
+            sudo ln -sfn "@SOURCE_ROOT@/tmd.bash" "$datadir/bash-completion/completions/tmd"
             printf "Symlinks installed under %s\n" "$prefix"
         '''.format(get_option('prefix'), bindir, datadir, mandir),
     ],

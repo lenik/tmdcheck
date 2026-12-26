@@ -15,8 +15,10 @@
 pub mod document;
 pub mod fs;
 pub mod metadata;
+pub mod outline;
 pub mod render;
 pub mod scan;
+pub mod structure;
 pub mod todo;
 
 pub use document::{

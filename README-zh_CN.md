@@ -1,7 +1,7 @@
 # tmdcheck
 
 **tmd** 是带待办扩展的 Markdown（`.tmd` / `.md` GitHub 风格任务列表、日程、`[ key:: value ]` 字段与 `{...}` CSS 修饰符）。  
-**tmdcheck**（同时安装命令别名 `tmd`）是一款基于 Tauri、GTK/WebKitGTK 与 CodeMirror 构建的轻量级桌面小组件与日常 Markdown 编辑器。
+**tmdcheck**（与 [`tmd` 命令行工具](crates/tmd-cli/README-zh_CN.md)一同安装）是一款基于 Tauri、GTK/WebKitGTK 与 CodeMirror 构建的轻量级桌面小组件与日常 Markdown 编辑器。
 
 ## 界面预览
 
@@ -102,7 +102,7 @@
 
 ```bash
 tmdcheck                                     # 打开上次的文件，或空白缓冲区
-tmd notes.tmd                                # tmdcheck 的短命令别名
+tmd notes.tmd                                # 在 tmdcheck 中打开文档
 tmdcheck --preview notes.md                  # 以预览模式启动
 tmdcheck --geom 720x640 --placement tl --opacity 90% notes.md
 
@@ -126,6 +126,19 @@ tmdcheck export ./notes/plan.tmd -o plan.html
 | `--no-tabs` | 启动时隐藏标签栏 |
 | `-h`，`--help` | 显示命令行帮助 |
 | `--version` | 显示版本信息 |
+
+## `tmd` 命令行工具
+
+```bash
+tmd ls -lR                                   # 递归列出文档
+tmd tree ./notes.tmd                         # 显示带编号的标题和任务
+tmd wc -a                                    # 统计文档数量及各状态的任务数量
+tmd -m check '#project1' '==Release'         # 将匹配的任务标记为已完成
+tmd add ./notes.tmd "new task"               # 添加根任务
+tmd trends -R --gui                          # 打开趋势图表
+```
+
+语法为 `tmd [全局选项] [过滤器] <命令> [过滤器] [选项] ...`。设置 `TMDPATH` 可搜索其他目录。详见 [`tmd` 使用指南](crates/tmd-cli/README-zh_CN.md)，或运行 `tmd --help`。
 
 ## 布局与桌面面板
 

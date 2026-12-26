@@ -1,7 +1,7 @@
 # tmdcheck
 
 **tmd** is Markdown with todo extensions (`.tmd` / `.md` GitHub-style task lists, schedules, `[ key:: value ]` fields, and `{...}` CSS modifiers).  
-**tmdcheck** (also installed as `tmd`) is a lightweight desktop applet and daily Markdown editor built with Tauri, GTK/WebKitGTK, and CodeMirror.
+**tmdcheck** is a lightweight desktop applet and daily Markdown editor built with Tauri, GTK/WebKitGTK, and CodeMirror. It is installed together with the [`tmd` command-line utility](crates/tmd-cli/README.md).
 
 ## Screenshots
 
@@ -102,7 +102,7 @@
 
 ```bash
 tmdcheck                                     # reopen last file or empty buffer
-tmd notes.tmd                                # short alias for tmdcheck
+tmd notes.tmd                                # open a document in tmdcheck
 tmdcheck --preview notes.md                  # start in Preview mode
 tmdcheck --geom 720x640 --placement tl --opacity 90% notes.md
 
@@ -126,6 +126,19 @@ tmdcheck export ./notes/plan.tmd -o plan.html
 | `--no-tabs` | Hide the tab bar on startup |
 | `-h`, `--help` | Show CLI help |
 | `--version` | Show version |
+
+## `tmd` Command-Line Utility
+
+```bash
+tmd ls -lR                                   # list documents recursively
+tmd tree ./notes.tmd                         # show numbered headings and tasks
+tmd wc -a                                    # count documents and tasks by state
+tmd -m check '#project1' '==Release'         # complete matching tasks
+tmd add ./notes.tmd "new task"               # append a root task
+tmd trends -R --gui                          # open trend charts
+```
+
+The syntax is `tmd [global options] [filters] <command> [filters] [options] ...`. Set `TMDPATH` to search other directories. See the [`tmd` guide](crates/tmd-cli/README.md) or run `tmd --help`.
 
 ## Layouts & Desktop Panel
 

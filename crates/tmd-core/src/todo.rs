@@ -16,6 +16,11 @@ pub use edit::{
 };
 pub use parse::parse_mark_name;
 pub use schedule::LocalNow;
+
+/// Add lifecycle timestamps to a newly created task line.
+pub fn stamp_line(line: &str, mark: TaskMark) -> String {
+    lifecycle::stamp_lifecycle_line(line, Some(mark))
+}
 pub use edit::{list_tasks, TaskItem};
 pub use parse::TaskMark;
 
