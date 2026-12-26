@@ -29,8 +29,28 @@ fn resolve_version() -> String {
     std::env::var("CARGO_PKG_VERSION").unwrap_or_else(|_| "0.0.0".to_string())
 }
 
+fn git_dirty() -> bool {
+    let root = Path::new("..");
+    if !root.join(".git").exists() {
+        return false;
+    }
+    println!("cargo:rerun-if-changed=../.git/HEAD");
+    println!("cargo:rerun-if-changed=../.git/index");
+    let unstaged = std::process::Command::new("git")
+        .args(["-C", "..", "diff", "--quiet"])
+        .status();
+    let staged = std::process::Command::new("git")
+        .args(["-C", "..", "diff", "--cached", "--quiet"])
+        .status();
+    matches!(unstaged, Ok(status) if !status.success())
+        || matches!(staged, Ok(status) if !status.success())
+}
+
 fn main() {
-    let version = resolve_version();
+    let mut version = resolve_version();
+    if git_dirty() {
+        version.push_str("-dirty");
+    }
     println!("cargo:rustc-env=TMDCHECK_VERSION={version}");
     tauri_build::build()
 }

@@ -3,6 +3,9 @@
 
 # 版本历史
 
+- [x] ![Lenik (谢继雷)](https://www.gravatar.com/avatar/b9cff3115cb2075bfd4f7d0e453e2fd5?s=64&d=identicon) v1.0.4 {.release .urgency-medium} [ assignee:: lenik ] [ fullname:: Lenik (谢继雷) ] [ email:: lenik@bodz.net ] [ priority:: 3 ] [ completion:: 2026-12-26 10:48 ] [ tags:: trixie ]
+  - [x] 用 debian/changelog 同步 Cargo、Tauri 与前端包版本；仅本地 TMDCHECK_VERSION 在工作区脏时附加 -dirty。
+
 - [x] ![Lenik (谢继雷)](https://www.gravatar.com/avatar/b9cff3115cb2075bfd4f7d0e453e2fd5?s=64&d=identicon) v1.0.3 {.release .urgency-medium} [ assignee:: lenik ] [ fullname:: Lenik (谢继雷) ] [ email:: lenik@bodz.net ] [ priority:: 3 ] [ completion:: 2026-12-26 01:10 ] [ tags:: trixie ]
   - [x] **任务菜单**：为“生命周期显示”补上时钟图标，并在悬停时展开“无 / 日程 / 全部”子菜单。
   - [x] 生命周期显示默认保持为日程；保存值为空或无法识别时也按日程处理。

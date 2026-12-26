@@ -1,3 +1,9 @@
+tmdcheck (1.0.4) trixie; urgency=medium
+
+  * 用 debian/changelog 同步 Cargo、Tauri 与前端包版本；仅本地 TMDCHECK_VERSION 在工作区脏时附加 -dirty。
+
+ -- Lenik (谢继雷) <lenik@bodz.net>  Sat, 26 Dec 2026 10:48:20 +0800
+
 tmdcheck (1.0.3) trixie; urgency=medium
 
   * 任务菜单：为“生命周期显示”补上时钟图标，并在悬停时展开“无 / 日程 / 全部”子菜单。

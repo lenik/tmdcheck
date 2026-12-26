@@ -45,6 +45,50 @@ if [ -f "$changelog" ]; then
     if [ -n "${GIT_INDEX_FILE-}" ] && command -v git >/dev/null 2>&1; then
         git -C "$root" add -- "$version_file"
     fi
+
+    python3 - "$root" "$ver" <<'PY'
+import pathlib
+import re
+import sys
+
+root = pathlib.Path(sys.argv[1])
+ver = sys.argv[2]
+
+def stamp_text(path: pathlib.Path, pattern: str, repl: str) -> None:
+    if not path.is_file():
+        return
+    text = path.read_text()
+    new, n = re.subn(pattern, repl, text, count=1)
+    if n and new != text:
+        path.write_text(new)
+        print(f"pre-commit: {path.relative_to(root)} version -> {ver}")
+
+stamp_text(root / "src-tauri" / "Cargo.toml", r'(?m)^version = "[^"]*"', f'version = "{ver}"')
+
+stamp_text(root / "src-tauri" / "tauri.conf.json", r'(?m)^  "version": "[^"]*"', f'  "version": "{ver}"')
+stamp_text(root / "web" / "package.json", r'(?m)^  "version": "[^"]*"', f'  "version": "{ver}"')
+
+lock = root / "src-tauri" / "Cargo.lock"
+if lock.is_file():
+    text = lock.read_text()
+    new, n = re.subn(
+        r'(?m)^(name = "tmdcheck"\nversion = ")[^"]*(")',
+        rf"\g<1>{ver}\2",
+        text,
+        count=1,
+    )
+    if n and new != text:
+        lock.write_text(new)
+        print(f"pre-commit: src-tauri/Cargo.lock tmdcheck -> {ver}")
+PY
+
+    if [ -n "${GIT_INDEX_FILE-}" ] && command -v git >/dev/null 2>&1; then
+        git -C "$root" add -- \
+            src-tauri/Cargo.toml \
+            src-tauri/Cargo.lock \
+            src-tauri/tauri.conf.json \
+            web/package.json
+    fi
 fi
 
 converter=$root/.githooks/deb-changelog-to-tmd
