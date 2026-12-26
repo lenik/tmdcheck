@@ -628,7 +628,13 @@ mod tests {
     fn changes_task_state_in_shared_document() {
         let src = "# Today\n- [ ] Ship\n- [ ] Review\n";
         let out = changed_content(src, None, 2, "- [ ] Ship", "done").unwrap();
-        assert_eq!(out, "# Today\n- [x] Ship\n- [ ] Review\n");
+        let doc = tmd_core::parse(&out);
+        assert_eq!(doc.tasks.len(), 2);
+        assert_eq!(doc.tasks[0].state, tmd_core::TaskState::Done);
+        assert_eq!(doc.tasks[1].state, tmd_core::TaskState::Open);
+        assert!(out.starts_with("# Today\n- [x] Ship"));
+        assert!(out.contains("[ completion:: "));
+        assert!(out.ends_with("\n- [ ] Review\n"));
         assert!(changed_content(src, None, 2, "- [ ] Other", "done").is_err());
         let out = changed_content(src, None, 3, "- [ ] Review", "canceled").unwrap();
         assert!(out.contains("- [-] Review") || tmd_core::parse(&out).tasks[1].state == tmd_core::TaskState::Canceled);
