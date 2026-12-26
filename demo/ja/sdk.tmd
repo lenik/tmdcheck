@@ -101,9 +101,9 @@ Rust で複数の編集をまとめて行うには、`apply_all` を使用しま
 ## コマンドライン
 
 ```bash
-tmd query ./notes --state open --tag release --priority 1 --json
-tmd set today.tmd --id ship --state done
-tmd set today.tmd --line 2 --state closed
+tmdcheck query ./notes --state open --tag release --priority 1 --json
+tmdcheck set today.tmd --id ship --state done
+tmdcheck set today.tmd --line 2 --state closed
 ```
 
-`tmd query` にはファイルまたはディレクトリを指定できます。`tmd set` は既存のファイルを直接更新します。
+`tmdcheck query` にはファイルまたはディレクトリを指定できます。`tmdcheck set` は既存のファイルを直接更新します。

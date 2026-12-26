@@ -9,6 +9,10 @@
   - [x] Hide edit log files from breadcrumb menus and sidebar file lists.
   - [x] Show a persistent desktop task panel with tmdcheck --panel without adding another tray icon.
   - [x] Make the desktop panel a draggable, zoomable, translucent view below other windows, synchronized with the main editor and created by the existing application instance.
+  - [x] Remove the tmd alias of tmdcheck so that tmd runs only as a command-line utility.
+  - [x] Add default search directories to preferences, saved separately in ~/.config/tmdcheck/search.dirs, and combine them with TMDPATH and the current project directory.
+  - [x] Add comprehensive tests for the tmd command-line utility and fix removing tags with tag --remove.
+  - [x] Generate TMD trend reports with charts, a data table, and preview settings, and open them in TMDCheck with tmd trends --gui.
 
 - [x] ![Lenik (谢继雷)](https://www.gravatar.com/avatar/b9cff3115cb2075bfd4f7d0e453e2fd5?s=64&d=identicon) v1.1.0 {.release .urgency-medium} [ assignee:: lenik ] [ fullname:: Lenik (谢继雷) ] [ email:: lenik@bodz.net ] [ priority:: 3 ] [ completion:: 2026-12-26 10:48 ] [ tags:: trixie ]
   - [x] Stamp Cargo, Tauri, and web package versions from debian/changelog, and append -dirty only to the local TMDCHECK_VERSION string.

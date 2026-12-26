@@ -138,7 +138,7 @@ tmd add ./notes.tmd "new task"               # append a root task
 tmd trends -R --gui                          # open trend charts
 ```
 
-The syntax is `tmd [global options] [filters] <command> [filters] [options] ...`. Set `TMDPATH` to search other directories. See the [`tmd` guide](crates/tmd-cli/README.md) or run `tmd --help`.
+The syntax is `tmd [global options] [filters] <command> [filters] [options] ...`. `tmd` searches the current project, the default search directories configured in **Preferences → General** (`~/.config/tmdcheck/search.dirs`), and the directories in `TMDPATH`. See the [`tmd` guide](crates/tmd-cli/README.md) or run `tmd --help`.
 
 ## ChronoArchive (`.car`) and Parlang (`.par`)
 
@@ -217,8 +217,8 @@ Both provide `parse`, `query`, `apply`, and `serialize`, and preserve unchanged 
 See the [SDK guide](demo/sdk.tmd) for examples. It is also available in the app under **File → Demo…**.
 
 ```bash
-tmd query ./notes --state open --tag release --json
-tmd set today.tmd --id launch-task --state done
+tmdcheck query ./notes --state open --tag release --json
+tmdcheck set today.tmd --id launch-task --state done
 ```
 
 ## Task & `.tmd` Syntax

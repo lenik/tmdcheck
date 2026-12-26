@@ -9,6 +9,15 @@ tmdcheck (1.2.0) trixie; urgency=medium
   * Make the desktop panel a draggable, zoomable, translucent view below
     other windows, synchronized with the main editor and created by the
     existing application instance.
+  * Remove the tmd alias of tmdcheck so that tmd runs only as a command-
+    line utility.
+  * Add default search directories to preferences, saved separately in
+    ~/.config/tmdcheck/search.dirs, and combine them with TMDPATH and
+    the current project directory.
+  * Add comprehensive tests for the tmd command-line utility and fix
+    removing tags with tag --remove.
+  * Generate TMD trend reports with charts, a data table, and preview
+    settings, and open them in TMDCheck with tmd trends --gui.
 
  -- Lenik (谢继雷) <lenik@bodz.net>  Sat, 26 Dec 2026 20:14:01 +0800
 

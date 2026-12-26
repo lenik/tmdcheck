@@ -21,6 +21,7 @@ mod place;
 mod print;
 mod print_http;
 mod proxy;
+mod search_dirs;
 mod session;
 mod todo;
 mod ui_cmds;
@@ -221,6 +222,9 @@ pub fn run() {
             crate::desktop_panel::desktop_panel_drag,
             crate::desktop_panel::desktop_panel_zoom,
             crate::desktop_panel::desktop_panel_close,
+            crate::search_dirs::get_search_dirs,
+            crate::search_dirs::save_search_dirs,
+            crate::search_dirs::pick_search_dir,
             crate::panel::hide_layout_window,
             ui_locale,
             version_info,

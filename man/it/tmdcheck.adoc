@@ -156,7 +156,7 @@ Cambia layout con *Ctrl+Alt+Shift+1* fino a *Ctrl+Alt+Shift+5*, nell'ordine edit
 
 Su Linux, *tmdcheck-panel --indicator* mostra le attività in sospeso nell'area di notifica o come AppIndicator. *--compact* mostra un piccolo contatore mobile e *--dump* [_FILE_] stampa un riepilogo JSON. In MATE, aggiungi *TMDCheck* dal menu *Aggiungi al pannello…* del pannello. *tmdcheck-panel --desktop* mostra un pannello delle attività sempre visibile sul desktop senza aggiungere un'altra icona nell'area di notifica.
 
-*tmd query* _FILE_ filtra le attività in base a *--state*, *--tag*, *--priority* e *--search*; *--json* stampa JSON. *tmd set* _FILE_ imposta l'attività selezionata con *--line* o *--id* sullo stato indicato da *--state*. Entrambi i comandi funzionano senza un ambiente grafico.
+*tmdcheck query* _FILE_ filtra le attività in base a *--state*, *--tag*, *--priority* e *--search*; *--json* stampa JSON. *tmdcheck set* _FILE_ imposta l'attività selezionata con *--line* o *--id* sullo stato indicato da *--state*. Entrambi i comandi funzionano senza un ambiente grafico.
 
 == File
 

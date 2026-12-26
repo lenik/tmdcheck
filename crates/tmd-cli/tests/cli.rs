@@ -23,6 +23,7 @@ impl Env {
         let _ = fs::remove_dir_all(&base);
         let work = base.join("work");
         fs::create_dir_all(work.join("sub")).unwrap();
+        fs::create_dir_all(work.join(".tmdcheck")).unwrap();
         fs::write(
             work.join("a.tmd"),
             "# Project\n\
@@ -46,6 +47,9 @@ impl Env {
             .args(args)
             .current_dir(&self.work)
             .env("XDG_CACHE_HOME", self.base.join("cache"))
+            .env("XDG_CONFIG_HOME", self.base.join("config"))
+            .env("HOME", self.base.join("home"))
+            .env_remove("TMDCHECK_BIN")
             .env_remove("TMDPATH")
             .env_remove("TMD_INDEX_DB")
             .output()

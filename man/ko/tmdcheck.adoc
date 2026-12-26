@@ -136,7 +136,7 @@ CSS 수정자는 표시 방식을 제어합니다. `{.highlight}` 는 CSS 클래
 
 Linux에서 *tmdcheck-panel --indicator*는 남은 작업을 시스템 트레이 또는 AppIndicator에 표시합니다. *--compact*는 작은 플로팅 카운터를 표시하고, *--dump* [_FILE_]는 요약을 JSON으로 출력합니다. MATE에서는 패널의 *패널에 추가…* 메뉴에서 *TMDCheck*를 추가합니다. *tmdcheck-panel --desktop* 트레이 아이콘을 추가하지 않고 항상 표시되는 데스크톱 작업 패널을 표시합니다.
 
-*tmd query* _FILE_은 *--state*, *--tag*, *--priority*, *--search*로 작업을 필터링하며, *--json*은 JSON을 출력합니다. *tmd set* _FILE_은 *--line* 또는 *--id*로 선택한 작업을 *--state*에 지정한 상태로 변경합니다. 두 명령 모두 화면 없이 실행됩니다.
+*tmdcheck query* _FILE_은 *--state*, *--tag*, *--priority*, *--search*로 작업을 필터링하며, *--json*은 JSON을 출력합니다. *tmdcheck set* _FILE_은 *--line* 또는 *--id*로 선택한 작업을 *--state*에 지정한 상태로 변경합니다. 두 명령 모두 화면 없이 실행됩니다.
 
 == 파일
 

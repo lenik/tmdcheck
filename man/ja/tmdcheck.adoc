@@ -136,7 +136,7 @@ CSS 修飾子は表示を制御します。 `{.highlight}` は CSS クラスを�
 
 Linux では、*tmdcheck-panel --indicator* が未完了のタスクをシステムトレイまたは AppIndicator に表示します。*--compact* は小さなフローティングカウンターを表示し、*--dump* [_FILE_] は概要を JSON で出力します。MATE では、パネルの *パネルへ追加…* メニューから *TMDCheck* を追加できます。 *tmdcheck-panel --desktop* トレイアイコンを追加せずに、常時表示のデスクトップタスクパネルを表示します。
 
-*tmd query* _FILE_ は *--state*、*--tag*、*--priority*、*--search* でタスクを絞り込みます。*--json* を指定すると JSON を出力します。*tmd set* _FILE_ は、*--line* または *--id* で選択したタスクを *--state* で指定した状態に変更します。どちらのコマンドも画面表示なしで実行できます。
+*tmdcheck query* _FILE_ は *--state*、*--tag*、*--priority*、*--search* でタスクを絞り込みます。*--json* を指定すると JSON を出力します。*tmdcheck set* _FILE_ は、*--line* または *--id* で選択したタスクを *--state* で指定した状態に変更します。どちらのコマンドも画面表示なしで実行できます。
 
 == ファイル
 

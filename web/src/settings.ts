@@ -1,4 +1,5 @@
 import { showAlert } from "./alert";
+import { loadSearchDirs } from "./search-dirs";
 import { invoke } from "@tauri-apps/api/core";
 import { applyLocaleSetting, fillThemeSelect, persistTheme, refreshDemos, syncDemoLocale } from "./components/theme-locale";
 import { applyChrome, applyDoc } from "./doc";
@@ -204,6 +205,7 @@ export function openSettings(page = "general"): void {
     fillStyleFields(form, "print");
   });
   const form = document.querySelector<HTMLFormElement>("#settings-form")!;
+  loadSearchDirs(form);
   const s = rt.doc.settings;
   (form.elements.namedItem("indent") as HTMLInputElement).value = s.indent || "4em";
   (form.elements.namedItem("body_margin") as HTMLInputElement).value = s.body_margin || "16px 22px 32px";

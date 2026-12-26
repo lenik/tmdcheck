@@ -101,9 +101,9 @@ Die Serialisierung erhält unveränderten Text, Leerraum und Zeilenenden. Bearbe
 ## Befehlszeile
 
 ```bash
-tmd query ./notes --state open --tag release --priority 1 --json
-tmd set today.tmd --id ship --state done
-tmd set today.tmd --line 2 --state closed
+tmdcheck query ./notes --state open --tag release --priority 1 --json
+tmdcheck set today.tmd --id ship --state done
+tmdcheck set today.tmd --line 2 --state closed
 ```
 
-`tmd query` akzeptiert eine Datei oder ein Verzeichnis. `tmd set` aktualisiert eine vorhandene Datei direkt.
+`tmdcheck query` akzeptiert eine Datei oder ein Verzeichnis. `tmdcheck set` aktualisiert eine vorhandene Datei direkt.

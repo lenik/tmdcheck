@@ -9,6 +9,10 @@
   - [x] 在面包屑菜单和侧边栏文件列表中隐藏编辑日志文件。
   - [x] 使用 tmdcheck --panel 显示常驻桌面的任务面板，不添加额外的托盘图标。
   - [x] 桌面面板支持拖动、缩放和半透明显示，位于其他窗口下方，与主编辑器保持同步，并由现有应用实例创建。
+  - [x] 移除 tmd 作为 tmdcheck 别名的功能，使 tmd 仅作为命令行工具运行。
+  - [x] 在首选项中添加默认搜索目录设置，单独保存到 ~/.config/tmdcheck/search.dirs，并与 TMDPATH 和当前项目目录合并搜索。
+  - [x] 为 tmd 命令行工具添加全面的测试，并修复 tag --remove 无法移除标签的问题。
+  - [x] 生成包含图表、数据表格和预览设置的 TMD 趋势报告，并可通过 tmd trends --gui 在 TMDCheck 中打开。
 
 - [x] ![Lenik (谢继雷)](https://www.gravatar.com/avatar/b9cff3115cb2075bfd4f7d0e453e2fd5?s=64&d=identicon) v1.1.0 {.release .urgency-medium} [ assignee:: lenik ] [ fullname:: Lenik (谢继雷) ] [ email:: lenik@bodz.net ] [ priority:: 3 ] [ completion:: 2026-12-26 10:48 ] [ tags:: trixie ]
   - [x] 用 debian/changelog 同步 Cargo、Tauri 与前端包版本；仅本地 TMDCHECK_VERSION 在工作区脏时附加 -dirty。

@@ -101,9 +101,9 @@ La sérialisation conserve le texte non modifié, les espaces et les fins de lig
 ## Ligne de commande
 
 ```bash
-tmd query ./notes --state open --tag release --priority 1 --json
-tmd set today.tmd --id ship --state done
-tmd set today.tmd --line 2 --state closed
+tmdcheck query ./notes --state open --tag release --priority 1 --json
+tmdcheck set today.tmd --id ship --state done
+tmdcheck set today.tmd --line 2 --state closed
 ```
 
-`tmd query` accepte un fichier ou un répertoire. `tmd set` met directement à jour un fichier existant.
+`tmdcheck query` accepte un fichier ou un répertoire. `tmdcheck set` met directement à jour un fichier existant.

@@ -285,20 +285,26 @@ pub fn run(ctx: &Context, sels: &[Selection]) -> Result<i32> {
     } else if let Some(f) = a.get("--format") {
         f
     } else if a.has("--gui") {
-        "html"
+        "tmd"
     } else if let Some(o) = a.get("--output") {
         match Path::new(o).extension().and_then(|e| e.to_str()) {
             Some("svg") => "svg",
             Some("html") | Some("htm") => "html",
             Some("csv") => "csv",
             Some("json") => "json",
-            _ => "text",
+            Some("txt") => "text",
+            _ => "tmd",
         }
     } else {
-        "text"
+        "tmd"
     };
 
+    if a.has("--gui") && format != "tmd" {
+        return Err("trends --gui opens a TMD document; use --format tmd".into());
+    }
+
     let rendered = match format {
+        "tmd" => document(&points, &series, activity, by, since, until),
         "json" => serde_json::to_string_pretty(&points).map_err(err)? + "\n",
         "csv" => {
             let mut s = String::from("date,all,open,completed,closed,canceled\n");
@@ -316,24 +322,40 @@ pub fn run(ctx: &Context, sels: &[Selection]) -> Result<i32> {
         other => return Err(format!("unknown trends format: {other}")),
     };
 
-    if let Some(path) = a.get("--output") {
-        crate::output::write_output(ctx, Path::new(path), rendered.as_bytes())?;
-        if a.has("--gui") {
-            open_browser(&index_abs(ctx, path))?;
-        }
-    } else if a.has("--gui") {
-        let html = if format == "html" {
-            rendered
-        } else {
-            page(&points, &series, activity)
-        };
-        let path = temp_file("trends", "html", html.as_bytes())?;
-        open_browser(&path)?;
-        if !a.has("--quiet") {
-            eprintln!("tmd: opened {}", path.display());
-        }
-    } else {
+    let output = a.get("--output").filter(|p| *p != "-");
+    if a.has("--dry-run") {
         out(&rendered);
+    } else {
+        let mut saved = None;
+        if let Some(path) = output {
+            let abs = index_abs(ctx, path);
+            let previous_report = format == "tmd"
+                && abs != ctx.scope.db
+                && std::fs::read_to_string(&abs)
+                    .map(|s| s.starts_with(REPORT_HEADER))
+                    .unwrap_or(false);
+            if previous_report {
+                std::fs::write(&abs, rendered.as_bytes())
+                    .map_err(|e| format!("{}: {e}", abs.display()))?;
+            } else {
+                crate::output::write_output(ctx, Path::new(path), rendered.as_bytes())?;
+            }
+            saved = Some(abs);
+        } else if a.has("--gui") {
+            saved = Some(temp_file("trends", "tmd", rendered.as_bytes())?);
+        } else {
+            out(&rendered);
+        }
+        if a.has("--gui") {
+            let path = saved.expect("GUI report path");
+            let app = desktop_app()?;
+            let mut cmd = std::process::Command::new(app);
+            cmd.arg(&path);
+            spawn_detached(cmd)?;
+            if !a.has("--quiet") {
+                eprintln!("tmd: opened {}", path.display());
+            }
+        }
     }
     if unknown > 0 && !a.has("--quiet") && !a.has("--json") {
         eprintln!(
@@ -341,6 +363,71 @@ pub fn run(ctx: &Context, sels: &[Selection]) -> Result<i32> {
         );
     }
     Ok(0)
+}
+
+const REPORT_HEADER: &str =
+    "<!-- tmd: mode=preview; sidebar=outline; outline_numbering=false; task_order=default; task_group=none -->";
+
+fn document(
+    points: &[Point],
+    series: &[(&str, &str)],
+    activity: bool,
+    by: &str,
+    since: i64,
+    until: i64,
+) -> String {
+    let title = |name: &str| -> String {
+        let mut c = name.chars();
+        match c.next() {
+            Some(first) => first.to_uppercase().collect::<String>() + c.as_str(),
+            None => String::new(),
+        }
+    };
+    let mut table = String::from("| Date |");
+    for (name, _) in series {
+        table.push_str(&format!(" {} |", title(name)));
+    }
+    table.push_str("\n| --- |");
+    for _ in series {
+        table.push_str(" ---: |");
+    }
+    table.push('\n');
+    for p in points {
+        table.push_str(&format!("| {} |", p.date));
+        for (name, _) in series {
+            table.push_str(&format!(" {} |", value(p, name)));
+        }
+        table.push('\n');
+    }
+
+    let mut s = format!(
+        "{REPORT_HEADER}\n\n# Task trends\n\n{} to {}, grouped by {by}. {}\n\n",
+        format_day(since),
+        format_day(until),
+        if activity {
+            "Events recorded in each period."
+        } else {
+            "Number of tasks in each state over time."
+        }
+    );
+    s.push_str("## Trends over time\n\n```chart\ntype: line\n");
+    s.push_str(&table);
+    s.push_str(
+        "```\n\n## State distribution\n\n```chart\ntype: bar\n| State | Tasks |\n| --- | ---: |\n",
+    );
+    if let Some(last) = points.last() {
+        for (name, _) in series.iter().filter(|(name, _)| *name != "all") {
+            let count = if activity {
+                points.iter().map(|p| value(p, name)).sum()
+            } else {
+                value(last, name)
+            };
+            s.push_str(&format!("| {} | {} |\n", title(name), count));
+        }
+    }
+    s.push_str("```\n\n## Data\n\n");
+    s.push_str(&table);
+    s
 }
 
 fn index_abs(ctx: &Context, path: &str) -> std::path::PathBuf {

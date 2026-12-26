@@ -126,16 +126,16 @@ State options select tasks in those states. Multiple states are combined with OR
         "trends",
         ["trend"],
         "[--gui] [-R]",
-        "Show task counts over time",
-        "      --gui             Open an interactive chart in the browser
+        "Generate a TMD document with task trend charts and a table",
+        "      --gui             Open the generated TMD document in TMDCheck
   -R, --recursive       Include subdirectories (default)
       --days N          Number of days to show (default 14)
       --since DATE      First date (YYYY-MM-DD)
       --until DATE      Last date (YYYY-MM-DD)
       --by PERIOD       Group by day, week, or month (default day)
       --activity        Count events in each period instead of cumulative totals
-      --format FORMAT   text, csv, svg, html, or json
-  -o, --output FILE     Write the chart or data to a file
+      --format FORMAT   tmd (default), text, csv, svg, html, or json
+  -o, --output FILE     Write the report or data to a file
   -a, --all             Include hidden documents and directories"
     ),
     cmd!(
@@ -416,7 +416,7 @@ Global options:
   -m, --multiple        Allow edits affecting multiple targets
       --index-db DB     Use this SQLite index
       --no-index        Use a temporary in-memory index
-  -C, --project-dir DIR Use DIR as the project and search directory
+  -C, --project-dir DIR Use DIR as the project directory
       --path DIR        Add a search directory (repeatable)
       --hidden          Include hidden documents and directories
   -n, --dry-run         Show proposed edits without writing files
@@ -446,7 +446,9 @@ Read filters:
   --due WHEN            today, tomorrow, overdue, week, none, or YYYY-MM-DD
 
 Environment:
-  TMDPATH               Search directories separated by ':' (default: current directory)
+  TMDPATH               Additional search directories separated by ':'
+  XDG_CONFIG_HOME       Config base directory; default search directories are in
+                        tmdcheck/search.dirs (default: ~/.config/tmdcheck/search.dirs)
   TMD_INDEX_DB          Default SQLite index
   XDG_CACHE_HOME        Cache base directory (default: ~/.cache)
   VISUAL, EDITOR        Editor used by tmd edit

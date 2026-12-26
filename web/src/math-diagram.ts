@@ -514,15 +514,98 @@ function renderMermaid(code: string): string {
   return renderFlowSvg([...nodesMap.values()], edges, horizontal);
 }
 
+function renderChart(code: string): string {
+  const lines = code.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  let bar = false;
+  const rows: string[][] = [];
+  for (const line of lines) {
+    const type = /^type:\s*(line|bar)$/i.exec(line);
+    if (type) {
+      bar = type[1].toLowerCase() === "bar";
+      continue;
+    }
+    if (!line.startsWith("|")) return "";
+    const cells = line.replace(/^\|/, "").replace(/\|$/, "").split("|").map((c) => c.trim());
+    if (cells.every((c) => /^:?-+:?$/.test(c))) continue;
+    rows.push(cells);
+  }
+  if (rows.length < 2 || rows[0].length < 2) return "";
+  const headers = rows[0].slice(1);
+  const data = rows.slice(1);
+  const values: number[][] = [];
+  for (const row of data) {
+    if (row.length !== headers.length + 1) return "";
+    const nums = row.slice(1).map((c) => c === "" ? NaN : Number(c));
+    if (nums.some((n) => !Number.isFinite(n) || n < 0)) return "";
+    values.push(nums);
+  }
+  const palette: Record<string, string> = {
+    all: "#2563eb", open: "#d97706", completed: "#16a34a", closed: "#7c3aed", canceled: "#dc2626",
+  };
+  const defaults = ["#2563eb", "#d97706", "#16a34a", "#7c3aed", "#dc2626", "#0891b2"];
+  const color = (name: string, i: number) => palette[name.toLowerCase()] ?? defaults[i % defaults.length];
+  const max = Math.max(1, ...values.flat());
+  const width = 760;
+  let parts = "";
+
+  if (bar) {
+    const left = 110, right = 65, top = 18, rowHeight = 42;
+    const height = top * 2 + data.length * rowHeight;
+    const plot = width - left - right;
+    data.forEach((row, i) => {
+      const y = top + i * rowHeight;
+      const v = values[i][0];
+      const w = plot * v / max;
+      parts += `<text x="${left - 12}" y="${y + 23}" text-anchor="end">${escHtml(row[0])}</text>`;
+      parts += `<rect x="${left}" y="${y + 6}" width="${w.toFixed(1)}" height="24" rx="3" fill="${color(row[0], i)}"><title>${escHtml(row[0])}: ${v}</title></rect>`;
+      parts += `<text x="${(left + w + 8).toFixed(1)}" y="${y + 23}">${v}</text>`;
+    });
+    return `<svg xmlns="http://www.w3.org/2000/svg" class="tmd-diagram-svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="img" aria-label="${escHtml(headers[0])}"><g font-family="system-ui,sans-serif" font-size="13" fill="currentColor">${parts}</g></svg>`;
+  }
+
+  const height = 380, left = 52, right = 28, top = 55, bottom = 48;
+  const plotW = width - left - right, plotH = height - top - bottom;
+  const x = (i: number) => data.length === 1 ? left + plotW / 2 : left + plotW * i / (data.length - 1);
+  const y = (v: number) => top + plotH - plotH * v / max;
+  const ticks = Math.min(5, Math.max(1, Math.ceil(max)));
+  for (let i = 0; i <= ticks; i++) {
+    const v = Math.round(max * i / ticks * 100) / 100;
+    const yy = y(v).toFixed(1);
+    parts += `<line x1="${left}" y1="${yy}" x2="${width - right}" y2="${yy}" stroke="currentColor" opacity=".15"/>`;
+    parts += `<text x="${left - 8}" y="${yy}" text-anchor="end" dominant-baseline="middle">${v}</text>`;
+  }
+  const step = Math.max(1, Math.ceil((data.length - 1) / 7));
+  data.forEach((row, i) => {
+    if (i % step === 0 || i === data.length - 1) {
+      const anchor = data.length > 1 && i === 0 ? "start" : data.length > 1 && i === data.length - 1 ? "end" : "middle";
+      parts += `<text x="${x(i).toFixed(1)}" y="${height - 20}" text-anchor="${anchor}">${escHtml(row[0])}</text>`;
+    }
+  });
+  const legendW = (width - left - right) / headers.length;
+  headers.forEach((name, k) => {
+    const c = color(name, k);
+    const lx = left + k * legendW;
+    parts += `<rect x="${lx}" y="17" width="12" height="12" rx="2" fill="${c}"/><text x="${lx + 18}" y="27">${escHtml(name)}</text>`;
+    const points = values.map((v, i) => `${x(i).toFixed(1)},${y(v[k]).toFixed(1)}`).join(" ");
+    parts += `<polyline points="${points}" fill="none" stroke="${c}" stroke-width="2.5" stroke-linejoin="round"/>`;
+    values.forEach((v, i) => {
+      parts += `<circle cx="${x(i).toFixed(1)}" cy="${y(v[k]).toFixed(1)}" r="${data.length > 100 ? 1.5 : 3}" fill="${c}"><title>${escHtml(data[i][0])}: ${escHtml(name)} ${v[k]}</title></circle>`;
+    });
+  });
+  return `<svg xmlns="http://www.w3.org/2000/svg" class="tmd-diagram-svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="img" aria-label="Chart"><g font-family="system-ui,sans-serif" font-size="12" fill="currentColor">${parts}</g></svg>`;
+}
+
 export function isDiagramLang(lang: string): boolean {
   const l = lang.trim().toLowerCase();
-  return l === "mermaid" || l === "seq" || l === "sequence" || l === "flowchart" || l === "flow";
+  return l === "chart" || l === "mermaid" || l === "seq" || l === "sequence" || l === "flowchart" || l === "flow";
 }
 
 export function renderDiagramHtml(lang: string, code: string, lineAttrs = ""): string {
   const l = lang.trim().toLowerCase();
   let svg = "";
-  if (l === "seq" || l === "sequence") {
+  if (l === "chart") {
+    svg = renderChart(code);
+  } else if (l === "seq" || l === "sequence") {
     svg = renderSequenceSvg(code.split(/\r?\n/));
   } else if (l === "flowchart" || l === "flow") {
     svg = renderFlowchartJs(code.split(/\r?\n/));

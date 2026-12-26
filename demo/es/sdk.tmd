@@ -101,9 +101,9 @@ La serialización conserva el texto sin modificar, los espacios en blanco y los 
 ## Línea de comandos
 
 ```bash
-tmd query ./notes --state open --tag release --priority 1 --json
-tmd set today.tmd --id ship --state done
-tmd set today.tmd --line 2 --state closed
+tmdcheck query ./notes --state open --tag release --priority 1 --json
+tmdcheck set today.tmd --id ship --state done
+tmdcheck set today.tmd --line 2 --state closed
 ```
 
-`tmd query` acepta un archivo o un directorio. `tmd set` actualiza directamente un archivo existente.
+`tmdcheck query` acepta un archivo o un directorio. `tmdcheck set` actualiza directamente un archivo existente.

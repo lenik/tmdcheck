@@ -155,7 +155,7 @@ Cambie de diseño con *Ctrl+Alt+Shift+1* a *Ctrl+Alt+Shift+5*, en el orden edito
 
 En Linux, *tmdcheck-panel --indicator* muestra las tareas pendientes en la bandeja del sistema o como AppIndicator. *--compact* muestra un pequeño contador flotante y *--dump* [_FILE_] imprime un resumen JSON. En MATE, añada *TMDCheck* desde el menú *Añadir al panel…* del panel. *tmdcheck-panel --desktop* muestra un panel de tareas siempre visible en el escritorio sin añadir otro icono a la bandeja del sistema.
 
-*tmd query* _FILE_ filtra las tareas por *--state*, *--tag*, *--priority* y *--search*; *--json* imprime JSON. *tmd set* _FILE_ cambia la tarea seleccionada con *--line* o *--id* al estado indicado por *--state*. Ambos comandos funcionan sin entorno gráfico.
+*tmdcheck query* _FILE_ filtra las tareas por *--state*, *--tag*, *--priority* y *--search*; *--json* imprime JSON. *tmdcheck set* _FILE_ cambia la tarea seleccionada con *--line* o *--id* al estado indicado por *--state*. Ambos comandos funcionan sin entorno gráfico.
 
 == Archivos
 

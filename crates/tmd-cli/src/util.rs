@@ -267,6 +267,17 @@ pub fn which(name: &str) -> Option<PathBuf> {
 }
 
 pub fn desktop_app() -> Result<PathBuf> {
+    if let Some(app) = std::env::var_os("TMDCHECK_BIN").filter(|v| !v.is_empty()) {
+        let app = PathBuf::from(app);
+        return if app.is_file() {
+            Ok(app)
+        } else {
+            Err(format!(
+                "{}: TMDCheck desktop application was not found",
+                app.display()
+            ))
+        };
+    }
     if let Ok(exe) = std::env::current_exe() {
         if let Some(dir) = exe.parent() {
             let sibling = dir.join(if cfg!(windows) {

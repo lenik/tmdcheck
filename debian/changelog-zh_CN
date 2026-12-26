@@ -7,6 +7,11 @@ tmdcheck (1.2.0) trixie; urgency=medium
   * 使用 tmdcheck --panel 显示常驻桌面的任务面板，不添加额外的托盘图标。
   * 桌面面板支持拖动、缩放和半透明显示，位于其他窗口下方，与主编辑器保持同步，并由现有应用实例创建。
 
+  * 移除 tmd 作为 tmdcheck 别名的功能，使 tmd 仅作为命令行工具运行。
+  * 在首选项中添加默认搜索目录设置，单独保存到 ~/.config/tmdcheck/search.dirs，并与 TMDPATH 和当前项目目录合并搜索。
+  * 为 tmd 命令行工具添加全面的测试，并修复 tag --remove 无法移除标签的问题。
+  * 生成包含图表、数据表格和预览设置的 TMD 趋势报告，并可通过 tmd trends --gui 在 TMDCheck 中打开。
+
  -- Lenik (谢继雷) <lenik@bodz.net>  Sat, 26 Dec 2026 20:14:01 +0800
 
 tmdcheck (1.1.0) trixie; urgency=medium

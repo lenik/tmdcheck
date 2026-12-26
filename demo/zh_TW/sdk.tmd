@@ -101,9 +101,9 @@ apply(doc, [
 ## 命令列
 
 ```bash
-tmd query ./notes --state open --tag release --priority 1 --json
-tmd set today.tmd --id ship --state done
-tmd set today.tmd --line 2 --state closed
+tmdcheck query ./notes --state open --tag release --priority 1 --json
+tmdcheck set today.tmd --id ship --state done
+tmdcheck set today.tmd --line 2 --state closed
 ```
 
-`tmd query` 接受檔案或目錄。`tmd set` 會直接更新現有檔案。
+`tmdcheck query` 接受檔案或目錄。`tmdcheck set` 會直接更新現有檔案。

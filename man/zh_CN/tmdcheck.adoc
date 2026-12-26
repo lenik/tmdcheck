@@ -148,7 +148,7 @@ CSS 修饰符控制显示样式。 `{.highlight}` 应用 CSS 类， `{#launch}` 
 
 在 Linux 上，*tmdcheck-panel --indicator* 在系统托盘中或以 AppIndicator 形式显示未完成任务。*--compact* 显示小型浮动计数器，*--dump* [_FILE_] 输出 JSON 摘要。在 MATE 中，可从面板的 *添加到面板…* 菜单添加 *TMDCheck*。 *tmdcheck-panel --desktop* 显示常驻桌面的任务面板，不添加额外的托盘图标。
 
-*tmd query* _FILE_ 按 *--state*、*--tag*、*--priority* 和 *--search* 筛选任务；*--json* 输出 JSON。*tmd set* _FILE_ 将 *--line* 或 *--id* 选定的任务改为 *--state* 指定的状态。这两个命令无需显示服务器即可运行。
+*tmdcheck query* _FILE_ 按 *--state*、*--tag*、*--priority* 和 *--search* 筛选任务；*--json* 输出 JSON。*tmdcheck set* _FILE_ 将 *--line* 或 *--id* 选定的任务改为 *--state* 指定的状态。这两个命令无需显示服务器即可运行。
 
 == 文件
 

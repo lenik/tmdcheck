@@ -138,7 +138,7 @@ tmd add ./notes.tmd "new task"               # 添加根任务
 tmd trends -R --gui                          # 打开趋势图表
 ```
 
-语法为 `tmd [全局选项] [过滤器] <命令> [过滤器] [选项] ...`。设置 `TMDPATH` 可搜索其他目录。详见 [`tmd` 使用指南](crates/tmd-cli/README-zh_CN.md)，或运行 `tmd --help`。
+语法为 `tmd [全局选项] [过滤器] <命令> [过滤器] [选项] ...`。`tmd` 会搜索当前项目、在 **首选项 → 常规** 中配置的默认搜索目录（`~/.config/tmdcheck/search.dirs`）以及 `TMDPATH` 中的目录。详见 [`tmd` 使用指南](crates/tmd-cli/README-zh_CN.md)，或运行 `tmd --help`。
 
 ## ChronoArchive（`.car`）与 Parlang（`.par`）
 
@@ -217,8 +217,8 @@ tmdcheck --panel today.tmd             # 显示常驻桌面的任务面板
 示例请参阅 [SDK 指南](demo/zh_CN/sdk.tmd)。也可以在应用中通过 **文件 → 示例文档…** 打开该指南。
 
 ```bash
-tmd query ./notes --state open --tag release --json
-tmd set today.tmd --id launch-task --state done
+tmdcheck query ./notes --state open --tag release --json
+tmdcheck set today.tmd --id launch-task --state done
 ```
 
 ## 任务与 `.tmd` 语法参考

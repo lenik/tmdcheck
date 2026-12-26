@@ -101,9 +101,9 @@ Serialization preserves untouched text, whitespace, and line endings. In-memory 
 ## Command line
 
 ```bash
-tmd query ./notes --state open --tag release --priority 1 --json
-tmd set today.tmd --id ship --state done
-tmd set today.tmd --line 2 --state closed
+tmdcheck query ./notes --state open --tag release --priority 1 --json
+tmdcheck set today.tmd --id ship --state done
+tmdcheck set today.tmd --line 2 --state closed
 ```
 
-`tmd query` accepts a file or a directory. `tmd set` updates an existing file directly.
+`tmdcheck query` accepts a file or a directory. `tmdcheck set` updates an existing file directly.

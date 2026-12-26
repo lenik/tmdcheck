@@ -10,7 +10,7 @@ tmd [global options] [filters] <command> [filters] [options] ...
 cargo build --release --manifest-path crates/tmd-cli/Cargo.toml
 ```
 
-Meson builds and installs `tmd` together with TMDCheck. Running `tmd` without arguments, or with a document name alone such as `tmd notes.tmd`, opens the desktop application. The previous `query` and `check-due` commands are also forwarded to `tmdcheck`.
+Meson builds and installs `tmd` together with TMDCheck. Running `tmd` without arguments prints its help message. To open a document in the desktop application, use `tmdcheck notes.tmd`.
 
 ## Filters
 
@@ -39,7 +39,7 @@ Read commands also accept `--open`, `--completed`, `--closed`, `--canceled`, `--
 | `find` | Find documents, directories, or tasks with `-name`, `-iname`, `-path`, and `-type` |
 | `grep`, `rg` | Search document lines; `rg` ignores case unless the pattern contains uppercase letters |
 | `wc` | Count documents, root tasks, and all tasks recursively; `-a` breaks down every state |
-| `trends` | Plot task counts over time; `--gui` opens an interactive chart |
+| `trends` | Generate a TMD document with trend charts and a data table; `--gui` opens it in TMDCheck |
 | `stats`, `tags`, `assignees`, `agenda` | Show grouped statistics, tags, assignees, and upcoming tasks |
 | `cat` | Print the source of selected documents or items |
 | `edit` | Open selected documents in an editor |
@@ -85,9 +85,17 @@ Adding a task to a document inserts a root task after the document's last task, 
 
 By default (`-s`, `--strict`), an editing command fails when more than one target matches. A single heading is one target and includes all tasks in its section. Use `-m` or `--multiple` to edit several targets. `--dry-run` shows the changes without writing them.
 
+## Trends
+
+`tmd trends` prints a TMD document containing a line chart, a bar chart, and a data table. The document's file settings open it in preview mode with the outline sidebar. Use `-o FILE` to save it, or `--gui` to open it in TMDCheck. `--dry-run` prints the document without saving or opening it.
+
+Use `--days`, `--since`, `--until`, `--by`, and `--activity` to control the report. `--format` also supports `text`, `csv`, `svg`, `html`, and `json`.
+
 ## Search paths and index
 
-`TMDPATH` is a list of search directories separated by colons. If it is unset, `tmd` searches the current directory. `--path DIR` adds a search directory, and `-C DIR` selects a project directory.
+`tmd` combines the current project directory, the default search directories, the directories in `TMDPATH`, and any directories added with `--path DIR`. If none of these is available, it searches the current directory.
+
+Set default search directories under **Preferences → General**, or write one directory per line to `~/.config/tmdcheck/search.dirs` (or `$XDG_CONFIG_HOME/tmdcheck/search.dirs`). Paths may begin with `~/`. Blank lines and lines beginning with `#` are ignored. `TMDPATH` is a list of directories separated by colons on Linux and macOS. A project is detected from `.tmdcheck` or `.git`; `-C DIR` selects a project directory explicitly.
 
 The SQLite index defaults to `~/.cache/tmdcheck/index-<hash>.db`, or the corresponding directory under `XDG_CACHE_HOME`. The hash identifies the normalized current directory, project directory, and search paths, independent of their order. Override the location with `--index-db DB` or `TMD_INDEX_DB`.
 

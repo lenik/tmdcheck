@@ -1,4 +1,4 @@
-# bash completion for tmdcheck (and tmd alias)
+# bash completion for tmdcheck
 
 _tmdcheck()
 {
@@ -72,4 +72,4 @@ except (OSError,ValueError,AttributeError): pass' "$cfg" 2>/dev/null)
 	_filedir '@(tmd|md|markdown|mdown|mkd|txt|car|par)'
 }
 
-complete -F _tmdcheck tmdcheck tmd
+complete -F _tmdcheck tmdcheck

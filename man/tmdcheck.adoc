@@ -182,7 +182,7 @@ Switch layouts with *Ctrl+Alt+Shift+1* through *Ctrl+Alt+Shift+5*, in the order 
 
 On Linux, *tmdcheck-panel --indicator* shows pending tasks in the system tray or as an AppIndicator. *--compact* shows a small floating counter, and *--dump* [_FILE_] prints a JSON summary. On MATE, add *TMDCheck* from the panel's *Add to Panel…* menu. *tmdcheck-panel --desktop* shows a persistent desktop task panel without adding another tray icon.
 
-*tmd query* _FILE_ filters tasks by *--state*, *--tag*, *--priority*, and *--search*; *--json* prints JSON. *tmd set* _FILE_ changes a task selected by *--line* or *--id* to the state given by *--state*. Both commands run without a display.
+*tmdcheck query* _FILE_ filters tasks by *--state*, *--tag*, *--priority*, and *--search*; *--json* prints JSON. *tmdcheck set* _FILE_ changes a task selected by *--line* or *--id* to the state given by *--state*. Both commands run without a display.
 
 == Files
 

@@ -10,7 +10,7 @@ tmd [全局选项] [过滤器] <命令> [过滤器] [选项] ...
 cargo build --release --manifest-path crates/tmd-cli/Cargo.toml
 ```
 
-Meson 会将 `tmd` 与 TMDCheck 一起构建和安装。不带参数运行 `tmd`，或只提供文档名称（如 `tmd notes.tmd`），会打开桌面应用程序。原有的 `query` 和 `check-due` 命令也会转交给 `tmdcheck`。
+Meson 会将 `tmd` 与 TMDCheck 一起构建和安装。不带参数运行 `tmd` 会显示帮助信息。要在桌面应用程序中打开文档，请使用 `tmdcheck notes.tmd`。
 
 ## 过滤器
 
@@ -39,7 +39,7 @@ Meson 会将 `tmd` 与 TMDCheck 一起构建和安装。不带参数运行 `tmd`
 | `find` | 使用 `-name`、`-iname`、`-path` 和 `-type` 查找文档、目录或任务 |
 | `grep`、`rg` | 搜索文档中的行；`rg` 默认忽略大小写，除非搜索模式包含大写字母 |
 | `wc` | 统计文档、根任务以及递归包含的全部任务；`-a` 按状态分别统计 |
-| `trends` | 绘制任务数量随时间变化的图表；`--gui` 打开交互式图表 |
+| `trends` | 生成包含趋势图和数据表格的 TMD 文档；`--gui` 用 TMDCheck 打开该文档 |
 | `stats`、`tags`、`assignees`、`agenda` | 显示分组统计、标签、负责人和即将到期的任务 |
 | `cat` | 输出所选文档或条目的源码 |
 | `edit` | 在编辑器中打开所选文档 |
@@ -85,9 +85,17 @@ tmd print ./doc1.tmd --preview
 
 默认启用严格模式（`-s`、`--strict`）：编辑命令匹配多个目标时会报错。一个标题算作一个目标，包含该章节中的所有任务。使用 `-m` 或 `--multiple` 可编辑多个目标。`--dry-run` 只显示将要进行的更改，不写入文件。
 
+## 趋势
+
+`tmd trends` 输出一个 TMD 文档，其中包含折线图、柱状图和数据表格。该文档的文件设置会使其以预览模式打开，并显示大纲侧边栏。使用 `-o FILE` 保存文档，或使用 `--gui` 在 TMDCheck 中打开文档。`--dry-run` 只输出文档内容，不保存也不打开文档。
+
+使用 `--days`、`--since`、`--until`、`--by` 和 `--activity` 控制报告内容。`--format` 还支持 `text`、`csv`、`svg`、`html` 和 `json`。
+
 ## 搜索路径与索引
 
-`TMDPATH` 是以冒号分隔的搜索目录列表。未设置时，`tmd` 搜索当前目录。`--path DIR` 添加搜索目录，`-C DIR` 指定项目目录。
+`tmd` 会合并搜索当前项目目录、默认搜索目录、`TMDPATH` 中的目录以及通过 `--path DIR` 添加的目录。如果这些目录都不存在，则搜索当前目录。
+
+可在 **首选项 → 常规** 中设置默认搜索目录，也可以直接将这些目录写入 `~/.config/tmdcheck/search.dirs`（或 `$XDG_CONFIG_HOME/tmdcheck/search.dirs`），每行一个目录。路径可以以 `~/` 开头。空行和以 `#` 开头的行会被忽略。在 Linux 和 macOS 上，`TMDPATH` 是以冒号分隔的目录列表。项目目录通过 `.tmdcheck` 或 `.git` 识别；`-C DIR` 可明确指定项目目录。
 
 SQLite 索引默认位于 `~/.cache/tmdcheck/index-<hash>.db`；如果设置了 `XDG_CACHE_HOME`，则位于其下的对应目录。哈希值由规范化后的当前目录、项目目录和搜索路径计算得出，与这些路径的顺序无关。可使用 `--index-db DB` 或 `TMD_INDEX_DB` 指定其他位置。
 

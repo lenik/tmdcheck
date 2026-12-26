@@ -80,9 +80,21 @@ pub fn normalize(path: &Path, cwd: &Path) -> PathBuf {
 }
 
 pub fn detect_project(cwd: &Path) -> Option<PathBuf> {
-    cwd.ancestors()
-        .find(|p| p.join(".tmdcheck").is_dir() || p.join(".git").exists())
-        .map(Path::to_path_buf)
+    let home = fs::canonicalize(home()).unwrap_or_else(|_| home());
+    for p in cwd.ancestors() {
+        if p.join(".tmdcheck").is_dir() {
+            return Some(p.to_path_buf());
+        }
+        // A version-controlled home directory is not a project containing
+        // every unrelated directory beneath it.
+        if p == home || p.parent().is_none() {
+            return None;
+        }
+        if p.join(".git").exists() {
+            return Some(p.to_path_buf());
+        }
+    }
+    None
 }
 
 #[derive(Debug, Clone)]
@@ -94,6 +106,35 @@ pub struct Scope {
     pub memory: bool,
 }
 
+pub fn config_dir() -> PathBuf {
+    match std::env::var("XDG_CONFIG_HOME") {
+        Ok(p) if !p.is_empty() => PathBuf::from(p).join("tmdcheck"),
+        _ => match std::env::var("HOME") {
+            Ok(h) => PathBuf::from(h).join(".config").join("tmdcheck"),
+            Err(_) => PathBuf::from(".config").join("tmdcheck"),
+        },
+    }
+}
+
+/// Read the default search directories, stored one per line.
+pub fn parse_search_dirs(text: &str) -> Vec<PathBuf> {
+    text.trim_start_matches('\u{feff}')
+        .lines()
+        .map(str::trim)
+        .filter(|l| !l.is_empty() && !l.starts_with('#'))
+        .map(expand)
+        .collect()
+}
+
+fn configured_search_dirs() -> Result<Vec<PathBuf>> {
+    let path = config_dir().join("search.dirs");
+    match fs::read_to_string(&path) {
+        Ok(text) => Ok(parse_search_dirs(&text)),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Vec::new()),
+        Err(e) => Err(format!("{}: {e}", path.display())),
+    }
+}
+
 pub fn scope(args: &Args) -> Result<Scope> {
     let cwd = fs::canonicalize(std::env::current_dir().map_err(err)?).map_err(err)?;
     let specified = args
@@ -102,10 +143,25 @@ pub fn scope(args: &Args) -> Result<Scope> {
     let project = specified.clone().or_else(|| detect_project(&cwd));
     let mut roots = Vec::new();
 
-    let tmdpath = std::env::var_os("TMDPATH").filter(|v| !v.is_empty());
-    if let Some(p) = &specified {
+    if let Some(p) = &project {
         roots.push(p.clone());
-    } else if let Some(value) = &tmdpath {
+        // Keep documents in the current subdirectory visible to nonrecursive listing.
+        if specified.is_none() && cwd != *p {
+            roots.push(cwd.clone());
+        }
+    }
+    let config = config_dir();
+    for p in configured_search_dirs()? {
+        let base = if config.is_absolute() {
+            config.clone()
+        } else {
+            cwd.join(&config)
+        };
+        roots.push(normalize(&p, &base));
+    }
+
+    let tmdpath = std::env::var_os("TMDPATH").filter(|v| !v.is_empty());
+    if let Some(value) = &tmdpath {
         for p in std::env::split_paths(value) {
             if p.as_os_str().is_empty() {
                 roots.push(cwd.clone());

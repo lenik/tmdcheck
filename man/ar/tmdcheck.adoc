@@ -134,7 +134,7 @@ tmdcheck - تطبيق ومحرر todo-markdown
 
 في Linux، يعرض *tmdcheck-panel --indicator* المهام المعلقة في منطقة الإشعارات أو بصيغة AppIndicator. يعرض *--compact* عدّادًا عائمًا صغيرًا، ويطبع *--dump* [_FILE_] ملخصًا بصيغة JSON. في MATE، أضف *TMDCheck* من قائمة *أضف إلى اللوحة…* الخاصة باللوحة. *tmdcheck-panel --desktop* يعرض لوحة مهام دائمة على سطح المكتب دون إضافة أيقونة أخرى إلى علبة النظام.
 
-يفلتر *tmd query* _FILE_ المهام حسب *--state* و*--tag* و*--priority* و*--search*، ويطبع *--json* النتيجة بصيغة JSON. يغيّر *tmd set* _FILE_ المهمة المحددة بواسطة *--line* أو *--id* إلى الحالة المحددة بواسطة *--state*. يعمل الأمران دون واجهة رسومية.
+يفلتر *tmdcheck query* _FILE_ المهام حسب *--state* و*--tag* و*--priority* و*--search*، ويطبع *--json* النتيجة بصيغة JSON. يغيّر *tmdcheck set* _FILE_ المهمة المحددة بواسطة *--line* أو *--id* إلى الحالة المحددة بواسطة *--state*. يعمل الأمران دون واجهة رسومية.
 
 == الملفات
 

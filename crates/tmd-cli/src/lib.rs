@@ -14,125 +14,11 @@ use args::{Args, COMMANDS};
 use serde_json::json;
 use util::*;
 
-/// Legacy invocations previously handled by the `tmd` alias of TMDCheck.
-fn legacy(argv: &[String]) -> bool {
-    let Some(first) = argv.first() else {
-        return true;
-    };
-    if matches!(
-        first.as_str(),
-        "agenda" | "check-due" | "export" | "query" | "set"
-    ) {
-        // Preserve the original syntax of these commands.
-        match first.as_str() {
-            "check-due" | "query" => return true,
-            "set" => {
-                return argv
-                    .iter()
-                    .any(|a| a == "--line" || a.starts_with("--line="))
-                    || (argv.iter().any(|a| a == "--id" || a.starts_with("--id="))
-                        && argv
-                            .iter()
-                            .any(|a| a == "--state" || a.starts_with("--state=")));
-            }
-            "export" => {
-                // Old form: tmd export FILE [-o OUT]. The new form accepts the
-                // same file, but writes Markdown by default. Keep old behavior
-                // when the first operand is followed only by an output option.
-                let rest = &argv[1..];
-                if rest.len() == 1 && !rest[0].starts_with('-') {
-                    return true;
-                }
-                if rest.len() == 3
-                    && !rest[0].starts_with('-')
-                    && matches!(rest[1].as_str(), "-o" | "--output")
-                {
-                    return true;
-                }
-                if rest.len() == 2 && !rest[0].starts_with('-') && rest[1].starts_with("--output=")
-                {
-                    return true;
-                }
-                return false;
-            }
-            "agenda" => {
-                // Both forms are compatible except for positional directories.
-                return argv.len() > 1
-                    && argv[1..].iter().any(|a| {
-                        !a.starts_with('-')
-                            && std::path::Path::new(a).is_dir()
-                            && args::parse_filter(a).is_none()
-                    });
-            }
-            _ => {}
-        }
-    }
-    if args::find_command(argv).is_some() {
-        return false;
-    }
-    // A filter without a command is an incomplete CLI invocation.
-    if let Some(first) = argv.first() {
-        if first.starts_with(['#', '@', ':', '=']) {
-            return false;
-        }
-    }
-    if matches!(first.as_str(), "-h" | "--help" | "--version" | "-V") {
-        return false;
-    }
-    // Opening a document or using desktop options retains the old alias.
-    true
-}
-
-fn forward(argv: &[String]) -> i32 {
-    let app = match desktop_app() {
-        Ok(a) => a,
-        Err(e) => {
-            eprintln!("tmd: {e}");
-            return 1;
-        }
-    };
-    let mut cmd = std::process::Command::new(&app);
-    cmd.args(argv);
-    #[cfg(unix)]
-    {
-        use std::os::unix::process::CommandExt;
-        let e = cmd.exec();
-        eprintln!("tmd: {}: {e}", app.display());
-        1
-    }
-    #[cfg(not(unix))]
-    {
-        match cmd.status() {
-            Ok(s) => s.code().unwrap_or(1),
-            Err(e) => {
-                eprintln!("tmd: {}: {e}", app.display());
-                1
-            }
-        }
-    }
-}
-
 pub fn main(argv: Vec<String>) -> i32 {
     let args = &argv[1.min(argv.len())..];
-    if legacy(args) {
-        // A leading global option with no command is an error, not a GUI launch.
-        if args.first().map(|a| {
-            matches!(
-                a.as_str(),
-                "-s" | "--strict"
-                    | "-m"
-                    | "--multiple"
-                    | "--index-db"
-                    | "--no-index"
-                    | "--json"
-                    | "--dry-run"
-            )
-        }) == Some(true)
-        {
-            eprintln!("tmd: missing command\nRun 'tmd --help' for usage.");
-            return 2;
-        }
-        return forward(args);
+    if args.is_empty() {
+        eprint!("{}", args::general_help());
+        return 2;
     }
     let parsed = match args::parse(args) {
         Ok(p) => p,
@@ -215,15 +101,15 @@ fn convert_document(a: &Args) -> Result<i32> {
         Some(dir) => index::normalize(&index::expand(dir), &cwd),
         None => cwd,
     };
-    let parse_format = |s: &str| {
-        Format::from_name(s).ok_or_else(|| format!("convert: unsupported format: {s}"))
-    };
+    let parse_format =
+        |s: &str| Format::from_name(s).ok_or_else(|| format!("convert: unsupported format: {s}"));
     let input_path = index::normalize(&index::expand(input), &cwd);
     let from = match a.get("--from") {
         Some(f) => parse_format(f)?,
         None if input == "-" => Format::Tmd,
-        None => Format::from_path(&input_path)
-            .ok_or_else(|| format!("convert: cannot determine input format of {input}; use --from"))?,
+        None => Format::from_path(&input_path).ok_or_else(|| {
+            format!("convert: cannot determine input format of {input}; use --from")
+        })?,
     };
     let output = a.get("--output").filter(|p| *p != "-");
     let output_path = output.map(|p| index::normalize(&index::expand(p), &cwd));
@@ -231,7 +117,10 @@ fn convert_document(a: &Args) -> Result<i32> {
         Some(f) => parse_format(f)?,
         None => match &output_path {
             Some(p) => Format::from_path(p).ok_or_else(|| {
-                format!("convert: cannot determine output format of {}; use --to", p.display())
+                format!(
+                    "convert: cannot determine output format of {}; use --to",
+                    p.display()
+                )
             })?,
             None if from != Format::Tmd => Format::Tmd,
             None => return Err("convert: specify --to car|par or --output FILE".into()),
@@ -529,5 +418,140 @@ fn completion(shell: &str) -> Result<String> {
             Ok(s)
         }
         other => Err(format!("unsupported shell: {other} (use bash, zsh, or fish)")),
+    }
+}
+
+#[cfg(test)]
+mod unit_tests {
+    use super::*;
+    use crate::args::{parse, Filter};
+
+    fn args(values: &[&str]) -> Vec<String> {
+        values.iter().map(|s| s.to_string()).collect()
+    }
+
+    #[test]
+    fn parses_commands_aliases_and_combined_options() {
+        let a = parse(&args(&["#work", "list", "-laR", "--limit=3", "@bob"])).unwrap();
+        assert_eq!(a.command, "ls");
+        assert!(a.has("--long") && a.has("--all") && a.recursive());
+        assert_eq!(a.num("--limit", 0).unwrap(), 3);
+        assert_eq!(
+            a.filters,
+            vec![Filter::Tag("work".into()), Filter::Assignee("bob".into())]
+        );
+        let literal = parse(&args(&["add", "./a.tmd", "--", "#literal"])).unwrap();
+        assert_eq!(literal.positional, ["#literal"]);
+        let set = parse(&args(&["--priority", "1", "set", "--priority", "2"])).unwrap();
+        assert_eq!(set.get("--priority"), Some("1"));
+        assert_eq!(set.get("write--priority"), Some("2"));
+    }
+
+    #[test]
+    fn parses_filter_syntax() {
+        let cases = [
+            ("#tag", Filter::Tag("tag".into())),
+            ("@me", Filter::Assignee("me".into())),
+            ("/query", Filter::Search("query".into())),
+            ("//tmp/a.tmd", Filter::Path("/tmp/a.tmd".into())),
+            ("==Heading", Filter::Heading(2, "Heading".into())),
+            (":01.02", Filter::Outline("1.2".into())),
+            ("^id", Filter::Id("id".into())),
+            ("!#tag", Filter::Not(Box::new(Filter::Tag("tag".into())))),
+            ("notes.tmd", Filter::Path("notes.tmd".into())),
+        ];
+        for (input, expected) in cases {
+            assert_eq!(args::parse_filter(input), Some(Ok(expected)), "{input}");
+        }
+        assert_eq!(args::parse_filter("plain"), None);
+        assert!(args::parse_filter(":1..2").unwrap().is_err());
+    }
+
+    #[test]
+    fn dates_round_trip_and_reject_invalid_days() {
+        for (y, m, d) in [
+            (1970, 1, 1),
+            (2000, 2, 29),
+            (2024, 2, 29),
+            (2026, 12, 31),
+            (1969, 12, 31),
+        ] {
+            let day = days_from_civil(y, m, d);
+            assert_eq!(civil_from_days(day), (y, m, d));
+            assert_eq!(parse_day(&format_day(day)), Some(day));
+        }
+        assert_eq!(parse_day("2026-02-29"), None);
+        assert_eq!(parse_day("2026-13-01"), None);
+        assert_eq!(parse_day("2026-01-01x"), None);
+        assert_eq!(
+            parse_day("2026-01-01T12:00"),
+            Some(days_from_civil(2026, 1, 1))
+        );
+        assert_eq!(user_date("tomorrow").unwrap(), format_day(today() + 1));
+        assert_eq!(user_date("yesterday").unwrap(), format_day(today() - 1));
+        assert_eq!(
+            user_date("+3d 09:30").unwrap(),
+            format!("{} 09:30", format_day(today() + 3))
+        );
+        assert_eq!(user_date("-2d").unwrap(), format_day(today() - 2));
+        assert!(user_date("2026-01-01 24:00").is_err());
+        assert!(user_date("soon").is_err());
+    }
+
+    #[test]
+    fn parses_states_priorities_and_commands() {
+        use tmd_core::TaskState::*;
+        assert_eq!(parse_state("Completed").unwrap(), Done);
+        assert_eq!(parse_state("cancelled").unwrap(), Canceled);
+        assert_eq!(parse_state("closed").unwrap(), Closed);
+        assert_eq!(parse_state("pending").unwrap(), Open);
+        assert!(parse_state("unknown").is_err());
+        assert_eq!(parse_priority("urgent").unwrap(), 1);
+        assert_eq!(parse_priority("p5").unwrap(), 5);
+        assert!(parse_priority("0").is_err());
+        assert_eq!(
+            split_command(r#"editor --title "two words" 'single quote' escaped\ space"#).unwrap(),
+            [
+                "editor",
+                "--title",
+                "two words",
+                "single quote",
+                "escaped space"
+            ]
+        );
+        assert_eq!(split_command("editor ''").unwrap(), ["editor", ""]);
+        assert!(split_command("editor 'unterminated").is_err());
+    }
+
+    #[test]
+    fn matches_globs_and_escapes_output() {
+        assert!(glob("*.tmd", "notes.tmd", false));
+        assert!(!glob("*.tmd", "notes.md", false));
+        assert!(glob("NOTE?.TMD", "notes.tmd", true));
+        assert!(glob("[ab].tmd", "a.tmd", false));
+        assert!(!glob("[!ab].tmd", "a.tmd", false));
+        assert!(glob("a+b", "a+b", false));
+        assert_eq!(csv("plain"), "plain");
+        assert_eq!(csv("a,\"b\""), "\"a,\"\"b\"\"\"");
+        assert_eq!(
+            html("<a href=\"x\">&</a>"),
+            "&lt;a href=&quot;x&quot;&gt;&amp;&lt;/a&gt;"
+        );
+    }
+
+    #[test]
+    fn matches_headings_and_normalizes_paths() {
+        use std::path::{Path, PathBuf};
+        assert!(select::heading_matches("Release_Plan", "release plan"));
+        assert!(!select::heading_matches("Release", "Planning"));
+        let base = Path::new("/nonexistent-tmd-test");
+        assert_eq!(
+            index::normalize(Path::new("a/../b/./c"), base),
+            PathBuf::from("/nonexistent-tmd-test/b/c")
+        );
+        assert_eq!(
+            index::parse_search_dirs("\u{feff}# comment\n /one \n\n/two\n"),
+            [PathBuf::from("/one"), PathBuf::from("/two")]
+        );
     }
 }

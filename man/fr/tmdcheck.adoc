@@ -154,7 +154,7 @@ Les raccourcis *Ctrl+Alt+Shift+1* à *Ctrl+Alt+Shift+5* sélectionnent respectiv
 
 Sous Linux, *tmdcheck-panel --indicator* affiche les tâches en attente dans la zone de notification ou sous forme d’AppIndicator. *--compact* affiche un petit compteur flottant et *--dump* [_FILE_] affiche un résumé JSON. Sous MATE, ajoutez *TMDCheck* depuis le menu *Ajouter au tableau de bord…* du tableau de bord. *tmdcheck-panel --desktop* affiche un panneau de tâches permanent sur le bureau sans ajouter d’autre icône dans la zone de notification.
 
-*tmd query* _FILE_ filtre les tâches selon *--state*, *--tag*, *--priority* et *--search* ; *--json* produit du JSON. *tmd set* _FILE_ attribue à la tâche sélectionnée par *--line* ou *--id* l’état indiqué par *--state*. Ces deux commandes fonctionnent sans affichage graphique.
+*tmdcheck query* _FILE_ filtre les tâches selon *--state*, *--tag*, *--priority* et *--search* ; *--json* produit du JSON. *tmdcheck set* _FILE_ attribue à la tâche sélectionnée par *--line* ou *--id* l’état indiqué par *--state*. Ces deux commandes fonctionnent sans affichage graphique.
 
 == Fichiers
 

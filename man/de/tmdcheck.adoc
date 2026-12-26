@@ -164,7 +164,7 @@ Mit *Ctrl+Alt+Shift+1* bis *Ctrl+Alt+Shift+5* wechseln Sie das Layout, in der Re
 
 Unter Linux zeigt *tmdcheck-panel --indicator* offene Aufgaben im Systemabschnitt oder als AppIndicator an. *--compact* zeigt einen kleinen schwebenden Zähler, und *--dump* [_FILE_] gibt eine JSON-Zusammenfassung aus. Unter MATE fügen Sie *TMDCheck* über das Panelmenü *Zum Panel hinzufügen…* hinzu. *tmdcheck-panel --desktop* zeigt ein dauerhaft sichtbares Aufgabenpanel auf dem Desktop an, ohne ein weiteres Symbol im Infobereich hinzuzufügen.
 
-*tmd query* _FILE_ filtert Aufgaben nach *--state*, *--tag*, *--priority* und *--search*; *--json* gibt JSON aus. *tmd set* _FILE_ setzt die mit *--line* oder *--id* ausgewählte Aufgabe auf den mit *--state* angegebenen Zustand. Beide Befehle laufen ohne grafische Anzeige.
+*tmdcheck query* _FILE_ filtert Aufgaben nach *--state*, *--tag*, *--priority* und *--search*; *--json* gibt JSON aus. *tmdcheck set* _FILE_ setzt die mit *--line* oder *--id* ausgewählte Aufgabe auf den mit *--state* angegebenen Zustand. Beide Befehle laufen ohne grafische Anzeige.
 
 == Dateien
 

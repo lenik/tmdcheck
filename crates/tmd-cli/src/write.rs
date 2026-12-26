@@ -282,7 +282,7 @@ fn edit_tasks(ctx: &mut Context) -> Result<i32> {
             }
             "tag" | "untag" | "assign" => {
                 let sigil = if command == "assign" { '@' } else { '#' };
-                let add = command == "tag" || (command == "assign" && !ctx.args.has("--remove"));
+                let add = matches!(command.as_str(), "tag" | "assign") && !ctx.args.has("--remove");
                 for &l in &task_lines {
                     if command == "assign" && ctx.args.has("--clear") {
                         let existing = crate::read::task(d, l).assignees.clone();
