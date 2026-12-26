@@ -244,6 +244,25 @@ bash /work/zfr/scripts/ci/install-linux-toolchain.sh
 export PATH="$HOME/.cargo/bin:/usr/local/bin:$PATH"
 hash -r
 
+# dpkg only tracks distribution packages. Register the verified upstream
+# toolchains in this disposable container while retaining other dependency checks.
+for tool in rustc cargo node npm; do
+  command -v "$tool" >/dev/null
+done
+toolchain_pkg=$(mktemp -d)
+mkdir -p "$toolchain_pkg/DEBIAN"
+cat > "$toolchain_pkg/DEBIAN/control" <<CONTROL
+Package: tmdcheck-ci-toolchain
+Version: 999
+Architecture: all
+Maintainer: TMDCheck CI <root@localhost>
+Provides: rustc (= 999), cargo (= 999), nodejs (= 999), npm (= 999)
+Description: Upstream toolchains installed for CI packaging
+CONTROL
+dpkg-deb --build "$toolchain_pkg" "$toolchain_pkg.deb"
+dpkg -i "$toolchain_pkg.deb"
+rm -rf "$toolchain_pkg" "$toolchain_pkg.deb"
+
 # Foreign / ISA-variant arches (e.g. amd64v3 on an amd64 image).
 native=$(dpkg --print-architecture 2>/dev/null || true)
 target=${BUILD_ARCH:-$native}

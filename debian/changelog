@@ -18,6 +18,12 @@ tmdcheck (1.2.0) trixie; urgency=medium
     removing tags with tag --remove.
   * Generate TMD trend reports with charts, a data table, and preview
     settings, and open them in TMDCheck with tmd trends --gui.
+  * Fix packaging builds by using the local proxy only when available,
+    recognizing upstream toolchains in Debian builds, and handling
+    Windows pnpm paths.
+  * Stop building packages for Debian 11 and Enterprise Linux 9, which
+    do not provide the WebKitGTK 4.1 library required by the desktop
+    application.
 
  -- Lenik (谢继雷) <lenik@bodz.net>  Sat, 26 Dec 2026 20:14:01 +0800
 

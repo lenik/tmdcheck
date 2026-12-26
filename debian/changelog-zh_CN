@@ -12,6 +12,9 @@ tmdcheck (1.2.0) trixie; urgency=medium
   * 为 tmd 命令行工具添加全面的测试，并修复 tag --remove 无法移除标签的问题。
   * 生成包含图表、数据表格和预览设置的 TMD 趋势报告，并可通过 tmd trends --gui 在 TMDCheck 中打开。
 
+  * 修复打包构建：仅在本地代理可用时使用该代理，使 Debian 构建能够识别上游工具链，并正确处理 Windows 上的 pnpm 路径。
+  * 停止为 Debian 11 和 Enterprise Linux 9 构建软件包，因为这些系统不提供桌面应用程序所需的 WebKitGTK 4.1 库。
+
  -- Lenik (谢继雷) <lenik@bodz.net>  Sat, 26 Dec 2026 20:14:01 +0800
 
 tmdcheck (1.1.0) trixie; urgency=medium

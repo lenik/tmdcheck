@@ -40,7 +40,14 @@ _user_pnpm_bin = run_command(
             fi
             home=$(getent passwd "$login" 2>/dev/null | cut -d: -f6 || true)
         fi
-        printf %s "$home/.local/share/pnpm/bin"
+        pnpm_bin="$home/.local/share/pnpm/bin"
+        if command -v cygpath >/dev/null 2>&1; then
+            if [ -d "$pnpm_bin" ]; then
+                cygpath -m "$pnpm_bin"
+            fi
+        else
+            printf %s "$pnpm_bin"
+        fi
     ''',
     check: false,
 ).stdout().strip()

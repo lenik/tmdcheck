@@ -8,10 +8,22 @@ SOURCE_ROOT=${2:?source root}
 OUT=${3:-"$BUILD_ROOT/tmdcheck"}
 BUILD_TYPE=${4:-"release"}
 
-export http_proxy="${http_proxy:-http://localhost:8118}"
-export https_proxy="${https_proxy:-http://localhost:8118}"
-export HTTP_PROXY="${HTTP_PROXY:-$http_proxy}"
-export HTTPS_PROXY="${HTTPS_PROXY:-$https_proxy}"
+# Use the local development proxy only when it is running. CI runners and
+# packaging containers normally connect directly.
+default_proxy=""
+if [ -z "${http_proxy:-${HTTP_PROXY:-}}" ] || [ -z "${https_proxy:-${HTTPS_PROXY:-}}" ]; then
+  if (exec 3<>/dev/tcp/127.0.0.1/8118) 2>/dev/null; then
+    default_proxy=http://localhost:8118
+  fi
+fi
+build_http_proxy="${http_proxy:-${HTTP_PROXY:-$default_proxy}}"
+build_https_proxy="${https_proxy:-${HTTPS_PROXY:-$default_proxy}}"
+if [ -n "$build_http_proxy" ]; then
+  export http_proxy="$build_http_proxy" HTTP_PROXY="${HTTP_PROXY:-$build_http_proxy}"
+fi
+if [ -n "$build_https_proxy" ]; then
+  export https_proxy="$build_https_proxy" HTTPS_PROXY="${HTTPS_PROXY:-$build_https_proxy}"
+fi
 
 SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd)
 # shellcheck source=tauri-build-env.sh
@@ -112,9 +124,11 @@ if ! web_dist_current; then
       PNPM_HASH=$(hash_paths "$WEB" package.json pnpm-lock.yaml pnpm-workspace.yaml)
       if [ ! -d node_modules ] || [ ! -f "$PNPM_STAMP_FILE" ] || [ "$(cat "$PNPM_STAMP_FILE")" != "$PNPM_HASH" ]; then
         if [ -f pnpm-lock.yaml ]; then
-          pnpm install --frozen-lockfile --offline 2>/dev/null || pnpm install --frozen-lockfile
+          pnpm install --frozen-lockfile --offline 2>/dev/null ||
+            pnpm install --frozen-lockfile --registry=https://registry.npmmirror.com ||
+            pnpm install --frozen-lockfile
         else
-          pnpm install
+          pnpm install --registry=https://registry.npmmirror.com || pnpm install
         fi
         if [ -f node_modules/esbuild/install.js ]; then
           node node_modules/esbuild/install.js
