@@ -1,0 +1,1 @@
+option('panel', type: 'feature', value: 'auto', description: 'Build the GTK3 desktop panel applet')

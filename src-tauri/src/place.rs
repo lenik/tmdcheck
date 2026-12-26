@@ -201,6 +201,10 @@ pub(crate) fn apply_window(win: &WebviewWindow, cli: &Cli, _content: &str, cfg: 
     let _ = win.set_position(LogicalPosition::new(x, y));
 }
 
+pub(crate) fn mark_geom_dirty() {
+    GEOM_DIRTY.store(true, std::sync::atomic::Ordering::Release);
+}
+
 static GEOM_DIRTY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 pub(crate) fn flush_window_geom(app: &AppHandle) {
@@ -217,6 +221,9 @@ pub(crate) fn remember_window(app: &AppHandle) {
         return;
     };
     if win.is_minimized().unwrap_or(false) || !win.is_visible().unwrap_or(true) {
+        return;
+    }
+    if crate::layout::remember(app, &win) {
         return;
     }
     let Some(monitor) = win.current_monitor().ok().flatten() else {

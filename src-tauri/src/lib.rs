@@ -14,6 +14,8 @@ mod git_cmds;
 mod gravatar;
 mod headless;
 mod i18n;
+mod layout;
+mod panel;
 mod place;
 mod print;
 mod print_http;
@@ -29,7 +31,7 @@ use crate::cli::{
     apply_window, hide_main, parse_cli, show_main, Cli,
 };
 use crate::config::{load_config, remember_recent, save_config};
-use crate::desktop::{allow_microphone, handoff_instance, listen_instance, quiet_tray_thaw_warning, setup_shortcut, setup_tray};
+use crate::desktop::{allow_microphone, listen_instance, quiet_tray_thaw_warning, setup_shortcut, setup_tray};
 use crate::doc_cmds::*;
 use crate::export_cmds::*;
 use crate::git_cmds::*;
@@ -49,6 +51,9 @@ use tauri::{Emitter, Manager, WindowEvent};
 
 pub fn run() {
     let argv: Vec<String> = std::env::args().collect();
+    if let Some(code) = crate::panel::try_offline(&argv) {
+        std::process::exit(code);
+    }
     if let Some(code) = crate::headless::try_run_subcommand(&argv) {
         std::process::exit(code);
     }
@@ -62,12 +67,18 @@ pub fn run() {
     };
 
     let persist = load_config();
+    if let Some(name) = cli.layout.as_deref() {
+        if let Err(e) = crate::layout::resolve(&persist, name) {
+            eprintln!("tmdcheck: {e}");
+            std::process::exit(1);
+        }
+    }
     crate::proxy::apply_proxy_config(&persist);
     let handoff_file = cli
         .file
         .as_ref()
         .and_then(|path| abs_path(path.clone()).ok());
-    if persist.single_instance && handoff_instance(handoff_file.as_deref()) {
+    if persist.single_instance && crate::desktop::handoff_layout(handoff_file.as_deref(), &cli) {
         return;
     }
     let mut cfg = persist.clone();
@@ -132,6 +143,7 @@ pub fn run() {
             auto_save_count: 0,
             tmp_save_count: 0,
             disk_fp,
+            conflict: None,
             watch: None,
             undo_history: Vec::new(),
             view_overrides: std::collections::HashMap::new(),
@@ -162,6 +174,9 @@ pub fn run() {
         topmost: cli.topmost,
     };
     let cli_for_setup = Cli {
+        layout: cli.layout.clone(),
+        panel: cli.panel,
+        opacity_set: cli.opacity_set,
         file: None,
         preview: cli.preview,
         geom: cli.geom,
@@ -189,6 +204,15 @@ pub fn run() {
         .manage(state)
         .invoke_handler(tauri::generate_handler![
             bootstrap,
+            crate::layout::list_layouts,
+            crate::layout::set_layout,
+            crate::layout::save_layout,
+            crate::layout::delete_layout,
+            crate::layout::toggle_layout_chrome,
+            crate::panel::panel_apply,
+            crate::panel::panel_complete,
+            crate::panel::minimize_to_panel,
+            crate::panel::hide_layout_window,
             ui_locale,
             version_info,
             update_content,
@@ -211,6 +235,8 @@ pub fn run() {
             reorder_task,
             revert_document,
             reload_from_disk,
+            keep_local_document,
+            preserve_pending_conflict,
             switch_tab,
             rename_tab,
             close_tab,
@@ -281,6 +307,8 @@ pub fn run() {
         ])
         .setup(move |app| {
             let handle = app.handle().clone();
+            crate::layout::mark_main_thread();
+            crate::panel::listen(handle.clone());
             {
                 let state = handle.state::<AppState>();
                 let mut session = state.session.lock().expect("session");
@@ -288,6 +316,7 @@ pub fn run() {
             }
             setup_tray(&handle)?;
             setup_shortcut(&handle, &shortcut);
+            crate::layout::register_globals(&handle);
             if handle
                 .state::<AppState>()
                 .config
@@ -308,8 +337,42 @@ pub fn run() {
                     .clone();
                 let cfg = handle.state::<AppState>().config.lock().expect("config").clone();
                 allow_microphone(&win);
-                show_main(&handle);
-                apply_window(&win, &cli_for_setup, &content, &cfg);
+                let mut start_hidden = false;
+                if cli_for_setup.panel {
+                    match crate::panel::start_panel(None) {
+                        Ok(()) => {
+                            crate::panel::set_panel_mode(true);
+                            start_hidden = true;
+                        }
+                        Err(e) => eprintln!("tmdcheck: {e}"),
+                    }
+                }
+                let initial_layout = cli_for_setup.layout.clone().or_else(|| {
+                    if cli_for_setup.preview {
+                        None
+                    } else {
+                        cfg.active_layout.clone()
+                    }
+                });
+                let mut layout_started = false;
+                if let Some(name) = initial_layout {
+                    match crate::layout::apply(
+                        &handle,
+                        &name,
+                        None,
+                        Some(&cli_for_setup),
+                        !start_hidden,
+                    ) {
+                        Ok(()) => layout_started = true,
+                        Err(e) => eprintln!("tmdcheck: {e}"),
+                    }
+                }
+                if !layout_started {
+                    if !start_hidden {
+                        show_main(&handle);
+                    }
+                    apply_window(&win, &cli_for_setup, &content, &cfg);
+                }
                 let hide = handle.clone();
                 let cli_settle = cli_for_setup.clone();
                 let content_settle = content.clone();
@@ -325,7 +388,8 @@ pub fn run() {
                                 .config
                                 .lock()
                                 .expect("config")
-                                .keep_running;
+                                .keep_running
+                                || crate::panel::panel_mode();
                             if keep {
                                 api.prevent_close();
                                 hide_main(&hide);
@@ -352,6 +416,7 @@ pub fn run() {
                                 let inner = win.inner_size().ok();
                                 let outer = win.outer_size().ok();
                                 if !settled.load(std::sync::atomic::Ordering::Relaxed)
+                                    && !crate::layout::is_active()
                                     && inner.zip(outer).is_some_and(|(inner, outer)| outer.width > inner.width || outer.height > inner.height)
                                 {
                                     settled.store(true, std::sync::atomic::Ordering::Relaxed);
@@ -362,6 +427,9 @@ pub fn run() {
                             if matches!(event, WindowEvent::Moved(_) | WindowEvent::Resized(_)) {
                                 crate::place::remember_window(&hide);
                             }
+                        }
+                        WindowEvent::Focused(false) => {
+                            crate::layout::hide_popup_on_blur(&hide);
                         }
                         _ => {}
                     }

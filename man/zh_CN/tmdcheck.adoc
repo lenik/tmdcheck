@@ -42,11 +42,8 @@ tmdcheck - 待办 Markdown 小程序和编辑器
 插入的图片会在预览中显示。图片或视频可以写尺寸，例如
 *![photo](shot.png "320x180")*，或在视频标签上写 *width* 和 *height*。
 设计模式可以拖动手柄调整图片或视频大小。运行模式不选中预览文字。
-右键表格单元格可以插入或删除行、列。待办项末尾可写时间或时间段，并靠右显示：
-*..17:30*、*..2026-12-20 17:30*、*12:45..17:30*、*2026-12-20 12:45..17:30*。
-当天的日期会省略。当前时间会把事项标为紧急、到期或计划，这些样式在设置中。
-*{private}* 表示私密待办。任务菜单可切换 *显示隐藏项* 和 *显示已关闭项*，默认都开启，
-快捷键是 *Ctrl+Alt+H* 和 *Ctrl+Alt+C*。*Ctrl+Alt+P* 切换私密标记。
+右键表格单元格可以插入或删除行、列。待办项末尾可写日程字段，并靠右显示（见下文“任务语法”）。
+当前时间会把事项标为紧急、到期或计划，这些样式在设置中。
 分栏时源码和预览停在同一行，
 当前行在运行和设计中都会两边对齐。文件窗格和文档上方的路径从项目目录开始，
 并可打开所点路径段的同级项目。
@@ -81,7 +78,33 @@ tmdcheck - 待办 Markdown 小程序和编辑器
 若磁盘上的文件已更改且缓冲区干净，窗口会重新载入。
 若缓冲区有未保存的编辑，*tmdcheck* 会在重新载入前询问。
 
+== 任务语法
+
+任务行按 `task text {.class} {key=val} [ key:{empty}: value ] ^id` 的顺序书写。行内负责人和标签属于任务文本。CSS 修饰符位于任务文本之后，并以空白分隔，随后是元数据字段，最后是可选的块 ID。任务文本中间的花括号和字段仍按普通文本显示。
+
+----
+- [ ] Task @work #release [ priority:: 1 ]
+- [ ] Task [ due:: 2026-12-30 17:30 ]
+- [ ] Task #release {.highlight #launch} {color=#0a66c2} [ priority:: 2 ] ^launch-task
+----
+
+任务文本中的 `@work` 和 `#release` 分别指定负责人和任务标签。对应的字段为 `[ assignee:{empty}: work ]` 和 `[ tags:{empty}: release, docs ]`。
+
+使用 `[ priority:{empty}: 1 ]` 至 `[ priority:{empty}: 5 ]` 设置优先级。使用 `[ est:{empty}: 30m ]` 和 `[ spent:{empty}: 25m ]` 记录预估工时和已用工时。
+
+日程使用开始和截止字段，例如 `[ started:{empty}: 2026-12-30 09:00 ]` 和 `[ due:{empty}: 2026-12-30 17:30 ]`。每个值可以是日期、时间或两者的组合。日程显示在右侧，当天的日期会省略。循环任务使用 `[ repeat:{empty}: every mon,wed 09:00 ]`，循环时间段使用 `[ repeat:{empty}: every wed,fri 10:00 .. 12:30 ]`。
+
+CSS 修饰符控制显示样式。 `{.highlight}` 应用 CSS 类， `{#launch}` 设置 CSS ID， `{color=#0a66c2}` 应用样式。任务标签 `#release` 用于标记任务，而花括号内的 CSS ID 仅用于样式。CSS 修饰符也可以直接附加在图片后，例如 `![Diagram](image.png){width=320 height=180}`。
+
+`{.private}` 表示私密待办。加密的私密待办将内容保存在 `[ enc:{empty}: ... ]` 中。任务菜单可切换 *显示隐藏项* 和 *显示已关闭项*，默认都开启，快捷键是 *Ctrl+Alt+H* 和 *Ctrl+Alt+C*。*Ctrl+Alt+P* 切换私密标记。
+
 == 选项
+
+*--layout NAME*::
+  使用指定布局启动：*editor*、*applet*、*desktop*、*panel*、*compiz* 或已保存的布局。
+
+*--panel*::
+  启动后最小化到桌面面板小程序（Linux）。
 
 *--preview*::
   以预览模式启动。
@@ -119,6 +142,14 @@ tmdcheck - 待办 Markdown 小程序和编辑器
 *AUDIO_SRC*::
   语音输入使用的音频文件，代替麦克风。相对路径按当前工作目录解析。
 
+== 布局与桌面面板
+
+使用 *Ctrl+Alt+Shift+1* 至 *Ctrl+Alt+Shift+5* 切换布局，依次为编辑器、浮动小工具、桌面挂件、面板弹出窗口和 Compiz 挂件。*Ctrl+Alt+Shift+L* 切换到下一个布局。*Ctrl+Alt+Shift+M* 将窗口最小化到面板。通过 *视图 → 布局 → 管理布局…* 可命名保存布局并设置快捷键。每种布局会分别记住自己的位置和大小。Compiz 布局将窗口角色设为 *tmdcheck-widget*，供 Widget Layer 插件匹配。
+
+在 Linux 上，*tmdcheck-panel --indicator* 在系统托盘中或以 AppIndicator 形式显示未完成任务。*--compact* 显示小型浮动计数器，*--dump* [_FILE_] 输出 JSON 摘要。在 MATE 中，可从面板的 *添加到面板…* 菜单添加 *TMDCheck*。
+
+*tmd query* _FILE_ 按 *--state*、*--tag*、*--priority* 和 *--search* 筛选任务；*--json* 输出 JSON。*tmd set* _FILE_ 将 *--line* 或 *--id* 选定的任务改为 *--state* 指定的状态。这两个命令无需显示服务器即可运行。
+
 == 文件
 
 *$datadir/doc/tmdcheck/changelog*::
@@ -129,6 +160,7 @@ tmdcheck - 待办 Markdown 小程序和编辑器
   上次文件、视图模式、托盘快捷键、语音按键、自动保存、标签、缩进、
   显示隐藏项、显示已关闭项、媒体目录、文档边距、语言、主题、事项状态样式、打印设置，以及每个显示器上次的窗口位置和大小。
   若不存在，则使用 *$HOME/.config/tmdcheck/state.json*。
+保存的布局存放在此文件的 *layouts* 对象中。
 
 == 退出状态
 

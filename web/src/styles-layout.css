@@ -1,0 +1,183 @@
+#layout-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  padding: 3px 6px;
+  background: var(--vibe-biz-header, var(--panel));
+  border-bottom: 1px solid var(--line);
+  flex: 0 0 auto;
+}
+
+#layout-bar[hidden] {
+  display: none;
+}
+
+#layout-bar .layout-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  padding: 3px 4px;
+  cursor: grab;
+  user-select: none;
+}
+
+#layout-bar button,
+#layout-manager button {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  border-radius: 4px;
+  padding: 3px 7px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+#layout-bar button:hover,
+#layout-manager button:hover {
+  background: var(--selected);
+}
+
+#layout-bar .layout-icon {
+  border-color: transparent;
+  background: transparent;
+  width: 25px;
+  padding: 3px 0;
+}
+
+body.layout-compact #topbar {
+  display: none;
+}
+
+body.layout-hide-tabs #tabs,
+body.layout-hide-nav #nav,
+body.layout-hide-nav #nav-splitter {
+  display: none;
+}
+
+body.layout-compact #status-quick,
+body.layout-compact #path,
+body.layout-compact #cursor-pos {
+  display: none !important;
+}
+
+body.layout-compact #preview {
+  padding-left: 12px;
+  padding-right: 12px;
+}
+
+#layout-manager {
+  width: min(460px, calc(100vw - 24px));
+  max-height: calc(100vh - 24px);
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 16px;
+  background: var(--panel);
+  color: var(--text);
+}
+
+#layout-manager::backdrop {
+  background: rgb(0 0 0 / 35%);
+}
+
+#layout-manager h2 {
+  margin: 0 0 12px;
+  font-size: 17px;
+}
+
+#layout-manager h3 {
+  margin: 16px 0 4px;
+  font-size: 14px;
+}
+
+#layout-manager p {
+  margin: 0 0 12px;
+  color: var(--muted);
+}
+
+#layout-manager .layout-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+#layout-manager .layout-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px;
+  border-radius: 5px;
+}
+
+#layout-manager .layout-row.active {
+  background: var(--selected);
+}
+
+#layout-manager .layout-choose {
+  flex: 1;
+  text-align: start;
+  border-color: transparent;
+  background: transparent;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#layout-manager .layout-keys {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+#layout-manager .layout-field {
+  display: grid;
+  grid-template-columns: 120px 1fr;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+#layout-manager input {
+  min-width: 0;
+  padding: 5px 7px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--text);
+}
+
+#layout-manager .layout-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+#layout-manager .layout-primary {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+#layout-manager .layout-error {
+  color: var(--danger);
+  margin-top: 8px;
+}
+
+#menu[data-owner="layouts"] {
+  z-index: 21;
+  width: max-content;
+  max-width: calc(100vw - 16px);
+}
+
+#menu[data-owner="layouts"] button {
+  grid-template-columns: 16px 1fr auto;
+  white-space: nowrap;
+}
+
+#menu[data-owner="layouts"] .accel {
+  padding-left: 10px;
+  font-size: 12px;
+  color: var(--muted);
+}

@@ -9,37 +9,9 @@ export type TabDto = {
   dirty: boolean;
 };
 
-export type StateStyle = {
-  font_family: string;
-  font_size: string;
-  bold: boolean;
-  italic: boolean;
-  strikethrough: boolean;
-  underline: boolean;
-  color: string;
-  background: string;
-};
+import type { StateStyles } from "../../packages/tmd-core/src/state-styles";
 
-export type StateStyles = {
-  open: StateStyle;
-  hover: StateStyle;
-  done: StateStyle;
-  closed: StateStyle;
-  canceled: StateStyle;
-  time: StateStyle;
-  overdue: StateStyle;
-  due_now: StateStyle;
-  urgent: StateStyle;
-  due_soon: StateStyle;
-  current: StateStyle;
-  today: StateStyle;
-  tomorrow: StateStyle;
-  this_week: StateStyle;
-  future: StateStyle;
-  unscheduled: StateStyle;
-  due: StateStyle;
-  plan: StateStyle;
-};
+export type { StateStyle, StateStyles } from "../../packages/tmd-core/src/state-styles";
 
 export type PrinterRef = {
   kind: string;
@@ -212,6 +184,8 @@ export type DocumentDto = {
   path: string | null;
   content: string;
   dirty: boolean;
+  conflict?: boolean;
+  conflict_version?: string | null;
   can_revert?: boolean;
   save_count: number;
   user_save_count?: number;
@@ -235,6 +209,7 @@ export type DiskEvent = {
   path: string;
   content: string | null;
   conflict: boolean;
+  conflict_version?: string | null;
 };
 
 export type ThemeSwitcher = ReturnType<typeof createThemeSwitcher>;

@@ -1,6 +1,14 @@
-tmdcheck (1.0.4) trixie; urgency=medium
+tmdcheck (1.1.0) trixie; urgency=medium
 
   * 用 debian/changelog 同步 Cargo、Tauri 与前端包版本；仅本地 TMDCHECK_VERSION 在工作区脏时附加 -dirty。
+  * 防止保存时覆盖文件的外部更改，直到冲突得到解决。
+  * 在设计模式中编辑时，保留未修改的源码、注释、表格对齐方式和代码围栏。
+  * 使看板和无界面命令行的任务解析与当前 TMD 语法保持一致。
+  * 按当前任务语法更新文档、手册页和截图。
+  * 提取用于 TMD 文档的独立 Rust 和 TypeScript SDK，并添加 query 和 set 命令。
+  * 添加布局配置、自定义保存布局以及切换布局的键盘快捷键。
+  * 添加 GTK3 桌面面板小程序，支持 MATE 面板、AppIndicator 和系统托盘。
+  * 在演示文档中添加 SDK 指南，并将其翻译为演示文档支持的所有语言。
 
  -- Lenik (谢继雷) <lenik@bodz.net>  Sat, 26 Dec 2026 10:48:20 +0800
 

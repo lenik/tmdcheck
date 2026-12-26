@@ -1,3 +1,4 @@
+import { createFenceTracker, fencedLineMask } from "./doc-ast";
 import { invoke } from "@tauri-apps/api/core";
 import { showAlert, showExportResult } from "./alert";
 import { applyDoc } from "./doc";
@@ -77,17 +78,12 @@ export function exportTasksToIcs(content: string, docName = "tmdcheck"): string 
   const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+Z$/, "Z");
   const lines = content.split("\n");
   const blocks: string[] = [];
-  let inFence = false;
+  const trackFence = createFenceTracker();
 
   for (let i = 0; i < lines.length; i += 1) {
     const raw = lines[i];
-    const trimmed = raw.trimStart();
-    if (trimmed.startsWith("```") || trimmed.startsWith("~~~")) {
-      inFence = !inFence;
-      continue;
-    }
-    if (inFence) continue;
-    const m = raw.match(TASK_RE);
+    if (trackFence(raw) !== "outside") continue;
+    const m = raw.replace(/\r$/, "").match(TASK_RE);
     if (!m) continue;
     const markChar = m[2];
     const suffix = parseTaskSuffix(m[3]);
@@ -250,7 +246,9 @@ export function importIcsIntoMarkdown(content: string, ics: string): { next: str
 
     // Match existing task line by summary for bidirectional update
     const needle = ev.summary.toLowerCase();
-    const matchIdx = docLines.findIndex((ln) => {
+    const fenced = fencedLineMask(docLines);
+    const matchIdx = docLines.findIndex((ln, idx) => {
+      if (fenced[idx]) return false;
       const m = ln.match(TASK_RE);
       if (!m) return false;
       const clean = parseTaskSuffix(m[3]).text.trim().toLowerCase();

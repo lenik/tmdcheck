@@ -147,6 +147,7 @@ pub(crate) async fn new_document(app: AppHandle, state: tauri::State<'_, AppStat
             auto_save_count: 0,
             tmp_save_count: 0,
             disk_fp: content_fingerprint(""),
+            conflict: None,
             watch: None,
             undo_history: Vec::new(),
             view_overrides: std::collections::HashMap::new(),
@@ -160,6 +161,7 @@ pub(crate) async fn new_document(app: AppHandle, state: tauri::State<'_, AppStat
         tab.content.clear();
         tab.loaded_content.clear();
         tab.dirty = false;
+        tab.conflict = None;
         tab.user_save_count = 0;
         tab.auto_save_count = 0;
         tab.tmp_save_count = 0;
@@ -293,7 +295,7 @@ pub(crate) async fn save_document(
     let Some(path) = path else {
         return save_document_as(app, state).await;
     };
-    write_active(&state, &path, &content)?;
+    write_active(&app, &state, &path, &content, false)?;
     {
         let mut session = state.session.lock().expect("session");
         attach_watch(&app, session.tab_mut());
@@ -331,7 +333,7 @@ pub(crate) async fn save_document_as(
         .tab()
         .content
         .clone();
-    write_active(&state, &path, &content)?;
+    write_active(&app, &state, &path, &content, true)?;
     {
         let mut session = state.session.lock().expect("session");
         let tab = session.tab_mut();
@@ -521,23 +523,73 @@ pub(crate) async fn reorder_task(
 
 #[tauri::command]
 pub(crate) async fn reload_from_disk(state: tauri::State<'_, AppState>) -> Result<DocumentDto, String> {
-    let path = state
-        .session
-        .lock()
-        .expect("session")
-        .tab()
-        .path
-        .clone();
-    let Some(path) = path else {
+    let mut session = state.session.lock().expect("session");
+    let tab = session.tab_mut();
+    let Some(path) = tab.path.clone() else {
         return Err(tr("no file to reload"));
     };
     let content = read_text(&path)?;
-    let mut session = state.session.lock().expect("session");
-    let tab = session.tab_mut();
-    tab.content = content;
+    tab.content = content.clone();
+    tab.loaded_content = content;
     tab.dirty = false;
+    tab.conflict = None;
     tab.disk_fp = content_fingerprint(&tab.content);
+    crate::drafts::remove_tab_draft(tab.id);
     drop(session);
+    Ok(state.snapshot())
+}
+
+#[tauri::command]
+pub(crate) async fn keep_local_document(
+    app: AppHandle,
+    state: tauri::State<'_, AppState>,
+    tab_id: u64,
+    conflict_version: Option<String>,
+) -> Result<DocumentDto, String> {
+    let ending = state.config.lock().expect("config").line_ending.clone();
+    let mut session = state.session.lock().expect("session");
+    if session.tab().id != tab_id {
+        return Err(tr("no such tab"));
+    }
+    let tab = session.tab_mut();
+    let event = crate::session::keep_local_version(tab, conflict_version.as_deref(), &ending)?;
+    drop(session);
+    crate::session::emit_disk_events(&app, event.into_iter().collect());
+    Ok(state.snapshot())
+}
+
+/// Preserve edits that had not yet reached the backend when an external
+/// change was loaded into a previously clean tab.
+#[tauri::command]
+pub(crate) async fn preserve_pending_conflict(
+    state: tauri::State<'_, AppState>,
+    tab_id: u64,
+    content: String,
+    disk_content: String,
+) -> Result<DocumentDto, String> {
+    {
+        let mut session = state.session.lock().expect("session");
+        let tab = session
+            .tabs
+            .iter_mut()
+            .find(|t| t.id == tab_id)
+            .ok_or_else(|| tr("no such tab"))?;
+        let previous = tab.content.clone();
+        tab.content = content;
+        tab.dirty = true;
+        tab.conflict = Some(crate::session::DiskConflict::Changed(content_fingerprint(
+            &disk_content,
+        )));
+        if crate::drafts::sync_tab_tmp(
+            tab.id,
+            tab.path.as_deref(),
+            &previous,
+            &tab.content,
+            "edit",
+        ) {
+            tab.tmp_save_count = tab.tmp_save_count.saturating_add(1);
+        }
+    }
     Ok(state.snapshot())
 }
 
@@ -781,6 +833,7 @@ pub(crate) fn list_demos(locale: Option<String>) -> Vec<String> {
                 "references.tmd",
                 "features.tmd",
                 "schedules.tmd",
+                "sdk.tmd",
                 "roadmap.tmd",
                 "printing.tmd",
                 "print sample.tmd",
@@ -1024,6 +1077,7 @@ pub(crate) fn switch_demo_locale(
             tab.content = content;
             tab.path = Some(target);
             tab.dirty = false;
+            tab.conflict = None;
             tab.title_override = None;
             tab.undo_history.clear();
             attach_watch(&app, tab);
@@ -1040,7 +1094,19 @@ pub(crate) fn switch_demo_locale(
 
 #[tauri::command]
 pub(crate) fn quit_app(app: AppHandle) {
-    let _ = flush_autosave(&app, &app.state::<AppState>());
+    let state = app.state::<AppState>();
+    let _ = flush_autosave(&app, &state);
+    let conflicted = state
+        .session
+        .lock()
+        .expect("session")
+        .tabs
+        .iter()
+        .any(|t| t.conflict.is_some());
+    if conflicted {
+        let _ = app.emit("confirm-quit", ());
+        return;
+    }
     crate::drafts::clear_session_drafts();
     app.exit(0);
 }
@@ -1057,6 +1123,7 @@ pub(crate) async fn close_tab(app: AppHandle, state: tauri::State<'_, AppState>,
         tab.content.clear();
         tab.loaded_content.clear();
         tab.dirty = false;
+        tab.conflict = None;
         tab.user_save_count = 0;
         tab.auto_save_count = 0;
         tab.tmp_save_count = 0;

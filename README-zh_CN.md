@@ -1,6 +1,6 @@
 # tmdcheck
 
-**tmd** 是带待办扩展的 Markdown（`.tmd` / `.md` GitHub 风格任务列表、日程与 `{...}` 属性语法）。  
+**tmd** 是带待办扩展的 Markdown（`.tmd` / `.md` GitHub 风格任务列表、日程、`[ key:: value ]` 字段与 `{...}` CSS 修饰符）。  
 **tmdcheck**（同时安装命令别名 `tmd`）是一款基于 Tauri、GTK/WebKitGTK 与 CodeMirror 构建的轻量级桌面小组件与日常 Markdown 编辑器。
 
 ## 界面预览
@@ -64,16 +64,17 @@
 ### 任务与 `.tmd` 扩展语法
 - **任务状态与嵌套**：`[ ]` 未完成、`[x]`/`[X]` 已完成、`[-]` 已关闭、`[/]` 已取消，支持任意层级嵌套及跨缩进层级的三区拖拽重排（上方 / 子任务 / 下方）。
 - **日程与循环任务**：
-  - 任务末尾附加时间范围（如 `{ 09:00 .. 17:30 }`、`{ .. 2026-12-20 17:30 }`），提供可视化 0–23 小时时间轴选择器、12h/24h 切换与快捷预设。
-  - 循环日程（`{ every day 09:00 }`、`{ every mon,wed 09:00 }`、`{ every 15 10:00 }`）。
+  - 任务末尾附加开始与截止字段（如 `[ started:: 09:00 ] [ due:: 17:30 ]`、`[ due:: 2026-12-30 17:30 ]`），提供可视化 0–23 小时时间轴选择器、12h/24h 切换与快捷预设。
+  - 循环日程（`[ repeat:: every day 09:00 ]`、`[ repeat:: every mon,wed 09:00 ]`、`[ repeat:: every 15 10:00 ]`）。
   - 自动评估 10 种日程紧迫度状态（已逾期、即刻到期、紧急、即将到期、进行中、今日、明日、本周、未来、未排期），并提供桌面到期提醒与可点击应用内通知。
-- **自定义 `{...}` 扩展徽章**：
-  - 优先级标签（`{ !1 }` – `{ !5 }`，点击循环切换）
-  - 预估工时与实时计时器（`{ est 30m }`、`{ spent ... }`）
-  - 负责人与上下文标签（`{ @work }`、`{ #release }`）
+- **任务元数据与徽章**：
+  - 优先级（`[ priority:: 1 ]` – `[ priority:: 5 ]`，点击循环切换）
+  - 预估工时与实时计时器（`[ est:: 30m ]`、`[ spent:: 25m ]`）
+  - 负责人与上下文标签，可直接写在任务文本中（`@work`、`#release`），也可使用字段（`[ assignee:: work ]`、`[ tags:: release, docs ]`）
+- **CSS 修饰符**：`{.class}`、`{#id}` 和 `{key=val}` 用于控制显示样式，例如 `{.highlight} {color=#0a66c2}`。图片后也可紧接修饰符，例如 `![示意图](image.png){width=320 height=180}`。
 - **私密与加密任务**：
-  - `{private}` 在关闭 **显示隐藏项**（`Ctrl+Alt+H`）时隐藏敏感任务；**显示已关闭项**（`Ctrl+Alt+C`）控制已关闭任务的显隐。
-  - 基于密码的 AES-256-GCM 加密私密任务块（`{enc:...} {.private}`），支持会话解锁、永久解密与一键全部锁定。
+  - `{.private}` 在关闭 **显示隐藏项**（`Ctrl+Alt+H`）时隐藏敏感任务；**显示已关闭项**（`Ctrl+Alt+C`）控制已关闭任务的显隐。
+  - 基于密码的 AES-256-GCM 加密私密任务块（`{.private} [ enc:: ... ]`），支持会话解锁、永久解密与一键全部锁定。
 
 ### 效率、多维视图、媒体与语音
 - **快速命令面板**（搜索菜单 / `Ctrl+K`）：模糊跳转项目文件、打开的标签页、`#标题`/`#锚点`、`@任务` 及 `>命令`。
@@ -113,6 +114,8 @@ tmdcheck export ./notes/plan.tmd -o plan.html
 
 | 选项 | 说明 |
 | --- | --- |
+| `--layout NAME` | 使用指定布局启动：`editor`、`applet`、`desktop`、`panel`、`compiz` 或已保存的布局 |
+| `--panel` | 启动后最小化到桌面面板小程序（Linux） |
 | `--preview` | 以预览模式启动 |
 | `--geom W[xH]` | 启动窗口尺寸 |
 | `-d DIR`，`--project-dir DIR` | 指定文件树根目录 |
@@ -124,20 +127,87 @@ tmdcheck export ./notes/plan.tmd -o plan.html
 | `-h`，`--help` | 显示命令行帮助 |
 | `--version` | 显示版本信息 |
 
+## 布局与桌面面板
+
+```bash
+tmdcheck --layout editor today.tmd     # 完整编辑器
+tmdcheck --layout applet today.tmd     # 置顶的浮动任务清单
+tmdcheck --layout desktop today.tmd    # 位于其他窗口下方、显示在所有工作区的桌面挂件
+tmdcheck --layout panel today.tmd      # 按 Escape 或失去焦点时隐藏的弹出窗口
+tmdcheck --layout compiz today.tmd     # Compiz 挂件层窗口
+tmdcheck --panel today.tmd             # 启动后最小化到面板
+```
+
+通过 **视图 → 布局** 切换布局时，当前文档保持打开。每种布局会分别记住自己的大小和位置。**视图 → 布局 → 管理布局…** 可将当前布局命名保存，并设置局部和全局快捷键。
+
+布局保存在 `~/.config/tmdcheck/state.json`（或 `$XDG_CONFIG_HOME/tmdcheck` 下）。手动编辑此文件前请关闭 TMDCheck。自定义布局默认继承 `applet`，也可以用 `base` 指定其他内置布局；使用内置布局的名称会覆盖该预设。
+
+```json
+{
+  "layouts": {
+    "notes": {
+      "base": "desktop",
+      "view": "preview",
+      "geometry": "400x500",
+      "placement": "br",
+      "opacity": 0.9,
+      "shortcut": "Ctrl+Alt+Shift+9",
+      "globalShortcut": "Ctrl+Alt+Super+9"
+    }
+  }
+}
+```
+
+使用 Compiz 时，启用 **Widget Layer** 插件，并将窗口匹配条件设为 `role=tmdcheck-widget`。
+
+在 Linux 上，轻量级 GTK3 小程序 `tmdcheck-panel` 会显示未完成任务的数量。点击它可以查看和勾选任务、切换文档或打开编辑器。
+
+- **MATE 面板**：右键点击面板，选择 **添加到面板…**，然后选择 **TMDCheck**。需要安装 `libmate-panel-applet-4`。
+- **其他桌面**：`tmdcheck-panel --indicator` 使用 AppIndicator 或系统托盘。没有可用托盘时，会显示一个小型浮动计数器。
+- `tmdcheck-panel --compact` 始终显示小型浮动计数器。
+- `tmdcheck-panel --dump [FILE]` 以 JSON 输出任务摘要。
+
+使用 **视图 → 布局 → 最小化到面板**（`Ctrl+Alt+Shift+M`）可将编辑器隐藏到面板小程序中。
+
+## SDK
+
+其他程序无需启动图形界面，即可读取、查询、编辑和渲染 TMD 文档：
+
+- [Rust SDK](crates/tmd-core/README.md)：`crates/tmd-core`
+- [TypeScript SDK](packages/tmd-core/README.md)：`packages/tmd-core`（`@tmd/core`）
+
+两者都提供 `parse`、`query`、`apply` 和 `serialize`，并保留未修改的源文本。
+
+示例请参阅 [SDK 指南](demo/zh_CN/sdk.tmd)。也可以在应用中通过 **文件 → 示例文档…** 打开该指南。
+
+```bash
+tmd query ./notes --state open --tag release --json
+tmd set today.tmd --id launch-task --state done
+```
+
 ## 任务与 `.tmd` 语法参考
 
 ```markdown
-- [ ] 未完成任务 { !1 } { @work } { #release }
-- [x] 已完成任务 { est 30m } { spent 25m }
+- [ ] 未完成任务 @work #release [ priority:: 1 ]
+- [x] 已完成任务 [ est:: 30m ] [ spent:: 25m ]
 - [-] 已关闭任务
 - [/] 已取消任务
-  * [ ] 嵌套子任务 { 09:00 .. 11:30 }
-1. [ ] 有序任务 { every mon,wed 09:00 }
-- [ ] 保密事项 {private}
+  * [ ] 嵌套子任务 [ started:: 09:00 ] [ due:: 11:30 ]
+1. [ ] 有序任务 [ repeat:: every mon,wed 09:00 ]
+- [ ] 截止任务 [ due:: 2026-12-30 17:30 ]
+- [ ] 保密事项 {.private}
+- [ ] 自定义样式任务 #release {.highlight #launch} {color=#0a66c2} [ priority:: 2 ] ^launch-task
 ```
 
-围栏代码块中的复选框不会被解析或改写；切换任务状态时仅修改对应源码行的状态标记。  
-`.tmd` 文件默认始终启用 `{...}` 扩展语法，`.md` 文件可在设置中按需开启。
+标准顺序为 `任务文本 {.class} {key=val} [ key:: value ] ^id`：先在任务文本中写入行内 `@负责人` 和 `#标签`，然后依次写入 CSS 修饰符、元数据字段，最后可附加可选的块 ID。CSS 修饰符与任务文本之间需用空白分隔。任务文本中间的花括号和字段仍按普通文本显示。
+
+- **任务标签**：任务文本中的 `#release`（或 `[ tags:: release ]`）用于标记任务，以便筛选和分组。
+- **CSS 修饰符**：`{.highlight}` 应用 CSS 类，`{#launch}` 设置 CSS ID，`{color=#0a66c2}` 应用样式。上例中的 `#release` 是任务标签，`{#launch}` 是 CSS ID。
+- **日程**：可使用日期（`2026-12-30`）、时间（`17:30`）或两者的组合（`2026-12-30 17:30`）。仅写时间时默认为当天；若时间范围的另一端提供了日期，则使用该日期。
+- **生命周期**：`[ created:: ... ]`、`[ scheduled:: ... ]`、`[ completion:: ... ]` 和 `[ cancelled:: ... ]` 用于记录其他日期。创建、完成和取消日期会自动填写。
+
+围栏代码块中的复选框不会被解析或改写；切换任务状态时会更新对应源码行的状态标记，并记录相应的生命周期日期。  
+`.tmd` 文件默认始终启用 TMD 扩展语法，`.md` 文件可在设置中按需开启。
 
 ## 常用快捷键
 
@@ -156,7 +226,7 @@ tmdcheck export ./notes/plan.tmd -o plan.html
 | | `Ctrl+[` / `Ctrl+]` | 切换未勾选 / 已关闭 |
 | | `Alt+Up` / `Alt+Down` | 与上一项 / 下一项对调 |
 | | `Ctrl+Alt+Up` / `Down` | 复制所选 / 当前行 |
-| | `Ctrl+'` / `Ctrl+Alt+P` | 切换 `{private}` 私密标记 |
+| | `Ctrl+'` / `Ctrl+Alt+P` | 切换 `{.private}` 私密标记 |
 | | `Ctrl+Alt+H` / `Ctrl+Alt+C` | 切换显示隐藏项 / 显示已关闭项 |
 | **编辑与格式** | `Ctrl+B` / `Ctrl+I` / `Ctrl+U` | 加粗 / 斜体 / 下划线 |
 | | `Ctrl+Shift+C` | 文字与背景颜色选择器 |
@@ -167,6 +237,9 @@ tmdcheck export ./notes/plan.tmd -o plan.html
 | | `Ctrl+P` / `Ctrl+,` | 打印 / 打开设置 |
 | | `Ctrl+=` / `Ctrl+-` / `Ctrl+0` | 放大 / 缩小 / 重置缩放 |
 | | `Win+Shift+T` | 全局显示/隐藏窗口（可在设置中修改） |
+| **布局** | `Ctrl+Alt+Shift+1` … `5` | 编辑器 / 浮动小工具 / 桌面挂件 / 面板弹出窗口 / Compiz 挂件 |
+| | `Ctrl+Alt+Shift+L` | 下一个布局 |
+| | `Ctrl+Alt+Shift+M` | 最小化到面板（Linux） |
 
 ## 设置概览
 

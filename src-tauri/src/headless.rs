@@ -1,7 +1,13 @@
 // Copyright (C) 2026 Lenik <tmdcheck@bodz.net>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+#[path = "headless_sdk.rs"]
+mod sdk;
+
 use crate::files::read_text;
+use tmd_core::metadata::{due_from_lifecycle, extract_priority};
+use tmd_core::render::render_html as render_simple_html;
+use crate::todo::{Lifecycle, LocalNow};
 use crate::workspace_cmds::scan_tasks_in_dir;
 use serde::Serialize;
 use std::fs;
@@ -16,63 +22,23 @@ struct CliTaskItem {
     text: String,
     due: Option<String>,
     priority: Option<u8>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    lifecycle: Option<Lifecycle>,
 }
 
+#[cfg(test)]
 fn extract_due(raw: &str) -> Option<String> {
-    let lower = raw.to_ascii_lowercase();
-    for key in ["[ due::", "[due::", "[ scheduled::", "[scheduled::", "[ start::", "[start::", "[ started::", "[started::"] {
-        if let Some(idx) = lower.find(key) {
-            let after = &raw[idx + key.len()..];
-            if let Some(end) = after.find(']') {
-                let val = after[..end].trim();
-                if !val.is_empty() {
-                    return Some(val.to_string());
-                }
-            }
-        }
-    }
-    if let Some(l) = raw.rfind('{') {
-        if let Some(r) = raw[l..].find('}') {
-            let body = raw[l + 1..l + r].trim();
-            if body.contains("..") || body.chars().take(4).all(|c| c.is_ascii_digit()) {
-                return Some(body.to_string());
-            }
-        }
-    }
-    None
+    due_from_lifecycle(raw, Lifecycle::parse(raw, LocalNow::current()).as_ref())
 }
 
-fn extract_priority(raw: &str) -> Option<u8> {
-    let lower = raw.to_ascii_lowercase();
-    for key in ["[ priority::", "[priority::", "[ p::", "[p::"] {
-        if let Some(idx) = lower.find(key) {
-            let after = &lower[idx + key.len()..];
-            if let Some(end) = after.find(']') {
-                let v = after[..end].trim();
-                match v {
-                    "1" | "!1" | "p1" | "urgent" | "critical" | "highest" => return Some(1),
-                    "2" | "!2" | "p2" | "high" => return Some(2),
-                    "3" | "!3" | "p3" | "medium" | "normal" => return Some(3),
-                    "4" | "!4" | "p4" | "low" => return Some(4),
-                    "5" | "!5" | "p5" | "lowest" | "trivial" => return Some(5),
-                    _ => {}
-                }
-            }
-        }
-    }
-    for n in 1..=5u8 {
-        if raw.contains(&format!("{{ !{n} }}")) || raw.contains(&format!("{{!{n}}}")) {
-            return Some(n);
-        }
-    }
-    None
-}
 
 fn collect_cli_tasks(dir: &Path) -> Vec<CliTaskItem> {
+    let now = LocalNow::current();
     scan_tasks_in_dir(dir)
         .into_iter()
         .map(|t| {
-            let due = extract_due(&t.raw);
+            let lifecycle = Lifecycle::parse(&t.raw, now);
+            let due = due_from_lifecycle(&t.raw, lifecycle.as_ref());
             let priority = extract_priority(&t.raw);
             CliTaskItem {
                 path: t.path,
@@ -82,95 +48,10 @@ fn collect_cli_tasks(dir: &Path) -> Vec<CliTaskItem> {
                 text: t.text,
                 due,
                 priority,
+                lifecycle,
             }
         })
         .collect()
-}
-
-fn esc_html(s: &str) -> String {
-    s.replace('&', "&amp;")
-        .replace('<', "&lt;")
-        .replace('>', "&gt;")
-        .replace('"', "&quot;")
-}
-
-fn render_simple_html(title: &str, md: &str) -> String {
-    let mut body = String::new();
-    let mut in_list = false;
-    let mut in_fence = false;
-    for raw in md.lines() {
-        let trimmed = raw.trim_start();
-        if trimmed.starts_with("```") || trimmed.starts_with("~~~") {
-            if in_list {
-                body.push_str("</ul>\n");
-                in_list = false;
-            }
-            if in_fence {
-                body.push_str("</code></pre>\n");
-                in_fence = false;
-            } else {
-                body.push_str("<pre><code>");
-                in_fence = true;
-            }
-            continue;
-        }
-        if in_fence {
-            body.push_str(&esc_html(raw));
-            body.push('\n');
-            continue;
-        }
-        if let Some(rest) = trimmed.strip_prefix("# ") {
-            if in_list { body.push_str("</ul>\n"); in_list = false; }
-            body.push_str(&format!("<h1>{}</h1>\n", esc_html(rest.trim())));
-        } else if let Some(rest) = trimmed.strip_prefix("## ") {
-            if in_list { body.push_str("</ul>\n"); in_list = false; }
-            body.push_str(&format!("<h2>{}</h2>\n", esc_html(rest.trim())));
-        } else if let Some(rest) = trimmed.strip_prefix("### ") {
-            if in_list { body.push_str("</ul>\n"); in_list = false; }
-            body.push_str(&format!("<h3>{}</h3>\n", esc_html(rest.trim())));
-        } else if let Some(rest) = trimmed
-            .strip_prefix("- [ ] ")
-            .or_else(|| trimmed.strip_prefix("* [ ] "))
-        {
-            if !in_list { body.push_str("<ul class=\"tasks\">\n"); in_list = true; }
-            body.push_str(&format!("<li class=\"open\">&#9744; {}</li>\n", esc_html(rest)));
-        } else if let Some(rest) = trimmed
-            .strip_prefix("- [x] ")
-            .or_else(|| trimmed.strip_prefix("- [X] "))
-            .or_else(|| trimmed.strip_prefix("* [x] "))
-        {
-            if !in_list { body.push_str("<ul class=\"tasks\">\n"); in_list = true; }
-            body.push_str(&format!("<li class=\"done\">&#9745; {}</li>\n", esc_html(rest)));
-        } else if let Some(rest) = trimmed.strip_prefix("- [-] ") {
-            if !in_list { body.push_str("<ul class=\"tasks\">\n"); in_list = true; }
-            body.push_str(&format!("<li class=\"closed\">&#8863; {}</li>\n", esc_html(rest)));
-        } else if let Some(rest) = trimmed.strip_prefix("- [/] ") {
-            if !in_list { body.push_str("<ul class=\"tasks\">\n"); in_list = true; }
-            body.push_str(&format!("<li class=\"canceled\">&#8864; {}</li>\n", esc_html(rest)));
-        } else if let Some(rest) = trimmed.strip_prefix("- ").or_else(|| trimmed.strip_prefix("* ")) {
-            if !in_list { body.push_str("<ul>\n"); in_list = true; }
-            body.push_str(&format!("<li>{}</li>\n", esc_html(rest)));
-        } else if trimmed.is_empty() {
-            if in_list { body.push_str("</ul>\n"); in_list = false; }
-        } else {
-            if in_list { body.push_str("</ul>\n"); in_list = false; }
-            body.push_str(&format!("<p>{}</p>\n", esc_html(raw)));
-        }
-    }
-    if in_list {
-        body.push_str("</ul>\n");
-    }
-    if in_fence {
-        body.push_str("</code></pre>\n");
-    }
-    format!(
-        "<!doctype html><html><head><meta charset=\"utf-8\"><title>{}</title>\
-        <style>body{{max-width:780px;margin:2rem auto;padding:0 1.2rem;font:15px/1.6 system-ui,sans-serif;color:#1f2328;}}\
-        ul.tasks{{list-style:none;padding-left:0.5rem;}}li.done{{color:#656d76;text-decoration:line-through;}}\
-        pre{{background:#f6f8fa;padding:12px;border-radius:6px;overflow:auto;}}</style>\
-        </head><body>\n{body}</body></html>\n",
-        esc_html(title)
-    )
 }
 
 /// Dispatch headless CLI subcommands (`agenda`, `check-due`, `export`).
@@ -181,6 +62,8 @@ pub(crate) fn try_run_subcommand(argv: &[String]) -> Option<i32> {
         "agenda" => Some(cmd_agenda(&argv[2..])),
         "check-due" => Some(cmd_check_due(&argv[2..])),
         "export" => Some(cmd_export(&argv[2..])),
+        "query" => Some(sdk::cmd_query(&argv[2..])),
+        "set" => Some(sdk::cmd_set(&argv[2..])),
         _ => None,
     }
 }
@@ -359,5 +242,174 @@ mod tests {
         assert!(html.contains("<h1>Hi</h1>"));
         assert!(html.contains("Task A"));
         assert!(html.contains("Done B"));
+    }
+
+    fn conformance_fixture() -> serde_json::Value {
+        serde_json::from_str(include_str!("../../tests/fixtures/syntax-conformance.json")).unwrap()
+    }
+
+    fn fixed_now() -> LocalNow {
+        LocalNow {
+            year: 2026,
+            month: 12,
+            day: 26,
+            hour: 17,
+            minute: 52,
+            second: 0,
+        }
+    }
+
+    #[test]
+    fn lifecycle_matches_shared_gui_fixture() {
+        let fixture = conformance_fixture();
+        for case in fixture["lifecycle"].as_array().unwrap() {
+            let line = case["line"].as_str().unwrap();
+            let lifecycle = Lifecycle::parse(line, fixed_now());
+            let due = due_from_lifecycle(line, lifecycle.as_ref());
+            assert_eq!(due.as_deref(), case["due"].as_str(), "{line}");
+        }
+    }
+
+    #[test]
+    fn retains_all_lifecycle_kinds() {
+        let line = "- [x] Full [ type:: created 2026-12-20 09:00 ] [ type:: started 2026-12-20 10:00 ] \
+                    [ type:: scheduled 2026-12-20 11:00 ] [ type:: due 2026-12-20 12:00 ] \
+                    [ type:: completion 2026-12-20 13:00 ] [ type:: cancelled 2026-12-20 14:00 ] ^full";
+        let life = Lifecycle::parse(line, fixed_now()).unwrap();
+        assert_eq!(life.created.as_deref(), Some("2026-12-20 09:00"));
+        assert_eq!(life.start.as_deref(), Some("2026-12-20 10:00"));
+        assert_eq!(life.scheduled.as_deref(), Some("2026-12-20 11:00"));
+        assert_eq!(life.due.as_deref(), Some("2026-12-20 12:00"));
+        assert_eq!(life.completion.as_deref(), Some("2026-12-20 13:00"));
+        assert_eq!(life.cancelled.as_deref(), Some("2026-12-20 14:00"));
+
+        let direct = "- [ ] Full [ created:: 2026-12-20 ] [ start:: 09:00 ] [ scheduled:: 10:00 ] \
+                      [ due:: 11:00 ] [ completed:: 12:00 ] [ canceled:: 13:00 ]";
+        let life = Lifecycle::parse(direct, fixed_now()).unwrap();
+        assert_eq!(life.created.as_deref(), Some("2026-12-20"));
+        assert_eq!(life.start.as_deref(), Some("09:00"));
+        assert_eq!(life.scheduled.as_deref(), Some("10:00"));
+        assert_eq!(life.due.as_deref(), Some("11:00"));
+        assert_eq!(life.completion.as_deref(), Some("12:00"));
+        assert_eq!(life.cancelled.as_deref(), Some("13:00"));
+    }
+
+    #[test]
+    fn recurrence_handles_grace_period_and_month_ends() {
+        let mut now = fixed_now();
+        now.hour = 12;
+        now.minute = 45;
+        let line = "- [ ] Repeat [ repeat:: every sat 10:00 .. 12:30 ]";
+        let life = Lifecycle::parse(line, now).unwrap();
+        assert_eq!(life.start.as_deref(), Some("2026-12-26 10:00"));
+        assert_eq!(life.due.as_deref(), Some("2026-12-26 12:30"));
+        assert_eq!(life.repeat.as_deref(), Some("every sat 10:00 .. 12:30"));
+
+        now.second = 1;
+        let life = Lifecycle::parse(line, now).unwrap();
+        assert_eq!(life.due.as_deref(), Some("2027-01-02 12:30"));
+
+        now.year = 2028;
+        now.month = 2;
+        now.day = 1;
+        let life = Lifecycle::parse("- [ ] Monthly [ repeat:: every 31st ]", now).unwrap();
+        assert_eq!(life.due.as_deref(), Some("2028-02-29"));
+    }
+
+    #[test]
+    fn preserves_legacy_schedules_and_aligns_priorities() {
+        assert_eq!(
+            extract_due("- [ ] Legacy { 2026-12-20 10:00 .. 11:00 }"),
+            Some("2026-12-20 10:00 .. 11:00".into())
+        );
+        assert_eq!(
+            extract_due("- [ ] Legacy range { 10:00 .. 11:00 }"),
+            Some("10:00 .. 11:00".into())
+        );
+        assert_eq!(extract_priority("- [ ] Task [  priority  :: high ] ^id"), Some(2));
+        assert_eq!(extract_priority("- [ ] Task [ priority:: 1 ] [ p:: 4 ]"), Some(4));
+        assert_eq!(extract_priority("- [ ] Literal [ priority:: 1 ] text"), None);
+    }
+
+    #[test]
+    fn agenda_and_export_match_shared_fence_fixture() {
+        let fixture = conformance_fixture();
+        for case in fixture["fences"].as_array().unwrap() {
+            let name = case["name"].as_str().unwrap();
+            let source = case["source"].as_str().unwrap();
+            let expected: Vec<&str> = case["tasks"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|v| v.as_str().unwrap())
+                .collect();
+            let mut tasks = Vec::new();
+            crate::workspace_cmds::extract_tasks_from_text("/a.tmd", "a.tmd", source, &mut tasks);
+            let actual: Vec<&str> = tasks.iter().map(|t| t.text.as_str()).collect();
+            assert_eq!(actual, expected, "{name}");
+
+            let html = render_simple_html("Test", source);
+            let count = ["open", "done", "closed", "canceled"]
+                .iter()
+                .map(|state| html.matches(&format!("<li class=\"{state}\">")).count())
+                .sum::<usize>();
+            assert_eq!(count, expected.len(), "{name}\n{html}");
+        }
+    }
+
+    #[test]
+    fn collects_cli_tasks_from_project_files() {
+        let nanos = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let dir = std::env::temp_dir().join(format!("tmdcheck-cli-{}-{nanos}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(
+            dir.join("tasks.tmd"),
+            concat!(
+                "````md\n```\n- [ ] hidden [ type:: due 2026-12-30 ]\n````\n",
+                "- [ ] Task A [ type:: due 2026-12-30 18:00 ]\n",
+                "1.\t[ ] Task B [ repeat:: every wed,fri 10:00 .. 12:30 ]\n",
+                "- [ ] Created [ created:: 2026-12-20 ]\n",
+            ),
+        )
+        .unwrap();
+        let tasks = collect_cli_tasks(&dir);
+        fs::remove_dir_all(&dir).unwrap();
+
+        assert_eq!(tasks.len(), 3);
+        assert_eq!(tasks[0].text, "Task A [ type:: due 2026-12-30 18:00 ]");
+        assert_eq!(tasks[0].due.as_deref(), Some("2026-12-30 18:00"));
+        assert!(tasks[1].due.is_some());
+        assert!(tasks[1].lifecycle.as_ref().unwrap().repeat.is_some());
+        assert_eq!(tasks[2].due, None);
+        assert!(tasks[2].lifecycle.as_ref().unwrap().created.is_some());
+        let json = serde_json::to_value(&tasks).unwrap();
+        assert_eq!(json[0]["lifecycle"]["due"], "2026-12-30 18:00");
+    }
+
+    #[test]
+    fn exports_all_task_markers_and_tables() {
+        let html = render_simple_html(
+            "Test",
+            concat!(
+                "+ [ ] Plus\n1. [X] Ordered\n> - [d] Quoted\n\n",
+                "| Left | Center | Right |\n",
+                "| :--- | :---: | ---: |\n",
+                "| <a> | x \\| y | z |\n",
+                "| short |\n\n",
+                "~~~md\n| A | B |\n| --- | --- |\n~~~\n",
+            ),
+        );
+        assert!(html.contains("<li class=\"open\">&#9744; Plus</li>"));
+        assert!(html.contains("<li class=\"done\">&#9745; Ordered</li>"));
+        assert!(html.contains("<li class=\"done\">&#9745; Quoted</li>"));
+        assert_eq!(html.matches("<table>").count(), 1);
+        assert!(html.contains("<th style=\"text-align:center\">Center</th>"));
+        assert!(html.contains("<td style=\"text-align:left\">&lt;a&gt;</td>"));
+        assert!(html.contains("<td style=\"text-align:center\">x | y</td>"));
+        assert!(html.contains("<td style=\"text-align:right\"></td>"));
+        assert!(html.contains("<pre><code>| A | B |\n| --- | --- |\n</code></pre>"));
     }
 }

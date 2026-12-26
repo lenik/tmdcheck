@@ -643,6 +643,7 @@ export const ja: Partial<Messages> = {
   demoPrintSample: "印刷サンプル",
   demoRoadmap: "ロードマップ",
   demoSchedules: "スケジュール",
+  demoSdk: "SDK ガイド",
   guidedTour: "ガイドツアー",
   tourSkip: "スキップ",
   tourPrev: "戻る",

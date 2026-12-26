@@ -1,3 +1,4 @@
+import { createFenceTracker } from "./doc-ast";
 import { showAlert } from "./alert";
 import { refreshAgendaView } from "./agenda";
 import { invoke } from "@tauri-apps/api/core";
@@ -16,10 +17,10 @@ import { renderKanbanView } from "./kanban";
 import { editorLine, setEditorDoc } from "./editor";
 import { parseIndent } from "./indent";
 import { refreshOutlineIfVisible } from "./nav";
-import { markGlyph, previewToMarkdown, type TaskMark } from "./preview";
+import { markGlyph, type TaskMark } from "./preview";
 import { stampCreatedOnTaskLines, stampLifecycleOnLine } from "./schedule";
 import { parseTaskSuffix, setPrivateOnTaskLine, toggleTaskClassOnLine } from "./task-syntax";
-import { commitDesignEdit, paintPreview, paintSelection, paintStatus, restoreDesignCaret, selectLines, stylesNow, taskLines } from "./preview-ui";
+import { commitDesignEdit, serializeCurrentDesign, paintPreview, paintSelection, paintStatus, restoreDesignCaret, selectLines, stylesNow, taskLines } from "./preview-ui";
 import { organizePreviewTasks } from "./task-organize";
 import { asMode, holdScrollSync, previewPane } from "./scroll-sync";
 import { previewCaretLocation } from "./split-sync";
@@ -463,7 +464,7 @@ export async function indentSelectedTasks(delta: 1 | -1): Promise<void> {
 export async function indentDesign(delta: 1 | -1): Promise<void> {
   window.clearTimeout(rt.designTimer);
   rt.designTimer = 0;
-  const serialized = previewToMarkdown(rt.previewEl);
+  const serialized = serializeCurrentDesign();
   if (!designLinesMatch(rt.doc.content, serialized)) {
     commitDesignEdit();
   }
@@ -852,15 +853,8 @@ function headingLevelOf(line: string): number {
 }
 
 function headingLevelsPerLine(lines: string[]): number[] {
-  let inFence = false;
-  return lines.map((raw) => {
-    const t = raw.trimStart();
-    if (t.startsWith("```") || t.startsWith("~~~")) {
-      inFence = !inFence;
-      return 0;
-    }
-    return inFence ? 0 : headingLevelOf(raw);
-  });
+  const trackFence = createFenceTracker();
+  return lines.map((raw) => (trackFence(raw) !== "outside" ? 0 : headingLevelOf(raw)));
 }
 
 async function trySwapHeadingSection(line: number, delta: number): Promise<boolean> {

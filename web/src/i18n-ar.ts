@@ -643,6 +643,7 @@ export const ar: Partial<Messages> = {
   demoPrintSample: "نموذج طباعة",
   demoRoadmap: "خارطة الطريق",
   demoSchedules: "الجداول",
+  demoSdk: "دليل حزمة التطوير SDK",
   guidedTour: "جولة إرشادية",
   tourSkip: "تخطي",
   tourPrev: "السابق",

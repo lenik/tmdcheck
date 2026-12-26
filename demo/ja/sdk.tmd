@@ -1,0 +1,109 @@
+<!-- tmd: mode=preview; sidebar=outline; outline_numbering=true -->
+
+# TMD SDK
+
+TMD SDK を使うと、ほかのプログラムから TMDCheck を起動せずに TMD 文書の読み込み、検索、編集、レンダリングができます。Rust SDK は `crates/tmd-core` にあり、TypeScript SDK は `packages/tmd-core` にある `@tmd/core` パッケージです。
+
+## サンプル文書
+
+- [ ] Ship release @alex #release [ priority:: 1 ] ^ship
+- [ ] Write documentation #release ^docs
+- [x] Review requirements ^review
+
+## TypeScript
+
+```ts
+import { apply, parse, query, renderHtml, serialize } from "@tmd/core";
+
+const source = "- [ ] Ship release @alex #release [ priority:: 1 ] ^ship\n";
+const doc = parse(source);
+
+const tasks = query(doc, { state: "open", tag: "release", priority: 1 });
+for (const task of tasks) {
+  console.log(task.line, task.text);
+}
+
+if (tasks.length > 0) {
+  apply(doc, { op: "set-state", target: tasks[0].ref, state: "done" });
+}
+
+const output = serialize(doc);
+const html = renderHtml(doc, "Today");
+```
+
+型定義を含む独立した JavaScript パッケージをビルドするには、フロントエンドの依存関係をインストールし、リポジトリのルートで `node packages/tmd-core/build.mjs` を実行します。結果は `packages/tmd-core/dist` に出力されます。
+
+## Rust
+
+このクレートを `Cargo.toml` に追加し、パスを手元のリポジトリの場所に合わせて変更してください。
+
+```toml
+[dependencies]
+tmd-core = { path = "../tmdcheck/crates/tmd-core" }
+```
+
+```rust
+use tmd_core::{apply, fs, parse, query, serialize, Edit, Query, TaskRef, TaskState};
+
+fn main() -> Result<(), String> {
+    let mut doc = parse("- [ ] Ship release #release ^ship\n");
+    let tasks = query(&doc, &Query::new().state(TaskState::Open).tag("release"));
+    let targets: Vec<TaskRef> = tasks.iter().map(|t| t.reference.clone()).collect();
+    for target in targets {
+        apply(&mut doc, Edit::SetState { target, state: TaskState::Done })?;
+    }
+    println!("{}", serialize(&doc));
+
+    // Read and atomically update an existing file.
+    fs::update_file("today.tmd", |doc| {
+        apply(doc, Edit::Toggle { target: TaskRef::id("ship") })
+    })?;
+    Ok(())
+}
+```
+
+## タスクの検索
+
+`parse` は `blocks` と `tasks` を持つ文書を返します。各タスクには、行番号、状態、テキスト、タグ、担当者、優先度、期限、ライフサイクル情報が含まれます。行番号は 1 から始まります。フェンス付きコードブロック内のタスクは無視されます。
+
+| フィルター | TypeScript | Rust |
+| --- | --- | --- |
+| 状態 | `state: "open"` | `.state(TaskState::Open)` |
+| タグ | `tag: "release"` | `.tag("release")` |
+| 優先度（1～5） | `priority: 1` | `.priority(1)` |
+| 担当者 | `assignee: "alex"` | `.assignee("alex")` |
+| 検索テキスト | `search: "ship"` | `.search("ship")` |
+
+異なるフィルターは AND 条件で組み合わされます。タスクには指定したすべてのタグが必要です。検索では大文字と小文字を区別しません。
+
+## タスクの編集
+
+タスクは参照によって識別します。参照には、明示的な ID または行番号を使用します。行を挿入または削除すると行番号が変わるため、明示的な ID の使用をお勧めします。
+
+```ts
+apply(doc, [
+  { op: "set-state", target: { id: "ship" }, state: "done" },
+  { op: "toggle", target: { id: "docs" } },
+  { op: "insert-before", line: 0, text: "- [ ] Announce release\n" },
+]);
+```
+
+- `set-state` は状態を `open`、`done`、`closed`、`canceled` のいずれかに設定します。
+- `toggle` は未完了と完了を切り替えます。
+- `cycle` は次の状態に移ります。
+- `delete` はタスクとその子タスクを削除します。
+- `insert-before` は指定した行の前にテキストを挿入します。行番号が `0` の場合は文書の末尾に追加します。
+
+Rust で複数の編集をまとめて行うには、`apply_all` を使用します。一括編集では、各編集がそれまでの編集結果に適用されます。いずれかの編集が失敗すると、一括編集全体が破棄されます。
+
+シリアライズでは、変更されていないテキスト、空白、改行が保持されます。メモリ上の編集は文書オブジェクトのみを変更します。ディスクに書き込むには、シリアライズしたテキストを保存するか、Rust のファイル操作関数を使用してください。
+
+## コマンドライン
+
+```bash
+tmd query ./notes --state open --tag release --priority 1 --json
+tmd set today.tmd --id ship --state done
+tmd set today.tmd --line 2 --state closed
+```
+
+`tmd query` にはファイルまたはディレクトリを指定できます。`tmd set` は既存のファイルを直接更新します。

@@ -10,100 +10,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use tauri::{AppHandle, Emitter};
 
-#[derive(Serialize)]
-pub(crate) struct ProjectFileDto {
-    pub(crate) name: String,
-    pub(crate) title: String,
-    pub(crate) rel_path: String,
-    pub(crate) path: String,
-    pub(crate) is_doc: bool,
-}
-
-#[derive(Serialize)]
-pub(crate) struct AgendaTaskDto {
-    pub(crate) path: String,
-    pub(crate) rel_path: String,
-    pub(crate) line: usize,
-    pub(crate) mark: String,
-    pub(crate) raw: String,
-    pub(crate) text: String,
-    pub(crate) num_restart: String,
-    pub(crate) num_cont: String,
-}
-
-const SKIP_DIRS: &[&str] = &[
-    ".git",
-    "node_modules",
-    "target",
-    "build",
-    "dist",
-    ".cache",
-    ".cargo",
-    "__pycache__",
-    ".venv",
-    "venv",
-    "debian",
-    "rpmbuild",
-];
-
-fn is_markdown_ext(path: &Path) -> bool {
-    matches!(
-        path.extension()
-            .and_then(|e| e.to_str())
-            .map(|s| s.to_ascii_lowercase())
-            .as_deref(),
-        Some("md" | "tmd" | "markdown" | "mdown" | "mkd")
-    )
-}
-
-fn walk_project(
-    root: &Path,
-    dir: &Path,
-    depth: usize,
-    out: &mut Vec<ProjectFileDto>,
-    limit: usize,
-) {
-    if depth > 8 || out.len() >= limit {
-        return;
-    }
-    let Ok(rd) = fs::read_dir(dir) else {
-        return;
-    };
-    let mut entries: Vec<PathBuf> = rd.flatten().map(|e| e.path()).collect();
-    entries.sort();
-    for path in entries {
-        if out.len() >= limit {
-            break;
-        }
-        let Some(name) = path.file_name().and_then(|n| n.to_str()) else {
-            continue;
-        };
-        if name.starts_with('.') || SKIP_DIRS.contains(&name) {
-            continue;
-        }
-        if path.is_dir() {
-            walk_project(root, &path, depth + 1, out, limit);
-        } else if path.is_file() {
-            let rel = path
-                .strip_prefix(root)
-                .unwrap_or(&path)
-                .to_string_lossy()
-                .replace('\\', "/");
-            let stem = path
-                .file_stem()
-                .and_then(|s| s.to_str())
-                .unwrap_or(name)
-                .to_string();
-            out.push(ProjectFileDto {
-                name: name.to_string(),
-                title: stem,
-                rel_path: rel,
-                path: path.display().to_string(),
-                is_doc: is_markdown_ext(&path),
-            });
-        }
-    }
-}
+use tmd_core::scan::{is_markdown_ext, walk_project};
+pub(crate) use tmd_core::scan::{extract_tasks_from_text, AgendaTaskDto, ProjectFileDto};
 
 fn resolve_root(state: &AppState, root: Option<String>) -> PathBuf {
     if let Some(r) = root {
@@ -126,160 +34,6 @@ pub(crate) fn list_project_files(
     walk_project(&base, &base, 0, &mut out, 1500);
     out.sort_by(|a, b| b.is_doc.cmp(&a.is_doc).then_with(|| a.rel_path.cmp(&b.rel_path)));
     out
-}
-
-pub(crate) fn extract_tasks_from_text(
-    path: &str,
-    rel_path: &str,
-    text: &str,
-    out: &mut Vec<AgendaTaskDto>,
-) {
-    // Each stack entry tracks (indent, task_count_at_level, current_item_is_task).
-    let mut in_fence: Option<(char, usize)> = None;
-    let mut root_restart: usize = 0;
-    let mut stack_restart: Vec<(usize, usize, bool)> = Vec::new();
-    let mut root_cont: usize = 0;
-    let mut stack_cont: Vec<(usize, usize, bool)> = Vec::new();
-
-    let push_non_task_list = |stack: &mut Vec<(usize, usize, bool)>, indent: usize| {
-        while stack.last().map(|(ind, _, _)| *ind > indent).unwrap_or(false) {
-            stack.pop();
-        }
-        if let Some(last) = stack.last_mut() {
-            if last.0 == indent {
-                last.2 = false;
-                return;
-            }
-        }
-        stack.push((indent, 0, false));
-    };
-
-    let clear_on_non_list = |stack: &mut Vec<(usize, usize, bool)>, root: Option<&mut usize>, indent: usize| {
-        if stack.is_empty() || indent <= stack[0].0 {
-            stack.clear();
-            if let Some(r) = root {
-                *r = 0;
-            }
-        }
-    };
-
-    for (idx, line) in text.lines().enumerate() {
-        let trimmed = line.trim_start();
-        let indent = line.len() - trimmed.len();
-        if let Some((ch, len)) = in_fence {
-            let count = trimmed.chars().take_while(|c| *c == ch).count();
-            if count >= len && trimmed[count..].trim().is_empty() {
-                in_fence = None;
-            }
-            stack_restart.clear();
-            root_restart = 0;
-            stack_cont.clear();
-            continue;
-        } else if trimmed.starts_with("```") || trimmed.starts_with("~~~") {
-            let ch = trimmed.chars().next().unwrap();
-            let count = trimmed.chars().take_while(|c| *c == ch).count();
-            if count >= 3 {
-                in_fence = Some((ch, count));
-                stack_restart.clear();
-                root_restart = 0;
-                stack_cont.clear();
-                continue;
-            }
-        }
-        if trimmed.is_empty() {
-            continue;
-        }
-        // Strip optional blockquote prefixes and bullet / numbered list prefix
-        let mut s = trimmed;
-        while let Some(rest) = s.strip_prefix('>') {
-            s = rest.trim_start();
-        }
-        let after_marker = if let Some(rest) = s.strip_prefix("- ").or_else(|| s.strip_prefix("* ")).or_else(|| s.strip_prefix("+ ")) {
-            rest
-        } else {
-            let digits = s.bytes().take_while(|b| b.is_ascii_digit()).count();
-            if digits > 0 && s.len() > digits + 1 {
-                let sep = s.as_bytes()[digits];
-                if (sep == b'.' || sep == b')') && s.as_bytes().get(digits + 1) == Some(&b' ') {
-                    &s[digits + 2..]
-                } else {
-                    clear_on_non_list(&mut stack_restart, Some(&mut root_restart), indent);
-                    clear_on_non_list(&mut stack_cont, None, indent);
-                    continue;
-                }
-            } else {
-                clear_on_non_list(&mut stack_restart, Some(&mut root_restart), indent);
-                clear_on_non_list(&mut stack_cont, None, indent);
-                continue;
-            }
-        };
-        let rest = after_marker.trim_start();
-        let bytes = rest.as_bytes();
-        if bytes.len() >= 3 && bytes[0] == b'[' && bytes[2] == b']' {
-            let mark = match bytes[1] {
-                b' ' => "open",
-                b'x' | b'X' | b'd' | b'D' => "done",
-                b'-' => "closed",
-                b'/' => "canceled",
-                _ => {
-                    push_non_task_list(&mut stack_restart, indent);
-                    push_non_task_list(&mut stack_cont, indent);
-                    continue;
-                }
-            };
-            let step = |stack: &mut Vec<(usize, usize, bool)>, root: &mut usize| -> String {
-                while stack.last().map(|(ind, _, _)| *ind > indent).unwrap_or(false) {
-                    stack.pop();
-                }
-                if stack.last().map(|(ind, _, _)| *ind < indent).unwrap_or(true) {
-                    if stack.is_empty() {
-                        *root += 1;
-                        stack.push((indent, *root, true));
-                    } else {
-                        stack.push((indent, 1, true));
-                    }
-                } else {
-                    let is_root = stack.len() == 1;
-                    if let Some(last) = stack.last_mut() {
-                        if is_root {
-                            *root += 1;
-                            last.1 = *root;
-                        } else {
-                            last.1 += 1;
-                        }
-                        last.2 = true;
-                    }
-                }
-                let mut start_idx = stack.len() - 1;
-                while start_idx > 0 && stack[start_idx - 1].2 {
-                    start_idx -= 1;
-                }
-                let mut s = stack[start_idx..]
-                    .iter()
-                    .map(|(_, c, _)| c.to_string())
-                    .collect::<Vec<_>>()
-                    .join(".");
-                s.push('.');
-                s
-            };
-            let num_restart = step(&mut stack_restart, &mut root_restart);
-            let num_cont = step(&mut stack_cont, &mut root_cont);
-            let body = rest[3..].trim().to_string();
-            out.push(AgendaTaskDto {
-                path: path.to_string(),
-                rel_path: rel_path.to_string(),
-                line: idx + 1,
-                mark: mark.to_string(),
-                raw: line.to_string(),
-                text: body,
-                num_restart,
-                num_cont,
-            });
-        } else {
-            push_non_task_list(&mut stack_restart, indent);
-            push_non_task_list(&mut stack_cont, indent);
-        }
-    }
 }
 
 pub(crate) fn scan_tasks_in_dir(base: &Path) -> Vec<AgendaTaskDto> {
@@ -328,14 +82,9 @@ fn extract_doc_title(content: &str, fallback_stem: &str) -> String {
 
 fn extract_wiki_targets(content: &str) -> Vec<(usize, String)> {
     let mut out = Vec::new();
-    let mut in_fence = false;
+    let mut fence = crate::todo::FenceTracker::default();
     for (idx, line) in content.lines().enumerate() {
-        let trimmed = line.trim_start();
-        if trimmed.starts_with("```") || trimmed.starts_with("~~~") {
-            in_fence = !in_fence;
-            continue;
-        }
-        if in_fence {
+        if fence.step(line) != crate::todo::FenceLine::Outside {
             continue;
         }
         let bytes = line.as_bytes();
@@ -689,7 +438,9 @@ pub(crate) async fn toggle_file_task(
                     matched_active = true;
                 }
                 if let Some(p) = tab.path.clone() {
-                    if atomic_write(&p, &tab.content).is_ok() {
+                    let (safe, event) = tab.check_before_save();
+                    crate::session::emit_disk_events(&app, event.into_iter().collect());
+                    if safe && atomic_write(&p, &tab.content).is_ok() {
                         tab.dirty = false;
                         tab.disk_fp = content_fingerprint(&tab.content);
                     }
@@ -724,16 +475,12 @@ pub(crate) struct FolderDocDto {
 fn extract_doc_title_and_icon(text: &str) -> (String, Option<String>) {
     let mut title = String::new();
     let mut icon: Option<String> = None;
-    let mut in_fence = false;
+    let mut fence = crate::todo::FenceTracker::default();
     let mut seen_heading = false;
 
     for raw in text.lines() {
         let trimmed = raw.trim_start();
-        if trimmed.starts_with("```") || trimmed.starts_with("~~~") {
-            in_fence = !in_fence;
-            continue;
-        }
-        if in_fence {
+        if fence.step(raw) != crate::todo::FenceLine::Outside {
             continue;
         }
         let hashes = trimmed.bytes().take_while(|&b| b == b'#').count();

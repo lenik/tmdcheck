@@ -1,6 +1,6 @@
 # tmdcheck
 
-**tmd** is Markdown with todo extensions (`.tmd` / `.md` GitHub-style task lists, schedules, and `{...}` attributes).  
+**tmd** is Markdown with todo extensions (`.tmd` / `.md` GitHub-style task lists, schedules, `[ key:: value ]` fields, and `{...}` CSS modifiers).  
 **tmdcheck** (also installed as `tmd`) is a lightweight desktop applet and daily Markdown editor built with Tauri, GTK/WebKitGTK, and CodeMirror.
 
 ## Screenshots
@@ -64,16 +64,17 @@
 ### Tasks & `.tmd` Extensions
 - **Task states & nesting**: `[ ]` open, `[x]`/`[X]` done, `[-]` closed, `[/]` canceled, with arbitrary nesting and 3-zone drag-and-drop reparenting (before / child / after).
 - **Schedules & recurring tasks**:
-  - Time ranges at the end of a task (e.g. `{ 09:00 .. 17:30 }`, `{ .. 2026-12-20 17:30 }`), with visual 0–23h timeline picker, 12h/24h toggle, and quick presets.
-  - Recurring schedules (`{ every day 09:00 }`, `{ every mon,wed 09:00 }`, `{ every 15 10:00 }`).
+  - Start and due fields at the end of a task (e.g. `[ started:: 09:00 ] [ due:: 17:30 ]`, `[ due:: 2026-12-30 17:30 ]`), with visual 0–23h timeline picker, 12h/24h toggle, and quick presets.
+  - Recurring schedules (`[ repeat:: every day 09:00 ]`, `[ repeat:: every mon,wed 09:00 ]`, `[ repeat:: every 15 10:00 ]`).
   - Automatic urgency evaluation (Overdue, Due Now, Urgent, Due Soon, Active, Today, Tomorrow, This Week, Upcoming, Unscheduled) and desktop reminder notifications with clickable in-app toasts.
-- **Custom `{...}` extension badges**:
-  - Priority tags (`{ !1 }` – `{ !5 }`, click to cycle)
-  - Estimated duration & live timer (`{ est 30m }`, `{ spent ... }`)
-  - Assignees & context tags (`{ @work }`, `{ #release }`)
+- **Task metadata & badges**:
+  - Priority (`[ priority:: 1 ]` – `[ priority:: 5 ]`, click to cycle)
+  - Estimated duration & live timer (`[ est:: 30m ]`, `[ spent:: 25m ]`)
+  - Assignees & context tags, written inline in the task text (`@work`, `#release`) or as fields (`[ assignee:: work ]`, `[ tags:: release, docs ]`)
+- **CSS modifiers**: `{.class}`, `{#id}`, and `{key=val}` control presentation, for example `{.highlight} {color=#0a66c2}`. Images can also carry attached modifiers, such as `![Diagram](image.png){width=320 height=180}`.
 - **Private & encrypted tasks**:
-  - `{private}` hides sensitive items when **Show hidden** (`Ctrl+Alt+H`) is off; **Show closed** (`Ctrl+Alt+C`) toggles closed items.
-  - Passphrase-protected AES-256-GCM encrypted task blocks (`{enc:...} {.private}`) with session unlock, permanent decrypt, and lock-all.
+  - `{.private}` hides sensitive items when **Show hidden** (`Ctrl+Alt+H`) is off; **Show closed** (`Ctrl+Alt+C`) toggles closed items.
+  - Passphrase-protected AES-256-GCM encrypted task blocks (`{.private} [ enc:: ... ]`) with session unlock, permanent decrypt, and lock-all.
 
 ### Productivity, Rich Views, Media & Speech
 - **Quick Command Palette** (`Ctrl+K` in Search menu): fuzzy jump to project files, open tabs, `#headings`/`#anchors`, `@tasks`, and `>commands`.
@@ -113,6 +114,8 @@ tmdcheck export ./notes/plan.tmd -o plan.html
 
 | Option | Description |
 | --- | --- |
+| `--layout NAME` | Start with a layout: `editor`, `applet`, `desktop`, `panel`, `compiz`, or a saved layout |
+| `--panel` | Start minimized to the desktop panel applet (Linux) |
 | `--preview` | Start in Preview mode |
 | `--geom W[xH]` | Initial window size |
 | `-d DIR`, `--project-dir DIR` | Root directory for the file tree |
@@ -124,20 +127,87 @@ tmdcheck export ./notes/plan.tmd -o plan.html
 | `-h`, `--help` | Show CLI help |
 | `--version` | Show version |
 
+## Layouts & Desktop Panel
+
+```bash
+tmdcheck --layout editor today.tmd     # full editor
+tmdcheck --layout applet today.tmd     # floating, always-on-top task list
+tmdcheck --layout desktop today.tmd    # widget below other windows, on all workspaces
+tmdcheck --layout panel today.tmd      # popup that hides on Escape or loss of focus
+tmdcheck --layout compiz today.tmd     # Compiz Widget Layer window
+tmdcheck --panel today.tmd             # start minimized to the panel
+```
+
+Switch layouts from **View → Layouts** without closing the current document. Each layout remembers its own size and position. **View → Layouts → Manage Layouts…** saves the current layout under a name and assigns local and global shortcuts.
+
+Layouts are stored in `~/.config/tmdcheck/state.json` (or under `$XDG_CONFIG_HOME/tmdcheck`). Close TMDCheck before editing this file. A custom layout inherits from `applet` unless `base` names another built-in layout; reusing a built-in name overrides that preset.
+
+```json
+{
+  "layouts": {
+    "notes": {
+      "base": "desktop",
+      "view": "preview",
+      "geometry": "400x500",
+      "placement": "br",
+      "opacity": 0.9,
+      "shortcut": "Ctrl+Alt+Shift+9",
+      "globalShortcut": "Ctrl+Alt+Super+9"
+    }
+  }
+}
+```
+
+For Compiz, enable the **Widget Layer** plugin and set its window match to `role=tmdcheck-widget`.
+
+On Linux, the lightweight GTK3 applet `tmdcheck-panel` shows the number of pending tasks. Click it to view and toggle tasks, switch documents, or open the editor.
+
+- **MATE Panel**: right-click the panel, choose **Add to Panel…**, and select **TMDCheck**. This requires `libmate-panel-applet-4`.
+- **Other desktops**: `tmdcheck-panel --indicator` uses AppIndicator or the system tray. If no tray is available, it shows a small floating counter.
+- `tmdcheck-panel --compact` always shows the small floating counter.
+- `tmdcheck-panel --dump [FILE]` prints the task summary as JSON.
+
+Use **View → Layouts → Minimize to Panel** (`Ctrl+Alt+Shift+M`) to hide the editor in the panel applet.
+
+## SDK
+
+Other programs can read, query, edit, and render TMD documents without starting the GUI:
+
+- [Rust SDK](crates/tmd-core/README.md): `crates/tmd-core`
+- [TypeScript SDK](packages/tmd-core/README.md): `packages/tmd-core` (`@tmd/core`)
+
+Both provide `parse`, `query`, `apply`, and `serialize`, and preserve unchanged source text.
+
+See the [SDK guide](demo/sdk.tmd) for examples. It is also available in the app under **File → Demo…**.
+
+```bash
+tmd query ./notes --state open --tag release --json
+tmd set today.tmd --id launch-task --state done
+```
+
 ## Task & `.tmd` Syntax
 
 ```markdown
-- [ ] Open task { !1 } { @work } { #release }
-- [x] Done task { est 30m } { spent 25m }
+- [ ] Open task @work #release [ priority:: 1 ]
+- [x] Done task [ est:: 30m ] [ spent:: 25m ]
 - [-] Closed task
 - [/] Canceled task
-  * [ ] Nested subtask { 09:00 .. 11:30 }
-1. [ ] Ordered task { every mon,wed 09:00 }
-- [ ] Secret item {private}
+  * [ ] Nested subtask [ started:: 09:00 ] [ due:: 11:30 ]
+1. [ ] Ordered task [ repeat:: every mon,wed 09:00 ]
+- [ ] Deadline [ due:: 2026-12-30 17:30 ]
+- [ ] Secret item {.private}
+- [ ] Styled task #release {.highlight #launch} {color=#0a66c2} [ priority:: 2 ] ^launch-task
 ```
 
-Checkboxes inside fenced code blocks are ignored. Toggling a task rewrites only its marker on the source line.  
-`.tmd` files always enable `{...}` extensions; `.md` files can enable them in Settings.
+The canonical order is `task text {.class} {key=val} [ key:: value ] ^id`: write inline `@assignee` and `#tag` markers in the task text, then CSS modifiers, then metadata fields, and finally an optional block ID. Separate CSS modifiers from the task text with whitespace. Braces and fields in the middle of the task text remain literal text.
+
+- **Task tags**: `#release` in the task text (or `[ tags:: release ]`) labels a task for filtering and grouping.
+- **CSS modifiers**: `{.highlight}` applies a CSS class, `{#launch}` sets a CSS ID, and `{color=#0a66c2}` applies a style. For example, `#release` and `{#launch}` above are a task tag and a CSS ID, respectively.
+- **Schedules**: use a date (`2026-12-30`), a time (`17:30`), or both (`2026-12-30 17:30`). A time-only value refers to today, unless the other end of the range supplies a date.
+- **Lifecycle**: `[ created:: ... ]`, `[ scheduled:: ... ]`, `[ completion:: ... ]`, and `[ cancelled:: ... ]` record additional dates. Creation, completion, and cancellation dates are filled automatically.
+
+Checkboxes inside fenced code blocks are ignored. Toggling a task updates the marker on its source line and records the corresponding lifecycle dates.  
+`.tmd` files always enable TMD extensions; `.md` files can enable them in Settings.
 
 ## Keyboard Shortcuts
 
@@ -156,7 +226,7 @@ Checkboxes inside fenced code blocks are ignored. Toggling a task rewrites only 
 | | `Ctrl+[` / `Ctrl+]` | Toggle unchecked / closed |
 | | `Alt+Up` / `Alt+Down` | Swap task with previous / next item |
 | | `Ctrl+Alt+Up` / `Down` | Duplicate selection / line |
-| | `Ctrl+'` / `Ctrl+Alt+P` | Toggle `{private}` |
+| | `Ctrl+'` / `Ctrl+Alt+P` | Toggle `{.private}` |
 | | `Ctrl+Alt+H` / `Ctrl+Alt+C` | Toggle Show hidden / Show closed |
 | **Edit & Format** | `Ctrl+B` / `Ctrl+I` / `Ctrl+U` | Bold / Italic / Underline |
 | | `Ctrl+Shift+C` | Text & highlight color picker |
@@ -167,6 +237,9 @@ Checkboxes inside fenced code blocks are ignored. Toggling a task rewrites only 
 | | `Ctrl+P` / `Ctrl+,` | Print / Settings |
 | | `Ctrl+=` / `Ctrl+-` / `Ctrl+0` | Zoom in / out / reset |
 | | `Win+Shift+T` | Global show / hide window (configurable) |
+| **Layouts** | `Ctrl+Alt+Shift+1` … `5` | Editor / Floating Applet / Desktop Widget / Panel Popup / Compiz Widget |
+| | `Ctrl+Alt+Shift+L` | Next layout |
+| | `Ctrl+Alt+Shift+M` | Minimize to panel (Linux) |
 
 ## Settings Overview
 

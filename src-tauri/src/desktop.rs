@@ -267,6 +267,32 @@ pub(crate) fn handoff_instance(file: Option<&Path>) -> bool {
     stream.write_all(payload.as_bytes()).is_ok()
 }
 
+const CONTROL_PREFIX: &str = "\u{1e}tmdcheck-layout:";
+
+#[cfg(unix)]
+pub(crate) fn handoff_layout(file: Option<&Path>, cli: &crate::cli::Cli) -> bool {
+    use std::os::unix::net::UnixStream;
+    if cli.layout.is_none() && !cli.panel {
+        return handoff_instance(file);
+    }
+    let Ok(mut stream) = UnixStream::connect(instance_socket()) else {
+        return false;
+    };
+    let data = serde_json::json!({
+        "file": file.map(|p| p.display().to_string()),
+        "layout": cli.layout,
+        "panel": cli.panel,
+    });
+    stream
+        .write_all(format!("{CONTROL_PREFIX}{data}").as_bytes())
+        .is_ok()
+}
+
+#[cfg(not(unix))]
+pub(crate) fn handoff_layout(file: Option<&Path>, _cli: &crate::cli::Cli) -> bool {
+    handoff_instance(file)
+}
+
 #[cfg(unix)]
 pub(crate) fn listen_instance(app: AppHandle) {
     use std::os::unix::net::UnixListener;
@@ -283,6 +309,37 @@ pub(crate) fn listen_instance(app: AppHandle) {
             };
             let mut payload = String::new();
             let _ = stream.read_to_string(&mut payload);
+            if let Some(control) = payload.strip_prefix(CONTROL_PREFIX) {
+                if let Ok(data) = serde_json::from_str::<serde_json::Value>(control) {
+                    let file = data["file"].as_str().map(str::to_string);
+                    let layout = data["layout"].as_str().map(str::to_string);
+                    let panel = data["panel"].as_bool().unwrap_or(false);
+                    let handle = app.clone();
+                    let f = file.clone();
+                    let _ = app.run_on_main_thread(move || {
+                        if panel {
+                            match crate::panel::start_panel(f.as_deref().map(Path::new)) {
+                                Ok(()) => {
+                                    crate::panel::set_panel_mode(true);
+                                    crate::cli::hide_main(&handle);
+                                }
+                                Err(e) => {
+                                    eprintln!("tmdcheck: {e}");
+                                    show_main(&handle);
+                                }
+                            }
+                        } else if let Some(name) = layout {
+                            if let Err(e) = crate::layout::apply(&handle, &name, None, None, true) {
+                                eprintln!("tmdcheck: {e}");
+                            }
+                        }
+                    });
+                    if file.is_some() {
+                        let _ = app.emit("instance-open", file);
+                    }
+                    continue;
+                }
+            }
             show_main(&app);
             let file = payload.trim();
             let open = if file.is_empty() {

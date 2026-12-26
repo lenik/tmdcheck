@@ -87,7 +87,33 @@ existe; si no, empieza con un búfer vacío.
 Si el archivo cambia en disco y el búfer está limpio, la ventana lo recarga.
 Si el búfer tiene cambios sin guardar, *tmdcheck* pregunta antes de recargar.
 
+== Sintaxis de tareas
+
+Las líneas de tareas siguen el orden `task text {.class} {key=val} [ key:{empty}: value ] ^id`. Los responsables y las etiquetas escritos directamente en el texto forman parte de la tarea. Después del texto van los modificadores CSS, separados por espacios, luego los campos de metadatos y, por último, un identificador de bloque opcional. Las llaves y los campos situados en medio del texto de la tarea se conservan como texto literal.
+
+----
+- [ ] Task @work #release [ priority:: 1 ]
+- [ ] Task [ due:: 2026-12-30 17:30 ]
+- [ ] Task #release {.highlight #launch} {color=#0a66c2} [ priority:: 2 ] ^launch-task
+----
+
+`@work` y `#release` en el texto de la tarea indican un responsable y una etiqueta de tarea. Los campos equivalentes son `[ assignee:{empty}: work ]` y `[ tags:{empty}: release, docs ]`.
+
+La prioridad se establece con `[ priority:{empty}: 1 ]` a `[ priority:{empty}: 5 ]`. El tiempo estimado y el empleado se registran con `[ est:{empty}: 30m ]` y `[ spent:{empty}: 25m ]`.
+
+La planificación usa campos de inicio y vencimiento, como `[ started:{empty}: 2026-12-30 09:00 ]` y `[ due:{empty}: 2026-12-30 17:30 ]`. Cada valor puede ser una fecha, una hora o ambas. La planificación aparece a la derecha; se omite la fecha de hoy. Las tareas recurrentes usan `[ repeat:{empty}: every mon,wed 09:00 ]` o, para un intervalo horario, `[ repeat:{empty}: every wed,fri 10:00 .. 12:30 ]`.
+
+Los modificadores CSS controlan la presentación. `{.highlight}` aplica una clase CSS, `{#launch}` establece un identificador CSS y `{color=#0a66c2}` aplica un estilo. La etiqueta de tarea `#release` clasifica la tarea, mientras que el identificador CSS entre llaves solo sirve para aplicar estilos. Los modificadores CSS también pueden añadirse directamente a las imágenes, como en `![Diagram](image.png){width=320 height=180}`.
+
+`{.private}` marca una tarea privada. Las tareas privadas cifradas guardan su contenido en `[ enc:{empty}: ... ]`. El menú Tarea activa o desactiva *Mostrar ocultos* y *Mostrar cerrados*, ambos activados de forma predeterminada, con *Ctrl+Alt+H* y *Ctrl+Alt+C*. *Ctrl+Alt+P* cambia la marca de privacidad.
+
 == Opciones
+
+*--layout NAME*::
+  Iniciar con un diseño: *editor*, *applet*, *desktop*, *panel*, *compiz* o un diseño guardado.
+
+*--panel*::
+  Iniciar minimizado en la miniaplicación del panel de escritorio (Linux).
 
 *--preview*::
   Empezar en modo de vista previa.
@@ -123,6 +149,14 @@ Si el búfer tiene cambios sin guardar, *tmdcheck* pregunta antes de recargar.
   Archivo de audio usado para la entrada de voz en lugar del micrófono. Una ruta
   relativa se resuelve desde el directorio de trabajo.
 
+== Diseños y panel de escritorio
+
+Cambie de diseño con *Ctrl+Alt+Shift+1* a *Ctrl+Alt+Shift+5*, en el orden editor, miniaplicación flotante, escritorio, panel y Compiz. *Ctrl+Alt+Shift+L* selecciona el siguiente diseño. *Ctrl+Alt+Shift+M* minimiza la ventana al panel. Guarde diseños con nombre y asigne atajos desde *View → Layouts → Manage Layouts…*. Cada diseño recuerda su posición y tamaño. El diseño de Compiz establece el rol de ventana *tmdcheck-widget* para el complemento Widget Layer.
+
+En Linux, *tmdcheck-panel --indicator* muestra las tareas pendientes en la bandeja del sistema o como AppIndicator. *--compact* muestra un pequeño contador flotante y *--dump* [_FILE_] imprime un resumen JSON. En MATE, añada *TMDCheck* desde el menú *Añadir al panel…* del panel.
+
+*tmd query* _FILE_ filtra las tareas por *--state*, *--tag*, *--priority* y *--search*; *--json* imprime JSON. *tmd set* _FILE_ cambia la tarea seleccionada con *--line* o *--id* al estado indicado por *--state*. Ambos comandos funcionan sin entorno gráfico.
+
 == Archivos
 
 *$datadir/doc/tmdcheck/changelog*::
@@ -134,6 +168,7 @@ Si el búfer tiene cambios sin guardar, *tmdcheck* pregunta antes de recargar.
   automático, pestañas, sangría, ocultar cerrados, carpeta de medios, margen del
   documento, idioma, tema, estilos de estado e impresión.
   Si no existe, *$HOME/.config/tmdcheck/state.json*.
+Los diseños guardados se encuentran en el objeto *layouts* de este archivo.
 
 == Estado de salida
 

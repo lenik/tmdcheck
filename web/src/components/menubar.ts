@@ -40,6 +40,8 @@ import type { DocumentDto, MenuItem } from "../types";
 import { escHtml, formatAccel } from "../util/dom";
 import { hideMenu, menuIcon } from "./context-menu";
 import { hidePick, showPick } from "./grid-picker";
+import { layoutMenuItems, lt, runLayoutMenu, toggleLayoutChrome } from "../layouts";
+import { layoutState } from "../layout-state";
 
 function demoDisplayName(path: string): string {
   const file = path.split(/[\\/]/).filter(Boolean).pop() || path;
@@ -51,6 +53,7 @@ function demoDisplayName(path: string): string {
   if (key === "print sample.tmd") return rt.t.demoPrintSample;
   if (key === "roadmap.tmd") return rt.t.demoRoadmap;
   if (key === "schedules.tmd") return rt.t.demoSchedules;
+  if (key === "sdk.tmd") return rt.t.demoSdk;
   return file;
 }
 
@@ -288,8 +291,9 @@ export function menuItems(id: string): MenuItem[] {
       },
       { label: `${rt.t.knowledgeGraph}…`, act: "knowledge-graph", accel: "Ctrl+Alt+G" },
       { label: rt.t.gitInlineBlame, act: "toggle-git-blame", checked: isGitBlameEnabled() },
-      { label: rt.t.showMenu, act: "toggle-menubar", accel: "F10", checked: Boolean(rt.doc.settings.show_menubar) },
-      { label: rt.t.showToolbar, act: "toggle-toolbar", accel: "F9", checked: rt.doc.settings.show_toolbar !== false },
+      { label: lt("Layouts"), act: "layouts", submenu: layoutMenuItems() },
+      { label: rt.t.showMenu, act: "toggle-menubar", accel: "F10", checked: layoutState.current?.profile?.menubar ?? Boolean(rt.doc.settings.show_menubar) },
+      { label: rt.t.showToolbar, act: "toggle-toolbar", accel: "F9", checked: layoutState.current?.profile?.toolbar ?? rt.doc.settings.show_toolbar !== false },
       { label: rt.t.showBreadcrumb, act: "toggle-crumbs", accel: "F8", checked: Boolean(rt.doc.settings.show_crumbs) },
       { label: rt.t.fullscreen, act: "fullscreen", accel: "F11" },
     ];
@@ -504,6 +508,7 @@ export function isSubmenuAct(act: string | undefined): boolean {
     act === "export-sync" ||
     act === "list-type" ||
     act === "nav-menu" ||
+    act === "layouts" ||
     act === "crypto-menu" ||
     act === "task-priority" ||
     act === "lifecycle" ||
@@ -516,7 +521,7 @@ export function isSubmenuAct(act: string | undefined): boolean {
 
 function submenuRoot(act: string): string {
   if (act === "list-type") return "edit";
-  if (act === "display-schedule" || act === "nav-menu") return "view";
+  if (act === "display-schedule" || act === "nav-menu" || act === "layouts") return "view";
   if (act === "task-order" || act === "task-group" || act === "task-numbering" || act === "crypto-menu" || act === "task-priority" || act === "lifecycle") return "task";
   return "file";
 }
@@ -537,6 +542,11 @@ export function showSubmenu(act: string): void {
       if (item.sep) {
         return `<div class="menu-sep" role="separator"></div>`;
       }
+      if (act === "layouts") {
+        const check = item.checked ? "✓" : "";
+        const accel = item.accel ? `<span class="accel">${escHtml(formatAccel(item.accel))}</span>` : "";
+        return `<button type="button" data-sub-act="${escHtml(item.act).replace(/"/g, "&quot;")}"><span class="menu-check">${check}</span><span>${escHtml(item.label)}</span>${accel}</button>`;
+      }
       if (item.checked !== undefined) {
         return `<button type="button" data-sub-act="${item.act}"><span class="menu-check">${item.checked ? "✓" : ""}</span><span>${escHtml(item.label)}</span></button>`;
       }
@@ -548,10 +558,18 @@ export function showSubmenu(act: string): void {
     })
     .join("");
   rt.menuEl.querySelectorAll("button").forEach((b) => b.classList.remove("active"));
-  const subLeft =
+  let subLeft =
     rect.right - 2 + rt.menuEl.offsetWidth <= window.innerWidth - 8
       ? rect.right - 2
       : Math.max(8, rect.left - rt.menuEl.offsetWidth + 2);
+  if (
+    act === "layouts" &&
+    rect.right - 2 + rt.menuEl.offsetWidth > window.innerWidth - 8 &&
+    rect.left - rt.menuEl.offsetWidth + 2 < 8
+  ) {
+    // Keep the whole submenu visible when neither side has enough room.
+    subLeft = Math.max(8, window.innerWidth - rt.menuEl.offsetWidth - 8);
+  }
   const subTop = Math.max(8, Math.min(rect.top, window.innerHeight - rt.menuEl.offsetHeight - 8));
   rt.menuEl.style.left = `${Math.round(subLeft)}px`;
   rt.menuEl.style.top = `${Math.round(subTop)}px`;
@@ -890,10 +908,13 @@ export function runMenuAct(act: string): void {
     void removeSelectedIcloudAccount();
     return;
   }
+  if (runLayoutMenu(act)) return;
   if (act === "toggle-menubar") {
+    if (toggleLayoutChrome("menubar")) return;
     void invoke<DocumentDto>("save_settings", { patch: { show_menubar: !rt.doc.settings.show_menubar } }).then((next) => applyDoc(next, false));
   }
   if (act === "toggle-toolbar") {
+    if (toggleLayoutChrome("toolbar")) return;
     void invoke<DocumentDto>("save_settings", { patch: { show_toolbar: rt.doc.settings.show_toolbar === false } }).then((next) => applyDoc(next, false));
   }
   if (act === "toggle-crumbs") {

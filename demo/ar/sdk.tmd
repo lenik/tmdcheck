@@ -1,0 +1,109 @@
+<!-- tmd: mode=preview; sidebar=outline; outline_numbering=true -->
+
+# حزمة تطوير TMD
+
+تتيح حزمة تطوير TMD للبرامج الأخرى قراءة مستندات TMD والاستعلام عنها وتحريرها وعرضها دون تشغيل TMDCheck. توجد حزمة Rust في `crates/tmd-core`، أما حزمة TypeScript فهي `@tmd/core` الموجودة في `packages/tmd-core`.
+
+## مستند نموذجي
+
+- [ ] Ship release @alex #release [ priority:: 1 ] ^ship
+- [ ] Write documentation #release ^docs
+- [x] Review requirements ^review
+
+## TypeScript
+
+```ts
+import { apply, parse, query, renderHtml, serialize } from "@tmd/core";
+
+const source = "- [ ] Ship release @alex #release [ priority:: 1 ] ^ship\n";
+const doc = parse(source);
+
+const tasks = query(doc, { state: "open", tag: "release", priority: 1 });
+for (const task of tasks) {
+  console.log(task.line, task.text);
+}
+
+if (tasks.length > 0) {
+  apply(doc, { op: "set-state", target: tasks[0].ref, state: "done" });
+}
+
+const output = serialize(doc);
+const html = renderHtml(doc, "Today");
+```
+
+لبناء حزمة JavaScript مستقلة تتضمن تعريفات الأنواع، ثبّت اعتماديات الواجهة الأمامية وشغّل `node packages/tmd-core/build.mjs` من جذر المستودع. توجد النتيجة في `packages/tmd-core/dist`.
+
+## Rust
+
+أضف حزمة Rust إلى ملف `Cargo.toml`، وعدّل المسار ليطابق موقع نسختك المحلية من المستودع:
+
+```toml
+[dependencies]
+tmd-core = { path = "../tmdcheck/crates/tmd-core" }
+```
+
+```rust
+use tmd_core::{apply, fs, parse, query, serialize, Edit, Query, TaskRef, TaskState};
+
+fn main() -> Result<(), String> {
+    let mut doc = parse("- [ ] Ship release #release ^ship\n");
+    let tasks = query(&doc, &Query::new().state(TaskState::Open).tag("release"));
+    let targets: Vec<TaskRef> = tasks.iter().map(|t| t.reference.clone()).collect();
+    for target in targets {
+        apply(&mut doc, Edit::SetState { target, state: TaskState::Done })?;
+    }
+    println!("{}", serialize(&doc));
+
+    // Read and atomically update an existing file.
+    fs::update_file("today.tmd", |doc| {
+        apply(doc, Edit::Toggle { target: TaskRef::id("ship") })
+    })?;
+    Ok(())
+}
+```
+
+## الاستعلام عن المهام
+
+تُرجع `parse` مستندًا يحتوي على `blocks` و`tasks`. تتضمن كل مهمة رقم سطرها وحالتها ونصها ووسومها والمسؤولين عنها وأولويتها وموعد استحقاقها ومعلومات دورة حياتها. تبدأ أرقام الأسطر من 1. يتم تجاهل المهام الموجودة داخل كتل التعليمات البرمجية المحاطة بسياج.
+
+| عامل التصفية | TypeScript | Rust |
+| --- | --- | --- |
+| الحالة | `state: "open"` | `.state(TaskState::Open)` |
+| الوسم | `tag: "release"` | `.tag("release")` |
+| الأولوية (1–5) | `priority: 1` | `.priority(1)` |
+| المسؤول | `assignee: "alex"` | `.assignee("alex")` |
+| نص البحث | `search: "ship"` | `.search("ship")` |
+
+تُجمع عوامل التصفية المختلفة بشرط «و». يجب أن تحتوي المهمة على جميع الوسوم المطلوبة. لا يميّز البحث بين الأحرف الكبيرة والصغيرة.
+
+## تحرير المهام
+
+استخدم مرجع المهمة لتحديدها. المرجع هو إما معرّف صريح أو رقم سطر. يُفضّل استخدام المعرّفات الصريحة، لأن إدراج الأسطر أو حذفها يغيّر أرقام الأسطر.
+
+```ts
+apply(doc, [
+  { op: "set-state", target: { id: "ship" }, state: "done" },
+  { op: "toggle", target: { id: "docs" } },
+  { op: "insert-before", line: 0, text: "- [ ] Announce release\n" },
+]);
+```
+
+- يعيّن `set-state` الحالة إلى `open` أو `done` أو `closed` أو `canceled`.
+- يبدّل `toggle` بين حالتي المهمة المفتوحة والمكتملة.
+- ينتقل `cycle` إلى الحالة التالية.
+- يحذف `delete` المهمة ومهامها الفرعية.
+- يُدرج `insert-before` نصًا قبل سطر معيّن؛ ويؤدي استخدام السطر `0` إلى إلحاق النص بنهاية المستند.
+
+في Rust، استخدم `apply_all` لتطبيق مجموعة من التعديلات. يُطبّق كل تعديل في المجموعة على نتيجة التعديلات السابقة. إذا فشل أي تعديل، تُلغى المجموعة بأكملها.
+
+يحافظ التسلسل على النص غير المعدّل والمسافات البيضاء ونهايات الأسطر. لا تغيّر التعديلات في الذاكرة سوى كائن المستند؛ احفظ النص الناتج عن التسلسل لكتابته على القرص، أو استخدم دوال الملفات في Rust.
+
+## سطر الأوامر
+
+```bash
+tmd query ./notes --state open --tag release --priority 1 --json
+tmd set today.tmd --id ship --state done
+tmd set today.tmd --line 2 --state closed
+```
+
+يقبل `tmd query` ملفًا أو دليلًا. يحدّث `tmd set` ملفًا موجودًا مباشرةً.

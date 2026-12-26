@@ -70,6 +70,9 @@ meson install -C build --destdir=%{buildroot}
 %files
 %{_bindir}/tmdcheck
 %{_bindir}/tmd
+%{_bindir}/tmdcheck-panel
+%{_datadir}/mate-panel/*
+%{_datadir}/dbus-1/*
 %{_datadir}/bash-completion/completions/tmdcheck
 %{_datadir}/bash-completion/completions/tmd
 %{_datadir}/applications/tmdcheck.desktop

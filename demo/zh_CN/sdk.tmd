@@ -1,0 +1,109 @@
+<!-- tmd: mode=preview; sidebar=outline; outline_numbering=true -->
+
+# TMD SDK
+
+TMD SDK 让其他程序无需启动 TMDCheck，即可读取、查询、编辑和渲染 TMD 文档。Rust SDK 位于 `crates/tmd-core`，TypeScript SDK 是位于 `packages/tmd-core` 的 `@tmd/core` 包。
+
+## 示例文档
+
+- [ ] Ship release @alex #release [ priority:: 1 ] ^ship
+- [ ] Write documentation #release ^docs
+- [x] Review requirements ^review
+
+## TypeScript
+
+```ts
+import { apply, parse, query, renderHtml, serialize } from "@tmd/core";
+
+const source = "- [ ] Ship release @alex #release [ priority:: 1 ] ^ship\n";
+const doc = parse(source);
+
+const tasks = query(doc, { state: "open", tag: "release", priority: 1 });
+for (const task of tasks) {
+  console.log(task.line, task.text);
+}
+
+if (tasks.length > 0) {
+  apply(doc, { op: "set-state", target: tasks[0].ref, state: "done" });
+}
+
+const output = serialize(doc);
+const html = renderHtml(doc, "Today");
+```
+
+要构建带类型声明的独立 JavaScript 包，请安装前端依赖，然后在仓库根目录运行 `node packages/tmd-core/build.mjs`。构建结果位于 `packages/tmd-core/dist`。
+
+## Rust
+
+将此 crate 添加到你的 `Cargo.toml`，并根据你的代码检出位置调整路径：
+
+```toml
+[dependencies]
+tmd-core = { path = "../tmdcheck/crates/tmd-core" }
+```
+
+```rust
+use tmd_core::{apply, fs, parse, query, serialize, Edit, Query, TaskRef, TaskState};
+
+fn main() -> Result<(), String> {
+    let mut doc = parse("- [ ] Ship release #release ^ship\n");
+    let tasks = query(&doc, &Query::new().state(TaskState::Open).tag("release"));
+    let targets: Vec<TaskRef> = tasks.iter().map(|t| t.reference.clone()).collect();
+    for target in targets {
+        apply(&mut doc, Edit::SetState { target, state: TaskState::Done })?;
+    }
+    println!("{}", serialize(&doc));
+
+    // Read and atomically update an existing file.
+    fs::update_file("today.tmd", |doc| {
+        apply(doc, Edit::Toggle { target: TaskRef::id("ship") })
+    })?;
+    Ok(())
+}
+```
+
+## 查询任务
+
+`parse` 返回包含 `blocks` 和 `tasks` 的文档。每个任务包含行号、状态、文本、标签、负责人、优先级、截止日期和生命周期信息。行号从 1 开始。围栏代码块中的任务会被忽略。
+
+| 筛选条件 | TypeScript | Rust |
+| --- | --- | --- |
+| 状态 | `state: "open"` | `.state(TaskState::Open)` |
+| 标签 | `tag: "release"` | `.tag("release")` |
+| 优先级（1–5） | `priority: 1` | `.priority(1)` |
+| 负责人 | `assignee: "alex"` | `.assignee("alex")` |
+| 搜索文本 | `search: "ship"` | `.search("ship")` |
+
+不同的筛选条件以“与”的方式组合。任务必须包含所有指定的标签。搜索不区分大小写。
+
+## 编辑任务
+
+使用任务的引用来标识任务。引用可以是显式 ID，也可以是行号。建议使用显式 ID，因为插入或删除行会改变行号。
+
+```ts
+apply(doc, [
+  { op: "set-state", target: { id: "ship" }, state: "done" },
+  { op: "toggle", target: { id: "docs" } },
+  { op: "insert-before", line: 0, text: "- [ ] Announce release\n" },
+]);
+```
+
+- `set-state` 将状态设置为 `open`、`done`、`closed` 或 `canceled`。
+- `toggle` 在未完成和已完成之间切换。
+- `cycle` 切换到下一个状态。
+- `delete` 删除任务及其嵌套的子任务。
+- `insert-before` 在指定行之前插入文本；行号为 `0` 时追加到文档末尾。
+
+在 Rust 中，使用 `apply_all` 执行批量编辑。批量编辑中的每项操作都应用于前一项操作的结果。如果任何一项编辑失败，整批编辑都会被丢弃。
+
+序列化会保留未修改的文本、空白字符和换行符。内存中的编辑只会改变文档对象；要将结果写入磁盘，请保存序列化后的文本，或使用 Rust 的文件操作函数。
+
+## 命令行
+
+```bash
+tmd query ./notes --state open --tag release --priority 1 --json
+tmd set today.tmd --id ship --state done
+tmd set today.tmd --line 2 --state closed
+```
+
+`tmd query` 接受文件或目录。`tmd set` 直接更新现有文件。

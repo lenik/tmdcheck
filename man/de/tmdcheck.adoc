@@ -96,7 +96,33 @@ existiert, sonst startet es mit einem leeren Puffer.
 Ändert sich die Datei auf der Platte und ist der Puffer sauber, lädt das Fenster
 neu. Hat der Puffer ungespeicherte Änderungen, fragt *tmdcheck* vor dem Neuladen.
 
+== Aufgabensyntax
+
+Aufgabenzeilen folgen der Reihenfolge `task text {.class} {key=val} [ key:{empty}: value ] ^id`. Direkt im Text angegebene Zuständige und Schlagwörter gehören zum Aufgabentext. Danach folgen, durch Leerraum getrennt, CSS-Modifikatoren, anschließend Metadatenfelder und schließlich eine optionale Block-ID. Geschweifte Klammern und Felder inmitten des Aufgabentextes bleiben unveränderter Text.
+
+----
+- [ ] Task @work #release [ priority:: 1 ]
+- [ ] Task [ due:: 2026-12-30 17:30 ]
+- [ ] Task #release {.highlight #launch} {color=#0a66c2} [ priority:: 2 ] ^launch-task
+----
+
+`@work` und `#release` im Aufgabentext geben eine zuständige Person und ein Schlagwort der Aufgabe an. Die entsprechenden Felder sind `[ assignee:{empty}: work ]` und `[ tags:{empty}: release, docs ]`.
+
+Die Priorität wird mit `[ priority:{empty}: 1 ]` bis `[ priority:{empty}: 5 ]` festgelegt. Geschätzte und aufgewendete Zeit werden mit `[ est:{empty}: 30m ]` und `[ spent:{empty}: 25m ]` erfasst.
+
+Zeitpläne verwenden Felder für Beginn und Fälligkeit, beispielsweise `[ started:{empty}: 2026-12-30 09:00 ]` und `[ due:{empty}: 2026-12-30 17:30 ]`. Jeder Wert kann ein Datum, eine Uhrzeit oder beides sein. Der Zeitplan erscheint rechts; das heutige Datum wird weggelassen. Wiederkehrende Aufgaben verwenden `[ repeat:{empty}: every mon,wed 09:00 ]` oder für einen Zeitraum `[ repeat:{empty}: every wed,fri 10:00 .. 12:30 ]`.
+
+CSS-Modifikatoren steuern die Darstellung. `{.highlight}` weist eine CSS-Klasse zu, `{#launch}` setzt eine CSS-ID und `{color=#0a66c2}` wendet einen Stil an. Das Schlagwort `#release` kennzeichnet eine Aufgabe, während die CSS-ID in geschweiften Klammern nur der Gestaltung dient. CSS-Modifikatoren können auch direkt an Bilder angehängt werden, wie in `![Diagram](image.png){width=320 height=180}`.
+
+`{.private}` kennzeichnet eine private Aufgabe. Verschlüsselte private Aufgaben speichern ihren Inhalt in `[ enc:{empty}: ... ]`. Das Menü Aufgabe schaltet *Versteckte anzeigen* und *Geschlossene anzeigen* um; beide sind standardmäßig aktiviert. Die Tastenkürzel sind *Strg+Alt+H* und *Strg+Alt+C*. *Strg+Alt+P* schaltet die Privat-Markierung um.
+
 == Optionen
+
+*--layout NAME*::
+  Mit einem Layout starten: *editor*, *applet*, *desktop*, *panel*, *compiz* oder ein gespeichertes Layout.
+
+*--panel*::
+  Minimiert im Desktop-Panel-Applet starten (Linux).
 
 *--preview*::
   Im Vorschaumodus starten.
@@ -132,6 +158,14 @@ neu. Hat der Puffer ungespeicherte Änderungen, fragt *tmdcheck* vor dem Neulade
   Audiodatei für die Spracheingabe statt des Mikrofons. Ein relativer Pfad
   wird vom Arbeitsverzeichnis aufgelöst.
 
+== Layouts und Desktop-Panel
+
+Mit *Ctrl+Alt+Shift+1* bis *Ctrl+Alt+Shift+5* wechseln Sie das Layout, in der Reihenfolge Editor, Applet, Desktop, Panel und Compiz. *Ctrl+Alt+Shift+L* wählt das nächste Layout. *Ctrl+Alt+Shift+M* minimiert das Fenster in das Panel. Unter *View → Layouts → Manage Layouts…* lassen sich benannte Layouts speichern und Tastenkürzel zuweisen. Jedes Layout merkt sich seine Position und Größe. Das Compiz-Layout setzt die Fensterrolle auf *tmdcheck-widget* für das Widget-Layer-Plugin.
+
+Unter Linux zeigt *tmdcheck-panel --indicator* offene Aufgaben im Systemabschnitt oder als AppIndicator an. *--compact* zeigt einen kleinen schwebenden Zähler, und *--dump* [_FILE_] gibt eine JSON-Zusammenfassung aus. Unter MATE fügen Sie *TMDCheck* über das Panelmenü *Zum Panel hinzufügen…* hinzu.
+
+*tmd query* _FILE_ filtert Aufgaben nach *--state*, *--tag*, *--priority* und *--search*; *--json* gibt JSON aus. *tmd set* _FILE_ setzt die mit *--line* oder *--id* ausgewählte Aufgabe auf den mit *--state* angegebenen Zustand. Beide Befehle laufen ohne grafische Anzeige.
+
 == Dateien
 
 *$datadir/doc/tmdcheck/changelog*::
@@ -143,6 +177,7 @@ neu. Hat der Puffer ungespeicherte Änderungen, fragt *tmdcheck* vor dem Neulade
   Speichern, Reiter, Einzug, ausgeblendete geschlossene Einträge, Medienordner,
   Dokumentrand, Sprache, Thema, Zustandsstile und Druckeinstellungen.
   Sonst *$HOME/.config/tmdcheck/state.json*.
+Gespeicherte Layouts befinden sich im Objekt *layouts* dieser Datei.
 
 == Exit-Status
 

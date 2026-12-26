@@ -1,3 +1,4 @@
+import { fencedLineMask } from "./doc-ast";
 import { invoke } from "@tauri-apps/api/core";
 import { applyDoc } from "./doc";
 import { icons } from "./icons";
@@ -5,6 +6,7 @@ import { navigateToAnchor } from "./preview-enhance";
 import { rt } from "./state";
 import type { DocumentDto } from "./types";
 import { escHtml } from "./util/dom";
+import { layoutPaletteCommands } from "./layouts";
 
 export type PaletteItem = {
   kind: "file" | "tab" | "heading" | "tag" | "cmd";
@@ -57,14 +59,9 @@ function collectHeadings(): PaletteItem[] {
   // Fallback: parse headings from markdown source (when in Source mode)
   const lines = rt.doc.content.split("\n");
   const counts = [0, 0, 0, 0, 0, 0];
-  let inFence = false;
+  const fenced = fencedLineMask(lines);
   for (let i = 0; i < lines.length; i += 1) {
-    const t = lines[i].trimStart();
-    if (t.startsWith("```") || t.startsWith("~~~")) {
-      inFence = !inFence;
-      continue;
-    }
-    if (inFence) continue;
+    if (fenced[i]) continue;
     const m = lines[i].match(/^(#{1,6})\s+(.+)$/);
     if (!m) continue;
     const lvl = m[1].length;
@@ -92,7 +89,9 @@ function collectHeadings(): PaletteItem[] {
 function collectTaskTags(): PaletteItem[] {
   const out: PaletteItem[] = [];
   const lines = rt.doc.content.split("\n");
+  const fenced = fencedLineMask(lines);
   for (let i = 0; i < lines.length; i += 1) {
+    if (fenced[i]) continue;
     const line = lines[i];
     if (!/^\s*(?:>\s*)*(?:[-*+]|\d+[.)])\s+\[[ xXdD\-\/]\]/.test(line)) continue;
     if (!/\[\s*(?:priority|p|est|spent|assignee|assignees|fullname|email|tag|tags|created|completion|cancelled|scheduled|type)\s*::/i.test(line) && !/(?:^|\s)[@#][A-Za-z_]/.test(line)) continue;
@@ -156,7 +155,7 @@ function buildItems(): PaletteItem[] {
     },
   }));
 
-  const cmds: PaletteItem[] = extraCommands.map((c) => ({
+  const cmds: PaletteItem[] = [...extraCommands, ...layoutPaletteCommands()].map((c) => ({
     kind: "cmd",
     label: c.label,
     detail: c.detail,

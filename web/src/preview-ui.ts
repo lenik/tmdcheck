@@ -1,4 +1,5 @@
 import { computeMinimalTextDiff, diffDocAst, renderableBlocks } from "./doc-ast";
+import { captureDesignBaseline, designToSource } from "./design-source";
 import { getDocAst, refreshOutlineIfVisible } from "./nav";
 import { invoke } from "@tauri-apps/api/core";
 import { openColorDialog } from "./color-dialog";
@@ -30,7 +31,7 @@ import { stripSrcQueryHash } from "./media";
 import { positionMediaOverlay } from "./media-edit";
 import { alignScheduleColumns, decorateFoldsAndAnchors } from "./preview-enhance";
 import { organizePreviewTasks, type TaskGroup, type TaskOrder } from "./task-organize";
-import { countTasks, decoratePreviewMedia, previewToMarkdown, renderPreview, renderPreviewBlock, type PreviewRenderPrefs } from "./preview";
+import { countTasks, decoratePreviewMedia, renderPreview, renderPreviewBlock, type PreviewRenderPrefs } from "./preview";
 import { resolveSchedStyle, SCHED_KINDS } from "./schedule";
 import { asMode, holdScrollSync, isMarkdownDoc, previewPane, revealPreviewLine } from "./scroll-sync";
 import { openSearchDialog } from "./search-dialog";
@@ -775,13 +776,17 @@ export function currentPreviewPrefs(): PreviewRenderPrefs {
   };
 }
 
+export function serializeCurrentDesign(): string {
+  return designToSource(rt.previewEl, rt.doc.content, extensionsEnabled(), currentPreviewPrefs());
+}
+
 export function commitDesignEdit(): void {
   window.clearTimeout(rt.designTimer);
   rt.designTimer = 0;
   if (!rt.designMode) {
     return;
   }
-  const next = previewToMarkdown(rt.previewEl, currentPreviewPrefs());
+  const next = serializeCurrentDesign();
   if (next === rt.doc.content) {
     return;
   }
@@ -808,6 +813,7 @@ export function commitDesignEdit(): void {
   }
   rt.applyingRemote = false;
   resyncPreviewLines(next);
+  captureDesignBaseline(rt.previewEl, next, extensionsEnabled(), currentPreviewPrefs());
   const caret = previewCaretLocation();
   if (caret) {
     rt.focusLine = caret.line;
@@ -1110,6 +1116,7 @@ export function paintPreview(force = false): void {
   } else {
     paintMediaHandles();
   }
+  captureDesignBaseline(rt.previewEl, rt.doc.content, ext, prefs);
 }
 
 export function schedulePreview(): void {

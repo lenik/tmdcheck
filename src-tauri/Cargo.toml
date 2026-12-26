@@ -1,6 +1,6 @@
 [package]
 name = "tmdcheck"
-version = "1.0.4"
+version = "1.1.0"
 description = "Todo-markdown applet and editor"
 authors = ["Lenik <tmdcheck@bodz.net>"]
 edition = "2021"
@@ -15,6 +15,7 @@ crate-type = ["rlib"]
 tauri-build = { version = "=2.6.3", features = [] }
 
 [dependencies]
+tmd-core = { path = "../crates/tmd-core" }
 # Pin 2.11.6: later 2.12+ raises MSRV past Debian trixie's rustc 1.85.
 # Cargo.lock also pins tauri-runtime 2.11.3 / wry 0.55.1 / tao 0.35.3.
 tauri = { version = "=2.11.6", features = ["tray-icon"] }

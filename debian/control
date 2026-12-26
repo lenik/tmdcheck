@@ -30,6 +30,8 @@ Depends:
  libwebkit2gtk-4.1-0,
  libgtk-3-0,
  libayatana-appindicator3-1
+Suggests:
+ libmate-panel-applet-4-1
 Description: Todo-markdown applet and daily Markdown editor
  tmdcheck renders Markdown with GitHub-style task lists and lets you
  click a checkbox to toggle `- [ ]` / `- [x]` in the file. It is also a

@@ -103,7 +103,7 @@ pub fn is_checked_mark(mark: u8) -> bool {
     matches!(parse_mark(mark), Some(TaskMark::Done | TaskMark::Closed | TaskMark::Canceled))
 }
 
-pub(crate) fn fence_opener(line: &str) -> Option<(u8, usize)> {
+pub fn fence_opener(line: &str) -> Option<(u8, usize)> {
     let trimmed = line.trim_start_matches([' ', '\t']);
     let indent = line.len() - trimmed.len();
     if indent > 3 {
@@ -128,7 +128,7 @@ pub(crate) fn fence_opener(line: &str) -> Option<(u8, usize)> {
     }
 }
 
-pub(crate) fn fence_closer(line: &str, ch: u8, n: usize) -> bool {
+pub fn fence_closer(line: &str, ch: u8, n: usize) -> bool {
     let trimmed = line.trim_start_matches([' ', '\t']);
     let indent = line.len() - trimmed.len();
     if indent > 3 {
@@ -143,6 +143,47 @@ pub(crate) fn fence_closer(line: &str, ch: u8, n: usize) -> bool {
         && bytes[i..]
             .iter()
             .all(|b| *b == b' ' || *b == b'\t' || *b == b'\r')
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FenceLine {
+    Outside,
+    Open,
+    Inside,
+    Close,
+}
+
+/// Fence tracking for task views and exports. Like the frontend document AST,
+/// this accepts fences indented inside nested lists.
+#[derive(Default)]
+pub struct FenceTracker {
+    open: Option<(u8, usize)>,
+}
+
+impl FenceTracker {
+    pub fn step(&mut self, line: &str) -> FenceLine {
+        let trimmed = line.trim_start();
+        if let Some((ch, n)) = self.open {
+            let bytes = trimmed.as_bytes();
+            let count = bytes.iter().take_while(|&&b| b == ch).count();
+            if count >= n && trimmed[count..].trim().is_empty() {
+                self.open = None;
+                return FenceLine::Close;
+            }
+            return FenceLine::Inside;
+        }
+        let bytes = trimmed.as_bytes();
+        if let Some(&ch) = bytes.first() {
+            if ch == b'`' || ch == b'~' {
+                let count = bytes.iter().take_while(|&&b| b == ch).count();
+                if count >= 3 {
+                    self.open = Some((ch, count));
+                    return FenceLine::Open;
+                }
+            }
+        }
+        FenceLine::Outside
+    }
 }
 
 /// True when `line_idx` (0-based) sits inside a fenced code block.
@@ -168,7 +209,7 @@ pub fn line_in_fence(lines: &[&str], line_idx: usize) -> bool {
     false
 }
 
-pub(crate) fn split_keep_ends(text: &str) -> Vec<&str> {
+pub fn split_keep_ends(text: &str) -> Vec<&str> {
     if text.is_empty() {
         return vec![""];
     }
@@ -187,7 +228,7 @@ pub(crate) fn split_keep_ends(text: &str) -> Vec<&str> {
     out
 }
 
-pub(crate) fn line_body(line: &str) -> &str {
+pub fn line_body(line: &str) -> &str {
     line.strip_suffix('\n')
         .map(|s| s.strip_suffix('\r').unwrap_or(s))
         .unwrap_or(line)

@@ -1,0 +1,109 @@
+<!-- tmd: mode=preview; sidebar=outline; outline_numbering=true -->
+
+# SDK TMD
+
+L'SDK TMD consente ad altri programmi di leggere, interrogare, modificare e visualizzare documenti TMD senza avviare TMDCheck. L'SDK Rust si trova in `crates/tmd-core`, mentre l'SDK TypeScript è il pacchetto `@tmd/core` in `packages/tmd-core`.
+
+## Documento di esempio
+
+- [ ] Ship release @alex #release [ priority:: 1 ] ^ship
+- [ ] Write documentation #release ^docs
+- [x] Review requirements ^review
+
+## TypeScript
+
+```ts
+import { apply, parse, query, renderHtml, serialize } from "@tmd/core";
+
+const source = "- [ ] Ship release @alex #release [ priority:: 1 ] ^ship\n";
+const doc = parse(source);
+
+const tasks = query(doc, { state: "open", tag: "release", priority: 1 });
+for (const task of tasks) {
+  console.log(task.line, task.text);
+}
+
+if (tasks.length > 0) {
+  apply(doc, { op: "set-state", target: tasks[0].ref, state: "done" });
+}
+
+const output = serialize(doc);
+const html = renderHtml(doc, "Today");
+```
+
+Per creare un pacchetto JavaScript autonomo con dichiarazioni dei tipi, installa le dipendenze dell'interfaccia ed esegui `node packages/tmd-core/build.mjs` dalla radice del repository. Il risultato si trova in `packages/tmd-core/dist`.
+
+## Rust
+
+Aggiungi il crate al tuo `Cargo.toml`, adattando il percorso alla tua copia locale del repository:
+
+```toml
+[dependencies]
+tmd-core = { path = "../tmdcheck/crates/tmd-core" }
+```
+
+```rust
+use tmd_core::{apply, fs, parse, query, serialize, Edit, Query, TaskRef, TaskState};
+
+fn main() -> Result<(), String> {
+    let mut doc = parse("- [ ] Ship release #release ^ship\n");
+    let tasks = query(&doc, &Query::new().state(TaskState::Open).tag("release"));
+    let targets: Vec<TaskRef> = tasks.iter().map(|t| t.reference.clone()).collect();
+    for target in targets {
+        apply(&mut doc, Edit::SetState { target, state: TaskState::Done })?;
+    }
+    println!("{}", serialize(&doc));
+
+    // Read and atomically update an existing file.
+    fs::update_file("today.tmd", |doc| {
+        apply(doc, Edit::Toggle { target: TaskRef::id("ship") })
+    })?;
+    Ok(())
+}
+```
+
+## Interrogare le attività
+
+`parse` restituisce un documento con `blocks` e `tasks`. Ogni attività contiene il numero di riga, lo stato, il testo, i tag, gli assegnatari, la priorità, la scadenza e le informazioni sul ciclo di vita. La numerazione delle righe inizia da 1. Le attività all'interno di blocchi di codice delimitati vengono ignorate.
+
+| Filtro | TypeScript | Rust |
+| --- | --- | --- |
+| Stato | `state: "open"` | `.state(TaskState::Open)` |
+| Tag | `tag: "release"` | `.tag("release")` |
+| Priorità (1–5) | `priority: 1` | `.priority(1)` |
+| Assegnatario | `assignee: "alex"` | `.assignee("alex")` |
+| Testo da cercare | `search: "ship"` | `.search("ship")` |
+
+I diversi filtri vengono combinati con l'operatore AND. Un'attività deve avere tutti i tag richiesti. La ricerca non distingue tra maiuscole e minuscole.
+
+## Modificare le attività
+
+Usa il riferimento di un'attività per identificarla. Un riferimento è un ID esplicito oppure un numero di riga. È preferibile usare ID espliciti, perché l'inserimento o l'eliminazione di righe modifica i numeri di riga.
+
+```ts
+apply(doc, [
+  { op: "set-state", target: { id: "ship" }, state: "done" },
+  { op: "toggle", target: { id: "docs" } },
+  { op: "insert-before", line: 0, text: "- [ ] Announce release\n" },
+]);
+```
+
+- `set-state` imposta lo stato su `open`, `done`, `closed` o `canceled`.
+- `toggle` passa dallo stato aperto a quello completato e viceversa.
+- `cycle` passa allo stato successivo.
+- `delete` rimuove un'attività e le sue sottoattività.
+- `insert-before` inserisce testo prima di una riga; la riga `0` aggiunge il testo alla fine del documento.
+
+In Rust, usa `apply_all` per più modifiche. Ogni modifica di un gruppo viene applicata al risultato delle modifiche precedenti. Se una modifica non riesce, l'intero gruppo viene scartato.
+
+La serializzazione conserva il testo non modificato, gli spazi e i fine riga. Le modifiche in memoria cambiano solo l'oggetto documento; salva il testo serializzato per scriverlo su disco oppure usa le funzioni di Rust per i file.
+
+## Riga di comando
+
+```bash
+tmd query ./notes --state open --tag release --priority 1 --json
+tmd set today.tmd --id ship --state done
+tmd set today.tmd --line 2 --state closed
+```
+
+`tmd query` accetta un file o una directory. `tmd set` aggiorna direttamente un file esistente.

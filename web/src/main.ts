@@ -11,10 +11,10 @@ import type { DocumentDto } from "./types";
 import { paintTabs } from "./components/tabs";
 import { hideMenu } from "./components/context-menu";
 import { hidePick, insertPick, paintPick } from "./components/grid-picker";
-import { paintStatus } from "./preview-ui";
+import { commitDesignEdit, paintStatus } from "./preview-ui";
 import { applyLocaleSetting, applyTheme, hideLocaleMenu, hideLookMenu, persistTheme, refreshDemos } from "./components/theme-locale";
 import { hideAppMenu, isSubmenuAct, paintMenubar } from "./components/menubar";
-import { applyChrome, applyDoc, applyWindowChrome } from "./doc";
+import { applyChrome, applyDoc, applyWindowChrome, flushContentSync, syncConflictBanner } from "./doc";
 import { applySettings } from "./settings";
 import { asMode } from "./scroll-sync";
 import { mountShell } from "./shell";
@@ -24,6 +24,7 @@ import { wireDialog } from "./wire-dialog";
 import { wireFontPrefs } from "./font-prefs";
 import { wireImmersiveAsrEvents } from "./speech";
 import { wireKeys } from "./wire-keys";
+import { initLayouts, wireLayouts } from "./layouts";
 import { wirePreview } from "./wire-preview";
 import { showAlert, wireAlert } from "./alert";
 import { wireColorDialog } from "./color-dialog";
@@ -91,6 +92,7 @@ void listen("confirm-quit", () => {
 wireShortcutCapture();
 wireFontPrefs();
 wireKeys();
+wireLayouts();
 wireImmersiveAsrEvents();
 
 paintMenubar();
@@ -124,10 +126,30 @@ rt.banner.addEventListener("click", (event) => {
   }
   const act = btn.getAttribute("data-act");
   if (act === "keep") {
-    rt.banner.classList.remove("show");
+    const tabId = rt.doc.tab_id;
+    const conflictVersion = rt.doc.conflict_version ?? null;
+    if (rt.designMode && rt.designTimer) commitDesignEdit();
+    void flushContentSync()
+      .then(() => invoke<DocumentDto>("keep_local_document", { tabId, conflictVersion }))
+      .then((next) => {
+        if (rt.doc.tab_id !== next.tab_id) return;
+        rt.doc.conflict = next.conflict;
+        rt.doc.conflict_version = next.conflict_version;
+        if (rt.doc.content === next.content) {
+          rt.doc.dirty = next.dirty;
+        }
+        syncConflictBanner();
+        paintTabs();
+        paintStatus();
+      })
+      .catch((err) => showAlert(String(err)));
     return;
   }
   if (act === "reload") {
+    if (rt.designTimer) {
+      window.clearTimeout(rt.designTimer);
+      rt.designTimer = 0;
+    }
     void invoke<DocumentDto>("reload_from_disk")
       .then((next) => {
         rt.banner.classList.remove("show");
@@ -197,6 +219,7 @@ void Promise.all([
     applyWindowChrome(next.window);
     applyChrome();
     applyDoc(next, true);
+    void initLayouts();
     if (asMode(next.mode) !== "source") {
       rt.previewEl.parentElement?.focus();
     }

@@ -56,5 +56,13 @@
   "proxy_url": "",
   "proxy_pac_url": "",
   "proxy_rule": "global",
-  "icloud_accounts": []
+  "icloud_accounts": [],
+  "layouts": {
+    "notes": {
+      "base": "desktop",
+      "geometry": "400x500",
+      "placement": "br",
+      "shortcut": "Ctrl+Alt+Shift+9"
+    }
+  }
 }

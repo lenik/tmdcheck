@@ -4,3 +4,5 @@ tar-ignore = web/dist
 tar-ignore = src-tauri/target
 tar-ignore = src-tauri/gen
 tar-ignore = .git
+tar-ignore = crates/tmd-core/target
+tar-ignore = packages/tmd-core/dist

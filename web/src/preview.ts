@@ -1,3 +1,4 @@
+import { createFenceTracker } from "./doc-ast";
 import MarkdownIt from "markdown-it";
 import type Token from "markdown-it/lib/token.mjs";
 import { icons } from "./icons";
@@ -1184,21 +1185,28 @@ const md = new MarkdownIt({
   .use(blockClassPlugin)
   .use(blockPriorityPlugin);
 
+md.core.ruler.push("tmd_design_source_markers", (state) => {
+  if (!state.env?.designSourceMarkers) return;
+  const tokens: Token[] = [];
+  for (const token of state.tokens) {
+    if (token.level === 0 && token.nesting !== -1 && token.map) {
+      const marker = new state.Token("html_block", "", 0);
+      marker.content = `<!--tmd-design-source:${token.map[0]}:${token.map[1]}-->\n`;
+      tokens.push(marker);
+    }
+    tokens.push(token);
+  }
+  state.tokens = tokens;
+});
+
 function normalizeOrderedSublists(source: string): string {
   const lines = source.split("\n");
   const stack: { rawIndent: number; targetIndent: number; markerWidth: number }[] = [];
-  let inFence: string | null = null;
+  const trackFence = createFenceTracker();
   let changed = false;
   for (let i = 0; i < lines.length; i += 1) {
     const line = lines[i];
-    const fence = line.match(/^\s*(`{3,}|~{3,})/);
-    if (fence) {
-      const ch = fence[1][0];
-      if (!inFence) inFence = ch;
-      else if (inFence === ch) inFence = null;
-      continue;
-    }
-    if (inFence) continue;
+    if (trackFence(line) !== "outside") continue;
     if (!line.trim()) {
       continue;
     }
@@ -1236,20 +1244,14 @@ function normalizeOrderedSublists(source: string): string {
   return changed ? lines.join("\n") : source;
 }
 
-function stripHtmlComments(source: string): string {
+export function stripHtmlComments(source: string): string {
   if (!source.includes("<!--")) return source;
   const lines = source.split("\n");
-  let inFence = false;
+  const trackFence = createFenceTracker();
   let inComment = false;
   const out: string[] = [];
   for (const line of lines) {
-    const trimmed = line.trimStart();
-    if (!inComment && (trimmed.startsWith("```") || trimmed.startsWith("~~~"))) {
-      inFence = !inFence;
-      out.push(line);
-      continue;
-    }
-    if (inFence) {
+    if (!inComment && trackFence(line) !== "outside") {
       out.push(line);
       continue;
     }
@@ -1422,7 +1424,10 @@ function inlineMarkdown(node: Node): string {
     return `$${node.dataset.tex ?? inner}$`;
   }
   if (node.tagName === "CODE") {
-    return `\`${inner}\``;
+    const longest = Math.max(0, ...(inner.match(/`+/g) ?? []).map((run) => run.length));
+    const fence = "`".repeat(longest + 1);
+    const pad = inner.startsWith("`") || inner.endsWith("`") ? " " : "";
+    return `${fence}${pad}${inner}${pad}${fence}`;
   }
   if (node.tagName === "A") {
     if (node.classList.contains("wiki-link")) {
@@ -1493,7 +1498,9 @@ function blockMarkdown(node: Node, indent = "", prefs: PreviewRenderPrefs = {}):
     const langMatch = codeEl?.className.match(/\blanguage-([^\s]+)/);
     const lang = langMatch ? langMatch[1] : "";
     const code = node.textContent ?? "";
-    return `${indent}\`\`\`${lang}\n${code.replace(/\n$/, "")}\n${indent}\`\`\`\n\n`;
+    const longest = Math.max(0, ...(code.match(/`+/g) ?? []).map((run) => run.length));
+    const fence = "`".repeat(Math.max(3, longest + 1));
+    return `${indent}${fence}${lang}\n${code.replace(/\n$/, "")}\n${indent}${fence}\n\n`;
   }
   if (tag === "BLOCKQUOTE") {
     const inner = [...node.childNodes].map((child) => blockMarkdown(child, "", prefs)).join("").trimEnd();
@@ -1567,13 +1574,96 @@ function blockMarkdown(node: Node, indent = "", prefs: PreviewRenderPrefs = {}):
     }
     const width = Math.max(...rows.map((row) => row.length), 1);
     const line = (cells: string[]) => `| ${Array.from({ length: width }, (_, i) => cells[i] ?? "").join(" | ")} |`;
-    const sep = `| ${Array.from({ length: width }, () => "---").join(" | ")} |`;
+    const tableRows = [...node.querySelectorAll("tr")];
+    const sep = `| ${Array.from({ length: width }, (_, i) => {
+      for (const row of tableRows) {
+        const cell = row.children[i];
+        if (!(cell instanceof HTMLElement)) continue;
+        const align = (cell.style.textAlign || cell.getAttribute("align") || "").toLowerCase();
+        if (align === "center") return ":---:";
+        if (align === "right") return "---:";
+        if (align === "left") return ":---";
+      }
+      return "---";
+    }).join(" | ")} |`;
     return `${[line(rows[0]), sep, ...rows.slice(1).map(line)].join("\n")}\n\n`;
   }
   if (tag === "AUDIO" || tag === "VIDEO" || tag === "IMG") {
     return `${inlineMarkdown(node)}\n\n`;
   }
   return [...node.childNodes].map((child) => blockMarkdown(child, indent, prefs)).join("");
+}
+
+export type DesignSourceBlock = {
+  startLine: number; // zero-based inclusive
+  endLine: number; // zero-based exclusive
+  markdown: string;
+  node: HTMLElement | null;
+};
+
+export function serializeDesignNode(node: Node, prefs: PreviewRenderPrefs = {}): string {
+  if (
+    node instanceof HTMLElement &&
+    node.classList.contains("empty") &&
+    node.parentElement?.children.length === 1
+  ) {
+    return "";
+  }
+  const mdText = blockMarkdown(node, "", prefs);
+  // Keep the existing normalization for ordinary blocks, while retaining
+  // whitespace inside code blocks.
+  const isCode =
+    node instanceof HTMLElement &&
+    (node.tagName === "PRE" || node.querySelector("pre") !== null);
+  const normalized = isCode ? mdText : mdText.replace(/\n{3,}/g, "\n\n");
+  return normalized.replace(/^(?:\r?\n)+/, "").replace(/(?:\r?\n)+$/, "");
+}
+
+/** Render a detached baseline whose top-level blocks retain their source ranges. */
+export function renderDesignBaseline(
+  source: string,
+  ext: boolean,
+  prefs: PreviewRenderPrefs = {},
+): DesignSourceBlock[] {
+  if (!source.trim()) return [];
+  md.set({ breaks: Boolean(prefs.preserveWhitespace) });
+  const env = { ext, prefs, _eqNum: 0, designSourceMarkers: true };
+  const tokens = md.parse(stripHtmlComments(normalizeOrderedSublists(source)), env);
+  const box = document.createElement("div");
+  box.innerHTML = md.renderer.render(tokens, md.options, env);
+  decoratePreviewMedia(box);
+
+  const result: DesignSourceBlock[] = [];
+  let nodes: Node[] = [];
+  let start = 0;
+  let end = 0;
+  const flush = () => {
+    const parts = nodes.map((n) => serializeDesignNode(n, prefs)).filter(Boolean);
+    if (parts.length) {
+      const elements = nodes.filter((n): n is HTMLElement => n instanceof HTMLElement);
+      result.push({
+        startLine: start,
+        endLine: end,
+        markdown: parts.join("\n\n"),
+        node: elements.length === 1 ? elements[0] : null,
+      });
+    }
+    nodes = [];
+  };
+  for (const node of box.childNodes) {
+    if (node.nodeType === Node.COMMENT_NODE) {
+      const marker = /^tmd-design-source:(\d+):(\d+)$/.exec(node.textContent ?? "");
+      if (marker) {
+        flush();
+        start = Number(marker[1]);
+        end = Number(marker[2]);
+        continue;
+      }
+    }
+    nodes.push(node);
+  }
+  flush();
+  return result;
 }
 
 export function previewToMarkdown(root: HTMLElement | DocumentFragment, prefs: PreviewRenderPrefs = {}): string {

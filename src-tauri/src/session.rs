@@ -154,6 +154,8 @@ pub(crate) struct DocumentDto {
     pub(crate) path: Option<String>,
     pub(crate) content: String,
     pub(crate) dirty: bool,
+    pub(crate) conflict: bool,
+    pub(crate) conflict_version: Option<String>,
     pub(crate) can_revert: bool,
     pub(crate) save_count: u32,
     pub(crate) user_save_count: u32,
@@ -186,6 +188,96 @@ pub(crate) struct DiskEvent {
     pub(crate) path: String,
     pub(crate) content: Option<String>,
     pub(crate) conflict: bool,
+    pub(crate) conflict_version: Option<String>,
+}
+
+impl DiskConflict {
+    pub(crate) fn token(&self) -> String {
+        match self {
+            DiskConflict::Changed(fp) => fp.to_string(),
+            DiskConflict::Unavailable => "unavailable".into(),
+        }
+    }
+}
+
+impl Tab {
+    fn conflict_event(&self, path: &Path) -> DiskEvent {
+        DiskEvent {
+            tab_id: self.id,
+            path: path.display().to_string(),
+            content: None,
+            conflict: self.conflict.is_some(),
+            conflict_version: self.conflict.as_ref().map(DiskConflict::token),
+        }
+    }
+
+    /// Check the actual file immediately before writing. Returns true if writing is safe.
+    pub(crate) fn check_before_save(&mut self) -> (bool, Option<DiskEvent>) {
+        let Some(path) = self.path.clone() else {
+            return (true, None);
+        };
+        let version = disk_version(&path);
+        let unchanged = matches!(&version, Ok(DiskVersion::Content(fp)) if *fp == self.disk_fp);
+        if self.conflict.is_none() && unchanged {
+            return (true, None);
+        }
+
+        // The external file returned to the baseline, so there is no longer a conflict.
+        if unchanged {
+            self.conflict = None;
+            return (true, Some(self.conflict_event(&path)));
+        }
+
+        // Both sides independently reached the same content.
+        if let Ok(DiskVersion::Content(fp)) = &version {
+            if *fp == content_fingerprint(&self.content) {
+                self.disk_fp = *fp;
+                let had_conflict = self.conflict.take().is_some();
+                return (true, if had_conflict { Some(self.conflict_event(&path)) } else { None });
+            }
+        }
+
+        let next = conflict_from(&version);
+        let notify = self.conflict.as_ref() != Some(&next);
+        self.conflict = Some(next);
+        self.dirty = true;
+        (false, if notify { Some(self.conflict_event(&path)) } else { None })
+    }
+}
+
+/// The external version observed when a conflicting change was detected.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) enum DiskConflict {
+    Changed(u64),
+    Unavailable,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum DiskVersion {
+    Content(u64),
+    Missing,
+}
+
+fn disk_version(path: &Path) -> Result<DiskVersion, String> {
+    if !crate::volume::is_virtual_path(path) {
+        return match fs::read_to_string(path) {
+            Ok(text) => Ok(DiskVersion::Content(content_fingerprint(&text))),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(DiskVersion::Missing),
+            Err(e) => Err(format!("{}: {e}", path.display())),
+        };
+    }
+    match read_text(path) {
+        Ok(text) => Ok(DiskVersion::Content(content_fingerprint(&text))),
+        Err(_) if !crate::volume::exists(&path.to_string_lossy()) => Ok(DiskVersion::Missing),
+        Err(e) => Err(e),
+    }
+}
+
+fn conflict_from(version: &Result<DiskVersion, String>) -> DiskConflict {
+    match version {
+        Ok(DiskVersion::Content(fp)) => DiskConflict::Changed(*fp),
+        _ => DiskConflict::Unavailable,
+    }
 }
 
 pub(crate) struct Tab {
@@ -199,6 +291,7 @@ pub(crate) struct Tab {
     pub(crate) auto_save_count: u32,
     pub(crate) tmp_save_count: u32,
     pub(crate) disk_fp: u64,
+    pub(crate) conflict: Option<DiskConflict>,
     pub(crate) watch: Option<FileWatch>,
     pub(crate) undo_history: Vec<String>,
     pub(crate) view_overrides: std::collections::HashMap<String, crate::filestate::TaskViewSettingsPatch>,
@@ -289,6 +382,8 @@ impl Session {
             path: tab.path.as_ref().map(|p| p.display().to_string()),
             content: tab.content.clone(),
             dirty: tab.is_dirty(),
+            conflict: tab.conflict.is_some(),
+            conflict_version: tab.conflict.as_ref().map(DiskConflict::token),
             can_revert: tab.content != tab.loaded_content,
             save_count: tab.user_save_count.saturating_add(tab.auto_save_count),
             user_save_count: tab.user_save_count,
@@ -488,6 +583,11 @@ impl AppState {
             .expect("session")
             .dto(&cfg, &self.window, tabs_enabled);
         dto.fragment = self.initial_fragment.lock().expect("fragment").take();
+        if let Some((_, layout)) = crate::layout::active() {
+            dto.window.borderless = !layout.decorations;
+            dto.window.opacity = layout.opacity;
+            dto.window.topmost = matches!(layout.window_level.as_str(), "above" | "popup");
+        }
         dto
     }
 }
@@ -514,45 +614,91 @@ pub(crate) fn attach_watch(app: &AppHandle, tab: &mut Tab) {
     }
 }
 
+fn inspect_disk_change(tab: &mut Tab) -> Option<DiskEvent> {
+    let path = tab.path.clone()?;
+    if crate::volume::is_virtual_path(&path) {
+        return None;
+    }
+    let read = fs::read_to_string(&path);
+    let text = match read {
+        Ok(text) => text,
+        Err(_) => {
+            if tab.dirty || tab.conflict.is_some() {
+                if tab.conflict != Some(DiskConflict::Unavailable) {
+                    tab.conflict = Some(DiskConflict::Unavailable);
+                    tab.dirty = true;
+                    return Some(tab.conflict_event(&path));
+                }
+            }
+            return None;
+        }
+    };
+    let fp = content_fingerprint(&text);
+    if tab.conflict.is_some() {
+        if fp == tab.disk_fp {
+            tab.conflict = None;
+            return Some(tab.conflict_event(&path));
+        }
+        if text == tab.content {
+            tab.disk_fp = fp;
+            tab.conflict = None;
+            tab.dirty = false;
+            crate::drafts::remove_tab_draft(tab.id);
+            return Some(DiskEvent {
+                tab_id: tab.id,
+                path: path.display().to_string(),
+                content: Some(text),
+                conflict: false,
+                conflict_version: None,
+            });
+        }
+        let next = DiskConflict::Changed(fp);
+        if tab.conflict.as_ref() == Some(&next) {
+            return None;
+        }
+        tab.conflict = Some(next);
+        return Some(tab.conflict_event(&path));
+    }
+    if fp == tab.disk_fp {
+        return None;
+    }
+    if tab.dirty {
+        if text == tab.content {
+            tab.disk_fp = fp;
+            tab.dirty = false;
+            crate::drafts::remove_tab_draft(tab.id);
+            return Some(DiskEvent {
+                tab_id: tab.id,
+                path: path.display().to_string(),
+                content: Some(text),
+                conflict: false,
+                conflict_version: None,
+            });
+        }
+        tab.conflict = Some(DiskConflict::Changed(fp));
+        return Some(tab.conflict_event(&path));
+    }
+    tab.content = text.clone();
+    tab.disk_fp = fp;
+    tab.dirty = false;
+    Some(DiskEvent {
+        tab_id: tab.id,
+        path: path.display().to_string(),
+        content: Some(text),
+        conflict: false,
+        conflict_version: None,
+    })
+}
+
 pub(crate) fn on_disk_change(app: &AppHandle) {
     let state = app.state::<AppState>();
     let mut session = state.session.lock().expect("session");
-    let mut events = Vec::new();
-    for tab in session.tabs.iter_mut() {
-        let Some(path) = tab.path.clone() else {
-            continue;
-        };
-        if crate::volume::is_virtual_path(&path) {
-            continue;
-        }
-        let Ok(text) = read_text(&path) else {
-            continue;
-        };
-        let fp = content_fingerprint(&text);
-        if fp == tab.disk_fp {
-            continue;
-        }
-        if tab.dirty {
-            tab.disk_fp = fp;
-            events.push(DiskEvent {
-                tab_id: tab.id,
-                path: path.display().to_string(),
-                content: None,
-                conflict: true,
-            });
-            continue;
-        }
-        tab.content = text.clone();
-        tab.disk_fp = fp;
-        tab.dirty = false;
-        events.push(DiskEvent {
-            tab_id: tab.id,
-            path: path.display().to_string(),
-            content: Some(text),
-            conflict: false,
-        });
-    }
+    let events: Vec<DiskEvent> = session.tabs.iter_mut().filter_map(inspect_disk_change).collect();
     drop(session);
+    emit_disk_events(app, events);
+}
+
+pub(crate) fn emit_disk_events(app: &AppHandle, events: Vec<DiskEvent>) {
     for payload in events {
         let _ = app.emit("disk-changed", payload);
     }
@@ -585,6 +731,7 @@ pub(crate) fn load_tab(id: u64, path: PathBuf) -> Result<Tab, String> {
         path: Some(path),
         title_override: None,
         disk_fp: content_fingerprint(&content),
+        conflict: None,
         content: content.clone(),
         loaded_content: content,
         dirty: false,
@@ -638,21 +785,87 @@ pub(crate) fn apply_line_ending(content: &str, ending: &str) -> String {
     }
 }
 
-pub(crate) fn write_active(state: &AppState, path: &Path, content: &str) -> Result<(), String> {
+pub(crate) fn write_active(
+    app: &AppHandle,
+    state: &AppState,
+    path: &Path,
+    content: &str,
+    save_as: bool,
+) -> Result<(), String> {
     let ending = state.config.lock().expect("config").line_ending.clone();
     let out = apply_line_ending(content, &ending);
-    atomic_write(path, &out)?;
     let mut session = state.session.lock().expect("session");
     let tab = session.tab_mut();
+    let same_file = tab.path.as_deref().is_some_and(|current| {
+        current == path
+            || (!crate::volume::is_virtual_path(current)
+                && !crate::volume::is_virtual_path(path)
+                && match (fs::canonicalize(current), fs::canonicalize(path)) {
+                    (Ok(a), Ok(b)) => a == b,
+                    _ => false,
+                })
+    });
+    let mut events = Vec::new();
+    if same_file && (!save_as || tab.conflict.is_some()) {
+        let (safe, event) = tab.check_before_save();
+        events.extend(event);
+        if !safe {
+            drop(session);
+            emit_disk_events(app, events);
+            return Err(tr("File changed on disk. Reload or keep editing."));
+        }
+    }
+    let result = atomic_write(path, &out);
+    if let Err(e) = result {
+        drop(session);
+        emit_disk_events(app, events);
+        return Err(e);
+    }
     tab.path = Some(path.to_path_buf());
-    tab.content = content.to_string();
+    if tab.content == content {
+        tab.dirty = false;
+        crate::drafts::remove_tab_draft(tab.id);
+    }
     tab.loaded_content = content.to_string();
-    tab.dirty = false;
     tab.user_save_count = tab.user_save_count.saturating_add(1);
     tab.disk_fp = content_fingerprint(&out);
+    tab.conflict = None;
     tab.undo_history.clear();
-    crate::drafts::remove_tab_draft(tab.id);
+    drop(session);
+    emit_disk_events(app, events);
     Ok(())
+}
+
+#[derive(Debug, PartialEq, Eq)]
+enum AutosaveResult {
+    Saved,
+    Skipped,
+}
+
+fn autosave_tab(
+    tab: &mut Tab,
+    ending: &str,
+    events: &mut Vec<DiskEvent>,
+) -> Result<AutosaveResult, String> {
+    if !tab.dirty {
+        return Ok(AutosaveResult::Skipped);
+    }
+    let Some(path) = tab.path.clone() else {
+        return Ok(AutosaveResult::Skipped);
+    };
+    let (safe, event) = tab.check_before_save();
+    events.extend(event);
+    if !safe {
+        return Ok(AutosaveResult::Skipped);
+    }
+    let out = apply_line_ending(&tab.content, ending);
+    atomic_write(&path, &out)?;
+    tab.dirty = false;
+    crate::drafts::remove_tab_draft(tab.id);
+    tab.auto_save_count = tab.auto_save_count.saturating_add(1);
+    tab.disk_fp = content_fingerprint(&out);
+    tab.conflict = None;
+    Ok(AutosaveResult::Saved)
 }
 
 pub(crate) fn flush_autosave(app: &AppHandle, state: &AppState) -> Result<bool, String> {
@@ -663,44 +876,98 @@ pub(crate) fn flush_autosave(app: &AppHandle, state: &AppState) -> Result<bool, 
     if !autosave {
         return Ok(false);
     }
-    let pending: Vec<(u64, PathBuf, String)> = {
+    let pending: Vec<u64> = {
         let session = state.session.lock().expect("session");
         session
             .tabs
             .iter()
-            .filter_map(|tab| {
-                if tab.dirty {
-                    tab.path
-                        .clone()
-                        .map(|path| (tab.id, path, tab.content.clone()))
-                } else {
-                    None
-                }
-            })
+            .filter(|tab| tab.dirty && tab.path.is_some())
+            .map(|tab| tab.id)
             .collect()
     };
     if pending.is_empty() {
         return Ok(false);
     }
     let mut saved_any = false;
-    for (id, path, content) in pending {
-        let out = apply_line_ending(&content, &ending);
-        atomic_write(&path, &out)?;
+    let mut first_error = None;
+    for id in pending {
+        let mut events = Vec::new();
         let mut session = state.session.lock().expect("session");
+        let mut saved_path = None;
         if let Some(tab) = session.tabs.iter_mut().find(|t| t.id == id) {
-            if tab.content == content {
-                tab.dirty = false;
-                crate::drafts::remove_tab_draft(tab.id);
+            match autosave_tab(tab, &ending, &mut events) {
+                Ok(AutosaveResult::Saved) => {
+                    attach_watch(app, tab);
+                    saved_any = true;
+                    saved_path = tab.path.clone();
+                }
+                Ok(AutosaveResult::Skipped) => {}
+                Err(e) => {
+                    if first_error.is_none() {
+                        first_error = Some(e);
+                    }
+                }
             }
-            tab.auto_save_count = tab.auto_save_count.saturating_add(1);
-            tab.disk_fp = content_fingerprint(&out);
-            attach_watch(app, tab);
-            saved_any = true;
         }
         drop(session);
-        remember_path(state, &path);
+        emit_disk_events(app, events);
+        if let Some(path) = saved_path {
+            remember_path(state, &path);
+        }
     }
-    Ok(saved_any)
+    match first_error {
+        Some(e) => Err(e),
+        None => Ok(saved_any),
+    }
+}
+
+/// Explicitly retain the local document. Only accept the external version
+/// that the user was shown.
+pub(crate) fn keep_local_version(
+    tab: &mut Tab,
+    expected: Option<&str>,
+    ending: &str,
+) -> Result<Option<DiskEvent>, String> {
+    let Some(path) = tab.path.clone() else {
+        tab.conflict = None;
+        return Ok(None);
+    };
+    if tab.conflict.is_none() {
+        return Ok(None);
+    }
+    let version = disk_version(&path);
+    let current = conflict_from(&version);
+    let shown = tab.conflict.as_ref().map(DiskConflict::token);
+    if matches!(&version, Ok(DiskVersion::Content(fp)) if *fp == tab.disk_fp) {
+        tab.conflict = None;
+        tab.dirty = true;
+        return Ok(None);
+    }
+    if tab.conflict.as_ref() != Some(&current)
+        || expected.is_some_and(|e| Some(e) != shown.as_deref())
+    {
+        tab.conflict = Some(current);
+        return Ok(Some(tab.conflict_event(&path)));
+    }
+    match version {
+        Ok(DiskVersion::Content(fp)) => tab.disk_fp = fp,
+        Ok(DiskVersion::Missing) => {
+            // Recreate a deleted file only after the user explicitly keeps
+            // the local version.
+            let out = apply_line_ending(&tab.content, ending);
+            atomic_write(&path, &out)?;
+            tab.disk_fp = content_fingerprint(&out);
+            tab.conflict = None;
+            tab.dirty = false;
+            tab.user_save_count = tab.user_save_count.saturating_add(1);
+            crate::drafts::remove_tab_draft(tab.id);
+            return Ok(None);
+        }
+        Err(e) => return Err(e),
+    }
+    tab.conflict = None;
+    tab.dirty = true;
+    Ok(None)
 }
 
 pub(crate) fn doc_parts(doc: Option<&Path>) -> (String, String, String) {
@@ -912,3 +1179,112 @@ pub(crate) fn mime_for(path: &Path) -> &'static str {
     }
 }
 
+
+#[cfg(test)]
+mod conflict_tests {
+    use super::*;
+
+    struct Fixture {
+        dir: PathBuf,
+        path: PathBuf,
+        tab: Tab,
+    }
+
+    impl Fixture {
+        fn new() -> Self {
+            use std::sync::atomic::{AtomicU64, Ordering};
+            static NEXT: AtomicU64 = AtomicU64::new(1);
+            let n = NEXT.fetch_add(1, Ordering::Relaxed);
+            let dir = std::env::temp_dir().join(format!(
+                "tmdcheck-conflict-{}-{}-{}",
+                std::process::id(),
+                SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos(),
+                n
+            ));
+            fs::create_dir_all(&dir).unwrap();
+            let path = dir.join("test.tmd");
+            fs::write(&path, "A\n").unwrap();
+            let mut tab = load_tab(1_000_000 + n, path.clone()).unwrap();
+            tab.content = "B\n".into();
+            tab.dirty = true;
+            Self { dir, path, tab }
+        }
+    }
+
+    impl Drop for Fixture {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.dir);
+        }
+    }
+
+    #[test]
+    fn autosave_blocks_detected_conflicts_until_resolved() {
+        let mut f = Fixture::new();
+        fs::write(&f.path, "C\n").unwrap();
+        let event = inspect_disk_change(&mut f.tab).unwrap();
+        assert!(event.conflict);
+        assert_eq!(f.tab.disk_fp, content_fingerprint("A\n"));
+
+        let mut events = Vec::new();
+        for _ in 0..2 {
+            assert_eq!(autosave_tab(&mut f.tab, "lf", &mut events).unwrap(), AutosaveResult::Skipped);
+        }
+        assert_eq!(read_text(&f.path).unwrap(), "C\n");
+        assert!(f.tab.dirty);
+
+        let shown = f.tab.conflict.as_ref().unwrap().token();
+        fs::write(&f.path, "D\n").unwrap();
+        let changed = keep_local_version(&mut f.tab, Some(&shown), "lf").unwrap();
+        assert!(changed.unwrap().conflict);
+        assert_eq!(read_text(&f.path).unwrap(), "D\n");
+
+        let shown = f.tab.conflict.as_ref().unwrap().token();
+        assert!(keep_local_version(&mut f.tab, Some(&shown), "lf").unwrap().is_none());
+        assert_eq!(autosave_tab(&mut f.tab, "lf", &mut events).unwrap(), AutosaveResult::Saved);
+        assert_eq!(read_text(&f.path).unwrap(), "B\n");
+        assert!(!f.tab.dirty);
+    }
+
+    #[test]
+    fn autosave_checks_disk_before_watcher_runs() {
+        let mut f = Fixture::new();
+        fs::write(&f.path, "C\n").unwrap();
+        let mut events = Vec::new();
+        assert_eq!(autosave_tab(&mut f.tab, "lf", &mut events).unwrap(), AutosaveResult::Skipped);
+        assert_eq!(events.len(), 1);
+        assert!(events[0].conflict);
+        assert_eq!(read_text(&f.path).unwrap(), "C\n");
+
+        fs::write(&f.path, "A\n").unwrap();
+        let event = inspect_disk_change(&mut f.tab).unwrap();
+        assert!(!event.conflict);
+        assert!(f.tab.conflict.is_none());
+        assert_eq!(autosave_tab(&mut f.tab, "lf", &mut events).unwrap(), AutosaveResult::Saved);
+        assert_eq!(read_text(&f.path).unwrap(), "B\n");
+    }
+
+    #[test]
+    fn autosave_does_not_recreate_externally_deleted_file() {
+        let mut f = Fixture::new();
+        fs::remove_file(&f.path).unwrap();
+        let mut events = Vec::new();
+        assert_eq!(autosave_tab(&mut f.tab, "lf", &mut events).unwrap(), AutosaveResult::Skipped);
+        assert!(!f.path.exists());
+        assert_eq!(f.tab.conflict, Some(DiskConflict::Unavailable));
+
+        keep_local_version(&mut f.tab, Some("unavailable"), "lf").unwrap();
+        assert_eq!(read_text(&f.path).unwrap(), "B\n");
+        assert!(f.tab.conflict.is_none());
+    }
+
+    #[test]
+    fn clean_tab_reloads_external_changes() {
+        let mut f = Fixture::new();
+        f.tab.content = "A\n".into();
+        f.tab.dirty = false;
+        fs::write(&f.path, "C\n").unwrap();
+        let event = inspect_disk_change(&mut f.tab).unwrap();
+        assert!(!event.conflict);
+        assert_eq!(f.tab.content, "C\n");
+    }
+}

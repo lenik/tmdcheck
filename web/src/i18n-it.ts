@@ -643,6 +643,7 @@ export const it: Partial<Messages> = {
   demoPrintSample: "Esempio di stampa",
   demoRoadmap: "Roadmap",
   demoSchedules: "Pianificazioni",
+  demoSdk: "Guida all’SDK",
   guidedTour: "Tour guidato",
   tourSkip: "Salta",
   tourPrev: "Indietro",

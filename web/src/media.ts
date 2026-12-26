@@ -1,3 +1,4 @@
+import { createFenceTracker } from "./doc-ast";
 import { parseCssModifierBody } from "./task-syntax";
 
 export type MediaSize = { w: number | null; h: number | null };
@@ -402,21 +403,14 @@ function replaceImageInRange(
   targetOccurrence: number | null,
   transform: (parsed: ParsedImg) => string,
 ): boolean {
-  let inFence: string | null = null;
+  const trackFence = createFenceTracker();
   let seen = 0;
   let replaced = false;
 
   for (let i = 0; i < lines.length; i += 1) {
     const lineNo = i + 1;
     const line = lines[i];
-    const fence = line.match(/^\s*(`{3,}|~{3,})/);
-    if (fence) {
-      const ch = fence[1][0];
-      if (!inFence) inFence = ch;
-      else if (inFence === ch) inFence = null;
-      continue;
-    }
-    if (inFence) continue;
+    if (trackFence(line) !== "outside") continue;
     if (lineNo < fromLine || lineNo > toLine) continue;
 
     IMG_TOKEN_RE.lastIndex = 0;

@@ -25,7 +25,7 @@ import { localeInfo } from "./i18n";
 import { icons } from "./icons";
 import { showMediaMenu, toggleRecord } from "./media-ui";
 import { paintCrumbs, paintNav, userOutlineNumbering } from "./nav";
-import { applyZoom, paintDesign, paintMode, paintPreview, paintStatus, toggleDesignMode, toggleTypewriterMode } from "./preview-ui";
+import { applyZoom, commitDesignEdit, paintDesign, paintMode, paintPreview, paintStatus, toggleDesignMode, toggleTypewriterMode } from "./preview-ui";
 import { printDoc } from "./print";
 import { openShareModal } from "./share";
 import {
@@ -46,6 +46,7 @@ import { rt, type HistoryEntry } from "./state";
 import { fitToolbar } from "./toolbar-fit";
 import type { DocumentDto, Mode } from "./types";
 import { resolveSourceFontFamily, sourceFontFallbacksOf } from "./util/style";
+import { layoutState } from "./layout-state";
 
 export function applyChrome(): void {
   const tip = (sel: string, text: string) => {
@@ -579,7 +580,8 @@ export function applyDoc(
       rt.navOutlineNumbering = userOutlineNumbering();
     }
     const fm = next.settings.file_mode;
-    if (fm && fm !== next.mode) {
+    // An active layout controls the view; otherwise restore the file's view.
+    if (!layoutState.current?.profile && fm && fm !== next.mode) {
       next = { ...next, mode: fm };
       void invoke<DocumentDto>("set_mode", { mode: fm }).catch(() => {});
     }
@@ -643,6 +645,7 @@ export function applyDoc(
   }
 
   rt.doc = { ...next, mode: asMode(next.mode) };
+  syncConflictBanner();
   if (replaceEditor) {
     rt.applyingRemote = true;
     setEditorDoc(rt.editor, rt.doc.content, switched || shouldResetHistory, false);
@@ -696,15 +699,22 @@ export function applyDoc(
   }
   applyZoom();
   applyChrome();
+  const layoutTitle = document.querySelector<HTMLElement>("#layout-bar .layout-title");
+  if (layoutTitle && rt.doc.path) {
+    layoutTitle.textContent = rt.doc.path.split(/[\\/]/).pop() || rt.doc.path;
+    layoutTitle.title = rt.doc.path;
+  }
 }
 
 export function applyWindowChrome(win: DocumentDto["window"]): void {
-  document.documentElement.style.setProperty("--win-opacity", String(win.opacity));
-  const borderless = rt.doc.settings.borderless !== false;
-  const showMenu = Boolean(rt.doc.settings.show_menubar);
-  const showBar = rt.doc.settings.show_toolbar !== false;
-  const showCrumbs = Boolean(rt.doc.settings.show_crumbs);
-  rt.titlebar.hidden = !borderless;
+  const layout = layoutState.current?.profile;
+  const compactLayout = Boolean(layout && layout.windowLevel !== "normal");
+  document.documentElement.style.setProperty("--win-opacity", String(layout ? layout.opacity : win.opacity));
+  const borderless = layout ? !layout.decorations : rt.doc.settings.borderless !== false;
+  const showMenu = layout ? layout.menubar : Boolean(rt.doc.settings.show_menubar);
+  const showBar = layout ? layout.toolbar : rt.doc.settings.show_toolbar !== false;
+  const showCrumbs = !compactLayout && Boolean(rt.doc.settings.show_crumbs);
+  rt.titlebar.hidden = !borderless || compactLayout;
   rt.menubar.hidden = !showMenu;
   const topbar = document.querySelector<HTMLElement>("#topbar");
   if (topbar) {
@@ -752,6 +762,12 @@ let contentSyncTimer = 0;
 let pendingContentSync: { value: string; seq: number } | null = null;
 let contentSyncPromise: Promise<void> | null = null;
 
+export function syncConflictBanner(): void {
+  if (rt.banner) {
+    rt.banner.classList.toggle("show", Boolean(rt.doc.conflict));
+  }
+}
+
 export function cancelPendingContentSync(): void {
   if (contentSyncTimer) {
     window.clearTimeout(contentSyncTimer);
@@ -771,6 +787,7 @@ export function enqueueContentSync(value: string, seq: number): Promise<void> {
       const next = await invoke<DocumentDto>("update_content", { content: value });
       if (seq === rt.editSeq) {
         rt.doc = { ...next, mode: asMode(next.mode) };
+        syncConflictBanner();
         paintTabs();
         paintStatus();
       }
@@ -809,6 +826,7 @@ export async function flushContentSync(): Promise<void> {
 
 export async function onSave(): Promise<void> {
   try {
+    if (rt.designMode && rt.designTimer) commitDesignEdit();
     await flushContentSync();
     applyDoc(await invoke<DocumentDto>("save_document"), false);
   } catch (err) {

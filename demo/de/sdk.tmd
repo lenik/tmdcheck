@@ -1,0 +1,109 @@
+<!-- tmd: mode=preview; sidebar=outline; outline_numbering=true -->
+
+# TMD SDK
+
+Mit dem TMD SDK können andere Programme TMD-Dokumente lesen, abfragen, bearbeiten und rendern, ohne TMDCheck zu starten. Das Rust SDK befindet sich in `crates/tmd-core`, und das TypeScript SDK ist das Paket `@tmd/core` in `packages/tmd-core`.
+
+## Beispieldokument
+
+- [ ] Ship release @alex #release [ priority:: 1 ] ^ship
+- [ ] Write documentation #release ^docs
+- [x] Review requirements ^review
+
+## TypeScript
+
+```ts
+import { apply, parse, query, renderHtml, serialize } from "@tmd/core";
+
+const source = "- [ ] Ship release @alex #release [ priority:: 1 ] ^ship\n";
+const doc = parse(source);
+
+const tasks = query(doc, { state: "open", tag: "release", priority: 1 });
+for (const task of tasks) {
+  console.log(task.line, task.text);
+}
+
+if (tasks.length > 0) {
+  apply(doc, { op: "set-state", target: tasks[0].ref, state: "done" });
+}
+
+const output = serialize(doc);
+const html = renderHtml(doc, "Today");
+```
+
+Um ein eigenständiges JavaScript-Paket mit Typdeklarationen zu erstellen, installieren Sie die Frontend-Abhängigkeiten und führen Sie im Stammverzeichnis des Repositorys `node packages/tmd-core/build.mjs` aus. Das Ergebnis befindet sich in `packages/tmd-core/dist`.
+
+## Rust
+
+Fügen Sie die Crate zu Ihrer `Cargo.toml` hinzu und passen Sie den Pfad an Ihre lokale Kopie des Repositorys an:
+
+```toml
+[dependencies]
+tmd-core = { path = "../tmdcheck/crates/tmd-core" }
+```
+
+```rust
+use tmd_core::{apply, fs, parse, query, serialize, Edit, Query, TaskRef, TaskState};
+
+fn main() -> Result<(), String> {
+    let mut doc = parse("- [ ] Ship release #release ^ship\n");
+    let tasks = query(&doc, &Query::new().state(TaskState::Open).tag("release"));
+    let targets: Vec<TaskRef> = tasks.iter().map(|t| t.reference.clone()).collect();
+    for target in targets {
+        apply(&mut doc, Edit::SetState { target, state: TaskState::Done })?;
+    }
+    println!("{}", serialize(&doc));
+
+    // Read and atomically update an existing file.
+    fs::update_file("today.tmd", |doc| {
+        apply(doc, Edit::Toggle { target: TaskRef::id("ship") })
+    })?;
+    Ok(())
+}
+```
+
+## Aufgaben abfragen
+
+`parse` gibt ein Dokument mit `blocks` und `tasks` zurück. Jede Aufgabe enthält ihre Zeilennummer, ihren Status, ihren Text, ihre Tags, ihre zuständigen Personen, ihre Priorität, ihr Fälligkeitsdatum und Informationen zu ihrem Lebenszyklus. Zeilennummern beginnen bei 1. Aufgaben in umzäunten Codeblöcken werden ignoriert.
+
+| Filter | TypeScript | Rust |
+| --- | --- | --- |
+| Status | `state: "open"` | `.state(TaskState::Open)` |
+| Tag | `tag: "release"` | `.tag("release")` |
+| Priorität (1–5) | `priority: 1` | `.priority(1)` |
+| Zuständige Person | `assignee: "alex"` | `.assignee("alex")` |
+| Suchtext | `search: "ship"` | `.search("ship")` |
+
+Verschiedene Filter werden mit UND verknüpft. Eine Aufgabe muss alle angegebenen Tags enthalten. Bei der Suche wird die Groß- und Kleinschreibung ignoriert.
+
+## Aufgaben bearbeiten
+
+Identifizieren Sie eine Aufgabe anhand ihrer Referenz. Eine Referenz ist entweder eine explizite ID oder eine Zeilennummer. Verwenden Sie vorzugsweise explizite IDs, da sich Zeilennummern beim Einfügen oder Löschen von Zeilen ändern.
+
+```ts
+apply(doc, [
+  { op: "set-state", target: { id: "ship" }, state: "done" },
+  { op: "toggle", target: { id: "docs" } },
+  { op: "insert-before", line: 0, text: "- [ ] Announce release\n" },
+]);
+```
+
+- `set-state` setzt den Status auf `open`, `done`, `closed` oder `canceled`.
+- `toggle` wechselt zwischen offen und erledigt.
+- `cycle` wechselt zum nächsten Status.
+- `delete` entfernt eine Aufgabe und ihre untergeordneten Aufgaben.
+- `insert-before` fügt Text vor einer Zeile ein; bei Zeile `0` wird der Text an das Dokument angehängt.
+
+Verwenden Sie in Rust `apply_all` für mehrere Bearbeitungen. Jede Bearbeitung eines Stapels wird auf das Ergebnis der vorherigen Bearbeitungen angewendet. Schlägt eine Bearbeitung fehl, wird der gesamte Stapel verworfen.
+
+Die Serialisierung erhält unveränderten Text, Leerraum und Zeilenenden. Bearbeitungen im Arbeitsspeicher ändern nur das Dokumentobjekt; speichern Sie den serialisierten Text, um ihn auf den Datenträger zu schreiben, oder verwenden Sie die Dateifunktionen von Rust.
+
+## Befehlszeile
+
+```bash
+tmd query ./notes --state open --tag release --priority 1 --json
+tmd set today.tmd --id ship --state done
+tmd set today.tmd --line 2 --state closed
+```
+
+`tmd query` akzeptiert eine Datei oder ein Verzeichnis. `tmd set` aktualisiert eine vorhandene Datei direkt.

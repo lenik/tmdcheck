@@ -52,12 +52,9 @@ Inserted images render in the preview. An image or video can name a size, as in
 *![photo](shot.png "320x180")* or a *width* and *height* on the video tag.
 Design can drag a handle to resize that image or video. Run does not select
 preview text. Right-click a table cell to insert or delete a row or column.
-A task may end with a time or range, shown on the right: *..17:30*,
-*..2026-12-20 17:30*, *12:45..17:30*, or *2026-12-20 12:45..17:30*.
-Today's date is omitted. The current time marks the item urgent, due, or
-planned, and those styles are in Settings. *{private}* marks a private task.
-The Task menu toggles *Show hidden* and *Show closed*, both on by default,
-with *Ctrl+Alt+H* and *Ctrl+Alt+C*. *Ctrl+Alt+P* toggles the private flag.
+A task may end with schedule fields, shown on the right (see Task syntax below).
+The current time marks the item urgent, due, or
+planned, and those styles are in Settings.
 Split keeps the source and the preview on the same line,
 and the current line stays in step between the two panes in Run and Design.
 A breadcrumb above the file pane and the document starts at the project
@@ -112,7 +109,33 @@ exists, otherwise it starts with an empty buffer.
 If the file changes on disk and the buffer is clean, the window reloads.
 If the buffer has unsaved edits, *tmdcheck* asks before reloading.
 
+== Task syntax
+
+Write task lines in the order `task text {.class} {key=val} [ key:{empty}: value ] ^id`. Inline assignees and tags belong to the task text. CSS modifiers follow the task text, separated by whitespace, then metadata fields, and finally an optional block ID. Braces and fields in the middle of the task text remain literal text.
+
+----
+- [ ] Task @work #release [ priority:: 1 ]
+- [ ] Task [ due:: 2026-12-30 17:30 ]
+- [ ] Task #release {.highlight #launch} {color=#0a66c2} [ priority:: 2 ] ^launch-task
+----
+
+`@work` and `#release` in the task text specify an assignee and a task tag. The equivalent fields are `[ assignee:{empty}: work ]` and `[ tags:{empty}: release, docs ]`.
+
+Set priority with `[ priority:{empty}: 1 ]` through `[ priority:{empty}: 5 ]`. Record estimated and spent time with `[ est:{empty}: 30m ]` and `[ spent:{empty}: 25m ]`.
+
+Schedules use start and due fields, such as `[ started:{empty}: 2026-12-30 09:00 ]` and `[ due:{empty}: 2026-12-30 17:30 ]`. Each value may be a date, a time, or both. The schedule appears on the right; today's date is omitted. Recurring tasks use `[ repeat:{empty}: every mon,wed 09:00 ]` or, for a time range, `[ repeat:{empty}: every wed,fri 10:00 .. 12:30 ]`.
+
+CSS modifiers control presentation. `{.highlight}` applies a CSS class, `{#launch}` sets a CSS ID, and `{color=#0a66c2}` applies a style. Unlike the task tag `#release`, the CSS ID inside braces is used only for styling. CSS modifiers can also be attached directly to images, as in `![Diagram](image.png){width=320 height=180}`.
+
+`{.private}` marks a private task. Encrypted private tasks store their content in `[ enc:{empty}: ... ]`. The Task menu toggles *Show hidden* and *Show closed*, both on by default, with *Ctrl+Alt+H* and *Ctrl+Alt+C*. *Ctrl+Alt+P* toggles the private flag.
+
 == Options
+
+*--layout NAME*::
+  Start with a layout: *editor*, *applet*, *desktop*, *panel*, *compiz*, or a saved layout.
+
+*--panel*::
+  Start minimized to the desktop panel applet (Linux).
 
 *--preview*::
   Start in preview mode.
@@ -153,6 +176,14 @@ If the buffer has unsaved edits, *tmdcheck* asks before reloading.
   Audio file used for speech input instead of the microphone. A relative
   path is resolved from the working directory.
 
+== Layouts and desktop panel
+
+Switch layouts with *Ctrl+Alt+Shift+1* through *Ctrl+Alt+Shift+5*, in the order editor, applet, desktop, panel, and compiz. *Ctrl+Alt+Shift+L* selects the next layout. *Ctrl+Alt+Shift+M* minimizes the window to the panel. Save named layouts and assign shortcuts with *View → Layouts → Manage Layouts…*. Each layout remembers its own position and size. The Compiz layout sets the window role to *tmdcheck-widget* for the Widget Layer plugin.
+
+On Linux, *tmdcheck-panel --indicator* shows pending tasks in the system tray or as an AppIndicator. *--compact* shows a small floating counter, and *--dump* [_FILE_] prints a JSON summary. On MATE, add *TMDCheck* from the panel's *Add to Panel…* menu.
+
+*tmd query* _FILE_ filters tasks by *--state*, *--tag*, *--priority*, and *--search*; *--json* prints JSON. *tmd set* _FILE_ changes a task selected by *--line* or *--id* to the state given by *--state*. Both commands run without a display.
+
 == Files
 
 *$datadir/doc/tmdcheck/changelog*::
@@ -165,6 +196,7 @@ If the buffer has unsaved edits, *tmdcheck* asks before reloading.
   and the last window position and size for each monitor,
   item state styles, and print settings.
   Falls back to *$HOME/.config/tmdcheck/state.json*.
+Saved layouts are stored in the *layouts* object of this file.
 
 == Exit status
 

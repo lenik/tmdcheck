@@ -1,3 +1,4 @@
+import { fencedLineMask } from "./doc-ast";
 import { invoke } from "@tauri-apps/api/core";
 import { showAlert } from "./alert";
 import { actionLines } from "./edit-actions";
@@ -29,11 +30,13 @@ function summarizeDoc(): {
 } {
   const title = docTitle();
   const lines = rt.doc.content.split("\n");
+  const fenced = fencedLineMask(lines);
   let total = 0;
   let done = 0;
   let open = 0;
   const topTasks: { mark: string; text: string }[] = [];
   for (let i = 0; i < lines.length; i += 1) {
+    if (fenced[i]) continue;
     const mk = markOnLine(rt.doc.content, i + 1);
     if (!mk) continue;
     total += 1;

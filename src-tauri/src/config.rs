@@ -487,6 +487,12 @@ pub struct AppConfig {
     pub recent_files: Vec<String>,
     #[serde(default)]
     pub monitor_geom: BTreeMap<String, WindowGeom>,
+    #[serde(default, deserialize_with = "crate::layout::deserialize_layouts")]
+    pub layouts: BTreeMap<String, crate::layout::Layout>,
+    #[serde(default)]
+    pub layout_geom: BTreeMap<String, WindowGeom>,
+    #[serde(default)]
+    pub active_layout: Option<String>,
     // Source view settings
     #[serde(default = "default_source_tab_size")]
     pub source_tab_size: u8,
@@ -972,6 +978,9 @@ impl Default for AppConfig {
             vad_silence_ms: default_vad_silence_ms(),
             recent_files: Vec::new(),
             monitor_geom: BTreeMap::new(),
+            layouts: BTreeMap::new(),
+            layout_geom: BTreeMap::new(),
+            active_layout: None,
             source_tab_size: default_source_tab_size(),
             source_indent_size: default_source_indent_size(),
             source_tab_as_spaces: true,

@@ -88,7 +88,33 @@ altrimenti parte con un buffer vuoto.
 Se il file cambia su disco e il buffer è pulito, la finestra lo ricarica.
 Se il buffer ha modifiche non salvate, *tmdcheck* chiede prima di ricaricare.
 
+== Sintassi delle attività
+
+Le righe delle attività seguono l’ordine `task text {.class} {key=val} [ key:{empty}: value ] ^id`. I responsabili e le etichette scritti direttamente nel testo fanno parte del testo dell’attività. Dopo il testo vengono i modificatori CSS, separati da uno spazio, quindi i campi dei metadati e infine un identificatore di blocco facoltativo. Le parentesi graffe e i campi nel mezzo del testo dell’attività restano testo letterale.
+
+----
+- [ ] Task @work #release [ priority:: 1 ]
+- [ ] Task [ due:: 2026-12-30 17:30 ]
+- [ ] Task #release {.highlight #launch} {color=#0a66c2} [ priority:: 2 ] ^launch-task
+----
+
+Nel testo dell’attività, `@work` e `#release` indicano rispettivamente un responsabile e un’etichetta dell’attività. I campi equivalenti sono `[ assignee:{empty}: work ]` e `[ tags:{empty}: release, docs ]`.
+
+La priorità si imposta da `[ priority:{empty}: 1 ]` a `[ priority:{empty}: 5 ]`. Il tempo stimato e quello impiegato si registrano con `[ est:{empty}: 30m ]` e `[ spent:{empty}: 25m ]`.
+
+La pianificazione usa campi per l’inizio e la scadenza, come `[ started:{empty}: 2026-12-30 09:00 ]` e `[ due:{empty}: 2026-12-30 17:30 ]`. Ogni valore può essere una data, un’ora o entrambe. La pianificazione appare a destra; la data odierna viene omessa. Le attività ricorrenti usano `[ repeat:{empty}: every mon,wed 09:00 ]` oppure, per un intervallo orario, `[ repeat:{empty}: every wed,fri 10:00 .. 12:30 ]`.
+
+I modificatori CSS controllano la presentazione. `{.highlight}` applica una classe CSS, `{#launch}` imposta un identificatore CSS e `{color=#0a66c2}` applica uno stile. L’etichetta dell’attività `#release` serve a classificarla, mentre l’identificatore CSS tra parentesi graffe serve solo allo stile. I modificatori CSS possono anche essere aggiunti direttamente alle immagini, come in `![Diagram](image.png){width=320 height=180}`.
+
+`{.private}` contrassegna un’attività privata. Le attività private cifrate memorizzano il contenuto in `[ enc:{empty}: ... ]`. Il menu Attività attiva o disattiva *Mostra nascosti* e *Mostra chiusi*, entrambi attivi per impostazione predefinita, con *Ctrl+Alt+H* e *Ctrl+Alt+C*. *Ctrl+Alt+P* attiva o disattiva il contrassegno di privacy.
+
 == Opzioni
+
+*--layout NAME*::
+  Avvia con un layout: *editor*, *applet*, *desktop*, *panel*, *compiz* oppure un layout salvato.
+
+*--panel*::
+  Avvia ridotto nell'applet del pannello del desktop (Linux).
 
 *--preview*::
   Avvia in modalità anteprima.
@@ -124,6 +150,14 @@ Se il buffer ha modifiche non salvate, *tmdcheck* chiede prima di ricaricare.
   File audio usato per l’input vocale al posto del microfono. Un percorso
   relativo è risolto dalla directory di lavoro.
 
+== Layout e pannello del desktop
+
+Cambia layout con *Ctrl+Alt+Shift+1* fino a *Ctrl+Alt+Shift+5*, nell'ordine editor, applet, desktop, pannello e Compiz. *Ctrl+Alt+Shift+L* seleziona il layout successivo. *Ctrl+Alt+Shift+M* riduce la finestra nel pannello. Salva layout con un nome e assegna scorciatoie da *View → Layouts → Manage Layouts…*. Ogni layout ricorda la propria posizione e dimensione. Il layout Compiz imposta il ruolo della finestra su *tmdcheck-widget* per il plugin Widget Layer.
+
+Su Linux, *tmdcheck-panel --indicator* mostra le attività in sospeso nell'area di notifica o come AppIndicator. *--compact* mostra un piccolo contatore mobile e *--dump* [_FILE_] stampa un riepilogo JSON. In MATE, aggiungi *TMDCheck* dal menu *Aggiungi al pannello…* del pannello.
+
+*tmd query* _FILE_ filtra le attività in base a *--state*, *--tag*, *--priority* e *--search*; *--json* stampa JSON. *tmd set* _FILE_ imposta l'attività selezionata con *--line* o *--id* sullo stato indicato da *--state*. Entrambi i comandi funzionano senza un ambiente grafico.
+
 == File
 
 *$datadir/doc/tmdcheck/changelog*::
@@ -135,6 +169,7 @@ Se il buffer ha modifiche non salvate, *tmdcheck* chiede prima di ricaricare.
   salvataggio automatico, schede, rientro, nascondi chiusi, cartella media,
   margine del documento, lingua, tema, stili di stato e impostazioni di stampa.
   In mancanza, *$HOME/.config/tmdcheck/state.json*.
+I layout salvati si trovano nell'oggetto *layouts* di questo file.
 
 == Stato di uscita
 

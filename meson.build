@@ -1,5 +1,6 @@
 project(
     'tmdcheck',
+    'c',
     version: run_command(
         'sh',
         '-c', '''
@@ -100,6 +101,10 @@ if host_machine.system() != 'windows'
         pointing_to: 'tmdcheck',
         install_dir: datadir / 'bash-completion' / 'completions',
     )
+endif
+
+if host_machine.system() == 'linux'
+    subdir('panel')
 endif
 
 install_data(
@@ -224,7 +229,7 @@ test(
             BUILD_ROOT="@1@"
             . "@2@/scripts/tauri-build-env.sh"
             tmdcheck_prepare_build_env
-            exec cargo test --offline --locked --manifest-path "@0@" --target-dir "$TMDCHECK_CARGO_TARGET"
+            exec cargo test --offline --locked --manifest-path "@0@" --target-dir "$TMDCHECK_CARGO_TARGET" -p tmdcheck -p tmd-core
         '''.format(
             meson.project_source_root() / 'src-tauri' / 'Cargo.toml',
             meson.project_build_root(),
@@ -251,7 +256,10 @@ if node.found()
                     tests/outline-edit.test.ts \
                     tests/vpath.test.ts \
                     tests/lifecycle.test.ts \
-                    tests/history-header.test.ts
+                    tests/history-header.test.ts \
+                    tests/syntax-conformance.test.ts \
+                    tests/design-source.test.ts \
+                    tests/tmd-core.test.ts
             '''.format(meson.project_source_root()),
         ],
         timeout: 120,

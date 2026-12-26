@@ -48,7 +48,9 @@ fi
 BUILD_STAMP_FILE="$TMDCHECK_CACHE_DIR/.tmdcheck-build.${PROFILE}.stamp"
 
 WEB_HASH=$(hash_paths "$WEB" index.html package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.json vite.config.ts src)
+WEB_HASH="${WEB_HASH}:$(hash_paths "$SOURCE_ROOT" packages/tmd-core/package.json packages/tmd-core/src)"
 TAURI_HASH=$(hash_paths "$TAURI" Cargo.toml Cargo.lock build.rs tauri.conf.json capabilities icons src)
+TAURI_HASH="${TAURI_HASH}:$(hash_paths "$SOURCE_ROOT" crates/tmd-core/Cargo.toml crates/tmd-core/src)"
 VERSION_HASH=$(hash_paths "$SOURCE_ROOT" VERSION)
 FLAGS_HASH=$(tmdcheck_flags_hash)
 ALL_HASH="${PROFILE}:${WEB_HASH}:${TAURI_HASH}:${VERSION_HASH}:${FLAGS_HASH}"

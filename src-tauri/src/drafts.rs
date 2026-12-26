@@ -425,6 +425,7 @@ pub(crate) fn recover_crash_drafts(
             tab.content = item.content.clone();
             tab.loaded_content = loaded_content;
             tab.dirty = true;
+            tab.conflict = None;
             tab.disk_fp = disk_fp;
             tab.undo_history = item.undo_history;
             tab.id
@@ -442,6 +443,7 @@ pub(crate) fn recover_crash_drafts(
                 auto_save_count: 0,
                 tmp_save_count: 0,
                 disk_fp,
+                conflict: None,
                 watch: None,
                 undo_history: item.undo_history,
                 view_overrides: std::collections::HashMap::new(),
@@ -497,7 +499,12 @@ pub(crate) async fn revert_document(
     app: AppHandle,
     state: tauri::State<'_, AppState>,
 ) -> Result<DocumentDto, String> {
-    let (path, loaded, had_autosave) = {
+    let (autosave, ending) = {
+        let cfg = state.config.lock().expect("config");
+        (cfg.autosave, cfg.line_ending.clone())
+    };
+    let mut events = Vec::new();
+    {
         let mut session = state.session.lock().expect("session");
         let tab = session.tab_mut();
         let loaded = tab.loaded_content.clone();
@@ -505,23 +512,27 @@ pub(crate) async fn revert_document(
         tab.content = loaded.clone();
         tab.dirty = false;
         tab.undo_history.clear();
-        tab.disk_fp = content_fingerprint(&loaded);
-        remove_tab_draft(tab.id);
-        (tab.path.clone(), loaded, had_autosave)
-    };
-    if let Some(p) = path {
-        let (autosave, ending) = {
-            let cfg = state.config.lock().expect("config");
-            (cfg.autosave, cfg.line_ending.clone())
-        };
-        if autosave || had_autosave {
-            let out = apply_line_ending(&loaded, &ending);
-            if atomic_write(&p, &out).is_ok() {
-                let mut session = state.session.lock().expect("session");
-                session.tab_mut().disk_fp = content_fingerprint(&out);
+
+        if let Some(p) = tab.path.clone() {
+            let (safe, event) = tab.check_before_save();
+            events.extend(event);
+            if safe {
+                tab.disk_fp = content_fingerprint(&loaded);
+                if autosave || had_autosave {
+                    let out = apply_line_ending(&loaded, &ending);
+                    if atomic_write(&p, &out).is_ok() {
+                        tab.disk_fp = content_fingerprint(&out);
+                    }
+                }
             }
+        } else {
+            tab.disk_fp = content_fingerprint(&loaded);
+        }
+        if !tab.dirty {
+            remove_tab_draft(tab.id);
         }
     }
+    crate::session::emit_disk_events(&app, events);
     let _ = app.emit("document-replaced", ());
     Ok(state.snapshot())
 }

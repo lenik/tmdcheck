@@ -16,6 +16,10 @@ pub(crate) fn usage() {
 With no FILE, reopen the last document or start empty.\n")
     );
     println!();
+    print!("      --layout NAME  ");
+    println!("{}", tr("start with a layout: editor, applet, desktop, panel, compiz, or a saved layout"));
+    print!("      --panel        ");
+    println!("{}", tr("start minimized to the desktop panel applet"));
     print!("      --preview      ");
     println!("{}", tr("start in preview mode"));
     print!("      --geom W[xH]   ");
@@ -83,6 +87,9 @@ pub(crate) fn version() {
 
 #[derive(Clone)]
 pub(crate) struct Cli {
+    pub(crate) layout: Option<String>,
+    pub(crate) panel: bool,
+    pub(crate) opacity_set: bool,
     pub(crate) file: Option<PathBuf>,
     pub(crate) preview: bool,
     pub(crate) geom: Option<(f64, Option<f64>)>,
@@ -229,6 +236,9 @@ pub(crate) fn parse_cli(argv: &[String]) -> Result<Option<Cli>, i32> {
     let mut today = false;
     let mut project_dir = None;
     let mut fragment = None;
+    let mut layout = None;
+    let mut panel = false;
+    let mut opacity_set = false;
     let argv0 = argv.first().map(String::as_str).unwrap_or("tmdcheck");
     let mut i = 1;
     while i < argv.len() {
@@ -247,6 +257,18 @@ pub(crate) fn parse_cli(argv: &[String]) -> Result<Option<Cli>, i32> {
                 return Ok(None);
             }
             "--preview" => preview = true,
+            "--panel" => panel = true,
+            "--layout" => match take_value(argv, &mut i, inline, "--layout") {
+                Ok(v) if !v.trim().is_empty() => layout = Some(v.trim().to_string()),
+                Ok(_) => {
+                    eprintln!("{argv0}: --layout needs a value");
+                    return Err(1);
+                }
+                Err(e) => {
+                    eprintln!("{argv0}: {e}");
+                    return Err(1);
+                }
+            },
             "--borderless" => borderless = true,
             "-T" | "--topmost" => topmost = true,
             "-t" | "--today" => today = true,
@@ -284,7 +306,10 @@ pub(crate) fn parse_cli(argv: &[String]) -> Result<Option<Cli>, i32> {
             },
             "--opacity" => match take_value(argv, &mut i, inline, "--opacity").and_then(parse_opacity)
             {
-                Ok(v) => opacity = v,
+                Ok(v) => {
+                    opacity = v;
+                    opacity_set = true;
+                }
                 Err(e) => {
                     eprintln!("{argv0}: {e}");
                     return Err(1);
@@ -322,6 +347,9 @@ pub(crate) fn parse_cli(argv: &[String]) -> Result<Option<Cli>, i32> {
         file = Some(today_path);
     }
     Ok(Some(Cli {
+        layout,
+        panel,
+        opacity_set,
         file,
         preview,
         geom,
@@ -340,7 +368,12 @@ pub(crate) fn show_main(app: &AppHandle) {
     if let Some(win) = app.get_webview_window("main") {
         let _ = win.show();
         let _ = win.unminimize();
-        let _ = win.set_focus();
+        let focus = crate::layout::active()
+            .map(|(_, layout)| layout.focus_on_show)
+            .unwrap_or(true);
+        if focus {
+            let _ = win.set_focus();
+        }
     }
 }
 

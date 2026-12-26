@@ -530,6 +530,7 @@ export const zh_TW: Messages = {
   demoPrintSample: "列印樣本",
   demoRoadmap: "路線圖",
   demoSchedules: "日程安排",
+  demoSdk: "SDK 指南",
   guidedTour: "功能導覽",
   tourSkip: "跳過",
   tourPrev: "上一步",

@@ -1141,6 +1141,15 @@ pub(crate) fn hide_window(app: AppHandle, state: tauri::State<'_, crate::session
     let keep = state.config.lock().expect("config").keep_running;
     if keep {
         hide_main(&app);
+    } else if state
+        .session
+        .lock()
+        .expect("session")
+        .tabs
+        .iter()
+        .any(|t| t.conflict.is_some())
+    {
+        let _ = tauri::Emitter::emit(&app, "confirm-quit", ());
     } else {
         app.exit(0);
     }

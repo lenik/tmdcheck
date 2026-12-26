@@ -1,3 +1,4 @@
+import { createFenceTracker } from "./doc-ast";
 import { invoke } from "@tauri-apps/api/core";
 import { parseScheduleFromFields, scheduleBounds, scheduleKind } from "./schedule";
 import { parseTaskSuffix } from "./task-syntax";
@@ -35,16 +36,11 @@ export function scanDueReminders(jumpToLine: (line: number) => void): void {
   const lines = rt.doc.content.split("\n");
   const now = new Date();
   const docKey = rt.doc.path || `tab:${rt.doc.tab_id}`;
-  let inFence = false;
+  const trackFence = createFenceTracker();
 
   for (let i = 0; i < lines.length; i += 1) {
     const raw = lines[i];
-    const trimmed = raw.trimStart();
-    if (trimmed.startsWith("```") || trimmed.startsWith("~~~")) {
-      inFence = !inFence;
-      continue;
-    }
-    if (inFence) continue;
+    if (trackFence(raw) !== "outside") continue;
     const m = raw.match(TASK_LINE_RE);
     if (!m) continue;
     const suffix = parseTaskSuffix(m[1]);

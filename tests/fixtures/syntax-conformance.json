@@ -1,0 +1,190 @@
+{
+  "now": "2026-12-26T17:52:00",
+  "fences": [
+    {
+      "name": "nested shorter backticks",
+      "source": "````md\n```\n- [ ] example only\n````\n- [ ] real task\n",
+      "tasks": [
+        "real task"
+      ]
+    },
+    {
+      "name": "nested tildes",
+      "source": "~~~~\n~~~\n- [ ] hidden\n~~~~\n- [ ] real\n",
+      "tasks": [
+        "real"
+      ]
+    },
+    {
+      "name": "different fence characters",
+      "source": "```\n~~~\n- [ ] hidden\n```\n- [ ] real\n~~~\n```\n- [ ] hidden two\n~~~\n- [x] done\n",
+      "tasks": [
+        "real",
+        "done"
+      ]
+    },
+    {
+      "name": "closing fence with info stays inside",
+      "source": "```js\n``` still code\n- [ ] hidden\n`````   \n- [ ] real\n",
+      "tasks": [
+        "real"
+      ]
+    },
+    {
+      "name": "unclosed fence",
+      "source": "- [ ] before\n~~~\n- [ ] hidden\n```\n- [ ] also hidden\n",
+      "tasks": [
+        "before"
+      ]
+    },
+    {
+      "name": "crlf and indented fences",
+      "source": "  ````md\r\n  ```\r\n  - [ ] hidden\r\n  ````\r\n- [ ] real\r\n",
+      "tasks": [
+        "real"
+      ]
+    },
+    {
+      "name": "nested list fence",
+      "source": "- Parent\n    ````\n    ```\n    - [ ] hidden\n    ````\n- [ ] real\n",
+      "tasks": [
+        "real"
+      ]
+    },
+    {
+      "name": "ordinary fences and empty document",
+      "source": "- [ ] first\n```\n- [ ] hidden\n```\n~~~\n- [ ] hidden two\n~~~\n- [ ] last\n",
+      "tasks": [
+        "first",
+        "last"
+      ]
+    },
+    {
+      "name": "empty",
+      "source": "",
+      "tasks": []
+    }
+  ],
+  "lifecycle": [
+    {
+      "line": "- [ ] Task A [ type:: due 2026-12-30 18:00 ]",
+      "due": "2026-12-30 18:00"
+    },
+    {
+      "line": "- [ ] Task B [ repeat:: every wed,fri 10:00 .. 12:30 ]",
+      "due": "2026-12-30 12:30"
+    },
+    {
+      "line": "- [ ] Direct [ due:: 2026-12-20 18:00 ]",
+      "due": "2026-12-20 18:00"
+    },
+    {
+      "line": "- [ ] Scheduled [ type:: scheduled 2026-12-28 ]",
+      "due": "2026-12-28"
+    },
+    {
+      "line": "- [ ] Start [ type:: start 2026-12-28 9:05 ]",
+      "due": "2026-12-28 09:05"
+    },
+    {
+      "line": "- [ ] Started [ started:: 2026-12-28 09:00 ]",
+      "due": "2026-12-28 09:00"
+    },
+    {
+      "line": "- [ ] End [ end:: 2026-12-29 ]",
+      "due": "2026-12-29"
+    },
+    {
+      "line": "- [ ] Time [ due:: 9:30 ]",
+      "due": "09:30"
+    },
+    {
+      "line": "- [ ] Whitespace [   DUE   ::   2026-12-30   ] ^task-id",
+      "due": "2026-12-30"
+    },
+    {
+      "line": "- [ ] Adjacent {.private}[type::due 2026-12-30][priority::2]",
+      "due": "2026-12-30"
+    },
+    {
+      "line": "- [ ] Priority order [ started:: 2026-12-27 ] [ scheduled:: 2026-12-28 ] [ type:: due 2026-12-29 ]",
+      "due": "2026-12-29"
+    },
+    {
+      "line": "- [ ] Duplicate [ due:: 2026-12-27 ] [ type:: due 2026-12-29 ]",
+      "due": "2026-12-29"
+    },
+    {
+      "line": "- [ ] Explicit due [ repeat:: every day 10:00 ] [ due:: 2027-01-02 ]",
+      "due": "2027-01-02"
+    },
+    {
+      "line": "- [ ] Explicit due first [ due:: 2027-01-02 ] [ repeat:: every day 10:00 ]",
+      "due": "2027-01-02"
+    },
+    {
+      "line": "- [ ] Daily [ recur:: daily 18:00 ]",
+      "due": "2026-12-26 18:00"
+    },
+    {
+      "line": "- [ ] Daily past [ every:: 2 days 10:00 ]",
+      "due": "2026-12-28 10:00"
+    },
+    {
+      "line": "- [ ] Weekly [ repeat:: every week ]",
+      "due": "2026-12-26"
+    },
+    {
+      "line": "- [ ] Weekdays [ repeat:: every weekdays 08:00 ]",
+      "due": "2026-12-28 08:00"
+    },
+    {
+      "line": "- [ ] Weekend [ repeat:: every weekend 18:00 ]",
+      "due": "2026-12-26 18:00"
+    },
+    {
+      "line": "- [ ] Monthly [ repeat:: every month ]",
+      "due": "2027-01-01"
+    },
+    {
+      "line": "- [ ] Monthly day [ repeat:: every 31st 12:00 ]",
+      "due": "2026-12-31 12:00"
+    },
+    {
+      "line": "- [ ] Created only [ type:: created 2026-12-20 09:00 ]",
+      "due": null
+    },
+    {
+      "line": "- [ ] Completed only [ completion:: 2026-12-20 09:00 ]",
+      "due": null
+    },
+    {
+      "line": "- [ ] Cancelled only [ type:: cancelled 2026-12-20 ]",
+      "due": null
+    },
+    {
+      "line": "- [ ] Mid-line [ due:: 2026-12-20 ] remains literal",
+      "due": null
+    },
+    {
+      "line": "- [ ] Invalid [ type:: due tomorrow ]",
+      "due": null
+    },
+    {
+      "line": "- [ ] Invalid recurrence [ repeat:: every nonsense ]",
+      "due": null
+    },
+    {
+      "line": "- [ ] Attached[due:: 2026-12-20 ]",
+      "due": null
+    },
+    {
+      "line": "- [ ] Unicode 任务 [ type:: due 2026-12-30 ]",
+      "due": "2026-12-30"
+    },
+    {
+      "line": "- [ ] Unrecognized [ type:: other 2026-12-30 ]",
+      "due": null
+    }
+  ]
+}

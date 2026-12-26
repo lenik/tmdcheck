@@ -1,0 +1,291 @@
+import { formatTaskField, parseTaskSuffix, updateTaskFieldsOnLine, type TaskField } from "./task-syntax";
+
+export type AssigneeInfo = {
+  name: string; // without leading @
+  fullname: string;
+  email: string;
+};
+
+export type TaskExtensions = {
+  priority: number | null; // 1..5
+  estMinutes: number | null;
+  estRaw: string;
+  spentMinutes: number | null;
+  assignees: string[]; // without leading @
+  assigneeInfo: AssigneeInfo[];
+  tags: string[]; // without leading #
+  rawTokens: string[]; // original `[ key:: value ]` tokens
+};
+
+export function emptyTaskExtensions(): TaskExtensions {
+  return {
+    priority: null,
+    estMinutes: null,
+    estRaw: "",
+    spentMinutes: null,
+    assignees: [],
+    assigneeInfo: [],
+    tags: [],
+    rawTokens: [],
+  };
+}
+
+export function assigneeLabel(name: string): string {
+  return `@${name.replace(/^@+/, "")}`;
+}
+
+export function tagLabel(tag: string): string {
+  return `#${tag.replace(/^#+/, "")}`;
+}
+
+export function assigneeTitle(info: AssigneeInfo): string {
+  const bits = [assigneeLabel(info.name)];
+  if (info.fullname) bits.unshift(info.fullname);
+  if (info.email) bits.push(info.email);
+  return bits.join(" · ");
+}
+
+export function parseDurationMinutes(raw: string): number | null {
+  const s = raw.trim().toLowerCase();
+  if (!s) return null;
+  const full = s.match(/^(?:(\d+(?:\.\d+)?)d)?\s*(?:(\d+(?:\.\d+)?)h)?\s*(?:(\d+(?:\.\d+)?)m)?$/);
+  if (!full || (!full[1] && !full[2] && !full[3])) return null;
+  const days = full[1] ? parseFloat(full[1]) : 0;
+  const hours = full[2] ? parseFloat(full[2]) : 0;
+  const mins = full[3] ? parseFloat(full[3]) : 0;
+  const total = Math.round(days * 480 + hours * 60 + mins);
+  return total > 0 ? total : null;
+}
+
+export function formatDurationMinutes(mins: number): string {
+  const total = Math.max(0, Math.round(mins));
+  if (total < 60) return `${total}m`;
+  const h = Math.floor(total / 60);
+  const m = total % 60;
+  return m ? `${h}h${m}m` : `${h}h`;
+}
+
+export function parseTaskExtensionsFromFields(fields: TaskField[]): TaskExtensions {
+  const ext = emptyTaskExtensions();
+  let lastAssignee: AssigneeInfo | null = null;
+
+  for (const f of fields) {
+    const val = f.value.trim();
+    let recognized = false;
+    if (f.key === "est") {
+      const m = parseDurationMinutes(val);
+      if (m !== null) {
+        ext.estMinutes = m;
+        ext.estRaw = val;
+        recognized = true;
+      }
+    } else if (f.key === "spent") {
+      const m = parseDurationMinutes(val);
+      if (m !== null) {
+        ext.spentMinutes = (ext.spentMinutes ?? 0) + m;
+        recognized = true;
+      }
+    } else if (f.key === "priority" || f.key === "p") {
+      const pm = val.match(/^[!pP]?([1-5])$/);
+      if (pm) {
+        ext.priority = Number(pm[1]);
+        recognized = true;
+      } else {
+        const lower = val.toLowerCase();
+        const named: Record<string, number> = {
+          urgent: 1,
+          critical: 1,
+          highest: 1,
+          high: 2,
+          medium: 3,
+          normal: 3,
+          low: 4,
+          lowest: 5,
+          trivial: 5,
+        };
+        if (lower in named) {
+          ext.priority = named[lower];
+          recognized = true;
+        }
+      }
+    } else if (f.key === "assignee" || f.key === "assignees" || f.key === "owner" || f.key === "at") {
+      const names = val.split(/[,\s]+/).map((s) => s.replace(/^@+/, "").trim()).filter(Boolean);
+      if (names.length) {
+        for (const n of names) {
+          if (!ext.assignees.includes(n)) {
+            ext.assignees.push(n);
+            const info = { name: n, fullname: "", email: "" };
+            ext.assigneeInfo.push(info);
+            lastAssignee = info;
+          } else {
+            lastAssignee = ext.assigneeInfo.find((a) => a.name === n) || lastAssignee;
+          }
+        }
+        recognized = true;
+      }
+    } else if (f.key === "fullname" || f.key === "full_name" || f.key === "full-name") {
+      if (lastAssignee && val) lastAssignee.fullname = val;
+      recognized = Boolean(val);
+    } else if (f.key === "email" || f.key === "mail") {
+      if (lastAssignee && val) lastAssignee.email = val;
+      recognized = Boolean(val);
+    } else if (f.key === "tag" || f.key === "tags") {
+      const tags = splitTagList(val);
+      if (tags.length) {
+        for (const tg of tags) {
+          if (!ext.tags.includes(tg)) ext.tags.push(tg);
+        }
+        recognized = true;
+      }
+    }
+    if (recognized) {
+      ext.rawTokens.push(f.raw);
+    }
+  }
+
+  return ext;
+}
+
+export function splitTagList(val: string): string[] {
+  const raw = val.trim();
+  if (!raw) return [];
+  const parts = raw.includes(",") ? raw.split(",") : raw.split(/\s+/);
+  return parts.map((s) => s.replace(/^#+/, "").trim()).filter(Boolean);
+}
+
+export function formatTagList(tags: string[]): string {
+  return tags.map((t) => t.replace(/^#+/, "").trim()).filter(Boolean).join(", ");
+}
+
+const INLINE_ASSIGNEE_RE = /(^|[^\w@./-])@([A-Za-z0-9][A-Za-z0-9._-]*)/g;
+const INLINE_TAG_RE = /(^|[^\w#./-])#([A-Za-z_][A-Za-z0-9._-]*)/g;
+
+function pushAssignee(ext: TaskExtensions, name: string): void {
+  if (!name || ext.assignees.includes(name)) return;
+  ext.assignees.push(name);
+  ext.assigneeInfo.push({ name, fullname: "", email: "" });
+}
+
+export function applyInlinePeople(text: string, ext: TaskExtensions): { text: string; ext: TaskExtensions } {
+  let next = text;
+  next = next.replace(INLINE_ASSIGNEE_RE, (_m, lead: string, name: string) => {
+    pushAssignee(ext, name);
+    return lead;
+  });
+  next = next.replace(INLINE_TAG_RE, (_m, lead: string, tag: string) => {
+    if (!ext.tags.includes(tag)) ext.tags.push(tag);
+    return lead;
+  });
+  return { text: next.replace(/[ \t]{2,}/g, " ").replace(/[ \t]+$/g, ""), ext };
+}
+
+export function parseTaskExtensionsFromSuffix(text: string, fields: TaskField[]): { text: string; ext: TaskExtensions } {
+  return applyInlinePeople(text, parseTaskExtensionsFromFields(fields));
+}
+
+export function parseTaskExtensions(text: string): { text: string; ext: TaskExtensions } {
+  const suffix = parseTaskSuffix(text);
+  return parseTaskExtensionsFromSuffix(suffix.text, suffix.fields);
+}
+
+export function stripExtTokensFromInlineText(text: string): string {
+  const suffix = parseTaskSuffix(text);
+  return applyInlinePeople(suffix.text, parseTaskExtensionsFromFields(suffix.fields)).text;
+}
+
+export function cyclePriorityOnLine(lineText: string): string {
+  return updateTaskFieldsOnLine(lineText, (fields) => {
+    const idx = fields.findIndex((f) => f.key === "priority" || f.key === "p");
+    if (idx >= 0) {
+      const pm = fields[idx].value.match(/^[!pP]?([1-5])$/);
+      const cur = pm ? Number(pm[1]) : 1;
+      const next = cur >= 5 ? 1 : cur + 1;
+      const raw = formatTaskField("priority", String(next));
+      fields[idx] = { key: "priority", rawKey: "priority", value: String(next), raw };
+      return fields;
+    }
+    const raw = formatTaskField("priority", "1");
+    fields.push({ key: "priority", rawKey: "priority", value: "1", raw });
+    return fields;
+  });
+}
+
+export function setPriorityOnLine(lineText: string, priority: number | null): string {
+  return updateTaskFieldsOnLine(lineText, (fields) => {
+    const kept = fields.filter((f) => f.key !== "priority" && f.key !== "p");
+    if (priority !== null && priority >= 1 && priority <= 5) {
+      const val = String(priority);
+      kept.push({ key: "priority", rawKey: "priority", value: val, raw: formatTaskField("priority", val) });
+    }
+    return kept;
+  });
+}
+
+export function setEstimateOnLine(lineText: string, estText: string): string {
+  const clean = estText.trim();
+  return updateTaskFieldsOnLine(lineText, (fields) => {
+    const kept = fields.filter((f) => f.key !== "est" && f.key !== "estimate");
+    if (clean) {
+      kept.push({ key: "est", rawKey: "est", value: clean, raw: formatTaskField("est", clean) });
+    }
+    return kept;
+  });
+}
+
+export function addSpentMinutesOnLine(lineText: string, addMinutes: number): string {
+  const mins = Math.max(1, Math.round(addMinutes));
+  return updateTaskFieldsOnLine(lineText, (fields) => {
+    const idx = fields.findIndex((f) => f.key === "spent");
+    if (idx >= 0) {
+      const prev = parseDurationMinutes(fields[idx].value) ?? 0;
+      const nextVal = formatDurationMinutes(prev + mins);
+      const raw = formatTaskField("spent", nextVal);
+      fields[idx] = { key: "spent", rawKey: "spent", value: nextVal, raw };
+      return fields;
+    }
+    const nextVal = formatDurationMinutes(mins);
+    const raw = formatTaskField("spent", nextVal);
+    fields.push({ key: "spent", rawKey: "spent", value: nextVal, raw });
+    return fields;
+  });
+}
+
+export function replaceExtTokenOnLine(lineText: string, oldToken: string, newToken: string | null): string {
+  const isTag = oldToken.startsWith("#");
+  const prefix = isTag ? "#" : "@";
+  const oldName = oldToken.slice(1);
+  const newName = newToken ? newToken.trim().replace(/^[#@]+/, "") : "";
+
+  const fieldKeys = isTag ? ["tag", "tags"] : ["assignee", "owner", "at"];
+  let updated = updateTaskFieldsOnLine(lineText, (fields) => {
+    const out = [];
+    for (const f of fields) {
+      if (!fieldKeys.includes(f.key)) {
+        out.push(f);
+        continue;
+      }
+      const items = f.value
+        .split(/[\s,]+/)
+        .map((s) => s.trim().replace(/^[#@]+/, ""))
+        .filter(Boolean);
+      const nextItems = items
+        .map((item) => (item.toLowerCase() === oldName.toLowerCase() ? newName : item))
+        .filter(Boolean);
+      if (nextItems.length > 0) {
+        const val = nextItems.join(", ");
+        out.push({ key: f.key, rawKey: f.rawKey, value: val, raw: formatTaskField(f.rawKey, val) });
+      }
+    }
+    return out;
+  });
+
+  const escaped = oldName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const re = new RegExp(`(^|\\s)${prefix}${escaped}(?=$|\\s|[.,;:!?)]|\\{)`, "gi");
+  if (newName) {
+    updated = updated.replace(re, `$1${prefix}${newName}`);
+  } else {
+    updated = updated.replace(re, "$1").replace(/ {2,}/g, " ").trimEnd();
+  }
+  return updated;
+}
+

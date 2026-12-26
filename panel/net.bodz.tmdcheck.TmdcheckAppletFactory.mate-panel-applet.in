@@ -1,0 +1,12 @@
+[Applet Factory]
+Id=TmdcheckAppletFactory
+InProcess=falseLocation=@bindir@/tmdcheck-panel
+Name=TMDCheck Factory
+Description=TMDCheck Factory
+
+[TmdcheckApplet]
+Name=TMDCheck
+Name[zh_CN]=每日贴贴
+Description=Show todo progress and open TMDCheck
+Description[zh_CN]=显示任务进度并打开 TMDCheck
+Icon=tmdcheck

@@ -1,0 +1,109 @@
+<!-- tmd: mode=preview; sidebar=outline; outline_numbering=true -->
+
+# TMD SDK
+
+The TMD SDK lets other programs read, query, edit, and render TMD documents without starting TMDCheck. The Rust SDK is in `crates/tmd-core`, and the TypeScript SDK is the `@tmd/core` package in `packages/tmd-core`.
+
+## Sample document
+
+- [ ] Ship release @alex #release [ priority:: 1 ] ^ship
+- [ ] Write documentation #release ^docs
+- [x] Review requirements ^review
+
+## TypeScript
+
+```ts
+import { apply, parse, query, renderHtml, serialize } from "@tmd/core";
+
+const source = "- [ ] Ship release @alex #release [ priority:: 1 ] ^ship\n";
+const doc = parse(source);
+
+const tasks = query(doc, { state: "open", tag: "release", priority: 1 });
+for (const task of tasks) {
+  console.log(task.line, task.text);
+}
+
+if (tasks.length > 0) {
+  apply(doc, { op: "set-state", target: tasks[0].ref, state: "done" });
+}
+
+const output = serialize(doc);
+const html = renderHtml(doc, "Today");
+```
+
+To build a standalone JavaScript package with type declarations, install the frontend dependencies and run `node packages/tmd-core/build.mjs` from the repository root. The result is in `packages/tmd-core/dist`.
+
+## Rust
+
+Add the crate to your `Cargo.toml`, adjusting the path to your checkout:
+
+```toml
+[dependencies]
+tmd-core = { path = "../tmdcheck/crates/tmd-core" }
+```
+
+```rust
+use tmd_core::{apply, fs, parse, query, serialize, Edit, Query, TaskRef, TaskState};
+
+fn main() -> Result<(), String> {
+    let mut doc = parse("- [ ] Ship release #release ^ship\n");
+    let tasks = query(&doc, &Query::new().state(TaskState::Open).tag("release"));
+    let targets: Vec<TaskRef> = tasks.iter().map(|t| t.reference.clone()).collect();
+    for target in targets {
+        apply(&mut doc, Edit::SetState { target, state: TaskState::Done })?;
+    }
+    println!("{}", serialize(&doc));
+
+    // Read and atomically update an existing file.
+    fs::update_file("today.tmd", |doc| {
+        apply(doc, Edit::Toggle { target: TaskRef::id("ship") })
+    })?;
+    Ok(())
+}
+```
+
+## Querying tasks
+
+`parse` returns a document with `blocks` and `tasks`. Each task contains its line number, state, text, tags, assignees, priority, due date, and lifecycle information. Line numbers start at 1. Tasks inside fenced code blocks are ignored.
+
+| Filter | TypeScript | Rust |
+| --- | --- | --- |
+| State | `state: "open"` | `.state(TaskState::Open)` |
+| Tag | `tag: "release"` | `.tag("release")` |
+| Priority (1–5) | `priority: 1` | `.priority(1)` |
+| Assignee | `assignee: "alex"` | `.assignee("alex")` |
+| Search text | `search: "ship"` | `.search("ship")` |
+
+Different filters are combined with AND. A task must have every requested tag. Search is case-insensitive.
+
+## Editing tasks
+
+Use a task's reference to identify it. A reference is either an explicit ID or a line number. Prefer explicit IDs, because inserting or deleting lines changes line numbers.
+
+```ts
+apply(doc, [
+  { op: "set-state", target: { id: "ship" }, state: "done" },
+  { op: "toggle", target: { id: "docs" } },
+  { op: "insert-before", line: 0, text: "- [ ] Announce release\n" },
+]);
+```
+
+- `set-state` sets the state to `open`, `done`, `closed`, or `canceled`.
+- `toggle` switches between open and done.
+- `cycle` moves to the next state.
+- `delete` removes a task and its nested children.
+- `insert-before` inserts text before a line; line `0` appends to the document.
+
+In Rust, use `apply_all` for a batch. Each edit in a batch applies to the result of the preceding edits. If any edit fails, the whole batch is discarded.
+
+Serialization preserves untouched text, whitespace, and line endings. In-memory edits change only the document object; save the serialized text to write it to disk, or use the Rust file functions.
+
+## Command line
+
+```bash
+tmd query ./notes --state open --tag release --priority 1 --json
+tmd set today.tmd --id ship --state done
+tmd set today.tmd --line 2 --state closed
+```
+
+`tmd query` accepts a file or a directory. `tmd set` updates an existing file directly.

@@ -2,6 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { openAgendaModal } from "./agenda";
 import { showMenu } from "./components/context-menu";
 import { applyDoc, onMode } from "./doc";
+import { createFenceTracker } from "./doc-ast";
 import { icons } from "./icons";
 import { previewContextItems } from "./media-ui";
 import { markGlyph } from "./preview";
@@ -43,10 +44,10 @@ type BoardCard = {
   cssStyle: string;
 };
 
-function extractBoardCards(content: string): BoardCard[] {
+export function extractBoardCards(content: string): BoardCard[] {
   const cards: BoardCard[] = [];
   const lines = content.split("\n");
-  let inFence = false;
+  const trackFence = createFenceTracker();
   const restartRoot = taskRestartForLevel(1);
   let rootSeq = 0;
   let rootGroupId = 0;
@@ -55,13 +56,13 @@ function extractBoardCards(content: string): BoardCard[] {
 
   lines.forEach((raw, idx) => {
     const trimmed = raw.trimStart();
-    if (trimmed.startsWith("```") || trimmed.startsWith("~~~")) {
-      inFence = !inFence;
+    const fence = trackFence(raw);
+    if (fence === "open" || fence === "close") {
       stack.length = 0;
       if (restartRoot) rootSeq = 0;
       return;
     }
-    if (inFence) return;
+    if (fence === "inside") return;
     const indent = raw.length - trimmed.length;
     const mark = markOnLine(content, idx + 1);
     if (!mark) {

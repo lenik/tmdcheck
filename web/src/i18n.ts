@@ -555,6 +555,7 @@ const en = {
   demoPrintSample: "Print Sample",
   demoRoadmap: "Roadmap",
   demoSchedules: "Schedules",
+  demoSdk: "SDK Guide",
   guidedTour: "Guided Tour",
   tourSkip: "Skip",
   tourPrev: "Back",
@@ -893,7 +894,31 @@ const ALL_MESSAGES: Record<Locale, Partial<Messages>> = {
 
 export function messages(locale: Locale = "en"): Messages {
   const m = ALL_MESSAGES[locale];
-  return m && m !== en ? { ...en, ...m } : en;
+  const base = m && m !== en ? { ...en, ...m } : en;
+  const chinese = locale === "zh_CN";
+  const rows: [string, string][] = chinese
+    ? [
+        ["Ctrl+Alt+Shift+1", "编辑器布局"],
+        ["Ctrl+Alt+Shift+2", "浮动小工具布局"],
+        ["Ctrl+Alt+Shift+3", "桌面挂件布局"],
+        ["Ctrl+Alt+Shift+4", "面板弹出窗口布局"],
+        ["Ctrl+Alt+Shift+5", "Compiz 挂件布局"],
+        ["Ctrl+Alt+Shift+L", "下一个布局"],
+        ["Ctrl+Alt+Shift+M", "最小化到面板"],
+      ]
+    : [
+        ["Ctrl+Alt+Shift+1", "Editor layout"],
+        ["Ctrl+Alt+Shift+2", "Floating applet layout"],
+        ["Ctrl+Alt+Shift+3", "Desktop widget layout"],
+        ["Ctrl+Alt+Shift+4", "Panel popup layout"],
+        ["Ctrl+Alt+Shift+5", "Compiz widget layout"],
+        ["Ctrl+Alt+Shift+L", "Next layout"],
+        ["Ctrl+Alt+Shift+M", "Minimize to panel"],
+      ];
+  return {
+    ...base,
+    shortcutGroups: [...base.shortcutGroups, { title: chinese ? "布局" : "Layouts", rows }],
+  };
 }
 
 export function fmt(template: string, vars: Record<string, string | number>): string {

@@ -86,7 +86,33 @@ sinon il démarre avec un tampon vide.
 Si le fichier change sur le disque et que le tampon est propre, la fenêtre le recharge.
 Si le tampon a des modifications non enregistrées, *tmdcheck* demande avant de recharger.
 
+== Syntaxe des tâches
+
+Les lignes de tâches suivent l’ordre `task text {.class} {key=val} [ key:{empty}: value ] ^id`. Les responsables et les étiquettes écrits directement dans le texte font partie du texte de la tâche. Après ce texte viennent les modificateurs CSS, séparés par un espace, puis les champs de métadonnées et enfin un identifiant de bloc facultatif. Les accolades et les champs placés au milieu du texte de la tâche restent du texte littéral.
+
+----
+- [ ] Task @work #release [ priority:: 1 ]
+- [ ] Task [ due:: 2026-12-30 17:30 ]
+- [ ] Task #release {.highlight #launch} {color=#0a66c2} [ priority:: 2 ] ^launch-task
+----
+
+Dans le texte de la tâche, `@work` et `#release` indiquent respectivement un responsable et une étiquette de tâche. Les champs équivalents sont `[ assignee:{empty}: work ]` et `[ tags:{empty}: release, docs ]`.
+
+La priorité se définit de `[ priority:{empty}: 1 ]` à `[ priority:{empty}: 5 ]`. Le temps estimé et le temps passé s’indiquent avec `[ est:{empty}: 30m ]` et `[ spent:{empty}: 25m ]`.
+
+La planification utilise des champs de début et d’échéance, comme `[ started:{empty}: 2026-12-30 09:00 ]` et `[ due:{empty}: 2026-12-30 17:30 ]`. Chaque valeur peut être une date, une heure ou les deux. La planification apparaît à droite ; la date du jour est omise. Les tâches récurrentes utilisent `[ repeat:{empty}: every mon,wed 09:00 ]` ou, pour une plage horaire, `[ repeat:{empty}: every wed,fri 10:00 .. 12:30 ]`.
+
+Les modificateurs CSS contrôlent la présentation. `{.highlight}` applique une classe CSS, `{#launch}` définit un identifiant CSS et `{color=#0a66c2}` applique un style. L’étiquette de tâche `#release` sert à classer la tâche, tandis que l’identifiant CSS entre accolades sert uniquement au style. Les modificateurs CSS peuvent aussi être accolés directement aux images, comme dans `![Diagram](image.png){width=320 height=180}`.
+
+`{.private}` marque une tâche privée. Les tâches privées chiffrées stockent leur contenu dans `[ enc:{empty}: ... ]`. Le menu Tâche permet d’activer ou de désactiver *Afficher les masqués* et *Afficher les fermés*, tous deux activés par défaut, avec *Ctrl+Alt+H* et *Ctrl+Alt+C*. *Ctrl+Alt+P* active ou désactive le caractère privé.
+
 == Options
+
+*--layout NAME*::
+  Démarrer avec une disposition : *editor*, *applet*, *desktop*, *panel*, *compiz* ou une disposition enregistrée.
+
+*--panel*::
+  Démarrer réduit dans l’applet du tableau de bord (Linux).
 
 *--preview*::
   Démarrer en mode aperçu.
@@ -122,6 +148,14 @@ Si le tampon a des modifications non enregistrées, *tmdcheck* demande avant de 
   Fichier audio utilisé pour la dictée à la place du microphone. Un chemin
   relatif est résolu depuis le répertoire de travail.
 
+== Dispositions et tableau de bord
+
+Les raccourcis *Ctrl+Alt+Shift+1* à *Ctrl+Alt+Shift+5* sélectionnent respectivement les dispositions éditeur, applet, bureau, tableau de bord et Compiz. *Ctrl+Alt+Shift+L* passe à la disposition suivante. *Ctrl+Alt+Shift+M* réduit la fenêtre dans le tableau de bord. Enregistrez des dispositions nommées et attribuez-leur des raccourcis depuis *View → Layouts → Manage Layouts…*. Chaque disposition mémorise sa position et sa taille. La disposition Compiz définit le rôle de fenêtre *tmdcheck-widget* pour le greffon Widget Layer.
+
+Sous Linux, *tmdcheck-panel --indicator* affiche les tâches en attente dans la zone de notification ou sous forme d’AppIndicator. *--compact* affiche un petit compteur flottant et *--dump* [_FILE_] affiche un résumé JSON. Sous MATE, ajoutez *TMDCheck* depuis le menu *Ajouter au tableau de bord…* du tableau de bord.
+
+*tmd query* _FILE_ filtre les tâches selon *--state*, *--tag*, *--priority* et *--search* ; *--json* produit du JSON. *tmd set* _FILE_ attribue à la tâche sélectionnée par *--line* ou *--id* l’état indiqué par *--state*. Ces deux commandes fonctionnent sans affichage graphique.
+
 == Fichiers
 
 *$datadir/doc/tmdcheck/changelog*::
@@ -133,6 +167,7 @@ Si le tampon a des modifications non enregistrées, *tmdcheck* demande avant de 
   enregistrement automatique, onglets, indentation, masquage des éléments fermés, dossier média,
   marge du document, langue, thème, styles d’état des éléments et réglages d’impression.
   À défaut, *$HOME/.config/tmdcheck/state.json*.
+Les dispositions enregistrées se trouvent dans l’objet *layouts* de ce fichier.
 
 == État de sortie
 
