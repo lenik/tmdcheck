@@ -41,6 +41,7 @@ checkbox to toggle items in the file. It is also a daily Markdown editor.
 %setup -q -n %{name}-%{srcversion}
 
 %build
+export PATH="/usr/local/bin:$PATH"
 export CARGO_PROFILE_RELEASE_DEBUG=line-tables-only
 export CARGO_PROFILE_RELEASE_STRIP=none
 REAL_LOGIN=$(id -un)

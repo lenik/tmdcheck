@@ -127,6 +127,8 @@ if [ -n "${CI_DEPS_DIR:-}" ] && [ -d "$CI_DEPS_DIR" ]; then
   cp -a "$CI_DEPS_DIR"/. "$STAGE/deps/" || true
 fi
 
+cp -a "$ROOT/scripts/ci/install-linux-toolchain.sh" "$STAGE/install-linux-toolchain.sh"
+
 docker run --rm --platform "$PLATFORM" \
   -v "$STAGE:/rpmbuild" \
   -e NAME="$NAME" \
@@ -219,6 +221,14 @@ if ls /rpmbuild/deps/*.rpm >/dev/null 2>&1; then
 fi
 command -v meson >/dev/null
 command -v ninja >/dev/null || command -v ninja-build >/dev/null
+
+$PM -y install curl ca-certificates perl cmake gtk3-devel webkit2gtk4.1-devel \
+  librsvg2-devel libayatana-appindicator3-devel openssl-devel || \
+$PM -y install curl ca-certificates perl cmake gtk3-devel webkit2gtk4.1-devel \
+  librsvg2-devel libappindicator-gtk3-devel openssl-devel
+bash /rpmbuild/install-linux-toolchain.sh
+export PATH="$HOME/.cargo/bin:/usr/local/bin:$PATH"
+hash -r
 
 # Python 3.9: PEP604 unions used as *runtime* type aliases (not annotations).
 if ls /rpmbuild/SOURCES/${NAME}-*.tar.xz >/dev/null 2>&1; then

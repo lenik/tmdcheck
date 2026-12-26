@@ -27,6 +27,9 @@ cargo build --locked --profile "$PROFILE" \
   --target-dir "$TMDCHECK_CARGO_TARGET" --bin tmd
 
 BIN="$TMDCHECK_CARGO_TARGET/$PROFILE/tmd"
+if [ -f "$BIN.exe" ]; then
+  BIN="$BIN.exe"
+fi
 install -d "$(dirname "$OUT")"
 if [ -x "$OUT" ] && cmp -s "$BIN" "$OUT"; then
   exit 0

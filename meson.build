@@ -83,7 +83,7 @@ tmdcheck_exe = custom_target(
 
 tmd_cli_exe = custom_target(
     'tmd-cli',
-    output: 'tmd',
+    output: host_machine.system() == 'windows' ? 'tmd.exe' : 'tmd',
     command: [
         bash,
         files('scripts/build-cli.sh'),
@@ -280,26 +280,30 @@ if node.found()
     )
 endif
 
-run_target(
-    'posync',
-    command: [
-        find_program('zfr'),
-        'translate',
-        '--sync',
-        '-C', meson.project_source_root(),
-    ],
-)
+# zfr is only needed for optional developer targets.
+zfr = find_program('zfr', required: false)
+if zfr.found()
+    run_target(
+        'posync',
+        command: [
+            zfr,
+            'translate',
+            '--sync',
+            '-C', meson.project_source_root(),
+        ],
+    )
 
-run_target(
-    'look',
-    command: [
-        find_program('zfr'),
-        'build',
-        '--look',
-        '-C', meson.project_source_root(),
-        '-b', meson.project_build_root(),
-    ],
-)
+    run_target(
+        'look',
+        command: [
+            zfr,
+            'build',
+            '--look',
+            '-C', meson.project_source_root(),
+            '-b', meson.project_build_root(),
+        ],
+    )
+endif
 
 run_target(
     'install-symlinks',

@@ -238,6 +238,12 @@ if ! pkg-config --exists bash-builtins 2>/dev/null; then
     cp "$pc" /usr/share/pkgconfig/bash-builtins.pc
   fi
 fi
+_apt_retry_install curl ca-certificates perl cmake libgtk-3-dev libwebkit2gtk-4.1-dev \
+  librsvg2-dev libayatana-appindicator3-dev libssl-dev
+bash /work/zfr/scripts/ci/install-linux-toolchain.sh
+export PATH="$HOME/.cargo/bin:/usr/local/bin:$PATH"
+hash -r
+
 # Foreign / ISA-variant arches (e.g. amd64v3 on an amd64 image).
 native=$(dpkg --print-architecture 2>/dev/null || true)
 target=${BUILD_ARCH:-$native}
