@@ -94,7 +94,8 @@ pub fn walk_project(
                 title: stem,
                 rel_path: rel,
                 path: path.display().to_string(),
-                is_doc: is_markdown_ext(&path),
+                is_doc: is_markdown_ext(&path)
+                    || crate::formats::Format::from_path(&path).is_some_and(|f| f.is_dsl()),
             });
         }
     }
@@ -106,6 +107,11 @@ pub fn extract_tasks_from_text(
     text: &str,
     out: &mut Vec<AgendaTaskDto>,
 ) {
+    // DSL files are edited in their native source format. Their converted task
+    // lines do not correspond to the original source lines.
+    if crate::formats::Format::from_path(Path::new(path)).is_some_and(|f| f.is_dsl()) {
+        return;
+    }
     // Each stack entry tracks (indent, task_count_at_level, current_item_is_task).
     let mut fence = crate::todo::FenceTracker::default();
     let mut root_restart: usize = 0;

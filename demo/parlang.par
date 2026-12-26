@@ -1,0 +1,17 @@
+Weekly project plan
+
+Frontend Team (@frontend-team)
+    - Update the component library #ui
+    - [x] Fix responsive layout issues
+    - Review accessibility
+        Check keyboard navigation
+        Check color contrast
+
+Backend Team (@backend-team)
+    1. Design the API #backend
+    1. Write integration tests
+    1. [x] Document the existing endpoints
+
+QA Team (@qa-team)
+    Prepare the test plan
+    [-] Test the retired desktop platform

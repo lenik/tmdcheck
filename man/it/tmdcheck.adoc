@@ -114,7 +114,7 @@ I modificatori CSS controllano la presentazione. `{.highlight}` applica una clas
   Avvia con un layout: *editor*, *applet*, *desktop*, *panel*, *compiz* oppure un layout salvato.
 
 *--panel*::
-  Avvia ridotto nell'applet del pannello del desktop (Linux).
+  Mostra un pannello compatto delle attività sotto le altre finestre, sincronizzato con l'editor principale. Se TMDCheck è già in esecuzione, l'istanza esistente crea il pannello senza aggiungere un'altra icona nell'area di notifica.
 
 *--preview*::
   Avvia in modalità anteprima.
@@ -154,7 +154,7 @@ I modificatori CSS controllano la presentazione. `{.highlight}` applica una clas
 
 Cambia layout con *Ctrl+Alt+Shift+1* fino a *Ctrl+Alt+Shift+5*, nell'ordine editor, applet, desktop, pannello e Compiz. *Ctrl+Alt+Shift+L* seleziona il layout successivo. *Ctrl+Alt+Shift+M* riduce la finestra nel pannello. Salva layout con un nome e assegna scorciatoie da *View → Layouts → Manage Layouts…*. Ogni layout ricorda la propria posizione e dimensione. Il layout Compiz imposta il ruolo della finestra su *tmdcheck-widget* per il plugin Widget Layer.
 
-Su Linux, *tmdcheck-panel --indicator* mostra le attività in sospeso nell'area di notifica o come AppIndicator. *--compact* mostra un piccolo contatore mobile e *--dump* [_FILE_] stampa un riepilogo JSON. In MATE, aggiungi *TMDCheck* dal menu *Aggiungi al pannello…* del pannello.
+Su Linux, *tmdcheck-panel --indicator* mostra le attività in sospeso nell'area di notifica o come AppIndicator. *--compact* mostra un piccolo contatore mobile e *--dump* [_FILE_] stampa un riepilogo JSON. In MATE, aggiungi *TMDCheck* dal menu *Aggiungi al pannello…* del pannello. *tmdcheck-panel --desktop* mostra un pannello delle attività sempre visibile sul desktop senza aggiungere un'altra icona nell'area di notifica.
 
 *tmd query* _FILE_ filtra le attività in base a *--state*, *--tag*, *--priority* e *--search*; *--json* stampa JSON. *tmd set* _FILE_ imposta l'attività selezionata con *--line* o *--id* sullo stato indicato da *--state*. Entrambi i comandi funzionano senza un ambiente grafico.
 

@@ -3,6 +3,13 @@
 
 # Version History
 
+- [x] ![Lenik (谢继雷)](https://www.gravatar.com/avatar/b9cff3115cb2075bfd4f7d0e453e2fd5?s=64&d=identicon) v1.2.0 {.release .urgency-medium} [ assignee:: lenik ] [ fullname:: Lenik (谢继雷) ] [ email:: lenik@bodz.net ] [ priority:: 3 ] [ completion:: 2026-12-26 20:14 ] [ tags:: trixie ]
+  - [x] Add support for ChronoArchive (.car) and Parlang (.par), with direct syntax highlighting and conversion to and from TMD when saving.
+  - [x] Add ChronoArchive and Parlang examples to the demos.
+  - [x] Hide edit log files from breadcrumb menus and sidebar file lists.
+  - [x] Show a persistent desktop task panel with tmdcheck --panel without adding another tray icon.
+  - [x] Make the desktop panel a draggable, zoomable, translucent view below other windows, synchronized with the main editor and created by the existing application instance.
+
 - [x] ![Lenik (谢继雷)](https://www.gravatar.com/avatar/b9cff3115cb2075bfd4f7d0e453e2fd5?s=64&d=identicon) v1.1.0 {.release .urgency-medium} [ assignee:: lenik ] [ fullname:: Lenik (谢继雷) ] [ email:: lenik@bodz.net ] [ priority:: 3 ] [ completion:: 2026-12-26 10:48 ] [ tags:: trixie ]
   - [x] Stamp Cargo, Tauri, and web package versions from debian/changelog, and append -dirty only to the local TMDCHECK_VERSION string.
   - [x] Prevent saving from overwriting external file changes until the conflict is resolved.

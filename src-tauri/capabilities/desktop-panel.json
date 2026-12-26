@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "desktop-panel",
+  "description": "Compact desktop panel views",
+  "windows": ["desktop-panel-*"],
+  "permissions": ["core:default"]
+}

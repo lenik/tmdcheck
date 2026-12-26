@@ -3,6 +3,13 @@
 
 # 版本历史
 
+- [x] ![Lenik (谢继雷)](https://www.gravatar.com/avatar/b9cff3115cb2075bfd4f7d0e453e2fd5?s=64&d=identicon) v1.2.0 {.release .urgency-medium} [ assignee:: lenik ] [ fullname:: Lenik (谢继雷) ] [ email:: lenik@bodz.net ] [ priority:: 3 ] [ completion:: 2026-12-26 20:14 ] [ tags:: trixie ]
+  - [x] 添加对 ChronoArchive（.car）和 Parlang（.par）的支持，可直接进行语法高亮，并在保存时与 TMD 相互转换。
+  - [x] 在示例文档中添加 ChronoArchive 和 Parlang 示例。
+  - [x] 在面包屑菜单和侧边栏文件列表中隐藏编辑日志文件。
+  - [x] 使用 tmdcheck --panel 显示常驻桌面的任务面板，不添加额外的托盘图标。
+  - [x] 桌面面板支持拖动、缩放和半透明显示，位于其他窗口下方，与主编辑器保持同步，并由现有应用实例创建。
+
 - [x] ![Lenik (谢继雷)](https://www.gravatar.com/avatar/b9cff3115cb2075bfd4f7d0e453e2fd5?s=64&d=identicon) v1.1.0 {.release .urgency-medium} [ assignee:: lenik ] [ fullname:: Lenik (谢继雷) ] [ email:: lenik@bodz.net ] [ priority:: 3 ] [ completion:: 2026-12-26 10:48 ] [ tags:: trixie ]
   - [x] 用 debian/changelog 同步 Cargo、Tauri 与前端包版本；仅本地 TMDCHECK_VERSION 在工作区脏时附加 -dirty。
   - [x] 防止保存时覆盖文件的外部更改，直到冲突得到解决。

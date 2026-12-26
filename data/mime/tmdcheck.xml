@@ -28,4 +28,16 @@
     <comment xml:lang="zh_CN">待办 Markdown 文档</comment>
     <glob pattern="*.tmd"/>
   </mime-type>
+  <mime-type type="text/x-chronoarchive">
+    <sub-class-of type="text/plain"/>
+    <comment>ChronoArchive document</comment>
+    <comment xml:lang="zh_CN">ChronoArchive 文档</comment>
+    <glob pattern="*.car"/>
+  </mime-type>
+  <mime-type type="text/x-parlang">
+    <sub-class-of type="text/plain"/>
+    <comment>Parlang document</comment>
+    <comment xml:lang="zh_CN">Parlang 文档</comment>
+    <glob pattern="*.par"/>
+  </mime-type>
 </mime-info>

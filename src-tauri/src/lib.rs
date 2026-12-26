@@ -5,6 +5,7 @@ mod asr;
 mod cli;
 mod config;
 mod desktop;
+mod desktop_panel;
 mod doc_cmds;
 mod drafts;
 mod export_cmds;
@@ -78,7 +79,7 @@ pub fn run() {
         .file
         .as_ref()
         .and_then(|path| abs_path(path.clone()).ok());
-    if persist.single_instance && crate::desktop::handoff_layout(handoff_file.as_deref(), &cli) {
+    if (persist.single_instance || cli.panel) && crate::desktop::handoff_layout(handoff_file.as_deref(), &cli) {
         return;
     }
     let mut cfg = persist.clone();
@@ -212,6 +213,14 @@ pub fn run() {
             crate::panel::panel_apply,
             crate::panel::panel_complete,
             crate::panel::minimize_to_panel,
+            crate::desktop_panel::desktop_panel_create,
+            crate::desktop_panel::desktop_panel_data,
+            crate::desktop_panel::desktop_panel_set_state,
+            crate::desktop_panel::desktop_panel_select,
+            crate::desktop_panel::desktop_panel_open_editor,
+            crate::desktop_panel::desktop_panel_drag,
+            crate::desktop_panel::desktop_panel_zoom,
+            crate::desktop_panel::desktop_panel_close,
             crate::panel::hide_layout_window,
             ui_locale,
             version_info,
@@ -317,13 +326,14 @@ pub fn run() {
             setup_tray(&handle)?;
             setup_shortcut(&handle, &shortcut);
             crate::layout::register_globals(&handle);
-            if handle
+            let single_instance = handle
                 .state::<AppState>()
                 .config
                 .lock()
                 .expect("config")
-                .single_instance
-            {
+                .single_instance;
+            if single_instance || !crate::desktop::instance_running() {
+                // Accept runtime panel requests even when multiple editor instances are allowed.
                 listen_instance(handle.clone());
             }
             if let Some(win) = handle.get_webview_window("main") {
@@ -339,7 +349,11 @@ pub fn run() {
                 allow_microphone(&win);
                 let mut start_hidden = false;
                 if cli_for_setup.panel {
-                    match crate::panel::start_panel(None) {
+                    match crate::desktop_panel::create(
+                        &handle,
+                        None,
+                        cli_for_setup.opacity_set.then_some(cli_for_setup.opacity),
+                    ) {
                         Ok(()) => {
                             crate::panel::set_panel_mode(true);
                             start_hidden = true;

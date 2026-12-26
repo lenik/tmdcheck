@@ -221,5 +221,5 @@ export async function fileToBase64(file: File): Promise<string> {
 }
 
 export function isDocumentName(name: string): boolean {
-  return /\.(md|tmd|markdown|mdown|mkd|txt)$/i.test(name);
+  return /\.(md|tmd|markdown|mdown|mkd|txt|car|par)$/i.test(name);
 }

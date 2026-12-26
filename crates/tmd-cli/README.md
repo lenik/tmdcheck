@@ -45,6 +45,7 @@ Read commands also accept `--open`, `--completed`, `--closed`, `--canceled`, `--
 | `edit` | Open selected documents in an editor |
 | `print` | Print selected content; `--preview` opens a print preview |
 | `export` | Export to Markdown, HTML, PDF, JSON, CSV, or iCalendar |
+| `convert` | Convert between TMD, ChronoArchive (`.car`), and Parlang (`.par`), e.g. `tmd convert notes.car -o notes.tmd` |
 | `check`, `toggle` | Change task state with `--completion`, `--canceled`, `--closed`, or `--open` |
 | `add` | Add a root task or a subtask |
 | `remove`, `rename`, `note` | Remove tasks, rename them, or append notes |

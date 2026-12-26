@@ -45,6 +45,7 @@ Meson 会将 `tmd` 与 TMDCheck 一起构建和安装。不带参数运行 `tmd`
 | `edit` | 在编辑器中打开所选文档 |
 | `print` | 打印所选内容；`--preview` 打开打印预览 |
 | `export` | 导出为 Markdown、HTML、PDF、JSON、CSV 或 iCalendar |
+| `convert` | 在 TMD、ChronoArchive（`.car`）和 Parlang（`.par`）之间转换，例如 `tmd convert notes.car -o notes.tmd` |
 | `check`、`toggle` | 使用 `--completion`、`--canceled`、`--closed` 或 `--open` 更改任务状态 |
 | `add` | 添加根任务或子任务 |
 | `remove`、`rename`、`note` | 删除任务、重命名任务或添加备注 |

@@ -122,7 +122,7 @@ CSS-Modifikatoren steuern die Darstellung. `{.highlight}` weist eine CSS-Klasse 
   Mit einem Layout starten: *editor*, *applet*, *desktop*, *panel*, *compiz* oder ein gespeichertes Layout.
 
 *--panel*::
-  Minimiert im Desktop-Panel-Applet starten (Linux).
+  Ein kompaktes Aufgabenpanel unterhalb anderer Fenster anzeigen, das mit dem Haupteditor synchronisiert wird. Wenn TMDCheck bereits läuft, erstellt die vorhandene Instanz das Panel, ohne ein weiteres Symbol im Infobereich hinzuzufügen.
 
 *--preview*::
   Im Vorschaumodus starten.
@@ -162,7 +162,7 @@ CSS-Modifikatoren steuern die Darstellung. `{.highlight}` weist eine CSS-Klasse 
 
 Mit *Ctrl+Alt+Shift+1* bis *Ctrl+Alt+Shift+5* wechseln Sie das Layout, in der Reihenfolge Editor, Applet, Desktop, Panel und Compiz. *Ctrl+Alt+Shift+L* wählt das nächste Layout. *Ctrl+Alt+Shift+M* minimiert das Fenster in das Panel. Unter *View → Layouts → Manage Layouts…* lassen sich benannte Layouts speichern und Tastenkürzel zuweisen. Jedes Layout merkt sich seine Position und Größe. Das Compiz-Layout setzt die Fensterrolle auf *tmdcheck-widget* für das Widget-Layer-Plugin.
 
-Unter Linux zeigt *tmdcheck-panel --indicator* offene Aufgaben im Systemabschnitt oder als AppIndicator an. *--compact* zeigt einen kleinen schwebenden Zähler, und *--dump* [_FILE_] gibt eine JSON-Zusammenfassung aus. Unter MATE fügen Sie *TMDCheck* über das Panelmenü *Zum Panel hinzufügen…* hinzu.
+Unter Linux zeigt *tmdcheck-panel --indicator* offene Aufgaben im Systemabschnitt oder als AppIndicator an. *--compact* zeigt einen kleinen schwebenden Zähler, und *--dump* [_FILE_] gibt eine JSON-Zusammenfassung aus. Unter MATE fügen Sie *TMDCheck* über das Panelmenü *Zum Panel hinzufügen…* hinzu. *tmdcheck-panel --desktop* zeigt ein dauerhaft sichtbares Aufgabenpanel auf dem Desktop an, ohne ein weiteres Symbol im Infobereich hinzuzufügen.
 
 *tmd query* _FILE_ filtert Aufgaben nach *--state*, *--tag*, *--priority* und *--search*; *--json* gibt JSON aus. *tmd set* _FILE_ setzt die mit *--line* oder *--id* ausgewählte Aufgabe auf den mit *--state* angegebenen Zustand. Beide Befehle laufen ohne grafische Anzeige.
 

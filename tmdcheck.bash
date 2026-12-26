@@ -34,7 +34,7 @@ except (OSError,ValueError,AttributeError): pass' "$cfg" 2>/dev/null)
 
 	if [[ $cword -eq 1 && $cur != -* ]]; then
 		COMPREPLY=($(compgen -W 'agenda check-due export query set' -- "$cur"))
-		_filedir '@(tmd|md|markdown|mdown|mkd|txt)'
+		_filedir '@(tmd|md|markdown|mdown|mkd|txt|car|par)'
 		return
 	fi
 
@@ -60,7 +60,7 @@ except (OSError,ValueError,AttributeError): pass' "$cfg" 2>/dev/null)
 			fi
 			return
 		fi
-		_filedir '@(tmd|md|markdown|mdown|mkd|txt)'
+		_filedir '@(tmd|md|markdown|mdown|mkd|txt|car|par)'
 		return
 	fi
 
@@ -69,7 +69,7 @@ except (OSError,ValueError,AttributeError): pass' "$cfg" 2>/dev/null)
 		return
 	fi
 
-	_filedir '@(tmd|md|markdown|mdown|mkd|txt)'
+	_filedir '@(tmd|md|markdown|mdown|mkd|txt|car|par)'
 }
 
 complete -F _tmdcheck tmdcheck tmd

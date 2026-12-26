@@ -11,6 +11,7 @@ import { rt } from "./state";
 import type { DocumentDto, MenuItem, Mode } from "./types";
 import { shortcutMatches } from "./util/dom";
 import { deactivateVirtualTab } from "./vtabs";
+import { paintTabs } from "./components/tabs";
 
 const zh: Record<string, string> = {
   Layouts: "布局",
@@ -23,6 +24,7 @@ const zh: Record<string, string> = {
   "Manage Layouts…": "管理布局…",
   "Manage Layouts": "管理布局",
   "Minimize to Panel": "最小化到面板",
+  "Show Desktop Panel": "显示桌面面板",
   "Quick Edit": "快速编辑",
   "Open Editor": "打开编辑器",
   Hide: "隐藏",
@@ -88,6 +90,15 @@ export async function switchLayout(name: string): Promise<void> {
     await flushEdits();
     const next = await invoke<LayoutState>("set_layout", { name });
     receive(next);
+  } catch (err) {
+    report(err);
+  }
+}
+
+export async function showDesktopPanel(): Promise<void> {
+  try {
+    await flushEdits();
+    await invoke("desktop_panel_create");
   } catch (err) {
     report(err);
   }
@@ -211,7 +222,10 @@ export function layoutMenuItems(): MenuItem[] {
     { label: lt("Manage Layouts…"), act: "layout-manage" },
   );
   if (state?.panelAvailable) {
-    items.push({ label: lt("Minimize to Panel"), act: "layout-panel", accel: PANEL_SHORTCUT });
+    items.push(
+      { label: lt("Show Desktop Panel"), act: "layout-show-panel" },
+      { label: lt("Minimize to Panel"), act: "layout-panel", accel: PANEL_SHORTCUT },
+    );
   }
   return items;
 }
@@ -227,6 +241,9 @@ export function runLayoutMenu(act: string): boolean {
       return true;
     case "layout-manage":
       void openLayoutManager();
+      return true;
+    case "layout-show-panel":
+      void showDesktopPanel();
       return true;
     case "layout-panel":
       void minimizeToPanel();
@@ -250,6 +267,7 @@ export function layoutPaletteCommands(): { label: string; detail: string; act: (
   out.push({ label: lt("Next Layout"), detail: CYCLE_SHORTCUT, act: () => void switchLayout("__next__") });
   out.push({ label: lt("Manage Layouts…"), detail: "", act: () => void openLayoutManager() });
   if (layoutState.current?.panelAvailable) {
+    out.push({ label: lt("Show Desktop Panel"), detail: "", act: () => void showDesktopPanel() });
     out.push({ label: lt("Minimize to Panel"), detail: PANEL_SHORTCUT, act: () => void minimizeToPanel() });
   }
   return out;
@@ -423,6 +441,11 @@ function modalOpen(): boolean {
 }
 
 export function wireLayouts(): void {
+  void listen<DocumentDto["tabs"]>("desktop-panel-tabs", (e) => {
+    rt.doc.tabs = e.payload;
+    paintTabs();
+  });
+  void listen<string>("desktop-panel-error", (e) => showAlert(e.payload));
   void listen<LayoutState>("layout-changed", (e) => receive(e.payload));
   void listen<LayoutState>("layouts-updated", (e) => receive(e.payload));
 
@@ -450,7 +473,14 @@ export function wireLayouts(): void {
           return;
         }
       }
-      applyDoc(next, true);
+      // A panel showing another document must not reset the active editor.
+      const unchanged = rt.doc.tab_id === next.tab_id && rt.doc.content === next.content;
+      if (unchanged) {
+        rt.doc = { ...rt.doc, tabs: next.tabs };
+        paintTabs();
+      } else {
+        applyDoc(next, true);
+      }
       renderBar();
       await invoke("panel_complete", { id, error: null });
     } catch (err) {

@@ -54,6 +54,8 @@ function demoDisplayName(path: string): string {
   if (key === "roadmap.tmd") return rt.t.demoRoadmap;
   if (key === "schedules.tmd") return rt.t.demoSchedules;
   if (key === "sdk.tmd") return rt.t.demoSdk;
+  if (key === "chronoarchive.car") return "ChronoArchive (.car)";
+  if (key === "parlang.par") return "Parlang (.par)";
   return file;
 }
 
@@ -96,6 +98,15 @@ export function menuItems(id: string): MenuItem[] {
       { label: "", act: "", sep: true },
       { label: rt.t.save, act: "save", accel: "Ctrl+S", disabled: !rt.doc.dirty },
       { label: rt.t.saveAs, act: "saveas", accel: "Ctrl+Shift+S" },
+      {
+        label: `${rt.t.saveAs} (.tmd / .car / .par)`,
+        act: "saveas-format",
+        submenu: [
+          { label: "Todo Markdown (.tmd)", act: "saveas-tmd" },
+          { label: "ChronoArchive (.car)", act: "saveas-car" },
+          { label: "Parlang (.par)", act: "saveas-par" },
+        ],
+      },
       { label: rt.t.revertFile, act: "revert", disabled: !(rt.doc.can_revert ?? rt.doc.dirty) },
       { label: rt.t.autosave, act: "autosave", accel: "Ctrl+Shift+A", checked: rt.doc.settings.autosave },
       { label: "", act: "", sep: true },
@@ -506,6 +517,7 @@ export function isSubmenuAct(act: string | undefined): boolean {
     act === "recents" ||
     act === "demo" ||
     act === "export-sync" ||
+    act === "saveas-format" ||
     act === "list-type" ||
     act === "nav-menu" ||
     act === "layouts" ||
@@ -771,6 +783,9 @@ export function runMenuAct(act: string): void {
   }
   if (act === "save") void onSave();
   if (act === "saveas") void onSaveAs();
+  if (act === "saveas-tmd") void onSaveAs("tmd");
+  if (act === "saveas-car") void onSaveAs("car");
+  if (act === "saveas-par") void onSaveAs("par");
   if (act === "print") void printDoc();
   if (act === "print-preview") void printDoc(true);
   if (act === "export-html") void exportStandaloneHtml();

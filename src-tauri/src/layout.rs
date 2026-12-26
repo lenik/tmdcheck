@@ -259,7 +259,7 @@ pub(crate) fn state(app: &AppHandle) -> LayoutState {
                 profile,
             })
             .collect(),
-        panel_available: crate::panel::find_panel_binary().is_some(),
+        panel_available: true,
     }
 }
 

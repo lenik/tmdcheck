@@ -1,0 +1,31 @@
+Date: 2026-12-26
+Author: Lenik
+Project: TMDCheck
+
+📝 09:00:00
+Category: Planning
+    Plan the work for today.
+    Review yesterday's notes before starting.
+
+🟡 ⭐ 09:15:00
+Priority: High
+Deadline: 2026-12-26 17:00
+Tags: work, release
+    Prepare the new release #release @alice
+
+    1. Review open issues
+    2. Update the documentation
+
+✅ 10:30:00 /prompt
+    Write a short summary of the morning meeting.
+
+✅ 11:00:00 /python
+    def remaining(tasks):
+        return [task for task in tasks if not task["done"]]
+
+🚧 2026-12-26 14:00:00 Review the interface
+    Check the editor in both light and dark themes.
+
+❌ 15:30:00
+    Migrate the old archive format.
+    This task was closed because the archive is no longer used.

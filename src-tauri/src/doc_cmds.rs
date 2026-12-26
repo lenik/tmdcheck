@@ -220,7 +220,12 @@ pub(crate) fn file_dialog(app: &AppHandle) -> tauri_plugin_dialog::FileDialogBui
     let mut dialog = app
         .dialog()
         .file()
-        .add_filter("Markdown / TMD (*.md, *.tmd)", &["md", "tmd", "markdown", "mdown", "mkd", "txt"])
+        .add_filter(
+            "Markdown / TMD / ChronoArchive / Parlang",
+            &["md", "tmd", "markdown", "mdown", "mkd", "txt", "car", "par"],
+        )
+        .add_filter("ChronoArchive (*.car)", &["car"])
+        .add_filter("Parlang (*.par)", &["par"])
         .add_filter("All files", &["*"]);
     if let Some(win) = app.get_webview_window("main") {
         dialog = dialog.set_parent(&win);
@@ -234,6 +239,8 @@ pub(crate) fn save_dialog(app: &AppHandle) -> tauri_plugin_dialog::FileDialogBui
         .file()
         .add_filter("Markdown (*.md)", &["md"])
         .add_filter("Todo Markdown (*.tmd)", &["tmd"])
+        .add_filter("ChronoArchive (*.car)", &["car"])
+        .add_filter("Parlang (*.par)", &["par"])
         .add_filter("All files", &["*"]);
     if let Some(win) = app.get_webview_window("main") {
         dialog = dialog.set_parent(&win);
@@ -293,7 +300,7 @@ pub(crate) async fn save_document(
         (tab.path.clone(), tab.content.clone())
     };
     let Some(path) = path else {
-        return save_document_as(app, state).await;
+        return save_as_format(app, state, None).await;
     };
     write_active(&app, &state, &path, &content, false)?;
     {
@@ -308,24 +315,69 @@ pub(crate) async fn save_document(
 pub(crate) async fn save_document_as(
     app: AppHandle,
     state: tauri::State<'_, AppState>,
+    format: Option<String>,
 ) -> Result<DocumentDto, String> {
-    let default_name = {
-        let session = state.session.lock().expect("session");
-        session
-            .tab()
-            .path
-            .as_ref()
-            .and_then(|p| p.file_name())
-            .map(|n| n.to_string_lossy().into_owned())
-            .unwrap_or_else(|| "untitled.md".into())
+    save_as_format(app, state, format).await
+}
+
+async fn save_as_format(
+    app: AppHandle,
+    state: tauri::State<'_, AppState>,
+    format: Option<String>,
+) -> Result<DocumentDto, String> {
+    let target = match format.as_deref() {
+        Some(name) => Some(
+            tmd_core::formats::Format::from_name(name)
+                .ok_or_else(|| format!("Unsupported document format: {name}"))?,
+        ),
+        None => None,
     };
-    let picked = save_dialog(&app)
-        .set_file_name(&default_name)
-        .blocking_save_file();
+    let (mut default_name, directory) = {
+        let session = state.session.lock().expect("session");
+        let path = session.tab().path.as_ref();
+        (
+            path.and_then(|p| p.file_name())
+                .map(|n| n.to_string_lossy().into_owned())
+                .unwrap_or_else(|| "untitled.md".into()),
+            path.and_then(|p| p.parent())
+                .filter(|p| p.is_dir())
+                .map(PathBuf::from),
+        )
+    };
+    let mut dialog = if let Some(target) = target {
+        let ext = target.extension();
+        default_name = PathBuf::from(&default_name)
+            .with_extension(ext)
+            .to_string_lossy()
+            .into_owned();
+        let label = match target {
+            tmd_core::formats::Format::Tmd => "Todo Markdown (*.tmd)",
+            tmd_core::formats::Format::Car => "ChronoArchive (*.car)",
+            tmd_core::formats::Format::Par => "Parlang (*.par)",
+        };
+        let mut d = app.dialog().file().add_filter(label, &[ext]);
+        if let Some(win) = app.get_webview_window("main") {
+            d = d.set_parent(&win);
+        }
+        d
+    } else {
+        save_dialog(&app)
+    };
+    if target.is_some() {
+        if let Some(dir) = directory {
+            dialog = dialog.set_directory(dir);
+        }
+    }
+    let picked = dialog.set_file_name(&default_name).blocking_save_file();
     let Some(file) = picked else {
         return Err(tr("save cancelled"));
     };
-    let path = file.into_path().map_err(|e| e.to_string())?;
+    let mut path = file.into_path().map_err(|e| e.to_string())?;
+    if let Some(target) = target {
+        if path.extension().is_none() {
+            path.set_extension(target.extension());
+        }
+    }
     let content = state
         .session
         .lock()
@@ -822,7 +874,7 @@ pub(crate) fn list_demos(locale: Option<String>) -> Vec<String> {
                 p.is_file()
                     && matches!(
                         p.extension().and_then(|s| s.to_str()).map(|s| s.to_ascii_lowercase()).as_deref(),
-                        Some("md" | "tmd" | "markdown")
+                        Some("md" | "tmd" | "markdown" | "car" | "par")
                     )
             })
             .filter_map(|p| p.file_name().map(|n| n.to_string_lossy().into_owned()))
@@ -834,6 +886,9 @@ pub(crate) fn list_demos(locale: Option<String>) -> Vec<String> {
                 "features.tmd",
                 "schedules.tmd",
                 "sdk.tmd",
+                "chronoarchive.car",
+                "parlang.par",
+                "parlang-nested.par",
                 "roadmap.tmd",
                 "printing.tmd",
                 "print sample.tmd",

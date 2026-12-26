@@ -104,7 +104,7 @@ CSS 修饰符控制显示样式。 `{.highlight}` 应用 CSS 类， `{#launch}` 
   使用指定布局启动：*editor*、*applet*、*desktop*、*panel*、*compiz* 或已保存的布局。
 
 *--panel*::
-  启动后最小化到桌面面板小程序（Linux）。
+  在其他窗口下方显示与主编辑器同步的小型桌面任务面板。如果 TMDCheck 已在运行，由现有实例创建面板，不添加额外的托盘图标。
 
 *--preview*::
   以预览模式启动。
@@ -146,7 +146,7 @@ CSS 修饰符控制显示样式。 `{.highlight}` 应用 CSS 类， `{#launch}` 
 
 使用 *Ctrl+Alt+Shift+1* 至 *Ctrl+Alt+Shift+5* 切换布局，依次为编辑器、浮动小工具、桌面挂件、面板弹出窗口和 Compiz 挂件。*Ctrl+Alt+Shift+L* 切换到下一个布局。*Ctrl+Alt+Shift+M* 将窗口最小化到面板。通过 *视图 → 布局 → 管理布局…* 可命名保存布局并设置快捷键。每种布局会分别记住自己的位置和大小。Compiz 布局将窗口角色设为 *tmdcheck-widget*，供 Widget Layer 插件匹配。
 
-在 Linux 上，*tmdcheck-panel --indicator* 在系统托盘中或以 AppIndicator 形式显示未完成任务。*--compact* 显示小型浮动计数器，*--dump* [_FILE_] 输出 JSON 摘要。在 MATE 中，可从面板的 *添加到面板…* 菜单添加 *TMDCheck*。
+在 Linux 上，*tmdcheck-panel --indicator* 在系统托盘中或以 AppIndicator 形式显示未完成任务。*--compact* 显示小型浮动计数器，*--dump* [_FILE_] 输出 JSON 摘要。在 MATE 中，可从面板的 *添加到面板…* 菜单添加 *TMDCheck*。 *tmdcheck-panel --desktop* 显示常驻桌面的任务面板，不添加额外的托盘图标。
 
 *tmd query* _FILE_ 按 *--state*、*--tag*、*--priority* 和 *--search* 筛选任务；*--json* 输出 JSON。*tmd set* _FILE_ 将 *--line* 或 *--id* 选定的任务改为 *--state* 指定的状态。这两个命令无需显示服务器即可运行。
 

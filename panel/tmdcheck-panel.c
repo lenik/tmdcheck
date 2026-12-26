@@ -5,12 +5,15 @@
  */
 #define _GNU_SOURCE
 #include <gtk/gtk.h>
+#include <glib-unix.h>
 #include <dlfcn.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <libintl.h>
 #include <locale.h>
+#include <signal.h>
 #include <stdio.h>
+#include <sys/stat.h>
 #include <sys/file.h>
 #include <sys/socket.h>
 #include <sys/time.h>
@@ -51,6 +54,8 @@ static GtkWidget *indicator_menu;
 static GtkStatusIcon *status_icon;
 static gint64 last_offline;
 static int lock_fd = -1;
+static gboolean desktop_mode;
+static GtkWidget *desktop_window;
 
 static void (*ind_set_label)(void *, const char *, const char *);
 static void (*ind_set_status)(void *, int);
@@ -342,6 +347,7 @@ static void launch_main(const char *layout) {
 static void hide_popups(void) {
     for (guint i = 0; views && i < views->len; i++) {
         View *v = g_ptr_array_index(views, i);
+        if (desktop_mode && v->popup == desktop_window) continue;
         if (v->popup) gtk_widget_hide(v->popup);
     }
 }
@@ -578,7 +584,7 @@ static void fill_menu(GtkWidget *menu, View *v, gboolean tasks) {
     g_signal_connect(hide, "activate", G_CALLBACK(on_command), "hide");
     GtkWidget *quit = menu_item(menu, _("Quit TMDCheck"));
     g_signal_connect(quit, "activate", G_CALLBACK(on_command), "quit");
-    if (!v) {
+    if (!v || desktop_mode) {
         GtkWidget *close = menu_item(menu, _("Close Panel Applet"));
         g_signal_connect(close, "activate", G_CALLBACK(on_command), "close-applet");
     }
@@ -682,8 +688,8 @@ static void render_all(void) {
                                 summary ? j_str(summary, "title") : "", progress);
     for (guint i = 0; views && i < views->len; i++) {
         View *v = g_ptr_array_index(views, i);
-        gtk_label_set_text(GTK_LABEL(v->label), count);
-        gtk_widget_set_tooltip_text(v->button, tip);
+        if (v->label) gtk_label_set_text(GTK_LABEL(v->label), count);
+        if (v->button) gtk_widget_set_tooltip_text(v->button, tip);
         if (v->popup && gtk_widget_get_visible(v->popup)) render_popup(v);
     }
     if (indicator) {
@@ -972,6 +978,192 @@ static gboolean check_tray(gpointer data) {
     return G_SOURCE_REMOVE;
 }
 
+static gboolean show_desktop_panel(gpointer data) {
+    (void)data;
+    if (desktop_window) {
+        gtk_window_deiconify(GTK_WINDOW(desktop_window));
+        gtk_widget_show_all(desktop_window);
+        gtk_window_stick(GTK_WINDOW(desktop_window));
+        gtk_window_set_keep_above(GTK_WINDOW(desktop_window), TRUE);
+        refresh();
+    }
+    return G_SOURCE_CONTINUE;
+}
+
+static gboolean desktop_restore(gpointer data) {
+    show_desktop_panel(data);
+    return G_SOURCE_REMOVE;
+}
+
+static gboolean desktop_state(GtkWidget *w, GdkEventWindowState *e, gpointer data) {
+    (void)w;
+    (void)data;
+    if ((e->changed_mask & GDK_WINDOW_STATE_ICONIFIED) &&
+        (e->new_window_state & GDK_WINDOW_STATE_ICONIFIED))
+        g_idle_add(desktop_restore, NULL);
+    return FALSE;
+}
+
+static gboolean desktop_delete(GtkWidget *w, GdkEvent *e, gpointer data) {
+    (void)w;
+    (void)e;
+    (void)data;
+    quit_indicator();
+    return TRUE;
+}
+
+static void desktop_close(GtkButton *b, gpointer data) {
+    (void)b;
+    (void)data;
+    quit_indicator();
+}
+
+static gboolean desktop_drag(GtkWidget *w, GdkEventButton *e, gpointer data) {
+    (void)w;
+    View *v = data;
+    if (e->type == GDK_BUTTON_PRESS && e->button == 1) {
+        gtk_window_begin_move_drag(GTK_WINDOW(v->root), e->button,
+                                   (int)e->x_root, (int)e->y_root, e->time);
+        return TRUE;
+    }
+    return on_button(v->root, e, v);
+}
+
+static void create_desktop_panel(void) {
+    GtkWidget *window = gtk_window_new(GTK_WINDOW_TOPLEVEL);
+    desktop_window = window;
+    gtk_window_set_title(GTK_WINDOW(window), "TMDCheck");
+    gtk_window_set_role(GTK_WINDOW(window), "tmdcheck-panel-applet");
+    gtk_window_set_decorated(GTK_WINDOW(window), FALSE);
+    gtk_window_set_skip_taskbar_hint(GTK_WINDOW(window), TRUE);
+    gtk_window_set_skip_pager_hint(GTK_WINDOW(window), TRUE);
+    gtk_window_set_keep_above(GTK_WINDOW(window), TRUE);
+    gtk_window_set_type_hint(GTK_WINDOW(window), GDK_WINDOW_TYPE_HINT_NORMAL);
+    gtk_window_set_focus_on_map(GTK_WINDOW(window), FALSE);
+    gtk_window_set_default_size(GTK_WINDOW(window), 340, 400);
+    gtk_widget_set_size_request(window, 340, -1);
+    gtk_window_stick(GTK_WINDOW(window));
+
+    View *v = g_new0(View, 1);
+    v->root = window;
+    v->popup = window;
+    GtkWidget *outer = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
+    gtk_container_add(GTK_CONTAINER(window), outer);
+
+    GtkWidget *header = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 4);
+    gtk_container_set_border_width(GTK_CONTAINER(header), 4);
+    GtkWidget *drag = gtk_event_box_new();
+    gtk_container_add(GTK_CONTAINER(drag), left_label("TMDCheck"));
+    gtk_widget_add_events(drag, GDK_BUTTON_PRESS_MASK);
+    g_signal_connect(drag, "button-press-event", G_CALLBACK(desktop_drag), v);
+    gtk_box_pack_start(GTK_BOX(header), drag, TRUE, TRUE, 4);
+    GtkWidget *close = gtk_button_new_from_icon_name("window-close-symbolic", GTK_ICON_SIZE_MENU);
+    gtk_button_set_relief(GTK_BUTTON(close), GTK_RELIEF_NONE);
+    gtk_widget_set_tooltip_text(close, _("Close Panel Applet"));
+    g_signal_connect(close, "clicked", G_CALLBACK(desktop_close), NULL);
+    gtk_box_pack_end(GTK_BOX(header), close, FALSE, FALSE, 0);
+    gtk_box_pack_start(GTK_BOX(outer), header, FALSE, FALSE, 0);
+    gtk_box_pack_start(GTK_BOX(outer), gtk_separator_new(GTK_ORIENTATION_HORIZONTAL), FALSE, FALSE, 0);
+
+    v->content = gtk_box_new(GTK_ORIENTATION_VERTICAL, 8);
+    gtk_container_set_border_width(GTK_CONTAINER(v->content), 12);
+    gtk_box_pack_start(GTK_BOX(outer), v->content, TRUE, TRUE, 0);
+    g_ptr_array_add(views, v);
+
+    g_signal_connect(window, "delete-event", G_CALLBACK(desktop_delete), NULL);
+    g_signal_connect(window, "window-state-event", G_CALLBACK(desktop_state), NULL);
+    g_signal_connect(window, "destroy", G_CALLBACK(gtk_main_quit), NULL);
+
+    GdkDisplay *display = gdk_display_get_default();
+    GdkMonitor *m = gdk_display_get_primary_monitor(display);
+    if (!m) m = gdk_display_get_monitor(display, 0);
+    if (m) {
+        GdkRectangle a;
+        gdk_monitor_get_workarea(m, &a);
+        gtk_window_move(GTK_WINDOW(window), a.x + MAX(0, a.width - 360), a.y + 20);
+    }
+    render_popup(v);
+    gtk_widget_show_all(window);
+    g_unix_signal_add(SIGUSR1, show_desktop_panel, NULL);
+}
+
+/* Replace a tray indicator or compact applet left by an earlier launch. */
+static gboolean acquire_desktop_lock(void) {
+    if (acquire_lock()) return TRUE;
+    struct stat lock_stat;
+    if (lock_fd < 0 || fstat(lock_fd, &lock_stat) != 0) return FALSE;
+
+    GDir *proc = g_dir_open("/proc", 0, NULL);
+    if (!proc) return FALSE;
+    const char *name;
+    int owner = 0;
+    gboolean owner_desktop = FALSE;
+    while ((name = g_dir_read_name(proc))) {
+        char *end = NULL;
+        long pid = strtol(name, &end, 10);
+        if (!end || *end || pid <= 1 || pid == getpid()) continue;
+        char *base = g_build_filename("/proc", name, NULL);
+        struct stat ps;
+        if (stat(base, &ps) != 0 || ps.st_uid != getuid()) {
+            g_free(base);
+            continue;
+        }
+        char *cmdpath = g_build_filename(base, "cmdline", NULL);
+        char *cmd = NULL;
+        gsize len = 0;
+        gboolean is_panel = FALSE, is_desktop = FALSE;
+        if (g_file_get_contents(cmdpath, &cmd, &len, NULL) && len) {
+            char *exe = g_path_get_basename(cmd);
+            is_panel = strcmp(exe, "tmdcheck-panel") == 0;
+            g_free(exe);
+            for (gsize i = strlen(cmd) + 1; is_panel && i < len; i += strlen(cmd + i) + 1) {
+                if (strcmp(cmd + i, "--") == 0) break;
+                if (strcmp(cmd + i, "--desktop") == 0) is_desktop = TRUE;
+                if (strcmp(cmd + i, "--mate") == 0 || strcmp(cmd + i, "--dump") == 0)
+                    is_panel = FALSE;
+            }
+        }
+        g_free(cmd);
+        g_free(cmdpath);
+        if (is_panel) {
+            char *fdpath = g_build_filename(base, "fd", NULL);
+            GDir *fds = g_dir_open(fdpath, 0, NULL);
+            if (fds) {
+                const char *fd;
+                while ((fd = g_dir_read_name(fds))) {
+                    char *full = g_build_filename(fdpath, fd, NULL);
+                    struct stat st;
+                    gboolean same = stat(full, &st) == 0 &&
+                                    st.st_dev == lock_stat.st_dev &&
+                                    st.st_ino == lock_stat.st_ino;
+                    g_free(full);
+                    if (same) {
+                        owner = (int)pid;
+                        owner_desktop = is_desktop;
+                        break;
+                    }
+                }
+                g_dir_close(fds);
+            }
+            g_free(fdpath);
+        }
+        g_free(base);
+        if (owner) break;
+    }
+    g_dir_close(proc);
+
+    if (owner && owner_desktop) {
+        kill(owner, SIGUSR1);
+        return FALSE;
+    }
+    if (owner) kill(owner, SIGTERM);
+    for (int i = 0; i < 30; i++) {
+        if (flock(lock_fd, LOCK_EX | LOCK_NB) == 0) return TRUE;
+        g_usleep(100000);
+    }
+    return FALSE;
+}
+
 int main(int argc, char **argv) {
     gboolean mate = FALSE, compact = FALSE, dump = FALSE;
     init_locale();
@@ -981,9 +1173,10 @@ int main(int argc, char **argv) {
         if (strcmp(argv[i], "--mate") == 0) mate = TRUE;
         else if (strcmp(argv[i], "--indicator") == 0) mate = FALSE;
         else if (strcmp(argv[i], "--compact") == 0) compact = TRUE;
+        else if (strcmp(argv[i], "--desktop") == 0) desktop_mode = TRUE;
         else if (strcmp(argv[i], "--dump") == 0) dump = TRUE;
         else if (strcmp(argv[i], "--help") == 0 || strcmp(argv[i], "-h") == 0) {
-            puts("Usage: tmdcheck-panel [--indicator | --mate | --compact | --dump] [FILE]");
+            puts("Usage: tmdcheck-panel [--desktop | --indicator | --mate | --compact | --dump] [FILE]");
             return 0;
         } else if (strcmp(argv[i], "--") == 0) {
             if (i + 1 < argc) fixed_file = g_canonicalize_filename(argv[i + 1], NULL);
@@ -1007,7 +1200,7 @@ int main(int argc, char **argv) {
         return 0;
     }
 
-    if (!mate && !acquire_lock()) return 0;
+    if (!mate && !(desktop_mode ? acquire_desktop_lock() : acquire_lock())) return 0;
 
     gtk_init(&argc, &argv);
     views = g_ptr_array_new();
@@ -1031,7 +1224,9 @@ int main(int argc, char **argv) {
         return factory("TmdcheckAppletFactory", TRUE, type(), mate_fill, NULL);
     }
 
-    if (compact) {
+    if (desktop_mode) {
+        create_desktop_panel();
+    } else if (compact) {
         create_compact();
     } else {
         create_indicator();

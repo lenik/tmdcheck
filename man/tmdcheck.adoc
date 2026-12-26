@@ -135,7 +135,7 @@ CSS modifiers control presentation. `{.highlight}` applies a CSS class, `{#launc
   Start with a layout: *editor*, *applet*, *desktop*, *panel*, *compiz*, or a saved layout.
 
 *--panel*::
-  Start minimized to the desktop panel applet (Linux).
+  Show a compact desktop task panel below other windows, synchronized with the main editor. If TMDCheck is already running, the existing instance creates the panel without adding another tray icon.
 
 *--preview*::
   Start in preview mode.
@@ -180,7 +180,7 @@ CSS modifiers control presentation. `{.highlight}` applies a CSS class, `{#launc
 
 Switch layouts with *Ctrl+Alt+Shift+1* through *Ctrl+Alt+Shift+5*, in the order editor, applet, desktop, panel, and compiz. *Ctrl+Alt+Shift+L* selects the next layout. *Ctrl+Alt+Shift+M* minimizes the window to the panel. Save named layouts and assign shortcuts with *View → Layouts → Manage Layouts…*. Each layout remembers its own position and size. The Compiz layout sets the window role to *tmdcheck-widget* for the Widget Layer plugin.
 
-On Linux, *tmdcheck-panel --indicator* shows pending tasks in the system tray or as an AppIndicator. *--compact* shows a small floating counter, and *--dump* [_FILE_] prints a JSON summary. On MATE, add *TMDCheck* from the panel's *Add to Panel…* menu.
+On Linux, *tmdcheck-panel --indicator* shows pending tasks in the system tray or as an AppIndicator. *--compact* shows a small floating counter, and *--dump* [_FILE_] prints a JSON summary. On MATE, add *TMDCheck* from the panel's *Add to Panel…* menu. *tmdcheck-panel --desktop* shows a persistent desktop task panel without adding another tray icon.
 
 *tmd query* _FILE_ filters tasks by *--state*, *--tag*, *--priority*, and *--search*; *--json* prints JSON. *tmd set* _FILE_ changes a task selected by *--line* or *--id* to the state given by *--state*. Both commands run without a display.
 

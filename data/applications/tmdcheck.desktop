@@ -33,6 +33,6 @@ Icon=tmdcheck
 Terminal=false
 Type=Application
 Categories=Office;TextEditor;Utility;
-MimeType=text/markdown;text/x-markdown;text/x-tmd;
+MimeType=text/markdown;text/x-markdown;text/x-tmd;text/x-chronoarchive;text/x-parlang;
 StartupNotify=true
 Keywords=markdown;tmd;todo;task;checklist;editor;

@@ -35,6 +35,7 @@ export function menuIcon(act: string): string {
     open: icons.open,
     save: icons.save,
     saveas: icons.saveAs,
+    "saveas-format": icons.saveAs,
     print: icons.print,
     "print-preview": icons.preview,
     "print-settings": icons.printSettings,

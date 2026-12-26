@@ -113,7 +113,7 @@ Los modificadores CSS controlan la presentación. `{.highlight}` aplica una clas
   Iniciar con un diseño: *editor*, *applet*, *desktop*, *panel*, *compiz* o un diseño guardado.
 
 *--panel*::
-  Iniciar minimizado en la miniaplicación del panel de escritorio (Linux).
+  Mostrar un panel compacto de tareas debajo de las demás ventanas, sincronizado con el editor principal. Si TMDCheck ya está en ejecución, la instancia existente crea el panel sin añadir otro icono a la bandeja del sistema.
 
 *--preview*::
   Empezar en modo de vista previa.
@@ -153,7 +153,7 @@ Los modificadores CSS controlan la presentación. `{.highlight}` aplica una clas
 
 Cambie de diseño con *Ctrl+Alt+Shift+1* a *Ctrl+Alt+Shift+5*, en el orden editor, miniaplicación flotante, escritorio, panel y Compiz. *Ctrl+Alt+Shift+L* selecciona el siguiente diseño. *Ctrl+Alt+Shift+M* minimiza la ventana al panel. Guarde diseños con nombre y asigne atajos desde *View → Layouts → Manage Layouts…*. Cada diseño recuerda su posición y tamaño. El diseño de Compiz establece el rol de ventana *tmdcheck-widget* para el complemento Widget Layer.
 
-En Linux, *tmdcheck-panel --indicator* muestra las tareas pendientes en la bandeja del sistema o como AppIndicator. *--compact* muestra un pequeño contador flotante y *--dump* [_FILE_] imprime un resumen JSON. En MATE, añada *TMDCheck* desde el menú *Añadir al panel…* del panel.
+En Linux, *tmdcheck-panel --indicator* muestra las tareas pendientes en la bandeja del sistema o como AppIndicator. *--compact* muestra un pequeño contador flotante y *--dump* [_FILE_] imprime un resumen JSON. En MATE, añada *TMDCheck* desde el menú *Añadir al panel…* del panel. *tmdcheck-panel --desktop* muestra un panel de tareas siempre visible en el escritorio sin añadir otro icono a la bandeja del sistema.
 
 *tmd query* _FILE_ filtra las tareas por *--state*, *--tag*, *--priority* y *--search*; *--json* imprime JSON. *tmd set* _FILE_ cambia la tarea seleccionada con *--line* o *--id* al estado indicado por *--state*. Ambos comandos funcionan sin entorno gráfico.
 

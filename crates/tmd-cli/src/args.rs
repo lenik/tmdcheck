@@ -204,6 +204,17 @@ Defaults to $VISUAL or $EDITOR, then TMDCheck when a display is available."
   -o, --output FILE     Write to a file instead of standard output"
     ),
     cmd!(
+        "convert",
+        [],
+        "FILE [--to FORMAT] [-o FILE]",
+        "Convert between TMD, ChronoArchive (.car), and Parlang (.par)",
+        "      --from FORMAT     Input format: tmd, md, car, or par
+      --to FORMAT       Output format: tmd, md, car, or par
+  -o, --output FILE     Write to a file; infer the format from its extension
+Use - as FILE to read standard input. Conversion is best-effort and may lose
+formatting. By default, converted content is written to standard output."
+    ),
+    cmd!(
         "check",
         ["done"],
         "[--completion|--canceled|--closed|--open]",
@@ -622,7 +633,7 @@ pub fn parse_filter(arg: &str) -> Option<Result<Filter, String>> {
         // An existing absolute document is treated as a path. Other leading
         // slashes introduce a text query.
         let p = Path::new(arg);
-        if (tmd_core::scan::is_markdown_ext(p) && p.is_file())
+        if (tmd_core::formats::Format::from_path(p).is_some() && p.is_file())
             || (arg.len() > 1 && arg.ends_with('/') && p.is_dir())
         {
             return Some(Ok(Filter::Path(arg.to_string())));
@@ -652,6 +663,7 @@ pub fn parse_filter(arg: &str) -> Option<Result<Filter, String>> {
     }
     let p = Path::new(arg);
     if tmd_core::scan::is_markdown_ext(p)
+        || tmd_core::formats::Format::from_path(p).is_some_and(|f| f.is_dsl())
         || (arg.contains('/') && p.exists())
         || (cfg!(windows) && p.is_absolute())
     {
@@ -911,6 +923,14 @@ fn command_option(command: &str, name: &str) -> Option<Opt> {
                 _ => None,
             };
         }
+        "convert" => {
+            return match name {
+                "--from" => Some(("--from", true)),
+                "--to" | "--format" => Some(("--to", true)),
+                "-o" | "--output" => Some(("--output", true)),
+                _ => None,
+            };
+        }
         "new" => {
             return match name {
                 "--title" => Some(("--title", true)),
@@ -1139,6 +1159,10 @@ fn unknown(arg: &str, command: &str) -> String {
 
 fn push_positional(args: &mut Args, arg: &str, literal: bool) -> Result<(), String> {
     let command = args.command.as_str();
+    if command == "convert" {
+        args.positional.push(arg.to_string());
+        return Ok(());
+    }
     if literal {
         if matches!(
             command,

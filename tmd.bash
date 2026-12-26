@@ -6,7 +6,7 @@ _tmd_cli() {
   for ((i=1; i<COMP_CWORD; i++)); do
     w="${COMP_WORDS[i]}"
     case "$w" in
-      ls|list|l|tree|find|grep|search|rg|wc|count|trends|trend|stats|status|tags|assignees|agenda|today|cat|show|edit|open|print|export|check|done|toggle|add|new-task|remove|rm|delete|rename|set|update|tag|untag|assign|note|move|mv|copy|cp|sort|archive|new|lint|validate|index|undo|paths|completion|help) cmd="$w"; break ;;
+      ls|list|l|tree|find|grep|search|rg|wc|count|trends|trend|stats|status|tags|assignees|agenda|today|cat|show|edit|open|print|export|convert|check|done|toggle|add|new-task|remove|rm|delete|rename|set|update|tag|untag|assign|note|move|mv|copy|cp|sort|archive|new|lint|validate|index|undo|paths|completion|help) cmd="$w"; break ;;
     esac
   done
   case "$prev" in
@@ -57,7 +57,7 @@ _tmd_cli() {
     return
   fi
   if [[ -z "$cmd" ]]; then
-    COMPREPLY=( $(compgen -W "ls list l tree find grep search rg wc count trends trend stats status tags assignees agenda today cat show edit open print export check done toggle add new-task remove rm delete rename set update tag untag assign note move mv copy cp sort archive new lint validate index undo paths completion help" -- "$cur") )
+    COMPREPLY=( $(compgen -W "ls list l tree find grep search rg wc count trends trend stats status tags assignees agenda today cat show edit open print export convert check done toggle add new-task remove rm delete rename set update tag untag assign note move mv copy cp sort archive new lint validate index undo paths completion help" -- "$cur") )
   else
     COMPREPLY=()
   fi

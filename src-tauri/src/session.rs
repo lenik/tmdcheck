@@ -793,9 +793,22 @@ pub(crate) fn write_active(
     save_as: bool,
 ) -> Result<(), String> {
     let ending = state.config.lock().expect("config").line_ending.clone();
-    let out = apply_line_ending(content, &ending);
     let mut session = state.session.lock().expect("session");
     let tab = session.tab_mut();
+    let converted = if save_as {
+        tmd_core::formats::convert_for_save(content, tab.path.as_deref(), path)
+    } else {
+        content.to_string()
+    };
+    let changed_format = save_as && {
+        use tmd_core::formats::Format;
+        let from = match tab.path.as_deref() {
+            Some(p) => Format::from_path(p),
+            None => Some(Format::Tmd),
+        };
+        matches!((from, Format::from_path(path)), (Some(a), Some(b)) if a != b)
+    };
+    let out = apply_line_ending(&converted, &ending);
     let same_file = tab.path.as_deref().is_some_and(|current| {
         current == path
             || (!crate::volume::is_virtual_path(current)
@@ -821,12 +834,20 @@ pub(crate) fn write_active(
         emit_disk_events(app, events);
         return Err(e);
     }
+    let unchanged = tab.content == content;
+    if changed_format {
+        tab.content = if unchanged {
+            converted.clone()
+        } else {
+            tmd_core::formats::convert_for_save(&tab.content, tab.path.as_deref(), path)
+        };
+    }
     tab.path = Some(path.to_path_buf());
-    if tab.content == content {
+    if unchanged {
         tab.dirty = false;
         crate::drafts::remove_tab_draft(tab.id);
     }
-    tab.loaded_content = content.to_string();
+    tab.loaded_content = converted;
     tab.user_save_count = tab.user_save_count.saturating_add(1);
     tab.disk_fp = content_fingerprint(&out);
     tab.conflict = None;
@@ -1085,14 +1106,14 @@ pub(crate) fn format_edit_record(stamp: u64, action: &str, before: &str, after: 
 }
 
 pub(crate) fn log_edit(state: &AppState, action: &str, before: &str, after: &str) {
-    let (enabled, template, path) = {
+    let path = state.session.lock().expect("session").tab().path.clone();
+    log_edit_for(state, path.as_deref(), action, before, after);
+}
+
+pub(crate) fn log_edit_for(state: &AppState, path: Option<&Path>, action: &str, before: &str, after: &str) {
+    let (enabled, template) = {
         let cfg = state.config.lock().expect("config");
-        let session = state.session.lock().expect("session");
-        (
-            cfg.changelog,
-            cfg.changelog_file.clone(),
-            session.tab().path.clone(),
-        )
+        (cfg.changelog, cfg.changelog_file.clone())
     };
     if !enabled {
         return;
@@ -1104,7 +1125,7 @@ pub(crate) fn log_edit(state: &AppState, action: &str, before: &str, after: &str
     let Some(record) = format_edit_record(stamp, action, before, after) else {
         return;
     };
-    let file = changelog_path(path.as_deref(), &template);
+    let file = changelog_path(path, &template);
     if let Some(parent) = file.parent() {
         let _ = fs::create_dir_all(parent);
     }

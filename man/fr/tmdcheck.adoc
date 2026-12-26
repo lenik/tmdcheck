@@ -112,7 +112,7 @@ Les modificateurs CSS contrôlent la présentation. `{.highlight}` applique une 
   Démarrer avec une disposition : *editor*, *applet*, *desktop*, *panel*, *compiz* ou une disposition enregistrée.
 
 *--panel*::
-  Démarrer réduit dans l’applet du tableau de bord (Linux).
+  Afficher un panneau de tâches compact sous les autres fenêtres, synchronisé avec l’éditeur principal. Si TMDCheck est déjà en cours d’exécution, l’instance existante crée le panneau sans ajouter d’autre icône dans la zone de notification.
 
 *--preview*::
   Démarrer en mode aperçu.
@@ -152,7 +152,7 @@ Les modificateurs CSS contrôlent la présentation. `{.highlight}` applique une 
 
 Les raccourcis *Ctrl+Alt+Shift+1* à *Ctrl+Alt+Shift+5* sélectionnent respectivement les dispositions éditeur, applet, bureau, tableau de bord et Compiz. *Ctrl+Alt+Shift+L* passe à la disposition suivante. *Ctrl+Alt+Shift+M* réduit la fenêtre dans le tableau de bord. Enregistrez des dispositions nommées et attribuez-leur des raccourcis depuis *View → Layouts → Manage Layouts…*. Chaque disposition mémorise sa position et sa taille. La disposition Compiz définit le rôle de fenêtre *tmdcheck-widget* pour le greffon Widget Layer.
 
-Sous Linux, *tmdcheck-panel --indicator* affiche les tâches en attente dans la zone de notification ou sous forme d’AppIndicator. *--compact* affiche un petit compteur flottant et *--dump* [_FILE_] affiche un résumé JSON. Sous MATE, ajoutez *TMDCheck* depuis le menu *Ajouter au tableau de bord…* du tableau de bord.
+Sous Linux, *tmdcheck-panel --indicator* affiche les tâches en attente dans la zone de notification ou sous forme d’AppIndicator. *--compact* affiche un petit compteur flottant et *--dump* [_FILE_] affiche un résumé JSON. Sous MATE, ajoutez *TMDCheck* depuis le menu *Ajouter au tableau de bord…* du tableau de bord. *tmdcheck-panel --desktop* affiche un panneau de tâches permanent sur le bureau sans ajouter d’autre icône dans la zone de notification.
 
 *tmd query* _FILE_ filtre les tâches selon *--state*, *--tag*, *--priority* et *--search* ; *--json* produit du JSON. *tmd set* _FILE_ attribue à la tâche sélectionnée par *--line* ou *--id* l’état indiqué par *--state*. Ces deux commandes fonctionnent sans affichage graphique.
 

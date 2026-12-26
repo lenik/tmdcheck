@@ -55,7 +55,7 @@ export function fileIcon(name: string, isDir: boolean): string {
   if (["mp4", "webm", "mkv", "mov", "avi", "m4v"].includes(ext)) {
     return icons.video;
   }
-  if (["md", "tmd", "markdown", "txt", "rst", "adoc", "log"].includes(ext)) {
+  if (["md", "tmd", "markdown", "txt", "rst", "adoc", "log", "car", "par"].includes(ext)) {
     return icons.text;
   }
   return icons.file;
@@ -216,6 +216,30 @@ export function navRow(entry: DirEntry, depth: number, current: string | null, s
 const navDirCache = new Map<string, DirEntry[]>();
 const folderDocsCache = new Map<string, FolderDocDto[]>();
 
+function isEditLog(name: string): boolean {
+  if (/\.edl$/i.test(name) || /\.(tmd|md|markdown|mdown|mkd|car|par)\.log$/i.test(name)) {
+    return true;
+  }
+  const template = (rt.doc.settings?.changelog_file || "").trim();
+  if (!template) return false;
+  const pattern = template.split(/[\\/]/).pop() || "";
+  const tokens = pattern.split(/(\$\{(?:file|name|dir)\})/);
+  // A template that names the document itself must not hide every document.
+  if (pattern === "${file}" || pattern === "${name}" || !pattern) return false;
+  const source = tokens
+    .map((token) => {
+      if (token === "${file}" || token === "${name}") return ".+";
+      if (token === "${dir}") return ".*";
+      return token.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    })
+    .join("");
+  return new RegExp(`^${source}$`).test(name);
+}
+
+function visibleNavEntries(entries: DirEntry[]): DirEntry[] {
+  return entries.filter((entry) => entry.dir || !isEditLog(entry.name));
+}
+
 export function refreshNav(): void {
   navDirCache.clear();
   folderDocsCache.clear();
@@ -226,11 +250,11 @@ export function refreshNav(): void {
 export async function navChildren(path: string, skipEmptyDirs = false): Promise<DirEntry[]> {
   const key = `${path}::${rt.navHidden ? "1" : "0"}::${skipEmptyDirs ? "1" : "0"}`;
   const cached = navDirCache.get(key);
-  if (cached) return cached;
+  if (cached) return visibleNavEntries(cached);
   try {
     const entries = await invoke<DirEntry[]>("list_dir", { path, hidden: rt.navHidden, skipEmptyDirs });
     navDirCache.set(key, entries);
-    return entries;
+    return visibleNavEntries(entries);
   } catch {
     return [];
   }
@@ -731,7 +755,7 @@ export async function paintNav(): Promise<void> {
       }).catch(() => [] as FolderDocDto[]);
       folderDocsCache.set(cacheKey, docs);
     }
-    for (const d of docs) {
+    for (const d of docs.filter((entry) => !isEditLog(entry.name))) {
       const active = d.path === current ? " active" : "";
       const iconHtml = d.icon
         ? `<img class="nav-folder-icon" src="${escHtml(d.icon)}" data-icon-src="${escHtml(d.icon)}" data-doc-path="${escHtml(d.path)}" alt="" />`

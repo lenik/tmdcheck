@@ -30,6 +30,18 @@ let html = render_html("Today", &source);
 - `fs::read_document` and `fs::update_file` read documents and atomically update existing files.
 - `scan` extracts tasks from files and directories. `todo` contains the lower-level task editing functions.
 
+## Other formats
+
+`formats::car` and `formats::par` parse ChronoArchive and Parlang into their own syntax trees. Each module provides `parse`, `serialize`, `to_tmd`, and `from_tmd`. `formats::convert(source, from, to)` converts between `Format::Tmd`, `Format::Car`, and `Format::Par`. Converting back from TMD is best-effort and may lose formatting.
+
+```rust
+use tmd_core::formats::{car, par};
+
+let archive = car::parse("✅ 10:30 /prompt\n    Write notes\n");
+let doc = car::to_tmd(&archive);
+let outline = par::serialize(&par::from_tmd(&doc));
+```
+
 Run tests from the repository root:
 
 ```sh

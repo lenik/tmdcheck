@@ -115,7 +115,7 @@ tmdcheck export ./notes/plan.tmd -o plan.html
 | Option | Description |
 | --- | --- |
 | `--layout NAME` | Start with a layout: `editor`, `applet`, `desktop`, `panel`, `compiz`, or a saved layout |
-| `--panel` | Start minimized to the desktop panel applet (Linux) |
+| `--panel` | Show a persistent desktop task panel (Linux) |
 | `--preview` | Start in Preview mode |
 | `--geom W[xH]` | Initial window size |
 | `-d DIR`, `--project-dir DIR` | Root directory for the file tree |
@@ -140,6 +140,20 @@ tmd trends -R --gui                          # open trend charts
 
 The syntax is `tmd [global options] [filters] <command> [filters] [options] ...`. Set `TMDPATH` to search other directories. See the [`tmd` guide](crates/tmd-cli/README.md) or run `tmd --help`.
 
+## ChronoArchive (`.car`) and Parlang (`.par`)
+
+Open `.car` and `.par` files to edit them directly with syntax highlighting for their own formats. PAR supports both indented and blank-line-separated outlines.
+
+Use **File → Save As** with a `.tmd`, `.car`, or `.par` extension, or choose a format from **File → Save As (.tmd / .car / .par)**, to convert in either direction. Conversion retains as much content and metadata as possible, but converting back from TMD can lose formatting.
+
+```bash
+tmd convert notes.car -o notes.tmd
+tmd convert notes.tmd -o notes.par
+tmd convert outline.par --to car
+```
+
+See the examples [`demo/chronoarchive.car`](demo/chronoarchive.car), [`demo/parlang.par`](demo/parlang.par) (indented), and [`demo/parlang-nested.par`](demo/parlang-nested.par) (separated by blank lines).
+
 ## Layouts & Desktop Panel
 
 ```bash
@@ -148,7 +162,7 @@ tmdcheck --layout applet today.tmd     # floating, always-on-top task list
 tmdcheck --layout desktop today.tmd    # widget below other windows, on all workspaces
 tmdcheck --layout panel today.tmd      # popup that hides on Escape or loss of focus
 tmdcheck --layout compiz today.tmd     # Compiz Widget Layer window
-tmdcheck --panel today.tmd             # start minimized to the panel
+tmdcheck --panel today.tmd             # show a persistent desktop task panel
 ```
 
 Switch layouts from **View → Layouts** without closing the current document. Each layout remembers its own size and position. **View → Layouts → Manage Layouts…** saves the current layout under a name and assigns local and global shortcuts.
@@ -177,10 +191,19 @@ On Linux, the lightweight GTK3 applet `tmdcheck-panel` shows the number of pendi
 
 - **MATE Panel**: right-click the panel, choose **Add to Panel…**, and select **TMDCheck**. This requires `libmate-panel-applet-4`.
 - **Other desktops**: `tmdcheck-panel --indicator` uses AppIndicator or the system tray. If no tray is available, it shows a small floating counter.
+- `tmdcheck-panel --desktop` shows the standalone GTK task panel.
 - `tmdcheck-panel --compact` always shows the small floating counter.
 - `tmdcheck-panel --dump [FILE]` prints the task summary as JSON.
 
-Use **View → Layouts → Minimize to Panel** (`Ctrl+Alt+Shift+M`) to hide the editor in the panel applet.
+Use **View → Layouts → Minimize to Panel** (`Ctrl+Alt+Shift+M`) to hide the editor and show the desktop panel.
+
+### Desktop task panel
+
+Run `tmdcheck --panel [FILE]` or choose **View → Layouts → Show Desktop Panel** to open a compact, slightly transparent task list. The panel stays below other application windows and appears on all workspaces. Drag its handle, headings, or footer to move it. Scroll through the list, use **−** and **+** or `Ctrl` + mouse wheel to zoom, and use the checkboxes or state menus to change task states.
+
+The panel and the main editor share the same document and can remain open together. Changes in either view appear in the other. **Open Editor** opens the panel's document in the main window. Position, size, and zoom are remembered.
+
+If TMDCheck is already running, `tmdcheck --panel [FILE]` sends a request to that instance, which creates the panel using the existing tray icon. Each document can have its own panel; repeating the command for the same document reuses its panel. On Linux, use `--opacity` to change the panel's transparency, for example `tmdcheck --panel --opacity 0.8 today.tmd`.
 
 ## SDK
 

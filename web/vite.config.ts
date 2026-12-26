@@ -6,6 +6,14 @@ const core = fileURLToPath(new URL("../packages/tmd-core", import.meta.url));
 
 export default defineConfig({
   clearScreen: false,
+  build: {
+    rollupOptions: {
+      input: {
+        main: fileURLToPath(new URL("./index.html", import.meta.url)),
+        panel: fileURLToPath(new URL("./panel.html", import.meta.url)),
+      },
+    },
+  },
   resolve: {
     alias: [
       { find: /^@tmd\/core$/, replacement: `${core}/src/index.ts` },

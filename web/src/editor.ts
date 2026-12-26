@@ -26,6 +26,7 @@ import {
 } from "@codemirror/view";
 import { tags } from "@lezer/highlight";
 import { edlHighlightPlugin } from "./edl-highlight";
+import { dslFacet, dslFormat, dslHighlightPlugin, dslTheme } from "./dsl-highlight";
 import { gitGutterExtensions } from "./git-gutter";
 
 const COLOR_SPAN_RE = /<span\s+style="([^"]+)">([\s\S]*?)<\/span>/gi;
@@ -82,6 +83,21 @@ const autoPairConf = new Compartment();
 const spellCheckConf = new Compartment();
 const typewriterConf = new Compartment();
 const copyLineConf = new Compartment();
+const languageConf = new Compartment();
+const editorFormats = new WeakMap<EditorView, ReturnType<typeof dslFormat>>();
+
+function languageExtensions(format: ReturnType<typeof dslFormat>) {
+  return format
+    ? [dslFacet.of(format), dslHighlightPlugin, dslTheme]
+    : [markdown(), syntaxHighlighting(markdownHighlight)];
+}
+
+export function setEditorFormat(view: EditorView, path: string | null): void {
+  const format = dslFormat(path);
+  if ((editorFormats.get(view) ?? null) === format) return;
+  editorFormats.set(view, format);
+  view.dispatch({ effects: languageConf.reconfigure(languageExtensions(format)) });
+}
 
 export type EditorConfig = {
   sourceTabSize: number;
@@ -810,8 +826,7 @@ export function createEditor(
         edlHighlightPlugin,
         highlightActiveLine(),
         historyConf.of(history()),
-        markdown(),
-        syntaxHighlighting(markdownHighlight),
+        languageConf.of(languageExtensions(null)),
         taskMarks,
         colorHighlightPlugin,
         invisibleCharsPlugin,

@@ -6,7 +6,6 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{mpsc, Mutex, OnceLock};
 use std::time::Duration;
@@ -27,6 +26,8 @@ pub(crate) struct Request {
     #[serde(default)]
     pub raw: Option<String>,
     #[serde(default)]
+    pub state: Option<String>,
+    #[serde(default)]
     pub path: Option<String>,
     #[serde(default)]
     pub x: Option<f64>,
@@ -42,65 +43,7 @@ pub(crate) fn set_panel_mode(on: bool) {
     PANEL_MODE.store(on, Ordering::Release);
 }
 
-fn executable_name(name: &str) -> String {
-    if cfg!(windows) {
-        format!("{name}.exe")
-    } else {
-        name.to_string()
-    }
-}
-
-pub(crate) fn find_panel_binary() -> Option<PathBuf> {
-    if !cfg!(target_os = "linux") {
-        return None;
-    }
-    let name = executable_name("tmdcheck-panel");
-    let mut candidates = Vec::new();
-    if let Ok(exe) = std::env::current_exe() {
-        if let Some(dir) = exe.parent() {
-            candidates.push(dir.join(&name));
-            candidates.push(dir.join("../lib/tmdcheck").join(&name));
-            candidates.push(dir.join("../libexec/tmdcheck").join(&name));
-            // Development builds: target/<profile>/tmdcheck and meson build root.
-            candidates.push(dir.join("../../..").join(&name));
-        }
-    }
-    if let Some(path) = std::env::var_os("PATH") {
-        for dir in std::env::split_paths(&path) {
-            candidates.push(dir.join(&name));
-        }
-    }
-    candidates.into_iter().find(|p| p.is_file())
-}
-
-fn spawn_detached(mut cmd: Command) -> Result<(), String> {
-    cmd.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
-    #[cfg(unix)]
-    {
-        use std::os::unix::process::CommandExt;
-        cmd.process_group(0);
-    }
-    let mut child = cmd.spawn().map_err(|e| e.to_string())?;
-    std::thread::spawn(move || {
-        let _ = child.wait();
-    });
-    Ok(())
-}
-
-pub(crate) fn start_panel(file: Option<&Path>) -> Result<(), String> {
-    let bin = find_panel_binary().ok_or_else(|| "tmdcheck-panel is not installed".to_string())?;
-    let mut cmd = Command::new(bin);
-    cmd.arg("--indicator");
-    if let Ok(exe) = std::env::current_exe() {
-        cmd.env("TMDCHECK_BIN", exe);
-    }
-    if let Some(f) = file {
-        cmd.arg("--").arg(f);
-    }
-    spawn_detached(cmd)
-}
-
-fn display_text(raw: &str, text: &str) -> String {
+pub(crate) fn display_text(raw: &str, text: &str) -> String {
     let fields = tmd_core::todo::suffix_fields(raw);
     let mut out = text.to_string();
     if !fields.is_empty() {
@@ -197,7 +140,7 @@ fn pending() -> &'static Mutex<HashMap<u64, Pending>> {
 }
 
 /// Ask the frontend to flush its pending edits before changing the shared session.
-fn frontend_mutation(app: &AppHandle, req: Request) -> Result<(), String> {
+pub(crate) fn frontend_mutation(app: &AppHandle, req: Request) -> Result<(), String> {
     static SERIAL: Mutex<()> = Mutex::new(());
     let _serial = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
     let id = NEXT_ID.fetch_add(1, Ordering::Relaxed);
@@ -251,6 +194,7 @@ fn toggled_content(content: &str, line: usize, raw: &str) -> Result<String, Stri
 fn perform(app: &AppHandle, req: &Request) -> Result<DocumentDto, String> {
     let st = app.state::<AppState>();
     match req.action.as_str() {
+        "desktop-state" => crate::desktop_panel::set_state(app, req),
         "toggle" => {
             let (prev, next) = {
                 let mut session = st.session.lock().expect("session");
@@ -499,12 +443,7 @@ pub(crate) fn try_offline(argv: &[String]) -> Option<i32> {
 
 #[tauri::command]
 pub(crate) async fn minimize_to_panel(app: AppHandle) -> Result<(), String> {
-    let file = {
-        let st = app.state::<AppState>();
-        let session = st.session.lock().expect("session");
-        session.tab().path.clone()
-    };
-    start_panel(file.as_deref())?;
+    crate::desktop_panel::create(&app, None, None)?;
     set_panel_mode(true);
     let _ = crate::session::flush_autosave(&app, &app.state::<AppState>());
     crate::layout::on_main(&app, |app| {

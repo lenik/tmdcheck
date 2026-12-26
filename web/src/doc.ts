@@ -19,7 +19,7 @@ import {
 } from "./components/theme-locale";
 import { showHelp } from "./dialogs";
 import { formatSelection, markLine } from "./edit-actions";
-import { configureEditor, setEditorDoc } from "./editor";
+import { configureEditor, setEditorDoc, setEditorFormat } from "./editor";
 import { refreshGitBlame, refreshGitDiff, wirePreviewGitBlame } from "./git-gutter";
 import { localeInfo } from "./i18n";
 import { icons } from "./icons";
@@ -665,6 +665,7 @@ export function applyDoc(
     typewriterMode: Boolean(s.typewriter_mode),
     copyWholeLines: s.copy_whole_lines !== false,
   });
+  setEditorFormat(rt.editor, rt.doc.path);
   paintMode();
   paintTabs();
   paintCrumbs();
@@ -828,7 +829,8 @@ export async function onSave(): Promise<void> {
   try {
     if (rt.designMode && rt.designTimer) commitDesignEdit();
     await flushContentSync();
-    applyDoc(await invoke<DocumentDto>("save_document"), false);
+    const saved = await invoke<DocumentDto>("save_document");
+    applyDoc(saved, saved.content !== rt.doc.content, { resetHistory: saved.content !== rt.doc.content });
   } catch (err) {
     if (String(err).includes("save cancelled")) {
       return;
@@ -837,10 +839,13 @@ export async function onSave(): Promise<void> {
   }
 }
 
-export async function onSaveAs(): Promise<void> {
+export async function onSaveAs(format?: "tmd" | "car" | "par"): Promise<void> {
   try {
+    if (rt.designMode && rt.designTimer) commitDesignEdit();
     await flushContentSync();
-    applyDoc(await invoke<DocumentDto>("save_document_as"), false);
+    const saved = await invoke<DocumentDto>("save_document_as", format ? { format } : undefined);
+    const converted = saved.content !== rt.doc.content;
+    applyDoc(saved, converted, { resetHistory: converted });
   } catch (err) {
     if (String(err).includes("save cancelled")) {
       return;

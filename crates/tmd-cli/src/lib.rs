@@ -178,6 +178,7 @@ fn validate_positionals(a: &Args) -> Result<()> {
             | "assign"
             | "set"
             | "new"
+            | "convert"
             | "help"
             | "completion"
             | "move"
@@ -193,8 +194,91 @@ fn validate_positionals(a: &Args) -> Result<()> {
     Ok(())
 }
 
+fn convert_document(a: &Args) -> Result<i32> {
+    use std::io::Read;
+    use std::path::Path;
+    use tmd_core::formats::{convert, Format};
+
+    let mut inputs = a.positional.clone();
+    for f in &a.filters {
+        match f {
+            args::Filter::Path(p) => inputs.push(p.clone()),
+            _ => return Err("convert: only one input document is accepted".into()),
+        }
+    }
+    if inputs.len() != 1 {
+        return Err("convert: specify exactly one input file, or - for standard input".into());
+    }
+    let input = &inputs[0];
+    let cwd = std::env::current_dir().map_err(|e| e.to_string())?;
+    let cwd = match a.get("--project-dir") {
+        Some(dir) => index::normalize(&index::expand(dir), &cwd),
+        None => cwd,
+    };
+    let parse_format = |s: &str| {
+        Format::from_name(s).ok_or_else(|| format!("convert: unsupported format: {s}"))
+    };
+    let input_path = index::normalize(&index::expand(input), &cwd);
+    let from = match a.get("--from") {
+        Some(f) => parse_format(f)?,
+        None if input == "-" => Format::Tmd,
+        None => Format::from_path(&input_path)
+            .ok_or_else(|| format!("convert: cannot determine input format of {input}; use --from"))?,
+    };
+    let output = a.get("--output").filter(|p| *p != "-");
+    let output_path = output.map(|p| index::normalize(&index::expand(p), &cwd));
+    let to = match a.get("--to") {
+        Some(f) => parse_format(f)?,
+        None => match &output_path {
+            Some(p) => Format::from_path(p).ok_or_else(|| {
+                format!("convert: cannot determine output format of {}; use --to", p.display())
+            })?,
+            None if from != Format::Tmd => Format::Tmd,
+            None => return Err("convert: specify --to car|par or --output FILE".into()),
+        },
+    };
+    let source = if input == "-" {
+        let mut s = String::new();
+        std::io::stdin()
+            .read_to_string(&mut s)
+            .map_err(|e| format!("convert: {e}"))?;
+        s
+    } else {
+        std::fs::read_to_string(&input_path)
+            .map_err(|e| format!("{}: {e}", input_path.display()))?
+    };
+    let result = convert(&source, from, to);
+    if let Some(path) = output_path {
+        if input != "-" && path == input_path {
+            return Err(format!(
+                "{}: output would overwrite the source document",
+                path.display()
+            ));
+        }
+        if a.has("--dry-run") {
+            out(&result);
+            return Ok(0);
+        }
+        // Create a new file so an existing document is not overwritten accidentally.
+        use std::io::Write;
+        let mut file = std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&path)
+            .map_err(|e| format!("{}: {e}", Path::new(&path).display()))?;
+        file.write_all(result.as_bytes())
+            .map_err(|e| format!("{}: {e}", path.display()))?;
+    } else {
+        out(&result);
+    }
+    Ok(0)
+}
+
 fn run(mut a: Args) -> Result<i32> {
     validate_positionals(&a)?;
+    if a.command == "convert" {
+        return convert_document(&a);
+    }
     match a.command.as_str() {
         "help" => {
             match a.positional.first() {

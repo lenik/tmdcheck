@@ -282,6 +282,7 @@ pub(crate) fn handoff_layout(file: Option<&Path>, cli: &crate::cli::Cli) -> bool
         "file": file.map(|p| p.display().to_string()),
         "layout": cli.layout,
         "panel": cli.panel,
+        "opacity": cli.opacity_set.then_some(cli.opacity),
     });
     stream
         .write_all(format!("{CONTROL_PREFIX}{data}").as_bytes())
@@ -314,19 +315,16 @@ pub(crate) fn listen_instance(app: AppHandle) {
                     let file = data["file"].as_str().map(str::to_string);
                     let layout = data["layout"].as_str().map(str::to_string);
                     let panel = data["panel"].as_bool().unwrap_or(false);
+                    let opacity = data["opacity"].as_f64().filter(|o| o.is_finite());
                     let handle = app.clone();
                     let f = file.clone();
                     let _ = app.run_on_main_thread(move || {
                         if panel {
-                            match crate::panel::start_panel(f.as_deref().map(Path::new)) {
-                                Ok(()) => {
-                                    crate::panel::set_panel_mode(true);
-                                    crate::cli::hide_main(&handle);
-                                }
-                                Err(e) => {
-                                    eprintln!("tmdcheck: {e}");
-                                    show_main(&handle);
-                                }
+                            // Add a desktop view while leaving the main window as it is.
+                            if let Err(e) = crate::desktop_panel::create(&handle, f.as_deref().map(Path::new), opacity) {
+                                eprintln!("tmdcheck: {e}");
+                                show_main(&handle);
+                                let _ = handle.emit_to("main", "desktop-panel-error", e);
                             }
                         } else if let Some(name) = layout {
                             if let Err(e) = crate::layout::apply(&handle, &name, None, None, true) {
@@ -334,7 +332,7 @@ pub(crate) fn listen_instance(app: AppHandle) {
                             }
                         }
                     });
-                    if file.is_some() {
+                    if file.is_some() && !panel {
                         let _ = app.emit("instance-open", file);
                     }
                     continue;
@@ -360,3 +358,14 @@ pub(crate) fn handoff_instance(_file: Option<&Path>) -> bool {
 #[cfg(not(unix))]
 pub(crate) fn listen_instance(_app: AppHandle) {}
 
+
+pub(crate) fn instance_running() -> bool {
+    #[cfg(unix)]
+    {
+        std::os::unix::net::UnixStream::connect(instance_socket()).is_ok()
+    }
+    #[cfg(not(unix))]
+    {
+        false
+    }
+}

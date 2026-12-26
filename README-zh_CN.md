@@ -115,7 +115,7 @@ tmdcheck export ./notes/plan.tmd -o plan.html
 | 选项 | 说明 |
 | --- | --- |
 | `--layout NAME` | 使用指定布局启动：`editor`、`applet`、`desktop`、`panel`、`compiz` 或已保存的布局 |
-| `--panel` | 启动后最小化到桌面面板小程序（Linux） |
+| `--panel` | 显示常驻桌面的任务面板（Linux） |
 | `--preview` | 以预览模式启动 |
 | `--geom W[xH]` | 启动窗口尺寸 |
 | `-d DIR`，`--project-dir DIR` | 指定文件树根目录 |
@@ -140,6 +140,20 @@ tmd trends -R --gui                          # 打开趋势图表
 
 语法为 `tmd [全局选项] [过滤器] <命令> [过滤器] [选项] ...`。设置 `TMDPATH` 可搜索其他目录。详见 [`tmd` 使用指南](crates/tmd-cli/README-zh_CN.md)，或运行 `tmd --help`。
 
+## ChronoArchive（`.car`）与 Parlang（`.par`）
+
+打开 `.car` 和 `.par` 文件即可直接编辑，编辑器会按照各自的格式进行语法高亮。PAR 同时支持缩进式大纲和以空行分隔的大纲。
+
+使用**文件 → 另存为**并指定 `.tmd`、`.car` 或 `.par` 扩展名，或在**文件 → 另存为 (.tmd / .car / .par)** 中选择格式，即可双向转换。转换会尽量保留内容和元数据，但从 TMD 转回时可能丢失部分格式。
+
+```bash
+tmd convert notes.car -o notes.tmd
+tmd convert notes.tmd -o notes.par
+tmd convert outline.par --to car
+```
+
+参见示例 [`demo/zh_CN/chronoarchive.car`](demo/zh_CN/chronoarchive.car)、[`demo/zh_CN/parlang.par`](demo/zh_CN/parlang.par)（缩进式）和 [`demo/zh_CN/parlang-nested.par`](demo/zh_CN/parlang-nested.par)（以空行分隔）。
+
 ## 布局与桌面面板
 
 ```bash
@@ -148,7 +162,7 @@ tmdcheck --layout applet today.tmd     # 置顶的浮动任务清单
 tmdcheck --layout desktop today.tmd    # 位于其他窗口下方、显示在所有工作区的桌面挂件
 tmdcheck --layout panel today.tmd      # 按 Escape 或失去焦点时隐藏的弹出窗口
 tmdcheck --layout compiz today.tmd     # Compiz 挂件层窗口
-tmdcheck --panel today.tmd             # 启动后最小化到面板
+tmdcheck --panel today.tmd             # 显示常驻桌面的任务面板
 ```
 
 通过 **视图 → 布局** 切换布局时，当前文档保持打开。每种布局会分别记住自己的大小和位置。**视图 → 布局 → 管理布局…** 可将当前布局命名保存，并设置局部和全局快捷键。
@@ -177,10 +191,19 @@ tmdcheck --panel today.tmd             # 启动后最小化到面板
 
 - **MATE 面板**：右键点击面板，选择 **添加到面板…**，然后选择 **TMDCheck**。需要安装 `libmate-panel-applet-4`。
 - **其他桌面**：`tmdcheck-panel --indicator` 使用 AppIndicator 或系统托盘。没有可用托盘时，会显示一个小型浮动计数器。
+- `tmdcheck-panel --desktop` 显示独立的 GTK 任务面板。
 - `tmdcheck-panel --compact` 始终显示小型浮动计数器。
 - `tmdcheck-panel --dump [FILE]` 以 JSON 输出任务摘要。
 
-使用 **视图 → 布局 → 最小化到面板**（`Ctrl+Alt+Shift+M`）可将编辑器隐藏到面板小程序中。
+使用 **视图 → 布局 → 最小化到面板**（`Ctrl+Alt+Shift+M`）可隐藏编辑器并显示桌面面板。
+
+### 桌面任务面板
+
+运行 `tmdcheck --panel [FILE]` 或选择 **视图 → 布局 → 显示桌面面板**，可打开一个小型的半透明任务列表。面板始终位于其他应用窗口下方，并显示在所有工作区。拖动面板的拖动手柄、标题或底部可移动面板。可以滚动查看列表，使用 **−** 和 **+** 或 `Ctrl` + 鼠标滚轮缩放，并通过复选框或状态下拉菜单修改任务状态。
+
+面板与主编辑器共享同一个文档，两者可以同时打开。任一视图中的更改都会同步到另一个视图。点击 **打开编辑器** 可在主窗口中打开面板对应的文档。面板会记住位置、大小和缩放比例。
+
+如果 TMDCheck 已在运行，`tmdcheck --panel [FILE]` 会向现有实例发送请求，由该实例创建面板，并沿用现有的托盘图标。每个文档都可以有自己的面板；对同一文档重复执行该命令会复用已有面板。在 Linux 上，可用 `--opacity` 调整面板的透明度，例如 `tmdcheck --panel --opacity 0.8 today.tmd`。
 
 ## SDK
 

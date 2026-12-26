@@ -88,7 +88,7 @@ where
                     .and_then(|e| e.to_str())
                     .map(|s| s.to_ascii_lowercase())
                     .as_deref(),
-                Some("md" | "tmd" | "markdown" | "mdown" | "mkd")
+                Some("md" | "tmd" | "markdown" | "mdown" | "mkd" | "car" | "par")
             )
         });
         if hit {

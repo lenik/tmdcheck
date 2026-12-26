@@ -19,7 +19,7 @@ With no FILE, reopen the last document or start empty.\n")
     print!("      --layout NAME  ");
     println!("{}", tr("start with a layout: editor, applet, desktop, panel, compiz, or a saved layout"));
     print!("      --panel        ");
-    println!("{}", tr("start minimized to the desktop panel applet"));
+    println!("{}", tr("show a persistent desktop task panel"));
     print!("      --preview      ");
     println!("{}", tr("start in preview mode"));
     print!("      --geom W[xH]   ");

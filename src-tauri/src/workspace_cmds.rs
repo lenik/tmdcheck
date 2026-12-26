@@ -603,7 +603,7 @@ pub(crate) fn list_folder_docs(
             .next()
             .unwrap_or("")
             .to_ascii_lowercase();
-        if !matches!(ext.as_str(), "md" | "tmd" | "markdown" | "mdown" | "mkd") {
+        if !matches!(ext.as_str(), "md" | "tmd" | "markdown" | "mdown" | "mkd" | "car" | "par") {
             continue;
         }
         let text = crate::volume::read_text(&entry.path).unwrap_or_default();

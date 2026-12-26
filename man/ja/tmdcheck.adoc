@@ -96,7 +96,7 @@ CSS 修飾子は表示を制御します。 `{.highlight}` は CSS クラスを�
   指定したレイアウトで起動します。*editor*、*applet*、*desktop*、*panel*、*compiz*、または保存済みのレイアウトを指定できます。
 
 *--panel*::
-  デスクトップパネルのアプレットに最小化した状態で起動します（Linux）。
+  メインエディターと同期するコンパクトなタスクパネルを、他のウィンドウの下に表示します。TMDCheck がすでに実行中の場合は、既存のインスタンスがパネルを作成し、トレイアイコンは追加されません。
 
 *--preview*::
   プレビューモードで開始します。
@@ -134,7 +134,7 @@ CSS 修飾子は表示を制御します。 `{.highlight}` は CSS クラスを�
 
 *Ctrl+Alt+Shift+1* から *Ctrl+Alt+Shift+5* で、エディター、フローティングアプレット、デスクトップ、パネル、Compiz の順にレイアウトを切り替えます。*Ctrl+Alt+Shift+L* は次のレイアウトを選択します。*Ctrl+Alt+Shift+M* はウィンドウをパネルに最小化します。*View → Layouts → Manage Layouts…* でレイアウトに名前を付けて保存し、ショートカットを割り当てられます。各レイアウトは位置とサイズを個別に記憶します。Compiz レイアウトは、Widget Layer プラグイン用にウィンドウのロールを *tmdcheck-widget* に設定します。
 
-Linux では、*tmdcheck-panel --indicator* が未完了のタスクをシステムトレイまたは AppIndicator に表示します。*--compact* は小さなフローティングカウンターを表示し、*--dump* [_FILE_] は概要を JSON で出力します。MATE では、パネルの *パネルへ追加…* メニューから *TMDCheck* を追加できます。
+Linux では、*tmdcheck-panel --indicator* が未完了のタスクをシステムトレイまたは AppIndicator に表示します。*--compact* は小さなフローティングカウンターを表示し、*--dump* [_FILE_] は概要を JSON で出力します。MATE では、パネルの *パネルへ追加…* メニューから *TMDCheck* を追加できます。 *tmdcheck-panel --desktop* トレイアイコンを追加せずに、常時表示のデスクトップタスクパネルを表示します。
 
 *tmd query* _FILE_ は *--state*、*--tag*、*--priority*、*--search* でタスクを絞り込みます。*--json* を指定すると JSON を出力します。*tmd set* _FILE_ は、*--line* または *--id* で選択したタスクを *--state* で指定した状態に変更します。どちらのコマンドも画面表示なしで実行できます。
 
