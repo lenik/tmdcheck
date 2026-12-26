@@ -67,27 +67,15 @@ export PYTHONIOENCODING=utf-8
 export LANG=C.UTF-8
 export LC_ALL=C.UTF-8
 
-# asciidoctor is required by meson.build; gem fallback when pacman package absent.
-if ! command -v asciidoctor >/dev/null 2>&1; then
-  if command -v gem >/dev/null 2>&1; then
-    gem install --no-document asciidoctor || true
-  fi
-fi
-for d in \
-  "$(ruby -e 'print Gem.bindir' 2>/dev/null || true)" \
-  "$(ruby -e 'print Gem.user_dir' 2>/dev/null || true)/bin" \
-  $HOME/.local/share/gem/ruby/*/bin
-do
-  [ -n "$d" ] && [ -d "$d" ] && export PATH="$d:$PATH"
-done
-if ! command -v asciidoctor >/dev/null 2>&1; then
-  echo "build-mingw: asciidoctor not found (install mingw asciidoctor or gem)" >&2
-  exit 1
-fi
-
 export PATH="$ROOT/scripts/ci:$PATH"
 make -C "$MINGW_DIR" clean || true
 make -C "$MINGW_DIR" local RID=win-x64
+
+# Run the packaged CLI on native Windows before uploading release artifacts.
+if command -v cygpath >/dev/null 2>&1; then
+  "$MINGW_DIR/stage/bin/tmd.exe" --version
+  "$MINGW_DIR/stage/bin/tmd.exe" --help >/dev/null
+fi
 
 shopt -s nullglob
 copied=0

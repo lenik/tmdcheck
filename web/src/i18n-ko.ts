@@ -644,6 +644,7 @@ export const ko: Partial<Messages> = {
   demoRoadmap: "로드맵",
   demoSchedules: "일정",
   demoSdk: "SDK 가이드",
+  demoCommands: "명령줄 가이드",
   guidedTour: "기능 둘러보기",
   tourSkip: "건너뛰기",
   tourPrev: "이전",

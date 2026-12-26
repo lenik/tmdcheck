@@ -289,9 +289,62 @@ pub(crate) fn handoff_layout(file: Option<&Path>, cli: &crate::cli::Cli) -> bool
         .is_ok()
 }
 
-#[cfg(not(unix))]
+#[cfg(windows)]
+pub(crate) fn handoff_layout(file: Option<&Path>, cli: &crate::cli::Cli) -> bool {
+    if cli.layout.is_none() && !cli.panel {
+        return handoff_instance(file);
+    }
+    let data = serde_json::json!({
+        "file": file.map(|p| p.display().to_string()),
+        "layout": cli.layout,
+        "panel": cli.panel,
+        "opacity": cli.opacity_set.then_some(cli.opacity),
+    });
+    windows_instance::send(&format!("{CONTROL_PREFIX}{data}"))
+}
+
+#[cfg(not(any(unix, windows)))]
 pub(crate) fn handoff_layout(file: Option<&Path>, _cli: &crate::cli::Cli) -> bool {
     handoff_instance(file)
+}
+
+fn handle_instance_message(app: &AppHandle, payload: String) {
+    if let Some(control) = payload.strip_prefix(CONTROL_PREFIX) {
+        if let Ok(data) = serde_json::from_str::<serde_json::Value>(control) {
+            let file = data["file"].as_str().map(str::to_string);
+            let layout = data["layout"].as_str().map(str::to_string);
+            let panel = data["panel"].as_bool().unwrap_or(false);
+            let opacity = data["opacity"].as_f64().filter(|o| o.is_finite());
+            let handle = app.clone();
+            let f = file.clone();
+            let _ = app.run_on_main_thread(move || {
+                if panel {
+                    // Add a desktop view while leaving the main window as it is.
+                    if let Err(e) = crate::desktop_panel::create(&handle, f.as_deref().map(Path::new), opacity) {
+                        eprintln!("tmdcheck: {e}");
+                        show_main(&handle);
+                        let _ = handle.emit_to("main", "desktop-panel-error", e);
+                    }
+                } else if let Some(name) = layout {
+                    if let Err(e) = crate::layout::apply(&handle, &name, None, None, true) {
+                        eprintln!("tmdcheck: {e}");
+                    }
+                }
+            });
+            if file.is_some() && !panel {
+                let _ = app.emit("instance-open", file);
+            }
+            return;
+        }
+    }
+    show_main(&app);
+    let file = payload.trim();
+    let open = if file.is_empty() {
+        None
+    } else {
+        Some(file.to_string())
+    };
+    let _ = app.emit("instance-open", open);
 }
 
 #[cfg(unix)]
@@ -310,61 +363,131 @@ pub(crate) fn listen_instance(app: AppHandle) {
             };
             let mut payload = String::new();
             let _ = stream.read_to_string(&mut payload);
-            if let Some(control) = payload.strip_prefix(CONTROL_PREFIX) {
-                if let Ok(data) = serde_json::from_str::<serde_json::Value>(control) {
-                    let file = data["file"].as_str().map(str::to_string);
-                    let layout = data["layout"].as_str().map(str::to_string);
-                    let panel = data["panel"].as_bool().unwrap_or(false);
-                    let opacity = data["opacity"].as_f64().filter(|o| o.is_finite());
-                    let handle = app.clone();
-                    let f = file.clone();
-                    let _ = app.run_on_main_thread(move || {
-                        if panel {
-                            // Add a desktop view while leaving the main window as it is.
-                            if let Err(e) = crate::desktop_panel::create(&handle, f.as_deref().map(Path::new), opacity) {
-                                eprintln!("tmdcheck: {e}");
-                                show_main(&handle);
-                                let _ = handle.emit_to("main", "desktop-panel-error", e);
-                            }
-                        } else if let Some(name) = layout {
-                            if let Err(e) = crate::layout::apply(&handle, &name, None, None, true) {
-                                eprintln!("tmdcheck: {e}");
-                            }
-                        }
-                    });
-                    if file.is_some() && !panel {
-                        let _ = app.emit("instance-open", file);
-                    }
-                    continue;
-                }
-            }
-            show_main(&app);
-            let file = payload.trim();
-            let open = if file.is_empty() {
-                None
-            } else {
-                Some(file.to_string())
-            };
-            let _ = app.emit("instance-open", open);
+            handle_instance_message(&app, payload);
         }
     });
 }
 
-#[cfg(not(unix))]
+#[cfg(windows)]
+pub(crate) fn handoff_instance(file: Option<&Path>) -> bool {
+    let payload = file.map(|item| item.display().to_string()).unwrap_or_default();
+    windows_instance::send(&payload)
+}
+
+#[cfg(windows)]
+pub(crate) fn listen_instance(app: AppHandle) {
+    windows_instance::listen(app);
+}
+
+#[cfg(not(any(unix, windows)))]
 pub(crate) fn handoff_instance(_file: Option<&Path>) -> bool {
     false
 }
 
-#[cfg(not(unix))]
+#[cfg(not(any(unix, windows)))]
 pub(crate) fn listen_instance(_app: AppHandle) {}
 
+#[cfg(windows)]
+mod windows_instance {
+    use super::*;
+    use std::net::{Ipv4Addr, Shutdown, SocketAddr, TcpListener, TcpStream};
+    use std::time::Duration;
+
+    fn endpoint_path() -> PathBuf {
+        crate::config::config_dir().join("instance.windows.json")
+    }
+
+    fn connect() -> Option<(TcpStream, String)> {
+        let text = fs::read_to_string(endpoint_path()).ok()?;
+        let data: serde_json::Value = serde_json::from_str(&text).ok()?;
+        let port = u16::try_from(data["port"].as_u64()?).ok()?;
+        let token = data["token"].as_str()?.to_string();
+        let addr = SocketAddr::from((Ipv4Addr::LOCALHOST, port));
+        let stream = TcpStream::connect_timeout(&addr, Duration::from_millis(500)).ok()?;
+        Some((stream, token))
+    }
+
+    pub(super) fn running() -> bool {
+        connect().is_some()
+    }
+
+    pub(super) fn send(payload: &str) -> bool {
+        let Some((mut stream, token)) = connect() else {
+            return false;
+        };
+        let _ = stream.set_write_timeout(Some(Duration::from_secs(3)));
+        let _ = stream.set_read_timeout(Some(Duration::from_secs(3)));
+        let message = format!("{token}\n{payload}");
+        if stream.write_all(message.as_bytes()).is_err() || stream.shutdown(Shutdown::Write).is_err() {
+            return false;
+        }
+        let mut ack = [0u8; 1];
+        stream.read_exact(&mut ack).is_ok() && ack[0] == 1
+    }
+
+    fn token() -> Option<String> {
+        #[link(name = "bcrypt")]
+        extern "system" {
+            fn BCryptGenRandom(
+                algorithm: *mut std::ffi::c_void,
+                buffer: *mut u8,
+                len: u32,
+                flags: u32,
+            ) -> i32;
+        }
+        let mut bytes = [0u8; 32];
+        let status = unsafe {
+            BCryptGenRandom(std::ptr::null_mut(), bytes.as_mut_ptr(), bytes.len() as u32, 2)
+        };
+        (status == 0).then(|| hex::encode(bytes))
+    }
+
+    pub(super) fn listen(app: AppHandle) {
+        let _ = fs::create_dir_all(crate::config::config_dir());
+        let Ok(listener) = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)) else {
+            return;
+        };
+        let Ok(addr) = listener.local_addr() else {
+            return;
+        };
+        let Some(token) = token() else {
+            return;
+        };
+        let data = serde_json::json!({"port": addr.port(), "token": token});
+        if crate::files::atomic_write(&endpoint_path(), &data.to_string()).is_err() {
+            return;
+        }
+        std::thread::spawn(move || {
+            for stream in listener.incoming() {
+                let Ok(mut stream) = stream else { continue };
+                let _ = stream.set_read_timeout(Some(Duration::from_secs(3)));
+                let mut message = String::new();
+                if (&mut stream).take(1024 * 1024).read_to_string(&mut message).is_err() {
+                    continue;
+                }
+                let Some((received, payload)) = message.split_once('\n') else {
+                    continue;
+                };
+                if received != token {
+                    continue;
+                }
+                handle_instance_message(&app, payload.to_string());
+                let _ = stream.write_all(&[1]);
+            }
+        });
+    }
+}
 
 pub(crate) fn instance_running() -> bool {
     #[cfg(unix)]
     {
         std::os::unix::net::UnixStream::connect(instance_socket()).is_ok()
     }
-    #[cfg(not(unix))]
+    #[cfg(windows)]
+    {
+        windows_instance::running()
+    }
+    #[cfg(not(any(unix, windows)))]
     {
         false
     }

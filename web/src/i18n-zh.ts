@@ -531,6 +531,7 @@ export const zh_CN: Messages = {
   demoRoadmap: "路线图",
   demoSchedules: "日程安排",
   demoSdk: "SDK 指南",
+  demoCommands: "命令行指南",
   guidedTour: "功能导览",
   tourSkip: "跳过",
   tourPrev: "上一步",

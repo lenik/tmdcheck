@@ -644,6 +644,7 @@ export const ar: Partial<Messages> = {
   demoRoadmap: "خارطة الطريق",
   demoSchedules: "الجداول",
   demoSdk: "دليل حزمة التطوير SDK",
+  demoCommands: "دليل سطر الأوامر",
   guidedTour: "جولة إرشادية",
   tourSkip: "تخطي",
   tourPrev: "السابق",

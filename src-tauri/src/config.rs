@@ -1049,6 +1049,10 @@ pub fn config_dir() -> PathBuf {
     if let Ok(home) = std::env::var("HOME") {
         return PathBuf::from(home).join(".config").join("tmdcheck");
     }
+    #[cfg(windows)]
+    if let Some(home) = std::env::var_os("USERPROFILE").filter(|h| !h.is_empty()) {
+        return PathBuf::from(home).join(".config").join("tmdcheck");
+    }
     PathBuf::from(".config").join("tmdcheck")
 }
 

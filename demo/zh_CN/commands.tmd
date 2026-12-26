@@ -1,0 +1,918 @@
+<!-- tmd: mode=preview; sidebar=outline; outline_numbering=true -->
+
+# 命令行指南
+
+`tmd` 是一个独立的命令行工具，用于读取和编辑任务文档并生成报告。`tmdcheck` 是另一个程序，用于打开桌面应用，同时提供一些无需图形显示即可运行的命令。
+
+## 开始使用
+
+将示例文件复制到工作目录，然后在该目录中运行示例。从代码仓库根目录执行：
+
+```bash
+mkdir -p ~/tmd-demo
+cp -a demo/commands/. ~/tmd-demo/
+cd ~/tmd-demo
+mkdir -p .tmdcheck
+```
+
+已安装的示例位于 `/usr/share/doc/tmdcheck/demo/commands/`。隐藏的 `.tmdcheck` 目录将工作目录标记为一个项目。
+
+- [project.tmd](../commands/project.tmd)：包含各种状态的任务，以及子任务、标签、负责人和日期。
+- [backlog.tmd](../commands/backlog.tmd)：移动和复制任务的目标文档。
+- [team/meeting.md](../commands/team/meeting.md)：子目录中的文档。
+- [reference.md](../commands/reference.md)：不含任务的文档。
+- `.hidden.tmd`：隐藏文档。
+- `formats/`：ChronoArchive（`.car`）、Parlang（`.par`），以及用于转换和检查的纯文本输入。
+
+示例使用 Bash。请根据需要替换打印机名称和其他占位内容。如需重新开始，请将原始示例复制到新目录。
+
+## 语法和全局选项
+
+```text
+tmd [global options] [filters] <command> [filters] [options] ...
+```
+
+| 选项 | 含义 |
+| --- | --- |
+| `-s`, `--strict` | 仅在最多匹配一个目标时进行编辑（默认）。一个文档或标题算作一个目标。 |
+| `-m`, `--multiple` | 允许编辑多个目标。不能与 `--strict` 同时使用。 |
+| `--index-db DB` | 使用指定的 SQLite 索引。 |
+| `--no-index` | 使用临时的内存索引。不保留撤销历史。 |
+| `-C`, `--project-dir DIR` | 将 DIR 用作项目目录。 |
+| `--path DIR` | 添加搜索目录；重复使用可添加多个目录。 |
+| `--hidden` | 包括隐藏的文档和目录。 |
+| `-n`, `--dry-run` | 显示拟进行的编辑，但不写入文件。将 `-n` 放在命令之前，以避免与命令专用选项冲突。 |
+| `--json` | 输出机器可读的 JSON。 |
+| `-q`, `--quiet` | 不显示编辑成功的消息。 |
+| `-h`, `--help` | 显示帮助。 |
+| `-V`, `--version` | 显示版本。 |
+
+```bash
+tmd -C ~/tmd-demo --path ./team --path ../shared paths
+tmd --index-db ../tmd-index.db index --status
+tmd --no-index --json ls --tasks
+tmd --hidden ls -R
+tmd -n -s ^notes check
+tmd -m -q '#release' --open tag reviewed
+```
+
+某些短选项在命令之后含义会改变。例如，在 `grep` 之后，`-m` 限制匹配数量，`-n` 显示行号，`-q` 禁止输出。请使用长格式的全局选项，或将全局选项放在命令之前。
+
+如果字面文本以筛选字符或连字符开头，请在其前面使用 `--`：
+
+```bash
+tmd add ./backlog.tmd -- "--literal task"
+```
+
+## 搜索目录和环境变量
+
+`tmd` 会合并以下搜索位置：
+
+1. 项目目录：通过向上查找包含 `.tmdcheck` 或 `.git` 的目录来确定，或使用 `-C` 指定。
+2. `~/.config/tmdcheck/search.dirs` 中列出的目录，每行一个。空行和以 `#` 开头的行会被忽略。路径可以以 `~/` 开头；相对路径以配置目录为基准解析。
+3. `TMDPATH` 中的目录，在 Linux 和 macOS 上以冒号分隔（在 Windows 上以分号分隔）。
+4. 通过 `--path DIR` 添加的目录。
+
+如果没有可用的位置，`tmd` 会搜索当前目录。显式的路径筛选条件会将命令限制在所选文件或目录中。
+
+```text
+# ~/.config/tmdcheck/search.dirs
+~/Documents/tasks
+~/work/project
+```
+
+| 变量 | 含义 |
+| --- | --- |
+| `TMDPATH` | 额外的搜索目录。 |
+| `XDG_CONFIG_HOME` | 配置基础目录；替代 `~/.config`。 |
+| `TMD_INDEX_DB` | 默认 SQLite 索引；`--index-db` 可覆盖此设置。 |
+| `XDG_CACHE_HOME` | 缓存基础目录；替代 `~/.cache`。 |
+| `VISUAL`, `EDITOR` | `tmd edit` 使用的编辑器；`VISUAL` 优先。 |
+| `TMDCHECK_BIN` | `--gui` 使用的桌面应用路径。 |
+| `NO_COLOR` | 禁用搜索结果中的自动着色。 |
+
+```bash
+TMDPATH="$PWD/team:$PWD/../shared" tmd paths
+TMD_INDEX_DB=../tmd-index.db tmd index --status
+NO_COLOR=1 tmd grep release
+```
+
+默认索引为 `~/.cache/tmdcheck/index-<hash>.db`。它会在每次执行命令前自动同步。
+
+## 筛选条件
+
+筛选条件可以放在命令之前或之后。不同的筛选条件以 AND 组合。多个路径、多个 ID、多个大纲编号或同一级别的多个标题会选择其中任意一项。
+
+| 简写筛选条件 | 长选项 | 选择内容 |
+| --- | --- | --- |
+| `'#release'` | `--tag release` | 带有此标签的任务。请给 `#` 加上引号，因为 shell 会将其视为注释的开始。 |
+| `@alex` | `--assignee alex` | 分配给此用户的任务。 |
+| `/website` | `--search website` | 包含该文本的标题和任务，不区分大小写。 |
+| `'==Release'` | `--heading 2:Release` | 一个标题及其章节。使用一到六个 `=` 字符表示 1 到 6 级标题。 |
+| `./project.tmd`, `../tmd-demo/` | `--file /abs/project.tmd` | 一个文档或目录。绝对路径请使用 `--file`；`//abs/path` 也可以。 |
+| `:1.1.1` | `--outline 1.1.1` | 大纲项，编号与 `tmd tree` 显示的一致。 |
+| `^notes` | `--id notes` | 具有指定 ID 的任务。 |
+| `'!#later'`, `'!@sam'`, `'!/test'` | | 排除匹配某个标签、负责人或文本筛选条件后的任务。 |
+
+读取命令还支持以下筛选条件：
+
+| 筛选条件 | 选择内容 |
+| --- | --- |
+| `--open` | 未完成的任务。 |
+| `--completed` | 已完成的任务。别名：`--completion`、`--done`。 |
+| `--closed` | 已关闭的任务。 |
+| `--canceled` | 已取消的任务。别名：`--cancelled`。 |
+| `--finished` | 已完成、已关闭和已取消的任务。 |
+| `--state open,done` | 处于任一指定状态的任务，状态以逗号分隔。 |
+| `--priority 1,2` | 具有任一所列优先级（1–5）的任务。 |
+| `--due WHEN` | 到期时间为 `today`（今天）、`tomorrow`（明天）、未来一周 `week` 或 `YYYY-MM-DD` 的任务；`overdue` 选择已逾期且未完成的任务，`none` 选择没有截止日期的任务。 |
+
+```bash
+tmd ls '#release' @alex --open
+tmd ./project.tmd ./backlog.tmd ls --tasks
+tmd ls --file "$PWD/project.tmd" --heading 2:Release '!#docs'
+tmd ls --id notes --id test
+tmd ./project.tmd ls --outline 1.2
+tmd ls --tag ops --assignee sam --search link
+tmd ls --state open,done --priority 1,2
+tmd ls --due overdue
+tmd ls --due none
+tmd ls --finished
+```
+
+对于 `check`，状态选项指定新状态。对于 `add` 和 `set`，命令之后的 `--priority` 和 `--due` 用于写入值；请将优先级和截止日期筛选条件放在这些命令之前。
+
+编辑命令写入的日期接受 `YYYY-MM-DD`、`today`、`tomorrow`、`yesterday`、`+3d` 和 `-2d`，后面可以附加时间，例如 `09:30`。
+
+## 浏览文档
+
+### tmd ls
+
+别名：`list`、`l`。列出文档；如果给出任务筛选条件，则列出任务。
+
+| 选项 | 含义 |
+| --- | --- |
+| `-R`, `--recursive` | 包括子目录。 |
+| `-a`, `--all` | 包括隐藏的文档和目录。 |
+| `-l`, `--long` | 显示详细信息。 |
+| `-1` | 每行显示一项。 |
+| `-t`, `--time` | 按修改时间对文档排序，最新的在前。 |
+| `-S` | 按文件大小对文档排序，最大的在前。 |
+| `-r`, `--reverse` | 反转排序顺序。 |
+| `-d`, `--docs` | 仅列出文档。 |
+| `--tasks` | 列出任务。 |
+| `--sort KEY` | 按 `outline`、`priority`、`due`、`state` 或 `name` 对任务排序。 |
+| `--limit N` | 最多显示 N 项。 |
+
+```bash
+tmd ls -laR
+tmd ls -1 -t -r
+tmd ls -RS --limit 3
+tmd ls --docs '#release'
+tmd ls --tasks --sort priority --limit 5
+```
+
+### tmd tree
+
+以带编号的树形结构显示文档、标题和任务。
+
+| 选项 | 含义 |
+| --- | --- |
+| `-a`, `--all` | 包括隐藏的文档和目录。 |
+| `-L`, `--depth N` | 限制显示深度。 |
+| `-l`, `--long` | 显示源文件行号和元数据。 |
+| `--ascii` | 使用 ASCII 字符绘制树形结构。 |
+
+```bash
+tmd tree ./project.tmd -l
+tmd tree -a -L 2 --ascii
+```
+
+### tmd find
+
+查找文档、目录或任务。
+
+| 选项 | 含义 |
+| --- | --- |
+| `-name`, `--name GLOB` | 使用通配符模式匹配名称。 |
+| `-iname`, `--iname GLOB` | 匹配名称，不区分大小写。 |
+| `-path`, `--path GLOB` | 使用通配符模式匹配显示的路径。 |
+| `-type`, `--type TYPE` | `f`：文档；`d`：目录；`t`：任务。 |
+| `-maxdepth`, `--max-depth N` | 最大目录深度。 |
+| `-mindepth`, `--min-depth N` | 最小目录深度。 |
+| `--empty` | 仅显示不含任务的文档。 |
+| `-a`, `--all` | 包括隐藏的文档和目录。 |
+| `-0`, `--print0` | 用 NUL 字节分隔结果。 |
+| `-print` | 输出结果；这是默认行为。 |
+
+```bash
+tmd find -name '*.tmd'
+tmd find -iname 'PROJECT*'
+tmd find -path 'team/*'
+tmd find -type d -mindepth 1 -maxdepth 1
+tmd find -type t -name '*release*'
+tmd find --empty
+tmd find -a -name '*.tmd' -print
+tmd find -type f -0 | xargs -0 ls -l
+```
+
+在 `find` 之后，`--path` 是路径模式。如需添加搜索目录，请将全局选项 `--path DIR` 放在 `find` 之前。
+
+## 搜索文本
+
+### tmd grep
+
+别名：`search`。使用正则表达式搜索文档中的行。
+
+| 选项 | 含义 |
+| --- | --- |
+| `-e`, `--regexp PATTERN` | 搜索模式；重复使用可匹配多个模式中的任意一个。 |
+| `-i`, `--ignore-case` | 忽略大小写。 |
+| `-F`, `--fixed-strings` | 匹配字面文本。 |
+| `-w`, `--word-regexp` | 匹配完整单词。 |
+| `-v`, `--invert-match` | 选择不匹配的行。 |
+| `-c`, `--count` | 输出每个文档中匹配行的数量。 |
+| `-l`, `--files-with-matches` | 仅输出有匹配内容的文档名称。 |
+| `-L`, `--files-without-match` | 输出没有匹配内容的文档名称。 |
+| `-n`, `--line-number` | 显示行号（默认）。 |
+| `-N`, `--no-line-number` | 隐藏行号。 |
+| `-H`, `--with-filename` | 显示文件名（默认）。 |
+| `--no-filename` | 隐藏文件名。 |
+| `-o`, `--only-matching` | 仅输出匹配的部分。 |
+| `-C`, `--context N` | 显示匹配行前后各 N 行。 |
+| `-A`, `--after-context N` | 显示匹配行之后的 N 行。 |
+| `-B`, `--before-context N` | 显示匹配行之前的 N 行。 |
+| `-m`, `--max-count N` | 每个文档的最大匹配数。 |
+| `-q`, `--quiet` | 禁止输出；退出状态表示是否存在匹配。 |
+| `-R`, `-r`, `--recursive` | 递归搜索（默认）。 |
+| `-a`, `--all` | 包括隐藏的文档和目录。 |
+| `--tasks` | 仅搜索任务行。 |
+| `-g`, `--glob GLOB` | 仅搜索与 GLOB 匹配的文档。 |
+| `--color WHEN` | 彩色输出：`auto`、`always` 或 `never`。`--colour` 是其别名。 |
+
+```bash
+tmd grep -i 'release|sprint'
+tmd grep -e release -e website --tasks
+tmd grep -F '[x]'
+tmd grep -w test -c
+tmd grep -v release ./reference.md
+tmd grep -l release
+tmd grep -L release
+tmd grep -n -H release -g '*.tmd' -m 2
+tmd grep -N --no-filename release ./project.tmd
+tmd grep -o -e '@[a-z]+'
+tmd grep -C 1 -F -e '^notes'
+tmd grep -A 2 'Prepare release'
+tmd grep -B 1 'Test the website'
+tmd grep -Ra reminder --color never
+tmd grep -q release && echo found
+```
+
+没有匹配内容时，`grep` 和 `rg` 以状态 1 退出。
+
+### tmd rg
+
+接受 `grep` 的所有选项，并忽略大小写，除非模式中包含大写字母。
+
+| 选项 | 含义 |
+| --- | --- |
+| `-S`, `--smart-case` | 智能匹配大小写（默认）。 |
+| `-s`, `--case-sensitive` | 区分大小写的匹配。 |
+| `--files` | 列出将被搜索的文档。 |
+
+```bash
+tmd rg release
+tmd rg -S Release
+tmd rg -s release
+tmd rg --files -g '*.md'
+```
+
+## 报告
+
+### tmd wc
+
+别名：`count`。统计文档、顶层任务和所有任务的数量。
+
+| 选项 | 含义 |
+| --- | --- |
+| `-a`, `--all` | 按任务状态分别显示统计结果。 |
+| `--per-file` | 显示每个文档的统计数量。 |
+| `--lines` | 同时统计源代码的行数、单词数和字节数。 |
+| `-R`, `--recursive` | 包括子目录（默认）。 |
+
+```bash
+tmd wc -aR
+tmd wc --per-file --lines
+tmd wc --open --completed
+```
+
+### tmd trends
+
+别名：`trend`。生成包含折线图、柱状图和数据表的 TMD 文档。默认显示最近 14 天的累计总数。
+
+| 选项 | 含义 |
+| --- | --- |
+| `--gui` | 在 TMDCheck 中打开生成的 TMD 文档。 |
+| `-R`, `--recursive` | 包括子目录（默认）。 |
+| `--days N` | 要显示的天数，范围为 1 到 3660。 |
+| `--since DATE` | 起始日期（`YYYY-MM-DD`）。 |
+| `--until DATE` | 结束日期（`YYYY-MM-DD`）。 |
+| `--by PERIOD` | 按 `day`、`week` 或 `month` 分组（默认 `day`）。 |
+| `--activity` | 统计每个时间段内的事件，而非累计总数。 |
+| `--format FORMAT` | `tmd`（默认）、`text`、`csv`、`svg`、`html` 或 `json`。 |
+| `-o`, `--output FILE` | 将报告或数据写入文件。 |
+| `-a`, `--all` | 包括隐藏的文档和目录。 |
+
+```bash
+tmd trends -R -o ../trends.tmd
+tmd trends --days 30 --gui
+tmd trends --since 2026-12-19 --until 2026-12-26 --by week
+tmd trends --since 2026-12-01 --by month --activity --format text
+tmd trends -a '#release' --format csv -o ../trends.csv
+tmd trends --format svg -o ../trends.svg
+tmd trends --format html -o ../trends.html
+tmd trends --format json
+tmd --dry-run trends --days 7
+```
+
+### tmd stats
+
+别名：`status`。显示完成情况统计。
+
+| 选项 | 含义 |
+| --- | --- |
+| `--by KEY` | 按 `doc`、`tag`、`assignee`、`priority` 或 `state` 分组（默认 `doc`）。 |
+
+```bash
+tmd stats
+for key in tag assignee priority state; do tmd stats --by "$key"; done
+```
+
+### tmd tags
+
+列出标签以及使用每个标签的任务数量。
+
+| 选项 | 含义 |
+| --- | --- |
+| `--sort KEY` | 按 `name` 或 `count` 排序（默认 `count`）。 |
+
+```bash
+tmd tags
+tmd tags --sort name
+```
+
+### tmd assignees
+
+列出负责人以及分配给每人的任务数量。
+
+| 选项 | 含义 |
+| --- | --- |
+| `--sort KEY` | 按 `name` 或 `count` 排序（默认 `count`）。 |
+
+```bash
+tmd assignees
+tmd assignees --sort name --open
+```
+
+### tmd agenda
+
+别名：`today`。显示已逾期和即将到期的未完成任务。
+
+| 选项 | 含义 |
+| --- | --- |
+| `--days N` | 包括 N 天内到期的任务（默认 7）。 |
+| `--overdue` | 仅显示已逾期的任务。 |
+
+```bash
+tmd agenda
+tmd agenda --days 30 @alex
+tmd agenda --overdue
+```
+
+## 阅读、编辑和导出
+
+### tmd cat
+
+别名：`show`。输出所选文档或大纲项的源文本。
+
+| 选项 | 含义 |
+| --- | --- |
+| `-n`, `--line-number` | 显示行号。 |
+
+```bash
+tmd cat ./project.tmd '==Release' -n
+tmd show ^release
+```
+
+### tmd edit
+
+别名：`open`。在编辑器中打开所选文档。默认先使用 `VISUAL`，然后使用 `EDITOR`，最后在可用时使用 TMDCheck。
+
+| 选项 | 含义 |
+| --- | --- |
+| `--gui` | 在 TMDCheck 中打开。 |
+| `--editor CMD` | 使用此编辑器命令，命令可以包含参数。 |
+
+```bash
+tmd edit ./project.tmd --editor nano
+tmd edit ^notes --gui
+EDITOR=nano tmd open ./backlog.tmd
+tmd -m edit ./project.tmd ./backlog.tmd --editor nano
+```
+
+### tmd print
+
+将所选内容发送到 `lp`，或将其渲染到文件或预览中。
+
+| 选项 | 含义 |
+| --- | --- |
+| `--preview` | 在浏览器中打开打印预览（HTML 或 PDF）。 |
+| `-o`, `--output FILE` | 将输出写入文件，而不进行打印。 |
+| `--format FORMAT` | `html`、`pdf`、`text` 或 `markdown`。 |
+| `--printer NAME` | `lp` 使用的打印机队列。 |
+| `--copies N` | 打印份数。 |
+| `--title TITLE` | 文档标题。 |
+
+```bash
+tmd print ./project.tmd --preview --title "Website Project"
+tmd print ./project.tmd --format text -o ../print.txt
+tmd print ./project.tmd --format pdf -o ../print.pdf
+tmd print ./project.tmd --printer office --copies 2 --title "Release"
+```
+
+### tmd export
+
+导出所选内容。除非指定 `--format`，否则由输出文件的扩展名决定格式。
+
+| 选项 | 含义 |
+| --- | --- |
+| `--format FORMAT` | `markdown`（默认）、`html`、`pdf`、`json`、`csv`、`ics` 或 `text`。 |
+| `-o`, `--output FILE` | 写入文件，而不输出到标准输出。 |
+| `--title TITLE` | HTML 或 PDF 输出的标题。 |
+
+```bash
+tmd export ./project.tmd --format markdown
+tmd export ./project.tmd --format html --title "Website Project" -o ../export.html
+tmd export ./project.tmd --format pdf -o ../export.pdf
+tmd export ./project.tmd --format json
+tmd export ./project.tmd --format csv -o ../tasks.csv
+tmd export ./project.tmd --format ics -o ../tasks.ics
+```
+
+输出 PDF 需要 WeasyPrint 或 wkhtmltopdf。
+
+### tmd convert
+
+在 TMD、Markdown、ChronoArchive 和 Parlang 之间转换。转换会尽力保留内容，但可能丢失格式。未指定输出文件时，非 TMD 输入会转换为 TMD 并写入标准输出。
+
+| 选项 | 含义 |
+| --- | --- |
+| `--from FORMAT` | 输入格式：`tmd`、`md`、`car` 或 `par`。 |
+| `--to FORMAT` | 输出格式：`tmd`、`md`、`car` 或 `par`。别名：`--format`。 |
+| `-o`, `--output FILE` | 写入新文件，并根据扩展名推断格式。 |
+
+```bash
+tmd convert ./project.tmd --to car -o ../project.car
+tmd convert ./formats/backlog.car
+tmd convert ./formats/backlog.par -o ../from-par.tmd
+tmd convert ./formats/input.txt --from tmd --to par
+tmd convert - --from tmd --to par < ./project.tmd
+```
+
+使用 `-` 作为输入文件可读取标准输入。写入已存在的输出文件会失败。
+
+## 更改任务
+
+### tmd new
+
+创建新文档。如果文档已存在，则失败。
+
+| 选项 | 含义 |
+| --- | --- |
+| `--title TITLE` | 添加一级标题。 |
+
+```bash
+tmd new ./ideas.tmd --title "Ideas"
+tmd new ./empty.tmd
+```
+
+### tmd add
+
+别名：`new-task`。向文档或章节添加任务，或在所选任务下添加子任务。
+
+| 选项 | 含义 |
+| --- | --- |
+| `--first` | 插入到现有任务之前。 |
+| `--before` | 作为同级任务插入到所选任务之前。 |
+| `--after` | 作为同级任务插入到所选任务之后。 |
+| `--root` | 在所选章节中添加顶层任务。 |
+| `--create` | 如果文档不存在，则创建文档。 |
+| `--priority N` | 设置优先级（1–5）。 |
+| `--due DATE` | 设置截止日期。 |
+| `--start DATE` | 设置开始日期。 |
+| `--repeat RULE` | 设置重复规则，例如 `every mon 09:00`。 |
+| `--add-tag TAG` | 添加标签；可重复使用。 |
+| `--assign NAME` | 分配用户；可重复使用。 |
+| `--state STATE` | 初始状态：`open`（默认）、`done`、`closed` 或 `canceled`。 |
+
+```bash
+tmd add ./project.tmd '==Backlog' "Prepare announcement" --first --priority 2 --start today --due +3d --add-tag release --add-tag docs --assign alex --assign sam
+tmd add ^release "Update changelog"
+tmd add ^notes "Collect screenshots" --before
+tmd add ^notes "Proofread notes" --after
+tmd add ^test "Announce beta" --root
+tmd add ./weekly.tmd --create "Weekly review" --repeat "every mon 09:00"
+tmd add ./backlog.tmd "Imported completed task" --state done
+printf 'Buy domain\nRenew certificate\n' | tmd add ./backlog.tmd --stdin
+```
+
+`--stdin` 从标准输入读取任务，每行一个。
+
+### tmd check
+
+别名：`done`。更改所选任务的状态。未指定状态选项时，将其标记为已完成。
+
+| 选项 | 含义 |
+| --- | --- |
+| `--completion`, `--completed`, `--done` | 标记为已完成。 |
+| `--canceled`, `--cancelled` | 标记为已取消。 |
+| `--closed` | 标记为已关闭。 |
+| `--open`, `--reopen` | 重新打开。 |
+| `--toggle` | 在未完成和已完成之间切换。 |
+| `--cycle` | 在未完成、已完成和已关闭之间循环切换。 |
+| `--to STATE` | 设置为 `open`、`done`、`closed` 或 `canceled`。 |
+| `-R`, `--recursive` | 同时更改下级任务。 |
+
+```bash
+tmd check ^notes --completion
+tmd check ^fix --canceled
+tmd check ^plan --closed
+tmd check ^fix --open
+tmd check ^test --toggle
+tmd check ^test --cycle
+tmd check ^release --to done -R
+tmd ./project.tmd '==Release' check --reopen
+```
+
+### tmd toggle
+
+在未完成和已完成之间切换所选任务。
+
+| 选项 | 含义 |
+| --- | --- |
+| `-R`, `--recursive` | 同时切换下级任务。 |
+
+```bash
+tmd toggle ^notes
+tmd toggle ^release -R
+```
+
+### tmd rename
+
+替换所选任务的文本，并保留其元数据。
+
+```bash
+tmd rename ^notes "Write and publish release notes"
+```
+
+### tmd set
+
+别名：`update`。使用 `FIELD=VALUE` 参数或选项设置或清除任务元数据。
+
+| 选项 | 含义 |
+| --- | --- |
+| `--priority N` | 设置优先级（1–5）。 |
+| `--due DATE` | 设置截止日期。 |
+| `--start DATE` | 设置开始日期。 |
+| `--scheduled DATE` | 设置计划日期。 |
+| `--repeat RULE` | 设置重复规则。 |
+| `--field KEY=VALUE` | 设置任意元数据字段；可重复使用。 |
+| `--unset KEY` | 删除元数据字段；可重复使用。 |
+| `-R`, `--recursive` | 同时更新下级任务。 |
+
+使用 `none` 清除优先级、日期或重复规则。
+
+```bash
+tmd set ^notes --priority 1 --due tomorrow --start today --scheduled "tomorrow 10:00"
+tmd set ^plan --repeat "every fri 15:00" --field est=30m --field spent=10m
+tmd set ^test priority=2 due=2026-12-30
+tmd --priority 4 set ^plan --priority 3
+tmd set ^plan --unset est --unset spent --repeat none
+tmd set ^release -R --due +5d
+```
+
+### tmd tag
+
+为所选任务添加标签。
+
+| 选项 | 含义 |
+| --- | --- |
+| `--remove` | 改为删除指定的标签。 |
+| `-R`, `--recursive` | 同时更新下级任务。 |
+
+```bash
+tmd tag ^release urgent web -R
+tmd tag ^release web --remove -R
+```
+
+### tmd untag
+
+删除所选任务的标签。
+
+| 选项 | 含义 |
+| --- | --- |
+| `-R`, `--recursive` | 同时更新下级任务。 |
+
+```bash
+tmd untag ^release urgent -R
+```
+
+### tmd assign
+
+将任务分配给用户。
+
+| 选项 | 含义 |
+| --- | --- |
+| `--remove` | 改为删除指定的负责人。 |
+| `--clear` | 删除所有负责人。 |
+| `-R`, `--recursive` | 同时更新下级任务。 |
+
+```bash
+tmd assign ^release kim -R
+tmd assign ^release kim --remove -R
+tmd assign ^meeting --clear
+```
+
+### tmd note
+
+向所选任务或章节追加备注。
+
+```bash
+tmd note ^notes "Include screenshots of the new interface."
+tmd note ./project.tmd '==Backlog' "Review this section every Friday."
+```
+
+## 重新组织任务
+
+### tmd remove
+
+别名：`rm`、`delete`。删除所选任务及其子任务。
+
+| 选项 | 含义 |
+| --- | --- |
+| `--section` | 删除所选标题的整个章节。 |
+| `--keep-children` | 保留直接子任务并将其提升一级。 |
+| `-i`, `--interactive` | 删除前要求确认。 |
+
+```bash
+tmd --dry-run remove ^scratch
+tmd remove ^scratch -i
+tmd undo
+tmd remove ^release --keep-children
+tmd undo
+tmd remove ./project.tmd '==Backlog' --section
+tmd undo
+```
+
+### tmd move
+
+别名：`mv`。将所选任务移动到另一个文档或大纲项。请指定 `--to`、`--under` 或两者。
+
+| 选项 | 含义 |
+| --- | --- |
+| `--to PATH` | 目标文档。 |
+| `--under FILTER` | 目标任务、标题或大纲项。 |
+| `--first` | 插入到目标的开头。 |
+| `--create` | 如有需要，创建目标文档。 |
+
+```bash
+tmd move ^plan --to ./backlog.tmd --under '==Inbox' --first
+tmd move ^fix --under ^release
+tmd mv ^scratch --to ./later.tmd --create
+```
+
+### tmd copy
+
+别名：`cp`。复制所选任务；未指定目标时，在原位置创建副本。副本不保留原始 ID。
+
+| 选项 | 含义 |
+| --- | --- |
+| `--to PATH` | 目标文档。 |
+| `--under FILTER` | 目标任务、标题或大纲项。 |
+| `--first` | 插入到目标的开头。 |
+| `--create` | 如有需要，创建目标文档。 |
+
+```bash
+tmd copy ^feedback
+tmd copy ^notes --to ./backlog.tmd --under '==Inbox' --first
+tmd cp ^test --to ./copies.tmd --create
+```
+
+### tmd sort
+
+对文档中的同级任务排序，并使子任务跟随其父任务。
+
+| 选项 | 含义 |
+| --- | --- |
+| `--by KEY` | `priority`（默认）、`due`、`state`、`name` 或 `created`。 |
+| `-r`, `--reverse` | 反转顺序。 |
+
+```bash
+tmd sort ./project.tmd --by priority
+tmd sort ./project.tmd '==Release' --by name -r
+```
+
+### tmd archive
+
+将已结束的任务移动到归档文档，必要时创建该文档。含有未完成子任务的父任务会保留在原处。
+
+| 选项 | 含义 |
+| --- | --- |
+| `--to PATH` | 归档文档（必需）。 |
+| `--before-date DATE` | 仅归档在此日期之前结束的任务。 |
+
+```bash
+tmd archive ^mobile --to ../archive.tmd --before-date 2026-12-25
+tmd -m archive ./project.tmd --to ../archive.tmd
+```
+
+## 维护和帮助
+
+### tmd lint
+
+别名：`validate`。检查重复的 ID、空任务、无效的元数据、未闭合的代码块，以及含有未完成子任务的已完成任务。发现问题时以状态 1 退出。
+
+```bash
+tmd lint ./backlog.tmd
+cp ./formats/lint.txt ./lint-example.tmd
+tmd lint ./lint-example.tmd --json
+```
+
+### tmd index
+
+同步或查看 SQLite 索引。不带选项运行 `tmd index` 会同步索引。
+
+| 选项 | 含义 |
+| --- | --- |
+| `--rebuild` | 重建文档索引。 |
+| `--status` | 显示索引位置和统计信息。 |
+| `--clear` | 清除缓存的文档，同时保留撤销历史和趋势数据。不能与 `--rebuild` 同时使用。 |
+
+```bash
+tmd index
+tmd index --status
+tmd index --rebuild
+tmd index --clear
+```
+
+### tmd undo
+
+撤销当前索引中记录的最近一次编辑。
+
+| 选项 | 含义 |
+| --- | --- |
+| `--list` | 列出已记录的编辑。 |
+| `--force` | 即使文档之后发生了更改也执行撤销，并丢弃这些后续更改。 |
+
+```bash
+tmd undo --list
+tmd --dry-run undo
+tmd undo
+tmd undo --force
+```
+
+### tmd paths
+
+显示当前目录、项目目录、搜索路径和索引位置。
+
+```bash
+tmd paths
+tmd --json paths
+```
+
+### tmd completion
+
+输出适用于 `bash`、`zsh` 或 `fish` 的 shell 补全脚本。未指定参数时输出 Bash 脚本。
+
+```bash
+source <(tmd completion bash)
+tmd completion zsh > ../_tmd
+tmd completion fish > ../tmd.fish
+```
+
+### tmd help
+
+显示常规帮助或某个命令的帮助。
+
+```bash
+tmd help
+tmd help trends
+tmd trends --help
+tmd --version
+```
+
+退出状态：0 表示成功；1 表示错误，对于搜索则表示没有匹配；2 通常表示命令行用法无效。不带参数运行 `tmd` 会输出帮助并以状态 2 退出。
+
+## 桌面应用：tmdcheck
+
+```text
+tmdcheck [OPTION]... [FILE]
+```
+
+指定文件时，`tmdcheck` 会打开该文档。未指定文件时，会重新打开上次的文档，或以空白文档启动。
+
+| 选项 | 含义 |
+| --- | --- |
+| `--layout NAME` | 使用 `editor`、`applet`、`desktop`、`panel`、`compiz` 或已保存的布局启动。 |
+| `--panel` | 显示常驻的桌面任务面板。 |
+| `--preview` | 以预览模式启动。 |
+| `--geom W[xH]` | 设置窗口大小。仅指定宽度时保持默认高度。最小宽度为 200；最小高度为 160。 |
+| `--placement WHERE` | 在当前显示器上放置窗口：`top-left`、`top-right`、`bottom-left`、`bottom-right`、`center`、`top`、`bottom`、`left`、`right`，或 `tl`、`tr`、`bl`、`br`、`c`、`t`、`b`、`l`、`r`。 |
+| `--borderless` | 打开没有系统边框的窗口。 |
+| `--opacity NUM` | 将窗口不透明度设置为 0 到 1.0，或设置为百分比，例如 `80%`。 |
+| `-T`, `--topmost` | 使窗口保持在其他窗口之上。 |
+| `--no-tabs` | 启动时禁用标签页。 |
+| `-d`, `--project-dir DIR` | 设置文件树的根目录。 |
+| `-t`, `--today` | 在“文档”目录下的 `Daily Logs` 中打开或创建今天的日志。 |
+| `-f`, `--fragment ANCHOR` | 跳转到标题或章节锚点，例如 `#Release` 或 `#1.1`。 |
+| `-h`, `--help` | 显示帮助并退出。 |
+| `--version` | 显示版本和许可证信息并退出。 |
+
+```bash
+tmdcheck
+tmdcheck ./project.tmd
+tmdcheck --layout editor --preview -d . -f '#Release' ./project.tmd
+tmdcheck --geom 1000x700 --placement top-right --no-tabs ./project.tmd
+tmdcheck --geom 800 ./backlog.tmd
+tmdcheck --layout applet --borderless --opacity 80% -T ./project.tmd
+tmdcheck --panel
+tmdcheck --today
+tmdcheck --help
+tmdcheck --version
+```
+
+接受值的长选项也支持 `--option=value` 形式，例如 `tmdcheck --layout=desktop ./project.tmd`。
+
+`AUDIO_SRC` 使语音输入读取音频文件，而不使用麦克风。相对路径以工作目录为基准解析。
+
+```bash
+AUDIO_SRC=./speech.wav tmdcheck ./project.tmd
+```
+
+### tmdcheck agenda
+
+列出指定目录中的任务；未指定目录时列出当前目录中的任务。`--open` 仅列出未完成的任务；`--json` 输出 JSON。
+
+```bash
+tmdcheck agenda .
+tmdcheck agenda --open --json .
+```
+
+### tmdcheck check-due
+
+列出有计划时间或截止日期的未完成任务。`--json` 输出 JSON。存在此类任务时以状态 2 退出，否则以 0 退出。
+
+```bash
+tmdcheck check-due .
+tmdcheck check-due --json ./team
+```
+
+### tmdcheck export
+
+将文档导出为独立的 HTML。`-o` 或 `--output` 将内容写入文件；否则 HTML 会输出到标准输出。
+
+```bash
+tmdcheck export ./project.tmd -o ../desktop.html
+tmdcheck export ./project.tmd > ../desktop-copy.html
+```
+
+### tmdcheck query
+
+查询文件或目录中的任务。
+
+| 选项 | 含义 |
+| --- | --- |
+| `--state STATES` | 按 `open`、`done`、`closed` 或 `canceled` 筛选；允许使用逗号分隔多个值。 |
+| `--tag TAG` | 要求包含某个标签；重复使用可要求包含多个标签。 |
+| `--priority N` | 按优先级（1–5）筛选；允许使用逗号分隔多个值。 |
+| `--search TEXT` | 搜索任务文本，不区分大小写。 |
+| `--json` | 输出 JSON。 |
+
+```bash
+tmdcheck query . --state open --tag release --priority 1,2 --search release --json
+```
+
+### tmdcheck set
+
+直接更改现有文件中的一个任务。使用 `--line N`（从 1 开始）或 `--id ID` 选择任务。`--state` 为必需选项，接受 `open`、`done`、`closed` 或 `canceled`。
+
+```bash
+tmdcheck set ./project.tmd --id notes --state done
+tmdcheck set ./backlog.tmd --line 5 --state closed
+```
+
+每个桌面子命令都接受 `-h` 或 `--help`：
+
+```bash
+tmdcheck query --help
+```

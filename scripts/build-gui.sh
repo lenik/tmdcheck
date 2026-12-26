@@ -29,6 +29,7 @@ SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd)
 # shellcheck source=tauri-build-env.sh
 . "$SCRIPT_DIR/tauri-build-env.sh"
 tmdcheck_prepare_build_env
+tmdcheck_select_target "${5:-}" "${6:-}"
 
 WEB="$SOURCE_ROOT/web"
 TAURI="$SOURCE_ROOT/src-tauri"
@@ -66,6 +67,10 @@ TAURI_HASH="${TAURI_HASH}:$(hash_paths "$SOURCE_ROOT" crates/tmd-core/Cargo.toml
 VERSION_HASH=$(hash_paths "$SOURCE_ROOT" VERSION)
 FLAGS_HASH=$(tmdcheck_flags_hash)
 ALL_HASH="${PROFILE}:${WEB_HASH}:${TAURI_HASH}:${VERSION_HASH}:${FLAGS_HASH}"
+if [ -n "$TMDCHECK_RUST_TARGET" ]; then
+  ALL_HASH="${ALL_HASH}:${TMDCHECK_RUST_TARGET}"
+  BUILD_STAMP_FILE="$TMDCHECK_CACHE_DIR/.tmdcheck-build.${TMDCHECK_RUST_TARGET}.${PROFILE}.stamp"
+fi
 
 install_out() {
   local bin=$1
@@ -150,8 +155,10 @@ if [ ! -f "$WEB/dist/index.html" ]; then
   exit 1
 fi
 
-if [ -x "$TARGET/$PROFILE/tmdcheck" ] && [ -f "$BUILD_STAMP_FILE" ] && [ "$(cat "$BUILD_STAMP_FILE")" = "$ALL_HASH" ]; then
-  install_out "$TARGET/$PROFILE/tmdcheck"
+BIN="$TMDCHECK_BIN_DIR/$PROFILE/tmdcheck$TMDCHECK_EXE_SUFFIX"
+if [ -x "$BIN" ] && [ -f "$BUILD_STAMP_FILE" ] && [ "$(cat "$BUILD_STAMP_FILE")" = "$ALL_HASH" ]; then
+  tmdcheck_verify_windows_binary "$BIN"
+  install_out "$BIN"
   echo "build-gui: up to date ($OUT)"
   exit 0
 fi
@@ -167,14 +174,17 @@ fi
   if [ -f Cargo.lock ]; then
     CARGO_ARGS=(--locked "${CARGO_ARGS[@]}")
   fi
+  if [ -n "$TMDCHECK_RUST_TARGET" ]; then
+    CARGO_ARGS+=(--target "$TMDCHECK_RUST_TARGET" --bin tmdcheck)
+  fi
   cargo build "${CARGO_ARGS[@]}"
 )
 
-BIN="$TARGET/$PROFILE/tmdcheck"
 if [ ! -x "$BIN" ]; then
   echo "build-gui: missing $BIN" >&2
   exit 1
 fi
+tmdcheck_verify_windows_binary "$BIN"
 
 install_out "$BIN"
 printf '%s\n' "$ALL_HASH" > "$BUILD_STAMP_FILE"

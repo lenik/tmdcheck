@@ -531,6 +531,7 @@ export const zh_TW: Messages = {
   demoRoadmap: "路線圖",
   demoSchedules: "日程安排",
   demoSdk: "SDK 指南",
+  demoCommands: "命令列指南",
   guidedTour: "功能導覽",
   tourSkip: "跳過",
   tourPrev: "上一步",

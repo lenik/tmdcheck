@@ -1,8 +1,24 @@
 # Windows (win32) packaging
 
-Tauri Windows builds are not a MinGW C cross compile. These recipes still
-drive Meson install when a native Windows toolchain can produce `tmdcheck.exe`.
-Cross-building the WebView GUI from Linux MinGW is unsupported.
+The portable Windows package contains `tmdcheck.exe`, `tmd.exe`, and the demo
+documents. On Linux, install the Rust target and MinGW-w64 compiler:
+
+```bash
+rustup target add x86_64-pc-windows-gnu
+make -C packaging/win32/mingw local
+# or build without uploading:
+zfr package --only mingw -U
+```
+
+The default `zfr package` run also builds this Windows package when the
+cross-compiler is available. On native Windows, run the same Make target from
+MSYS2 or Git Bash; the installed native Rust toolchain is used.
+Set `TMDCHECK_RUST_TARGET` to select a specific Windows Rust target.
+
+The package includes the desktop executable `<pkg>_mingw-<ver>.exe`, the CLI
+`tmd_mingw-<ver>.exe`, and the complete `<pkg>_mingw-<ver>-portable.zip`.
+The 64-bit MinGW desktop executable embeds the WebView2 loader and can run
+without a separate DLL. The desktop application requires Microsoft Edge WebView2 Runtime.
 
 | Target | Directory | Host shell | Artifact |
 |--------|-----------|------------|----------|

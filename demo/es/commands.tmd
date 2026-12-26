@@ -1,0 +1,918 @@
+<!-- tmd: mode=preview; sidebar=outline; outline_numbering=true -->
+
+# Guía de la línea de comandos
+
+`tmd` es una utilidad independiente de línea de comandos para leer y editar documentos de tareas y generar informes. `tmdcheck` es un programa distinto que abre la aplicación de escritorio y también ofrece algunos comandos que funcionan sin pantalla.
+
+## Primeros pasos
+
+Copie los archivos de muestra en un directorio de trabajo y ejecute allí los ejemplos. Desde la raíz del repositorio:
+
+```bash
+mkdir -p ~/tmd-demo
+cp -a demo/commands/. ~/tmd-demo/
+cd ~/tmd-demo
+mkdir -p .tmdcheck
+```
+
+Los ejemplos instalados se encuentran en `/usr/share/doc/tmdcheck/demo/commands/`. El directorio oculto `.tmdcheck` marca el directorio de trabajo como un proyecto.
+
+- [project.tmd](../commands/project.tmd): tareas en todos los estados, con subtareas, etiquetas, responsables y fechas.
+- [backlog.tmd](../commands/backlog.tmd): un destino para mover y copiar tareas.
+- [team/meeting.md](../commands/team/meeting.md): un documento en un subdirectorio.
+- [reference.md](../commands/reference.md): un documento sin tareas.
+- `.hidden.tmd`: un documento oculto.
+- `formats/`: ChronoArchive (`.car`), Parlang (`.par`) y entradas de texto sin formato para conversión y comprobación.
+
+Los ejemplos usan Bash. Sustituya los nombres de impresora y otros valores indicativos según sea necesario. Para empezar de nuevo, copie los ejemplos originales en un directorio nuevo.
+
+## Sintaxis y opciones globales
+
+```text
+tmd [global options] [filters] <command> [filters] [options] ...
+```
+
+| Opción | Significado |
+| --- | --- |
+| `-s`, `--strict` | Editar solo cuando coincida como máximo un objetivo (predeterminado). Un documento o un encabezado cuenta como un objetivo. |
+| `-m`, `--multiple` | Permitir ediciones que afecten a varios objetivos. No se puede combinar con `--strict`. |
+| `--index-db DB` | Usar el índice SQLite indicado. |
+| `--no-index` | Usar un índice temporal en memoria. No se conserva el historial para deshacer. |
+| `-C`, `--project-dir DIR` | Usar DIR como directorio del proyecto. |
+| `--path DIR` | Añadir un directorio de búsqueda; repetir para añadir varios. |
+| `--hidden` | Incluir documentos y directorios ocultos. |
+| `-n`, `--dry-run` | Mostrar las ediciones propuestas sin escribir archivos. Coloque `-n` antes del comando para evitar conflictos con las opciones específicas del comando. |
+| `--json` | Imprimir JSON legible por máquina. |
+| `-q`, `--quiet` | Suprimir los mensajes sobre ediciones correctas. |
+| `-h`, `--help` | Mostrar la ayuda. |
+| `-V`, `--version` | Mostrar la versión. |
+
+```bash
+tmd -C ~/tmd-demo --path ./team --path ../shared paths
+tmd --index-db ../tmd-index.db index --status
+tmd --no-index --json ls --tasks
+tmd --hidden ls -R
+tmd -n -s ^notes check
+tmd -m -q '#release' --open tag reviewed
+```
+
+Algunas opciones cortas cambian de significado después de un comando. Por ejemplo, después de `grep`, `-m` limita las coincidencias, `-n` muestra los números de línea y `-q` suprime la salida. Use la opción global larga o coloque la opción global antes del comando.
+
+Use `--` antes de un texto literal que empiece por un carácter de filtro o un guion:
+
+```bash
+tmd add ./backlog.tmd -- "--literal task"
+```
+
+## Directorios de búsqueda y entorno
+
+`tmd` combina estas ubicaciones de búsqueda:
+
+1. El directorio del proyecto, detectado al ascender hasta un directorio que contenga `.tmdcheck` o `.git`, o especificado con `-C`.
+2. Los directorios enumerados en `~/.config/tmdcheck/search.dirs`, uno por línea. Se ignoran las líneas vacías y las que empiezan por `#`. Las rutas pueden empezar por `~/`; las rutas relativas se resuelven respecto al directorio de configuración.
+3. Los directorios de `TMDPATH`, separados por dos puntos en Linux y macOS (por punto y coma en Windows).
+4. Los directorios añadidos con `--path DIR`.
+
+Si no hay ninguna ubicación disponible, `tmd` busca en el directorio actual. Un filtro de ruta explícito limita el comando a los archivos o directorios seleccionados.
+
+```text
+# ~/.config/tmdcheck/search.dirs
+~/Documents/tasks
+~/work/project
+```
+
+| Variable | Significado |
+| --- | --- |
+| `TMDPATH` | Directorios de búsqueda adicionales. |
+| `XDG_CONFIG_HOME` | Directorio base de configuración; sustituye a `~/.config`. |
+| `TMD_INDEX_DB` | Índice SQLite predeterminado; `--index-db` tiene prioridad. |
+| `XDG_CACHE_HOME` | Directorio base de la caché; sustituye a `~/.cache`. |
+| `VISUAL`, `EDITOR` | Editor para `tmd edit`; `VISUAL` tiene prioridad. |
+| `TMDCHECK_BIN` | Ruta de la aplicación de escritorio utilizada por `--gui`. |
+| `NO_COLOR` | Desactivar los colores automáticos en los resultados de búsqueda. |
+
+```bash
+TMDPATH="$PWD/team:$PWD/../shared" tmd paths
+TMD_INDEX_DB=../tmd-index.db tmd index --status
+NO_COLOR=1 tmd grep release
+```
+
+El índice predeterminado es `~/.cache/tmdcheck/index-<hash>.db`. Se sincroniza automáticamente antes de cada comando.
+
+## Filtros
+
+Los filtros pueden aparecer antes o después del comando. Los filtros diferentes se combinan con Y lógico. Varias rutas, varios identificadores, varios números de esquema o varios encabezados del mismo nivel seleccionan cualquiera de esos elementos.
+
+| Filtro corto | Opción larga | Selecciona |
+| --- | --- | --- |
+| `'#release'` | `--tag release` | Tareas con esta etiqueta. Ponga `#` entre comillas porque el intérprete de comandos lo trata como el inicio de un comentario. |
+| `@alex` | `--assignee alex` | Tareas asignadas a este usuario. |
+| `/website` | `--search website` | Encabezados y tareas que contienen el texto, sin distinguir mayúsculas y minúsculas. |
+| `'==Release'` | `--heading 2:Release` | Un encabezado y su sección. Use de uno a seis caracteres `=` para los niveles de encabezado del 1 al 6. |
+| `./project.tmd`, `../tmd-demo/` | `--file /abs/project.tmd` | Un documento o directorio. Use `--file` para rutas absolutas; `//abs/path` también funciona. |
+| `:1.1.1` | `--outline 1.1.1` | Un elemento del esquema, con la numeración de `tmd tree`. |
+| `^notes` | `--id notes` | Una tarea por su identificador. |
+| `'!#later'`, `'!@sam'`, `'!/test'` | | Tareas que no coinciden con un filtro de etiqueta, responsable o texto. |
+
+Los comandos de lectura también admiten estos filtros:
+
+| Filtro | Selecciona |
+| --- | --- |
+| `--open` | Tareas abiertas. |
+| `--completed` | Tareas completadas. Alias: `--completion`, `--done`. |
+| `--closed` | Tareas cerradas. |
+| `--canceled` | Tareas canceladas. Alias: `--cancelled`. |
+| `--finished` | Tareas completadas, cerradas y canceladas. |
+| `--state open,done` | Tareas en cualquiera de los estados indicados, separados por comas. |
+| `--priority 1,2` | Tareas con cualquiera de las prioridades indicadas (1–5). |
+| `--due WHEN` | Tareas que vencen `today` (hoy), `tomorrow` (mañana), durante la próxima semana (`week`) o el `YYYY-MM-DD`; `overdue` selecciona las tareas abiertas vencidas y `none` las tareas sin fecha de vencimiento. |
+
+```bash
+tmd ls '#release' @alex --open
+tmd ./project.tmd ./backlog.tmd ls --tasks
+tmd ls --file "$PWD/project.tmd" --heading 2:Release '!#docs'
+tmd ls --id notes --id test
+tmd ./project.tmd ls --outline 1.2
+tmd ls --tag ops --assignee sam --search link
+tmd ls --state open,done --priority 1,2
+tmd ls --due overdue
+tmd ls --due none
+tmd ls --finished
+```
+
+En `check`, las opciones de estado especifican el nuevo estado. En `add` y `set`, `--priority` y `--due` después del comando escriben valores; coloque los filtros de prioridad y vencimiento antes de esos comandos.
+
+Las fechas de los comandos de edición aceptan `YYYY-MM-DD`, `today`, `tomorrow`, `yesterday`, `+3d` y `-2d`, opcionalmente seguidos de una hora como `09:30`.
+
+## Explorar documentos
+
+### tmd ls
+
+Alias: `list`, `l`. Enumera documentos, o tareas cuando se indican filtros de tareas.
+
+| Opción | Significado |
+| --- | --- |
+| `-R`, `--recursive` | Incluir subdirectorios. |
+| `-a`, `--all` | Incluir documentos y directorios ocultos. |
+| `-l`, `--long` | Mostrar información detallada. |
+| `-1` | Mostrar una entrada por línea. |
+| `-t`, `--time` | Ordenar documentos por fecha de modificación, los más recientes primero. |
+| `-S` | Ordenar documentos por tamaño de archivo, los más grandes primero. |
+| `-r`, `--reverse` | Invertir el orden. |
+| `-d`, `--docs` | Enumerar solo documentos. |
+| `--tasks` | Enumerar tareas. |
+| `--sort KEY` | Ordenar tareas por `outline`, `priority`, `due`, `state` o `name`. |
+| `--limit N` | Mostrar como máximo N entradas. |
+
+```bash
+tmd ls -laR
+tmd ls -1 -t -r
+tmd ls -RS --limit 3
+tmd ls --docs '#release'
+tmd ls --tasks --sort priority --limit 5
+```
+
+### tmd tree
+
+Muestra documentos, encabezados y tareas como un árbol numerado.
+
+| Opción | Significado |
+| --- | --- |
+| `-a`, `--all` | Incluir documentos y directorios ocultos. |
+| `-L`, `--depth N` | Limitar la profundidad mostrada. |
+| `-l`, `--long` | Mostrar números de línea del origen y metadatos. |
+| `--ascii` | Usar caracteres ASCII para el árbol. |
+
+```bash
+tmd tree ./project.tmd -l
+tmd tree -a -L 2 --ascii
+```
+
+### tmd find
+
+Busca documentos, directorios o tareas.
+
+| Opción | Significado |
+| --- | --- |
+| `-name`, `--name GLOB` | Hacer coincidir nombres con un patrón global. |
+| `-iname`, `--iname GLOB` | Hacer coincidir nombres sin distinguir mayúsculas y minúsculas. |
+| `-path`, `--path GLOB` | Hacer coincidir la ruta mostrada con un patrón global. |
+| `-type`, `--type TYPE` | `f`: documentos; `d`: directorios; `t`: tareas. |
+| `-maxdepth`, `--max-depth N` | Profundidad máxima de directorios. |
+| `-mindepth`, `--min-depth N` | Profundidad mínima de directorios. |
+| `--empty` | Mostrar solo documentos sin tareas. |
+| `-a`, `--all` | Incluir documentos y directorios ocultos. |
+| `-0`, `--print0` | Separar los resultados con bytes NUL. |
+| `-print` | Imprimir los resultados; es el comportamiento predeterminado. |
+
+```bash
+tmd find -name '*.tmd'
+tmd find -iname 'PROJECT*'
+tmd find -path 'team/*'
+tmd find -type d -mindepth 1 -maxdepth 1
+tmd find -type t -name '*release*'
+tmd find --empty
+tmd find -a -name '*.tmd' -print
+tmd find -type f -0 | xargs -0 ls -l
+```
+
+Después de `find`, `--path` es un patrón de ruta. Coloque la opción global `--path DIR` antes de `find` para añadir un directorio de búsqueda.
+
+## Buscar texto
+
+### tmd grep
+
+Alias: `search`. Busca en las líneas de los documentos mediante una expresión regular.
+
+| Opción | Significado |
+| --- | --- |
+| `-e`, `--regexp PATTERN` | Patrón de búsqueda; repetir para encontrar cualquiera de varios patrones. |
+| `-i`, `--ignore-case` | Ignorar mayúsculas y minúsculas. |
+| `-F`, `--fixed-strings` | Buscar texto literal. |
+| `-w`, `--word-regexp` | Buscar palabras completas. |
+| `-v`, `--invert-match` | Seleccionar las líneas que no coinciden. |
+| `-c`, `--count` | Imprimir el número de líneas coincidentes por documento. |
+| `-l`, `--files-with-matches` | Imprimir solo los nombres de los documentos con coincidencias. |
+| `-L`, `--files-without-match` | Imprimir los nombres de los documentos sin coincidencias. |
+| `-n`, `--line-number` | Mostrar números de línea (predeterminado). |
+| `-N`, `--no-line-number` | Ocultar números de línea. |
+| `-H`, `--with-filename` | Mostrar nombres de archivo (predeterminado). |
+| `--no-filename` | Ocultar nombres de archivo. |
+| `-o`, `--only-matching` | Imprimir solo las partes coincidentes. |
+| `-C`, `--context N` | Mostrar N líneas antes y después de las coincidencias. |
+| `-A`, `--after-context N` | Mostrar N líneas después de las coincidencias. |
+| `-B`, `--before-context N` | Mostrar N líneas antes de las coincidencias. |
+| `-m`, `--max-count N` | Máximo de coincidencias por documento. |
+| `-q`, `--quiet` | Suprimir la salida; el estado de salida indica si hay alguna coincidencia. |
+| `-R`, `-r`, `--recursive` | Buscar recursivamente (predeterminado). |
+| `-a`, `--all` | Incluir documentos y directorios ocultos. |
+| `--tasks` | Buscar solo en líneas de tareas. |
+| `-g`, `--glob GLOB` | Buscar solo en documentos que coincidan con GLOB. |
+| `--color WHEN` | Color de la salida: `auto`, `always` o `never`. `--colour` es un alias. |
+
+```bash
+tmd grep -i 'release|sprint'
+tmd grep -e release -e website --tasks
+tmd grep -F '[x]'
+tmd grep -w test -c
+tmd grep -v release ./reference.md
+tmd grep -l release
+tmd grep -L release
+tmd grep -n -H release -g '*.tmd' -m 2
+tmd grep -N --no-filename release ./project.tmd
+tmd grep -o -e '@[a-z]+'
+tmd grep -C 1 -F -e '^notes'
+tmd grep -A 2 'Prepare release'
+tmd grep -B 1 'Test the website'
+tmd grep -Ra reminder --color never
+tmd grep -q release && echo found
+```
+
+`grep` y `rg` terminan con el estado 1 cuando no hay coincidencias.
+
+### tmd rg
+
+Acepta todas las opciones de `grep` e ignora mayúsculas y minúsculas, salvo que el patrón contenga una mayúscula.
+
+| Opción | Significado |
+| --- | --- |
+| `-S`, `--smart-case` | Distinción inteligente de mayúsculas y minúsculas (predeterminado). |
+| `-s`, `--case-sensitive` | Búsqueda que distingue mayúsculas y minúsculas. |
+| `--files` | Enumerar los documentos en los que se buscaría. |
+
+```bash
+tmd rg release
+tmd rg -S Release
+tmd rg -s release
+tmd rg --files -g '*.md'
+```
+
+## Informes
+
+### tmd wc
+
+Alias: `count`. Cuenta documentos, tareas de nivel superior y todas las tareas.
+
+| Opción | Significado |
+| --- | --- |
+| `-a`, `--all` | Mostrar un desglose de todos los estados de las tareas. |
+| `--per-file` | Mostrar los recuentos de cada documento. |
+| `--lines` | Contar también líneas de origen, palabras y bytes. |
+| `-R`, `--recursive` | Incluir subdirectorios (predeterminado). |
+
+```bash
+tmd wc -aR
+tmd wc --per-file --lines
+tmd wc --open --completed
+```
+
+### tmd trends
+
+Alias: `trend`. Genera un documento TMD con un gráfico de líneas, un gráfico de barras y una tabla de datos. De forma predeterminada, muestra los totales acumulados de los últimos 14 días.
+
+| Opción | Significado |
+| --- | --- |
+| `--gui` | Abrir el documento TMD generado en TMDCheck. |
+| `-R`, `--recursive` | Incluir subdirectorios (predeterminado). |
+| `--days N` | Número de días que se mostrarán, de 1 a 3660. |
+| `--since DATE` | Primera fecha (`YYYY-MM-DD`). |
+| `--until DATE` | Última fecha (`YYYY-MM-DD`). |
+| `--by PERIOD` | Agrupar por `day`, `week` o `month` (predeterminado `day`). |
+| `--activity` | Contar los eventos de cada período en lugar de los totales acumulados. |
+| `--format FORMAT` | `tmd` (predeterminado), `text`, `csv`, `svg`, `html` o `json`. |
+| `-o`, `--output FILE` | Escribir el informe o los datos en un archivo. |
+| `-a`, `--all` | Incluir documentos y directorios ocultos. |
+
+```bash
+tmd trends -R -o ../trends.tmd
+tmd trends --days 30 --gui
+tmd trends --since 2026-12-19 --until 2026-12-26 --by week
+tmd trends --since 2026-12-01 --by month --activity --format text
+tmd trends -a '#release' --format csv -o ../trends.csv
+tmd trends --format svg -o ../trends.svg
+tmd trends --format html -o ../trends.html
+tmd trends --format json
+tmd --dry-run trends --days 7
+```
+
+### tmd stats
+
+Alias: `status`. Muestra estadísticas de finalización.
+
+| Opción | Significado |
+| --- | --- |
+| `--by KEY` | Agrupar por `doc`, `tag`, `assignee`, `priority` o `state` (predeterminado `doc`). |
+
+```bash
+tmd stats
+for key in tag assignee priority state; do tmd stats --by "$key"; done
+```
+
+### tmd tags
+
+Enumera las etiquetas y el número de tareas que usan cada una.
+
+| Opción | Significado |
+| --- | --- |
+| `--sort KEY` | Ordenar por `name` o `count` (predeterminado `count`). |
+
+```bash
+tmd tags
+tmd tags --sort name
+```
+
+### tmd assignees
+
+Enumera los responsables y el número de tareas asignadas a cada uno.
+
+| Opción | Significado |
+| --- | --- |
+| `--sort KEY` | Ordenar por `name` o `count` (predeterminado `count`). |
+
+```bash
+tmd assignees
+tmd assignees --sort name --open
+```
+
+### tmd agenda
+
+Alias: `today`. Muestra las tareas abiertas vencidas y próximas.
+
+| Opción | Significado |
+| --- | --- |
+| `--days N` | Incluir tareas que vencen dentro de N días (predeterminado 7). |
+| `--overdue` | Mostrar solo tareas vencidas. |
+
+```bash
+tmd agenda
+tmd agenda --days 30 @alex
+tmd agenda --overdue
+```
+
+## Lectura, edición y exportación
+
+### tmd cat
+
+Alias: `show`. Imprime el contenido original de los documentos o elementos del esquema seleccionados.
+
+| Opción | Significado |
+| --- | --- |
+| `-n`, `--line-number` | Mostrar números de línea. |
+
+```bash
+tmd cat ./project.tmd '==Release' -n
+tmd show ^release
+```
+
+### tmd edit
+
+Alias: `open`. Abre los documentos seleccionados en un editor. De forma predeterminada usa `VISUAL`, después `EDITOR` y luego TMDCheck si está disponible.
+
+| Opción | Significado |
+| --- | --- |
+| `--gui` | Abrir en TMDCheck. |
+| `--editor CMD` | Usar este comando de editor, que puede incluir argumentos. |
+
+```bash
+tmd edit ./project.tmd --editor nano
+tmd edit ^notes --gui
+EDITOR=nano tmd open ./backlog.tmd
+tmd -m edit ./project.tmd ./backlog.tmd --editor nano
+```
+
+### tmd print
+
+Envía el contenido seleccionado a `lp`, o lo genera en un archivo o una vista previa.
+
+| Opción | Significado |
+| --- | --- |
+| `--preview` | Abrir una vista previa de impresión en el navegador (HTML o PDF). |
+| `-o`, `--output FILE` | Escribir la salida en un archivo en lugar de imprimir. |
+| `--format FORMAT` | `html`, `pdf`, `text` o `markdown`. |
+| `--printer NAME` | Cola de impresión para `lp`. |
+| `--copies N` | Número de copias. |
+| `--title TITLE` | Título del documento. |
+
+```bash
+tmd print ./project.tmd --preview --title "Website Project"
+tmd print ./project.tmd --format text -o ../print.txt
+tmd print ./project.tmd --format pdf -o ../print.pdf
+tmd print ./project.tmd --printer office --copies 2 --title "Release"
+```
+
+### tmd export
+
+Exporta el contenido seleccionado. La extensión del archivo de salida determina el formato, salvo que se indique `--format`.
+
+| Opción | Significado |
+| --- | --- |
+| `--format FORMAT` | `markdown` (predeterminado), `html`, `pdf`, `json`, `csv`, `ics` o `text`. |
+| `-o`, `--output FILE` | Escribir en un archivo en lugar de en la salida estándar. |
+| `--title TITLE` | Título de la salida HTML o PDF. |
+
+```bash
+tmd export ./project.tmd --format markdown
+tmd export ./project.tmd --format html --title "Website Project" -o ../export.html
+tmd export ./project.tmd --format pdf -o ../export.pdf
+tmd export ./project.tmd --format json
+tmd export ./project.tmd --format csv -o ../tasks.csv
+tmd export ./project.tmd --format ics -o ../tasks.ics
+```
+
+La salida PDF requiere WeasyPrint o wkhtmltopdf.
+
+### tmd convert
+
+Convierte entre TMD, Markdown, ChronoArchive y Parlang. La conversión intenta conservar el contenido, pero puede perder formato. Si no se indica un archivo de salida, la entrada que no sea TMD se convierte a TMD y se escribe en la salida estándar.
+
+| Opción | Significado |
+| --- | --- |
+| `--from FORMAT` | Formato de entrada: `tmd`, `md`, `car` o `par`. |
+| `--to FORMAT` | Formato de salida: `tmd`, `md`, `car` o `par`. Alias: `--format`. |
+| `-o`, `--output FILE` | Escribir en un archivo nuevo y deducir el formato de su extensión. |
+
+```bash
+tmd convert ./project.tmd --to car -o ../project.car
+tmd convert ./formats/backlog.car
+tmd convert ./formats/backlog.par -o ../from-par.tmd
+tmd convert ./formats/input.txt --from tmd --to par
+tmd convert - --from tmd --to par < ./project.tmd
+```
+
+Use `-` como archivo de entrada para leer la entrada estándar. La escritura en un archivo de salida existente falla.
+
+## Cambiar tareas
+
+### tmd new
+
+Crea un documento nuevo. Falla si el documento ya existe.
+
+| Opción | Significado |
+| --- | --- |
+| `--title TITLE` | Añadir un encabezado de nivel 1. |
+
+```bash
+tmd new ./ideas.tmd --title "Ideas"
+tmd new ./empty.tmd
+```
+
+### tmd add
+
+Alias: `new-task`. Añade una tarea a un documento o sección, o una subtarea bajo una tarea seleccionada.
+
+| Opción | Significado |
+| --- | --- |
+| `--first` | Insertar antes de las tareas existentes. |
+| `--before` | Insertar al mismo nivel, antes de la tarea seleccionada. |
+| `--after` | Insertar al mismo nivel, después de la tarea seleccionada. |
+| `--root` | Añadir una tarea de nivel superior dentro de la sección seleccionada. |
+| `--create` | Crear el documento si no existe. |
+| `--priority N` | Establecer la prioridad (1–5). |
+| `--due DATE` | Establecer la fecha de vencimiento. |
+| `--start DATE` | Establecer la fecha de inicio. |
+| `--repeat RULE` | Establecer la repetición, por ejemplo `every mon 09:00`. |
+| `--add-tag TAG` | Añadir una etiqueta; repetible. |
+| `--assign NAME` | Asignar un usuario; repetible. |
+| `--state STATE` | Estado inicial: `open` (predeterminado), `done`, `closed` o `canceled`. |
+
+```bash
+tmd add ./project.tmd '==Backlog' "Prepare announcement" --first --priority 2 --start today --due +3d --add-tag release --add-tag docs --assign alex --assign sam
+tmd add ^release "Update changelog"
+tmd add ^notes "Collect screenshots" --before
+tmd add ^notes "Proofread notes" --after
+tmd add ^test "Announce beta" --root
+tmd add ./weekly.tmd --create "Weekly review" --repeat "every mon 09:00"
+tmd add ./backlog.tmd "Imported completed task" --state done
+printf 'Buy domain\nRenew certificate\n' | tmd add ./backlog.tmd --stdin
+```
+
+`--stdin` lee una tarea por línea de la entrada estándar.
+
+### tmd check
+
+Alias: `done`. Cambia el estado de las tareas seleccionadas. Sin una opción de estado, las marca como completadas.
+
+| Opción | Significado |
+| --- | --- |
+| `--completion`, `--completed`, `--done` | Marcar como completada. |
+| `--canceled`, `--cancelled` | Marcar como cancelada. |
+| `--closed` | Marcar como cerrada. |
+| `--open`, `--reopen` | Reabrir. |
+| `--toggle` | Alternar entre abierta y completada. |
+| `--cycle` | Pasar cíclicamente por abierta, completada y cerrada. |
+| `--to STATE` | Establecer `open`, `done`, `closed` o `canceled`. |
+| `-R`, `--recursive` | Cambiar también las tareas descendientes. |
+
+```bash
+tmd check ^notes --completion
+tmd check ^fix --canceled
+tmd check ^plan --closed
+tmd check ^fix --open
+tmd check ^test --toggle
+tmd check ^test --cycle
+tmd check ^release --to done -R
+tmd ./project.tmd '==Release' check --reopen
+```
+
+### tmd toggle
+
+Alterna las tareas seleccionadas entre abiertas y completadas.
+
+| Opción | Significado |
+| --- | --- |
+| `-R`, `--recursive` | Alternar también las tareas descendientes. |
+
+```bash
+tmd toggle ^notes
+tmd toggle ^release -R
+```
+
+### tmd rename
+
+Sustituye el texto de las tareas seleccionadas y conserva sus metadatos.
+
+```bash
+tmd rename ^notes "Write and publish release notes"
+```
+
+### tmd set
+
+Alias: `update`. Establece o borra metadatos de tareas mediante argumentos `FIELD=VALUE` u opciones.
+
+| Opción | Significado |
+| --- | --- |
+| `--priority N` | Establecer la prioridad (1–5). |
+| `--due DATE` | Establecer la fecha de vencimiento. |
+| `--start DATE` | Establecer la fecha de inicio. |
+| `--scheduled DATE` | Establecer la fecha programada. |
+| `--repeat RULE` | Establecer la repetición. |
+| `--field KEY=VALUE` | Establecer cualquier campo de metadatos; repetible. |
+| `--unset KEY` | Eliminar un campo de metadatos; repetible. |
+| `-R`, `--recursive` | Actualizar también las tareas descendientes. |
+
+Use `none` para borrar una prioridad, una fecha o una repetición.
+
+```bash
+tmd set ^notes --priority 1 --due tomorrow --start today --scheduled "tomorrow 10:00"
+tmd set ^plan --repeat "every fri 15:00" --field est=30m --field spent=10m
+tmd set ^test priority=2 due=2026-12-30
+tmd --priority 4 set ^plan --priority 3
+tmd set ^plan --unset est --unset spent --repeat none
+tmd set ^release -R --due +5d
+```
+
+### tmd tag
+
+Añade etiquetas a las tareas seleccionadas.
+
+| Opción | Significado |
+| --- | --- |
+| `--remove` | Eliminar las etiquetas indicadas en su lugar. |
+| `-R`, `--recursive` | Actualizar también las tareas descendientes. |
+
+```bash
+tmd tag ^release urgent web -R
+tmd tag ^release web --remove -R
+```
+
+### tmd untag
+
+Elimina etiquetas de las tareas seleccionadas.
+
+| Opción | Significado |
+| --- | --- |
+| `-R`, `--recursive` | Actualizar también las tareas descendientes. |
+
+```bash
+tmd untag ^release urgent -R
+```
+
+### tmd assign
+
+Asigna tareas a usuarios.
+
+| Opción | Significado |
+| --- | --- |
+| `--remove` | Eliminar los responsables indicados en su lugar. |
+| `--clear` | Eliminar todos los responsables. |
+| `-R`, `--recursive` | Actualizar también las tareas descendientes. |
+
+```bash
+tmd assign ^release kim -R
+tmd assign ^release kim --remove -R
+tmd assign ^meeting --clear
+```
+
+### tmd note
+
+Añade una nota a las tareas o secciones seleccionadas.
+
+```bash
+tmd note ^notes "Include screenshots of the new interface."
+tmd note ./project.tmd '==Backlog' "Review this section every Friday."
+```
+
+## Reorganizar tareas
+
+### tmd remove
+
+Alias: `rm`, `delete`. Elimina las tareas seleccionadas y sus subtareas.
+
+| Opción | Significado |
+| --- | --- |
+| `--section` | Eliminar toda la sección de un encabezado seleccionado. |
+| `--keep-children` | Conservar las subtareas directas y subirlas un nivel. |
+| `-i`, `--interactive` | Pedir confirmación antes de eliminar. |
+
+```bash
+tmd --dry-run remove ^scratch
+tmd remove ^scratch -i
+tmd undo
+tmd remove ^release --keep-children
+tmd undo
+tmd remove ./project.tmd '==Backlog' --section
+tmd undo
+```
+
+### tmd move
+
+Alias: `mv`. Mueve las tareas seleccionadas a otro documento o elemento del esquema. Especifique `--to`, `--under` o ambos.
+
+| Opción | Significado |
+| --- | --- |
+| `--to PATH` | Documento de destino. |
+| `--under FILTER` | Tarea, encabezado o elemento del esquema de destino. |
+| `--first` | Insertar al principio del destino. |
+| `--create` | Crear el documento de destino si es necesario. |
+
+```bash
+tmd move ^plan --to ./backlog.tmd --under '==Inbox' --first
+tmd move ^fix --under ^release
+tmd mv ^scratch --to ./later.tmd --create
+```
+
+### tmd copy
+
+Alias: `cp`. Copia las tareas seleccionadas, o las duplica en el mismo lugar si no se indica un destino. Las copias no conservan los identificadores originales.
+
+| Opción | Significado |
+| --- | --- |
+| `--to PATH` | Documento de destino. |
+| `--under FILTER` | Tarea, encabezado o elemento del esquema de destino. |
+| `--first` | Insertar al principio del destino. |
+| `--create` | Crear el documento de destino si es necesario. |
+
+```bash
+tmd copy ^feedback
+tmd copy ^notes --to ./backlog.tmd --under '==Inbox' --first
+tmd cp ^test --to ./copies.tmd --create
+```
+
+### tmd sort
+
+Ordena las tareas del mismo nivel en el documento y mantiene las subtareas junto a sus tareas superiores.
+
+| Opción | Significado |
+| --- | --- |
+| `--by KEY` | `priority` (predeterminado), `due`, `state`, `name` o `created`. |
+| `-r`, `--reverse` | Invertir el orden. |
+
+```bash
+tmd sort ./project.tmd --by priority
+tmd sort ./project.tmd '==Release' --by name -r
+```
+
+### tmd archive
+
+Mueve las tareas finalizadas a un documento de archivo y lo crea si es necesario. Las tareas superiores con subtareas abiertas permanecen en su lugar.
+
+| Opción | Significado |
+| --- | --- |
+| `--to PATH` | Documento de archivo (obligatorio). |
+| `--before-date DATE` | Archivar solo las tareas finalizadas antes de esta fecha. |
+
+```bash
+tmd archive ^mobile --to ../archive.tmd --before-date 2026-12-25
+tmd -m archive ./project.tmd --to ../archive.tmd
+```
+
+## Mantenimiento y ayuda
+
+### tmd lint
+
+Alias: `validate`. Comprueba si hay identificadores duplicados, tareas vacías, metadatos no válidos, bloques de código sin cerrar y tareas completadas con subtareas abiertas. Termina con el estado 1 si encuentra problemas.
+
+```bash
+tmd lint ./backlog.tmd
+cp ./formats/lint.txt ./lint-example.tmd
+tmd lint ./lint-example.tmd --json
+```
+
+### tmd index
+
+Sincroniza o inspecciona el índice SQLite. Ejecutar `tmd index` sin opciones lo sincroniza.
+
+| Opción | Significado |
+| --- | --- |
+| `--rebuild` | Reconstruir el índice de documentos. |
+| `--status` | Mostrar la ubicación y las estadísticas del índice. |
+| `--clear` | Borrar los documentos de la caché conservando el historial para deshacer y las tendencias. No se puede combinar con `--rebuild`. |
+
+```bash
+tmd index
+tmd index --status
+tmd index --rebuild
+tmd index --clear
+```
+
+### tmd undo
+
+Deshace la edición más reciente registrada en el índice actual.
+
+| Opción | Significado |
+| --- | --- |
+| `--list` | Enumerar las ediciones registradas. |
+| `--force` | Deshacer aunque el documento haya cambiado después, descartando esos cambios posteriores. |
+
+```bash
+tmd undo --list
+tmd --dry-run undo
+tmd undo
+tmd undo --force
+```
+
+### tmd paths
+
+Muestra el directorio actual, el directorio del proyecto, las rutas de búsqueda y la ubicación del índice.
+
+```bash
+tmd paths
+tmd --json paths
+```
+
+### tmd completion
+
+Imprime un script de autocompletado para `bash`, `zsh` o `fish`. Sin argumentos, imprime el script de Bash.
+
+```bash
+source <(tmd completion bash)
+tmd completion zsh > ../_tmd
+tmd completion fish > ../tmd.fish
+```
+
+### tmd help
+
+Muestra la ayuda general o la ayuda de un comando.
+
+```bash
+tmd help
+tmd help trends
+tmd trends --help
+tmd --version
+```
+
+Estado de salida: 0 significa éxito; 1 significa un error o, en las búsquedas, ninguna coincidencia; 2 suele significar un uso incorrecto de la línea de comandos. Ejecutar `tmd` sin argumentos imprime la ayuda y termina con el estado 2.
+
+## Aplicación de escritorio: tmdcheck
+
+```text
+tmdcheck [OPTION]... [FILE]
+```
+
+Si se indica un archivo, `tmdcheck` abre ese documento. Si no se indica ninguno, vuelve a abrir el último documento o se inicia vacío.
+
+| Opción | Significado |
+| --- | --- |
+| `--layout NAME` | Iniciar con la disposición `editor`, `applet`, `desktop`, `panel`, `compiz` o una disposición guardada. |
+| `--panel` | Mostrar un panel de tareas persistente en el escritorio. |
+| `--preview` | Iniciar en modo de vista previa. |
+| `--geom W[xH]` | Establecer el tamaño de la ventana. Si solo se indica el ancho, se mantiene la altura predeterminada. El ancho mínimo es 200; la altura mínima es 160. |
+| `--placement WHERE` | Colocar la ventana en el monitor actual: `top-left`, `top-right`, `bottom-left`, `bottom-right`, `center`, `top`, `bottom`, `left`, `right`, o `tl`, `tr`, `bl`, `br`, `c`, `t`, `b`, `l`, `r`. |
+| `--borderless` | Abrir una ventana sin marco del sistema. |
+| `--opacity NUM` | Establecer la opacidad de la ventana entre 0 y 1,0, o como un porcentaje como `80%`. |
+| `-T`, `--topmost` | Mantener la ventana por encima de las demás. |
+| `--no-tabs` | Desactivar las pestañas al iniciar. |
+| `-d`, `--project-dir DIR` | Establecer la raíz del árbol de archivos. |
+| `-t`, `--today` | Abrir o crear el registro diario de hoy en `Daily Logs`, dentro del directorio Documentos. |
+| `-f`, `--fragment ANCHOR` | Ir a un encabezado o a un ancla de sección, como `#Release` o `#1.1`. |
+| `-h`, `--help` | Mostrar la ayuda y salir. |
+| `--version` | Mostrar información de la versión y la licencia y salir. |
+
+```bash
+tmdcheck
+tmdcheck ./project.tmd
+tmdcheck --layout editor --preview -d . -f '#Release' ./project.tmd
+tmdcheck --geom 1000x700 --placement top-right --no-tabs ./project.tmd
+tmdcheck --geom 800 ./backlog.tmd
+tmdcheck --layout applet --borderless --opacity 80% -T ./project.tmd
+tmdcheck --panel
+tmdcheck --today
+tmdcheck --help
+tmdcheck --version
+```
+
+Las opciones largas que reciben un valor también aceptan `--option=value`, por ejemplo `tmdcheck --layout=desktop ./project.tmd`.
+
+`AUDIO_SRC` hace que la entrada de voz lea un archivo de audio en lugar de usar el micrófono. Una ruta relativa se resuelve desde el directorio de trabajo.
+
+```bash
+AUDIO_SRC=./speech.wav tmdcheck ./project.tmd
+```
+
+### tmdcheck agenda
+
+Enumera las tareas de un directorio, o del directorio actual si no se indica ninguno. `--open` enumera solo las tareas abiertas; `--json` imprime JSON.
+
+```bash
+tmdcheck agenda .
+tmdcheck agenda --open --json .
+```
+
+### tmdcheck check-due
+
+Enumera las tareas abiertas que tienen una programación o una fecha de vencimiento. `--json` imprime JSON. Termina con el estado 2 si existe alguna de esas tareas y con 0 en caso contrario.
+
+```bash
+tmdcheck check-due .
+tmdcheck check-due --json ./team
+```
+
+### tmdcheck export
+
+Exporta un documento como HTML independiente. `-o` o `--output` escribe en un archivo; de lo contrario, el HTML se envía a la salida estándar.
+
+```bash
+tmdcheck export ./project.tmd -o ../desktop.html
+tmdcheck export ./project.tmd > ../desktop-copy.html
+```
+
+### tmdcheck query
+
+Consulta las tareas de un archivo o directorio.
+
+| Opción | Significado |
+| --- | --- |
+| `--state STATES` | Filtrar por `open`, `done`, `closed` o `canceled`; se permiten valores separados por comas. |
+| `--tag TAG` | Exigir una etiqueta; repetir para exigir varias etiquetas. |
+| `--priority N` | Filtrar por prioridad (1–5); se permiten valores separados por comas. |
+| `--search TEXT` | Buscar en el texto de las tareas, sin distinguir mayúsculas y minúsculas. |
+| `--json` | Imprimir JSON. |
+
+```bash
+tmdcheck query . --state open --tag release --priority 1,2 --search release --json
+```
+
+### tmdcheck set
+
+Cambia directamente una tarea en un archivo existente. Seleccione la tarea con `--line N` (empezando por 1) o con `--id ID`. `--state` es obligatorio y acepta `open`, `done`, `closed` o `canceled`.
+
+```bash
+tmdcheck set ./project.tmd --id notes --state done
+tmdcheck set ./backlog.tmd --line 5 --state closed
+```
+
+Cada subcomando de escritorio acepta `-h` o `--help`:
+
+```bash
+tmdcheck query --help
+```

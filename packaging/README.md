@@ -17,8 +17,8 @@ Remote builds (`.config/tmdcheck/<packaging>.build-host`) are orchestrated by
 | FreeBSD  | freebsd/  | `make -C packaging/freebsd` |
 
 The Linux GUI needs WebKitGTK 4.1, GTK 3, and an appindicator library at
-runtime. Win32 MinGW recipes still invoke Meson; a Tauri Windows binary is
-not a MinGW C cross build.
+runtime. Win32 MinGW recipes cross-compile the Tauri desktop application and
+the `tmd` CLI for Windows, and also support native Windows builds.
 
 Win32 artifacts:
 

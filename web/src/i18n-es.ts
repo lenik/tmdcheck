@@ -644,6 +644,7 @@ export const es: Partial<Messages> = {
   demoRoadmap: "Hoja de ruta",
   demoSchedules: "Horarios",
   demoSdk: "Guía del SDK",
+  demoCommands: "Guía de la línea de comandos",
   guidedTour: "Visita guiada",
   tourSkip: "Omitir",
   tourPrev: "Atrás",

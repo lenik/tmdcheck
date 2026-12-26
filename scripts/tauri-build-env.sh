@@ -157,3 +157,85 @@ tmdcheck_flags_hash() {
     "RUSTC_WRAPPER=${RUSTC_WRAPPER:-${CARGO_BUILD_RUSTC_WRAPPER:-}}" \
     | sha256sum | awk '{print $1}'
 }
+
+# Select the Windows target requested by Meson or by a Windows packaging build.
+# This must override any Linux compiler and linker flags inherited from the host.
+tmdcheck_select_target() {
+  local system=${1:-${TMDCHECK_HOST_SYSTEM:-}}
+  local cpu=${2:-}
+  TMDCHECK_RUST_TARGET="${TMDCHECK_RUST_TARGET:-}"
+  if [ -z "$TMDCHECK_RUST_TARGET" ] && [ "$system" = windows ]; then
+    if [ -n "${CARGO_BUILD_TARGET:-}" ]; then
+      TMDCHECK_RUST_TARGET="$CARGO_BUILD_TARGET"
+    elif command -v rustc >/dev/null 2>&1; then
+      local host
+      host=$(rustc -vV | sed -n 's/^host: //p' | tr -d '\r')
+      case "$host" in
+        *-windows-*) TMDCHECK_RUST_TARGET="$host" ;;
+        *)
+          case "$cpu" in
+            aarch64) TMDCHECK_RUST_TARGET=aarch64-pc-windows-msvc ;;
+            x86) TMDCHECK_RUST_TARGET=i686-pc-windows-gnu ;;
+            *) TMDCHECK_RUST_TARGET=x86_64-pc-windows-gnu ;;
+          esac
+          ;;
+      esac
+    fi
+  fi
+  TMDCHECK_EXE_SUFFIX=""
+  TMDCHECK_BIN_DIR="$TMDCHECK_CARGO_TARGET"
+  case "$TMDCHECK_RUST_TARGET" in
+    *-windows-*)
+      TMDCHECK_EXE_SUFFIX=.exe
+      TMDCHECK_BIN_DIR="$TMDCHECK_CARGO_TARGET/$TMDCHECK_RUST_TARGET"
+      ;;
+    "") ;;
+    *) TMDCHECK_BIN_DIR="$TMDCHECK_CARGO_TARGET/$TMDCHECK_RUST_TARGET" ;;
+  esac
+
+  case "$TMDCHECK_RUST_TARGET" in
+    *-windows-gnu|*-windows-msvc)
+      unset CFLAGS CPPFLAGS CXXFLAGS LDFLAGS RUSTFLAGS CARGO_ENCODED_RUSTFLAGS
+      export CARGO_INCREMENTAL=0
+      ;;
+  esac
+  case "$TMDCHECK_RUST_TARGET" in
+    x86_64-pc-windows-gnu|i686-pc-windows-gnu)
+      local prefix
+      if [ "$TMDCHECK_RUST_TARGET" = i686-pc-windows-gnu ]; then
+        prefix=i686-w64-mingw32-
+      else
+        prefix=x86_64-w64-mingw32-
+      fi
+      local key=${TMDCHECK_RUST_TARGET//-/_}
+      local upper
+      upper=$(printf '%s' "$key" | tr '[:lower:]' '[:upper:]')
+      if command -v "${prefix}gcc" >/dev/null 2>&1; then
+        export "CC_${key}=${prefix}gcc"
+        export "CXX_${key}=${prefix}g++"
+        export "AR_${key}=${prefix}ar"
+        export "CARGO_TARGET_${upper}_LINKER=${prefix}gcc"
+      elif command -v gcc >/dev/null 2>&1; then
+        export "CC_${key}=gcc"
+        export "CXX_${key}=g++"
+      fi
+      # Avoid shipping a dependency on MinGW runtime DLLs.
+      export "CARGO_TARGET_${upper}_RUSTFLAGS=-C target-feature=+crt-static -C link-arg=-static-libgcc -C link-arg=-Wl,-Bstatic -C link-arg=-lwinpthread -C link-arg=-Wl,-Bdynamic"
+      ;;
+    *-windows-msvc)
+      unset CC CXX
+      ;;
+  esac
+  export TMDCHECK_RUST_TARGET TMDCHECK_EXE_SUFFIX TMDCHECK_BIN_DIR
+}
+
+tmdcheck_verify_windows_binary() {
+  local bin=$1
+  [ -n "${TMDCHECK_EXE_SUFFIX:-}" ] || return 0
+  local magic
+  magic=$(head -c 2 "$bin" 2>/dev/null || true)
+  if [ "$magic" != MZ ]; then
+    echo "not a Windows executable: $bin" >&2
+    return 1
+  fi
+}

@@ -1,3 +1,4 @@
+import { isWindowsPath, parentPath } from "./vpath";
 import { showAlert } from "./alert";
 import { openAgendaModal } from "./agenda";
 import { openGalleryFromPreview } from "./gallery";
@@ -775,7 +776,7 @@ rt.crumbsEl.addEventListener("click", (event) => {
     if (!path) {
       return;
     }
-    const parent = path.slice(0, path.lastIndexOf("/")) || "/";
+    const parent = isWindowsPath(path) ? parentPath(path) : path.slice(0, path.lastIndexOf("/")) || "/";
     void showCrumbDir(parent, true, button);
     return;
   }
@@ -812,7 +813,7 @@ rt.crumbsEl.addEventListener("keydown", (event) => {
     const path = btn?.dataset.crumb;
     if (path) {
       event.preventDefault();
-      const parent = path.slice(0, path.lastIndexOf("/")) || "/";
+      const parent = isWindowsPath(path) ? parentPath(path) : path.slice(0, path.lastIndexOf("/")) || "/";
       void showCrumbDir(parent, true);
     }
   }

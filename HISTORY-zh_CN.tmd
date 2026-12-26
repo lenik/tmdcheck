@@ -3,6 +3,12 @@
 
 # 版本历史
 
+- [x] ![Lenik (谢继雷)](https://www.gravatar.com/avatar/b9cff3115cb2075bfd4f7d0e453e2fd5?s=64&d=identicon) v1.3.0 [UNRELEASED] {.release .urgency-medium} [ assignee:: lenik ] [ fullname:: Lenik (谢继雷) ] [ email:: lenik@bodz.net ] [ priority:: 3 ] [ completion:: 2026-12-26 22:11 ] [ tags:: unreleased ]
+  - [x] 将桌面应用、桌面面板和 tmd 命令行工具移植到 Windows。
+  - [x] 使用 zfr package 构建经过验证的 Windows 可执行文件和便携式 ZIP 软件包。
+  - [x] 添加完整的命令行用法示例及其翻译。
+  - [x] 在 README 中添加近期新增功能的截图。
+
 - [x] ![Lenik (谢继雷)](https://www.gravatar.com/avatar/b9cff3115cb2075bfd4f7d0e453e2fd5?s=64&d=identicon) v1.2.0 {.release .urgency-medium} [ assignee:: lenik ] [ fullname:: Lenik (谢继雷) ] [ email:: lenik@bodz.net ] [ priority:: 3 ] [ completion:: 2026-12-26 20:14 ] [ tags:: trixie ]
   - [x] 添加对 ChronoArchive（.car）和 Parlang（.par）的支持，可直接进行语法高亮，并在保存时与 TMD 相互转换。
   - [x] 在示例文档中添加 ChronoArchive 和 Parlang 示例。

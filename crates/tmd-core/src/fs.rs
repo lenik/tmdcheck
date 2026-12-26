@@ -35,8 +35,14 @@ impl Drop for TempFile {
     }
 }
 
+#[cfg(not(windows))]
 struct FileLock {
     _file: File,
+}
+
+#[cfg(windows)]
+struct FileLock {
+    handle: *mut std::ffi::c_void,
 }
 
 #[cfg(unix)]
@@ -45,6 +51,34 @@ impl Drop for FileLock {
         use std::os::fd::AsRawFd;
         unsafe {
             libc::flock(self._file.as_raw_fd(), libc::LOCK_UN);
+        }
+    }
+}
+
+// Windows does not support byte-range locks on directory handles.
+// A named mutex serializes writers across processes without creating lock files.
+#[cfg(windows)]
+mod windows_lock {
+    use std::ffi::c_void;
+    #[link(name = "kernel32")]
+    extern "system" {
+        pub fn CreateMutexW(
+            attributes: *mut c_void,
+            initial_owner: i32,
+            name: *const u16,
+        ) -> *mut c_void;
+        pub fn WaitForSingleObject(handle: *mut c_void, milliseconds: u32) -> u32;
+        pub fn ReleaseMutex(handle: *mut c_void) -> i32;
+        pub fn CloseHandle(handle: *mut c_void) -> i32;
+    }
+}
+
+#[cfg(windows)]
+impl Drop for FileLock {
+    fn drop(&mut self) {
+        unsafe {
+            windows_lock::ReleaseMutex(self.handle);
+            windows_lock::CloseHandle(self.handle);
         }
     }
 }
@@ -69,7 +103,61 @@ fn lock_directory(dir: &Path) -> Result<Option<FileLock>, String> {
         }
         Ok(Some(FileLock { _file: file }))
     }
-    #[cfg(not(unix))]
+    #[cfg(windows)]
+    {
+        use std::os::windows::ffi::OsStrExt;
+        // Stable FNV-1a hashes keep the mutex name consistent between the
+        // desktop application and independently built command-line utilities.
+        let normalized = dir.to_string_lossy().replace('/', "\\").to_lowercase();
+        let normalized = normalized
+            .strip_prefix(r"\\?\unc\")
+            .map(|p| format!(r"\\{p}"))
+            .unwrap_or_else(|| {
+                normalized
+                    .strip_prefix(r"\\?\")
+                    .unwrap_or(&normalized)
+                    .to_string()
+            });
+        let mut hashes = [0xcbf29ce484222325u64, 0x84222325cbf29ce4u64];
+        for unit in std::ffi::OsStr::new(&normalized).encode_wide() {
+            for byte in unit.to_le_bytes() {
+                hashes[0] = (hashes[0] ^ u64::from(byte)).wrapping_mul(0x100000001b3);
+                hashes[1] = (hashes[1] ^ u64::from(byte)).wrapping_mul(0x100000001b3);
+            }
+        }
+        let suffix = format!("tmd-core-{:016x}{:016x}", hashes[0], hashes[1]);
+        let mut handle = std::ptr::null_mut();
+        let mut last_error = None;
+        for namespace in ["Global", "Local"] {
+            let name: Vec<u16> = format!("{namespace}\\{suffix}")
+                .encode_utf16()
+                .chain(std::iter::once(0))
+                .collect();
+            handle = unsafe { windows_lock::CreateMutexW(std::ptr::null_mut(), 0, name.as_ptr()) };
+            if !handle.is_null() {
+                break;
+            }
+            last_error = Some(io::Error::last_os_error());
+        }
+        if handle.is_null() {
+            return Err(context(
+                dir,
+                last_error.unwrap_or_else(io::Error::last_os_error),
+            ));
+        }
+        match unsafe { windows_lock::WaitForSingleObject(handle, u32::MAX) } {
+            // WAIT_ABANDONED means the previous writer exited; we now own it.
+            0 | 0x80 => Ok(Some(FileLock { handle })),
+            _ => {
+                let err = io::Error::last_os_error();
+                unsafe {
+                    windows_lock::CloseHandle(handle);
+                }
+                Err(context(dir, err))
+            }
+        }
+    }
+    #[cfg(not(any(unix, windows)))]
     {
         let _ = dir;
         Ok(None)
@@ -83,10 +171,7 @@ fn create_temp(dir: &Path) -> io::Result<(File, TempFile)> {
             .duration_since(std::time::UNIX_EPOCH)
             .map(|d| d.as_nanos())
             .unwrap_or(0);
-        let path = dir.join(format!(
-            ".tmd-core-{}-{nanos}-{n}.tmp",
-            std::process::id()
-        ));
+        let path = dir.join(format!(".tmd-core-{}-{nanos}-{n}.tmp", std::process::id()));
         let mut options = OpenOptions::new();
         options.write(true).create_new(true);
         #[cfg(unix)]
@@ -123,9 +208,7 @@ where
     let _lock = lock_directory(dir)?;
 
     let mut original_file = File::open(&path).map_err(|e| context(&path, e))?;
-    let metadata = original_file
-        .metadata()
-        .map_err(|e| context(&path, e))?;
+    let metadata = original_file.metadata().map_err(|e| context(&path, e))?;
     if !metadata.is_file() {
         return Err(context(&path, "not a regular file"));
     }

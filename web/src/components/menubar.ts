@@ -1,3 +1,4 @@
+import { isWindowsPath, parentPath } from "../vpath";
 import { requestQuit, showAlert, showConfirm } from "../alert";
 import { paintPreview, setPriorityForSelection } from "../preview-ui";
 import { openSearchDialog, searchNext } from "../search-dialog";
@@ -54,6 +55,7 @@ function demoDisplayName(path: string): string {
   if (key === "roadmap.tmd") return rt.t.demoRoadmap;
   if (key === "schedules.tmd") return rt.t.demoSchedules;
   if (key === "sdk.tmd") return rt.t.demoSdk;
+  if (key === "commands.tmd") return rt.t.demoCommands;
   if (key === "chronoarchive.car") return "ChronoArchive (.car)";
   if (key === "parlang.par") return "Parlang (.par)";
   return file;
@@ -83,7 +85,7 @@ export function menuItems(id: string): MenuItem[] {
         label: rt.t.recents,
         act: "recents",
         submenu: (rt.doc.recents ?? []).slice(0, 10).map((path, index) => ({
-          label: path.split("/").filter(Boolean).pop() || path,
+          label: path.split(/[\\/]/).filter(Boolean).pop() || path,
           act: `recent-${index}`,
         })),
       },
@@ -472,7 +474,7 @@ export function handleCrumbPopupKey(event: KeyboardEvent): boolean {
     if (crumbDirCurrent && crumbDirCurrent !== "/") {
       event.preventDefault();
       event.stopPropagation();
-      const parent = crumbDirCurrent.slice(0, crumbDirCurrent.lastIndexOf("/")) || "/";
+      const parent = isWindowsPath(crumbDirCurrent) ? parentPath(crumbDirCurrent) : crumbDirCurrent.slice(0, crumbDirCurrent.lastIndexOf("/")) || "/";
       void showCrumbDir(parent, true);
       return true;
     }

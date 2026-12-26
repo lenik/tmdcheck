@@ -61,7 +61,7 @@ pub(crate) fn open_external_file(path: String) -> Result<(), String> {
     #[cfg(target_os = "macos")]
     let status = Command::new("open").arg(target).spawn();
     #[cfg(target_os = "windows")]
-    let status = Command::new("cmd").args(["/C", "start", "", target]).spawn();
+    let status = Command::new("explorer.exe").arg(target).spawn();
     #[cfg(all(unix, not(target_os = "macos")))]
     let status = Command::new("xdg-open").arg(target).spawn();
     status.map(|_| ()).map_err(|e| format!("open failed: {e}"))
@@ -378,8 +378,27 @@ pub(crate) fn send_desktop_notification(
     }
     #[cfg(target_os = "windows")]
     {
-        let _ = (title, body, urg);
-        Ok(())
+        use std::os::windows::process::CommandExt;
+        let _ = urgency;
+        // Pass notification text through the environment to avoid script injection.
+        let script = r#"
+Add-Type -AssemblyName System.Windows.Forms
+Add-Type -AssemblyName System.Drawing
+$n = New-Object System.Windows.Forms.NotifyIcon
+$n.Icon = [System.Drawing.SystemIcons]::Information
+$n.Visible = $true
+$n.ShowBalloonTip(5000, $env:TMDCHECK_NOTIFY_TITLE, $env:TMDCHECK_NOTIFY_BODY, [System.Windows.Forms.ToolTipIcon]::Info)
+Start-Sleep -Seconds 6
+$n.Dispose()
+"#;
+        Command::new("powershell.exe")
+            .args(["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", script])
+            .env("TMDCHECK_NOTIFY_TITLE", title)
+            .env("TMDCHECK_NOTIFY_BODY", body)
+            .creation_flags(0x0800_0000)
+            .spawn()
+            .map(|_| ())
+            .map_err(|e| e.to_string())
     }
 }
 

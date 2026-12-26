@@ -306,11 +306,7 @@ pub fn open_browser(path: &Path) -> Result<()> {
     #[cfg(target_os = "macos")]
     let mut cmd = Command::new("open");
     #[cfg(target_os = "windows")]
-    let mut cmd = {
-        let mut c = Command::new("cmd");
-        c.args(["/C", "start", ""]);
-        c
-    };
+    let mut cmd = Command::new("explorer.exe");
     #[cfg(not(any(target_os = "macos", target_os = "windows")))]
     let mut cmd = Command::new("xdg-open");
     cmd.arg(path);
@@ -374,7 +370,7 @@ pub fn split_command(s: &str) -> Result<Vec<String>> {
                 quote = Some(c);
                 started = true;
             }
-            None if c == '\\' => {
+            None if c == '\\' && !cfg!(windows) => {
                 if let Some(n) = chars.next() {
                     cur.push(n);
                     started = true;
@@ -402,6 +398,58 @@ pub fn split_command(s: &str) -> Result<Vec<String>> {
 }
 
 pub fn local_time(secs: i64) -> String {
+    #[cfg(windows)]
+    {
+        #[repr(C)]
+        #[derive(Default)]
+        struct FileTime {
+            low: u32,
+            high: u32,
+        }
+        #[repr(C)]
+        #[derive(Default)]
+        struct SystemTime {
+            year: u16,
+            month: u16,
+            day_of_week: u16,
+            day: u16,
+            hour: u16,
+            minute: u16,
+            second: u16,
+            milliseconds: u16,
+        }
+        #[link(name = "kernel32")]
+        extern "system" {
+            fn FileTimeToSystemTime(file: *const FileTime, time: *mut SystemTime) -> i32;
+            fn SystemTimeToTzSpecificLocalTime(
+                zone: *const std::ffi::c_void,
+                utc: *const SystemTime,
+                local: *mut SystemTime,
+            ) -> i32;
+        }
+        if let Some(ticks) = secs
+            .checked_add(11_644_473_600)
+            .filter(|s| *s >= 0)
+            .and_then(|s| s.checked_mul(10_000_000))
+        {
+            let file = FileTime {
+                low: ticks as u32,
+                high: (ticks >> 32) as u32,
+            };
+            let mut utc = SystemTime::default();
+            let mut local = SystemTime::default();
+            unsafe {
+                if FileTimeToSystemTime(&file, &mut utc) != 0
+                    && SystemTimeToTzSpecificLocalTime(std::ptr::null(), &utc, &mut local) != 0
+                {
+                    return format!(
+                        "{:04}-{:02}-{:02} {:02}:{:02}",
+                        local.year, local.month, local.day, local.hour, local.minute
+                    );
+                }
+            }
+        }
+    }
     #[cfg(unix)]
     unsafe {
         let t = secs as libc::time_t;

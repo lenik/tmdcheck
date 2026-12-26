@@ -1,0 +1,4 @@
+# Lint Example
+
+- [ ] First task ^duplicate
+- [ ] Second task ^duplicate

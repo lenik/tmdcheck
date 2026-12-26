@@ -135,7 +135,50 @@ fn apply_desktop(win: &WebviewWindow, lower: bool) {
             .unwrap_or(0.9);
         configure(win, opacity, lower);
     }
-    #[cfg(not(target_os = "linux"))]
+    #[cfg(windows)]
+    {
+        use std::ffi::c_void;
+        #[link(name = "user32")]
+        extern "system" {
+            fn GetWindowLongW(hwnd: *mut c_void, index: i32) -> i32;
+            fn SetWindowLongW(hwnd: *mut c_void, index: i32, value: i32) -> i32;
+            fn SetLayeredWindowAttributes(hwnd: *mut c_void, key: u32, alpha: u8, flags: u32) -> i32;
+            fn SetWindowPos(
+                hwnd: *mut c_void,
+                after: *mut c_void,
+                x: i32,
+                y: i32,
+                cx: i32,
+                cy: i32,
+                flags: u32,
+            ) -> i32;
+        }
+        let opacity = panels()
+            .lock()
+            .expect("panels")
+            .get(win.label())
+            .map(|p| p.opacity)
+            .unwrap_or(0.9);
+        if let Ok(hwnd) = win.hwnd() {
+            let hwnd = hwnd.0 as *mut c_void;
+            unsafe {
+                const GWL_EXSTYLE: i32 = -20;
+                const WS_EX_LAYERED: i32 = 0x0008_0000;
+                const WS_EX_TOOLWINDOW: i32 = 0x0000_0080;
+                let style = GetWindowLongW(hwnd, GWL_EXSTYLE);
+                let wanted = style | WS_EX_LAYERED | WS_EX_TOOLWINDOW;
+                if style != wanted {
+                    SetWindowLongW(hwnd, GWL_EXSTYLE, wanted);
+                }
+                SetLayeredWindowAttributes(hwnd, 0, (opacity.clamp(0.2, 1.0) * 255.0).round() as u8, 2);
+                if lower {
+                    // HWND_BOTTOM; SWP_NOSIZE | SWP_NOMOVE | SWP_NOACTIVATE
+                    SetWindowPos(hwnd, 1usize as *mut c_void, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010);
+                }
+            }
+        }
+    }
+    #[cfg(not(any(target_os = "linux", windows)))]
     let _ = lower;
 }
 

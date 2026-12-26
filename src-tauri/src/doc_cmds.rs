@@ -886,6 +886,7 @@ pub(crate) fn list_demos(locale: Option<String>) -> Vec<String> {
                 "features.tmd",
                 "schedules.tmd",
                 "sdk.tmd",
+                "commands.tmd",
                 "chronoarchive.car",
                 "parlang.par",
                 "parlang-nested.par",

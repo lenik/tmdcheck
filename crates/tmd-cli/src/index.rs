@@ -43,11 +43,35 @@ pub fn cache_dir() -> PathBuf {
 pub fn expand(path: &str) -> PathBuf {
     if path == "~" {
         home()
-    } else if let Some(rest) = path.strip_prefix("~/") {
+    } else if let Some(rest) = path
+        .strip_prefix("~/")
+        .or_else(|| if cfg!(windows) { path.strip_prefix("~\\") } else { None })
+    {
         home().join(rest)
     } else {
         PathBuf::from(path)
     }
+}
+
+/// Canonicalize a path, using ordinary drive and UNC paths on Windows instead
+/// of the verbatim `\\?\` form returned by the standard library.
+pub fn canonicalize(path: impl AsRef<Path>) -> std::io::Result<PathBuf> {
+    let c = fs::canonicalize(path)?;
+    #[cfg(windows)]
+    {
+        if let Some(s) = c.to_str() {
+            if let Some(rest) = s.strip_prefix(r"\\?\UNC\") {
+                return Ok(PathBuf::from(format!(r"\\{rest}")));
+            }
+            if let Some(rest) = s.strip_prefix(r"\\?\") {
+                let b = rest.as_bytes();
+                if b.len() >= 3 && b[0].is_ascii_alphabetic() && b[1] == b':' && b[2] == b'\\' {
+                    return Ok(PathBuf::from(rest));
+                }
+            }
+        }
+    }
+    Ok(c)
 }
 
 /// Absolute, normalized path. Existing paths are canonicalized; missing paths
@@ -58,7 +82,7 @@ pub fn normalize(path: &Path, cwd: &Path) -> PathBuf {
     } else {
         cwd.join(path)
     };
-    if let Ok(c) = fs::canonicalize(&abs) {
+    if let Ok(c) = canonicalize(&abs) {
         return c;
     }
     let mut out = PathBuf::new();
@@ -72,7 +96,7 @@ pub fn normalize(path: &Path, cwd: &Path) -> PathBuf {
         }
     }
     if let (Some(parent), Some(name)) = (out.parent(), out.file_name()) {
-        if let Ok(p) = fs::canonicalize(parent) {
+        if let Ok(p) = crate::index::canonicalize(parent) {
             return p.join(name);
         }
     }
@@ -80,7 +104,7 @@ pub fn normalize(path: &Path, cwd: &Path) -> PathBuf {
 }
 
 pub fn detect_project(cwd: &Path) -> Option<PathBuf> {
-    let home = fs::canonicalize(home()).unwrap_or_else(|_| home());
+    let home = crate::index::canonicalize(home()).unwrap_or_else(|_| home());
     for p in cwd.ancestors() {
         if p.join(".tmdcheck").is_dir() {
             return Some(p.to_path_buf());
@@ -111,7 +135,13 @@ pub fn config_dir() -> PathBuf {
         Ok(p) if !p.is_empty() => PathBuf::from(p).join("tmdcheck"),
         _ => match std::env::var("HOME") {
             Ok(h) => PathBuf::from(h).join(".config").join("tmdcheck"),
-            Err(_) => PathBuf::from(".config").join("tmdcheck"),
+            Err(_) => {
+                #[cfg(windows)]
+                if let Some(home) = std::env::var_os("USERPROFILE").filter(|h| !h.is_empty()) {
+                    return PathBuf::from(home).join(".config").join("tmdcheck");
+                }
+                PathBuf::from(".config").join("tmdcheck")
+            }
         },
     }
 }
@@ -136,7 +166,7 @@ fn configured_search_dirs() -> Result<Vec<PathBuf>> {
 }
 
 pub fn scope(args: &Args) -> Result<Scope> {
-    let cwd = fs::canonicalize(std::env::current_dir().map_err(err)?).map_err(err)?;
+    let cwd = crate::index::canonicalize(std::env::current_dir().map_err(err)?).map_err(err)?;
     let specified = args
         .get("--project-dir")
         .map(|p| normalize(&expand(p), &cwd));
@@ -753,7 +783,7 @@ impl Index {
                     .map(|m| m.file_type().is_symlink())
                     .unwrap_or(false)
                 {
-                    match fs::canonicalize(&path) {
+                    match crate::index::canonicalize(&path) {
                         Ok(p) => p,
                         Err(_) => continue,
                     }

@@ -3,6 +3,12 @@
 
 # Version History
 
+- [x] ![Lenik (谢继雷)](https://www.gravatar.com/avatar/b9cff3115cb2075bfd4f7d0e453e2fd5?s=64&d=identicon) v1.3.0 [UNRELEASED] {.release .urgency-medium} [ assignee:: lenik ] [ fullname:: Lenik (谢继雷) ] [ email:: lenik@bodz.net ] [ priority:: 3 ] [ completion:: 2026-12-26 22:11 ] [ tags:: unreleased ]
+  - [x] Port the desktop application, desktop panel, and tmd CLI to Windows.
+  - [x] Build verified Windows executables and a portable ZIP with zfr package.
+  - [x] Add a complete command-line usage demo with translations.
+  - [x] Add README screenshots of recently added features.
+
 - [x] ![Lenik (谢继雷)](https://www.gravatar.com/avatar/b9cff3115cb2075bfd4f7d0e453e2fd5?s=64&d=identicon) v1.2.0 {.release .urgency-medium} [ assignee:: lenik ] [ fullname:: Lenik (谢继雷) ] [ email:: lenik@bodz.net ] [ priority:: 3 ] [ completion:: 2026-12-26 20:14 ] [ tags:: trixie ]
   - [x] Add support for ChronoArchive (.car) and Parlang (.par), with direct syntax highlighting and conversion to and from TMD when saving.
   - [x] Add ChronoArchive and Parlang examples to the demos.

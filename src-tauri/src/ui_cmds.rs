@@ -856,7 +856,15 @@ pub(crate) async fn save_voice_wav(
                 .map(|d| d.as_secs().to_string())
                 .unwrap_or_else(|_| "0".into())
         });
-    #[cfg(not(target_os = "linux"))]
+    #[cfg(windows)]
+    let stamp = {
+        let n = tmd_core::LocalNow::current();
+        format!(
+            "{:04}{:02}{:02}-{:02}{:02}{:02}",
+            n.year, n.month, n.day, n.hour, n.minute, n.second
+        )
+    };
+    #[cfg(not(any(target_os = "linux", windows)))]
     let stamp = std::process::Command::new("date")
         .arg("+%Y%m%d-%H%M%S")
         .output()

@@ -1,6 +1,14 @@
 use super::parse::TaskMark;
 
 fn now_stamp() -> String {
+    #[cfg(windows)]
+    {
+        let n = crate::LocalNow::current();
+        return format!(
+            "{:04}-{:02}-{:02} {:02}:{:02}",
+            n.year, n.month, n.day, n.hour, n.minute
+        );
+    }
     #[cfg(unix)]
     {
         unsafe {
@@ -19,18 +27,21 @@ fn now_stamp() -> String {
             }
         }
     }
-    let secs = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_secs())
-        .unwrap_or(0);
-    let days = secs / 86400;
-    let tod = secs % 86400;
-    let (y, m, d) = civil_from_days(days as i64);
-    format!(
-        "{y:04}-{m:02}-{d:02} {:02}:{:02}",
-        tod / 3600,
-        (tod % 3600) / 60
-    )
+    #[cfg(not(windows))]
+    {
+        let secs = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_secs())
+            .unwrap_or(0);
+        let days = secs / 86400;
+        let tod = secs % 86400;
+        let (y, m, d) = civil_from_days(days as i64);
+        format!(
+            "{y:04}-{m:02}-{d:02} {:02}:{:02}",
+            tod / 3600,
+            (tod % 3600) / 60
+        )
+    }
 }
 
 pub(super) fn civil_from_days(days: i64) -> (i32, u32, u32) {

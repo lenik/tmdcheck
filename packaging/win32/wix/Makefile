@@ -47,17 +47,40 @@ $(ARTIFACT): $(WXS)
 		python3 - "$(STAGE)" "$(FILES)" <<'PY'
 import sys, uuid
 from pathlib import Path
+from xml.sax.saxutils import quoteattr
 stage, out = Path(sys.argv[1]), Path(sys.argv[2])
 ns = "http://schemas.microsoft.com/wix/2006/wi"
 comps = []
+def ident(prefix, rel):
+    return prefix + uuid.uuid5(uuid.NAMESPACE_URL, rel).hex[:16]
+def directory(rel):
+    if rel == ".":
+        return "INSTALLDIR"
+    if rel == "bin":
+        return "BINDIR"
+    return ident("d", rel)
+def tree(path):
+    result = []
+    for child in sorted(path.iterdir()):
+        if child.is_dir():
+            rel = child.relative_to(stage).as_posix()
+            inner = "\n".join(tree(child))
+            if rel == "bin":
+                if inner:
+                    result.append(f'    <DirectoryRef Id="BINDIR">\n{inner}\n    </DirectoryRef>')
+            else:
+                result.append(f'    <Directory Id="{directory(rel)}" Name={quoteattr(child.name)}>\n{inner}\n    </Directory>')
+    return result
 for path in sorted(stage.rglob("*")):
     if not path.is_file():
         continue
     rel = path.relative_to(stage).as_posix()
-    cid = "c" + uuid.uuid5(uuid.NAMESPACE_URL, rel).hex[:16]
+    cid = ident("c", rel)
+    parent = directory(path.parent.relative_to(stage).as_posix())
+    source = "$(var.StageDir)\\" + rel.replace("/", "\\")
     comps.append(
-        f'    <Component Id="{cid}" Directory="INSTALLDIR" Guid="*">\n'
-        f'      <File Id="{cid}f" Source="$(var.StageDir)\\{rel.replace("/", "\\")}" KeyPath="yes" />\n'
+        f'    <Component Id="{cid}" Directory="{parent}" Guid="*">\n'
+        f'      <File Id="{cid}f" Source={quoteattr(source)} KeyPath="yes" />\n'
         f'    </Component>'
     )
 body = "\n".join(comps) or (
@@ -65,9 +88,27 @@ body = "\n".join(comps) or (
     '      <CreateFolder />\n'
     '    </Component>'
 )
+roots = []
+bins = []
+for child in sorted(stage.iterdir()):
+    if not child.is_dir():
+        continue
+    rel = child.relative_to(stage).as_posix()
+    inner = "\n".join(tree(child))
+    if rel == "bin":
+        if inner:
+            bins.append(f'  <Fragment><DirectoryRef Id="BINDIR">\n{inner}\n</DirectoryRef></Fragment>')
+    else:
+        roots.append(f'    <Directory Id="{directory(rel)}" Name={quoteattr(child.name)}>\n{inner}\n    </Directory>')
+directories = "\n".join(roots)
+bin_fragment = "\n".join(bins)
 out.write_text(
     '<?xml version="1.0" encoding="utf-8"?>\n'
     f'<Wix xmlns="{ns}">\n'
+    '  <Fragment><DirectoryRef Id="INSTALLDIR">\n'
+    f'{directories}\n'
+    '  </DirectoryRef></Fragment>\n'
+    f'{bin_fragment}\n'
     '  <Fragment>\n'
     '    <ComponentGroup Id="AppFiles">\n'
     f"{body}\n"

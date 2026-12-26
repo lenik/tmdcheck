@@ -22,9 +22,20 @@ pub(crate) struct GitBlameLine {
     pub(crate) summary: String,
 }
 
+fn git_command() -> Command {
+    #[allow(unused_mut)]
+    let mut cmd = Command::new("git");
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    }
+    cmd
+}
+
 fn git_root_and_rel(file: &Path) -> Option<(String, String)> {
     let dir = file.parent()?;
-    let top = Command::new("git")
+    let top = git_command()
         .args(["rev-parse", "--show-toplevel"])
         .current_dir(dir)
         .output()
@@ -152,7 +163,7 @@ pub(crate) async fn git_file_diff(path: String, content: String) -> Vec<GitDiffL
             return Vec::new();
         };
         let spec = format!("HEAD:{rel}");
-        let out = Command::new("git")
+        let out = git_command()
             .args(["show", &spec])
             .current_dir(&root)
             .output();
@@ -264,7 +275,7 @@ pub(crate) async fn git_file_blame(path: String) -> Vec<GitBlameLine> {
         let Some((root, rel)) = git_root_and_rel(file) else {
             return Vec::new();
         };
-        let out = Command::new("git")
+        let out = git_command()
             .args(["blame", "--line-porcelain", "--", &rel])
             .current_dir(&root)
             .output();

@@ -624,8 +624,18 @@ pub fn parse_filter(arg: &str) -> Option<Result<Filter, String>> {
         || arg.starts_with("../")
         || arg == "~"
         || arg.starts_with("~/")
+        || (cfg!(windows)
+            && (arg.starts_with(".\\") || arg.starts_with("..\\") || arg.starts_with("~\\")))
     {
         return Some(Ok(Filter::Path(arg.to_string())));
+    }
+    if cfg!(windows) {
+        if let Some(v) = arg.strip_prefix("//") {
+            let b = v.as_bytes();
+            if b.len() >= 2 && b[0].is_ascii_alphabetic() && b[1] == b':' {
+                return Some(Ok(Filter::Path(v.to_string())));
+            }
+        }
     }
     if let Some(v) = arg.strip_prefix("//") {
         // //absolute/path denotes an absolute filesystem path.

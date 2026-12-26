@@ -72,7 +72,7 @@ build_gui = find_program('scripts/build-gui.sh', dirs: meson.project_source_root
 
 tmdcheck_exe = custom_target(
     'tmdcheck',
-    output: 'tmdcheck',
+    output: host_machine.system() == 'windows' ? 'tmdcheck.exe' : 'tmdcheck',
     command: [
         bash,
         build_gui,
@@ -80,6 +80,8 @@ tmdcheck_exe = custom_target(
         meson.project_source_root(),
         '@OUTPUT@',
         get_option('buildtype'),
+        host_machine.system(),
+        host_machine.cpu_family(),
     ],
     build_by_default: true,
     build_always_stale: true,
@@ -98,6 +100,8 @@ tmd_cli_exe = custom_target(
         meson.project_source_root(),
         '@OUTPUT@',
         get_option('buildtype'),
+        host_machine.system(),
+        host_machine.cpu_family(),
     ],
     build_by_default: true,
     build_always_stale: true,

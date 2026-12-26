@@ -49,6 +49,51 @@
 
 ![字体偏好对话框](docs/screenshots/font-preferences.png)
 
+### 桌面任务面板（`tmdcheck --panel`）
+![主编辑器旁的半透明桌面任务面板](docs/screenshots/desktop-panel.png)
+
+*紧凑、可拖动的半透明桌面面板，显示与主编辑器相同的任务。*
+
+### ChronoArchive（`.car`）、Parlang（`.par`）与格式转换
+![ChronoArchive 语法高亮](docs/screenshots/chronoarchive-highlighting.png)
+
+*编辑 ChronoArchive（`.car`）文档，时间戳、属性、标签和嵌入的代码均有语法高亮。*
+
+![Parlang 语法高亮](docs/screenshots/parlang-highlighting.png)
+
+*以语法高亮方式编辑缩进式 Parlang（`.par`）大纲。*
+
+![在 TMD、ChronoArchive 和 Parlang 之间转换的另存为菜单](docs/screenshots/format-conversion.png)
+
+*通过 **文件 → 另存为 (.tmd / .car / .par)** 转换文档格式。*
+
+### 布局与键盘快捷键
+![显示各种布局及其键盘快捷键的视图菜单](docs/screenshots/layouts-menu.png)
+
+*通过 **视图 → 布局** 或键盘快捷键，在内置布局和自定义布局之间切换。*
+
+![可设置局部和全局快捷键的管理布局对话框](docs/screenshots/manage-layouts.png)
+
+*在 **管理布局** 中保存命名布局，并设置局部和全局快捷键。*
+
+### 文件夹视图
+![侧边栏文件夹视图列出文档及其标题](docs/screenshots/folder-view.png)
+
+*浏览当前文件夹中的文档，侧边栏会显示每个文档的标题。*
+
+### 默认搜索目录、趋势报告与命令行
+![默认搜索目录首选项](docs/screenshots/search-directories.png)
+
+*在 **首选项 → 常规** 中配置 `tmd` 默认搜索的目录。*
+
+![包含折线图、柱状图和数据表格的任务趋势报告](docs/screenshots/trends-report.png)
+
+*`tmd trends --gui` 生成的报告，包含图表和每日数据表格。*
+
+![终端中的 tmd 命令行工具](docs/screenshots/tmd-cli.png)
+
+*使用 `tmd` 命令行工具查看任务、统计进度、完成任务和转换格式。*
+
 ## 核心特性
 
 ### 视图与编辑
@@ -139,6 +184,8 @@ tmd trends -R --gui                          # 打开趋势图表
 ```
 
 语法为 `tmd [全局选项] [过滤器] <命令> [过滤器] [选项] ...`。`tmd` 会搜索当前项目、在 **首选项 → 常规** 中配置的默认搜索目录（`~/.config/tmdcheck/search.dirs`）以及 `TMDPATH` 中的目录。详见 [`tmd` 使用指南](crates/tmd-cli/README-zh_CN.md)，或运行 `tmd --help`。
+
+完整的 `tmd` 用法请参阅[命令行指南](demo/zh_CN/commands.tmd)及其[示例文档](demo/commands/)。
 
 ## ChronoArchive（`.car`）与 Parlang（`.par`）
 
@@ -307,6 +354,25 @@ meson test -C build
 ```
 
 Meson 通过 `scripts/build-gui.sh` 构建 Vite 前端与 Tauri 发行版二进制，并通过 `cargo test` 运行 Rust 单元测试。
+
+### Windows
+
+![Windows 11 上的 TMDCheck 桌面应用和桌面任务面板](docs/screenshots/windows-11.png)
+
+从 [GitHub 发布页面](https://github.com/lenik/tmdcheck/releases) 下载并解压
+`*-portable.zip` Windows 软件包。运行 `bin\tmdcheck.exe` 启动桌面应用，运行
+`bin\tmd.exe --help` 查看命令行工具的用法。桌面应用使用 Windows 11 自带的
+Microsoft Edge WebView2。设置保存在 `%USERPROFILE%\.config\tmdcheck`；
+`TMDPATH` 中的多个目录用 `;` 分隔。
+
+在安装了 MinGW-w64 的 Linux 上交叉编译：
+
+```bash
+rustup target add x86_64-pc-windows-gnu
+zfr package --only mingw -U
+```
+
+详情见 [Windows 打包说明](packaging/win32/README.md)。
 
 ### i18n（gettext）
 

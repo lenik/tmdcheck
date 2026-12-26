@@ -143,6 +143,35 @@ pub struct LocalNow {
 
 impl LocalNow {
     pub fn current() -> Self {
+        #[cfg(windows)]
+        {
+            #[repr(C)]
+            #[derive(Default)]
+            struct SystemTime {
+                year: u16,
+                month: u16,
+                day_of_week: u16,
+                day: u16,
+                hour: u16,
+                minute: u16,
+                second: u16,
+                milliseconds: u16,
+            }
+            #[link(name = "kernel32")]
+            extern "system" {
+                fn GetLocalTime(time: *mut SystemTime);
+            }
+            let mut t = SystemTime::default();
+            unsafe { GetLocalTime(&mut t) };
+            return Self {
+                year: t.year as i32,
+                month: t.month as u32,
+                day: t.day as u32,
+                hour: t.hour as u32,
+                minute: t.minute as u32,
+                second: t.second as u32,
+            };
+        }
         #[cfg(unix)]
         {
             unsafe {
@@ -161,7 +190,7 @@ impl LocalNow {
                 }
             }
         }
-        #[cfg(not(unix))]
+        #[cfg(not(any(unix, windows)))]
         {
             let secs = std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)

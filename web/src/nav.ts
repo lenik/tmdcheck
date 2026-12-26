@@ -5,7 +5,7 @@ import { rt } from "./state";
 import type { DirEntry, IcloudAccount, PlaceEntry } from "./types";
 import { escHtml } from "./util/dom";
 import { fmt } from "./i18n";
-import { isIcloudPath, parentPath } from "./vpath";
+import { isIcloudPath, isWindowsPath, joinPath, parentPath, pathBase } from "./vpath";
 import { deleteOutlineNode, shiftOutlineNode } from "./outline-actions";
 import { isTabKey } from "./util/dom";
 
@@ -21,6 +21,28 @@ export function crumbParts(path: string | null): { label: string; path: string }
     let acc = `icloud://${id}`;
     for (const part of parts.slice(1)) {
       acc = `${acc}/${part}`;
+      out.push({ label: part, path: acc });
+    }
+    return out;
+  }
+  if (isWindowsPath(path)) {
+    const normalized = path.replace(/\//g, "\\");
+    const project = (rt.projectRoot || "").replace(/\//g, "\\").replace(/\\+$/, "");
+    const lower = normalized.toLowerCase();
+    const projectLower = project.toLowerCase();
+    const underProject = isWindowsPath(rt.projectRoot) &&
+      (lower === projectLower || lower.startsWith(`${projectLower}\\`));
+    let acc: string;
+    if (underProject) {
+      acc = project.length === 2 ? `${project}\\` : project;
+    } else if (normalized.startsWith("\\\\")) {
+      acc = `\\\\${normalized.slice(2).split("\\").slice(0, 2).join("\\")}`;
+    } else {
+      acc = normalized.slice(0, 3);
+    }
+    const out = [{ label: underProject ? pathBase(acc) : acc, path: acc }];
+    for (const part of normalized.slice(acc.length).split("\\").filter(Boolean)) {
+      acc = joinPath(acc, part);
       out.push({ label: part, path: acc });
     }
     return out;
@@ -275,7 +297,7 @@ export function expandToCurrent(): void {
   if (!path) {
     return;
   }
-  if (isIcloudPath(path)) {
+  if (isIcloudPath(path) || isWindowsPath(path)) {
     let acc = parentPath(path);
     while (acc && acc !== path) {
       rt.navExpanded.add(acc);
@@ -612,7 +634,7 @@ async function hydrateFolderIcons(): Promise<void> {
     if (!raw || raw.startsWith("data:") || raw.startsWith("blob:")) continue;
     const isRemote = raw.startsWith("http://") || raw.startsWith("https://");
     const dir = parentPath(docPath);
-    const resolved = isRemote ? raw : raw.startsWith("/") ? raw : dir ? `${dir}/${raw}` : raw;
+    const resolved = isRemote ? raw : raw.startsWith("/") || isWindowsPath(raw) ? raw : dir ? joinPath(dir, raw) : raw;
     const key = isRemote ? `remote::${raw}` : `folder::${resolved}`;
     const cached = outlineIconCache.get(key);
     if (cached) {

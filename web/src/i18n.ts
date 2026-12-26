@@ -556,6 +556,7 @@ const en = {
   demoRoadmap: "Roadmap",
   demoSchedules: "Schedules",
   demoSdk: "SDK Guide",
+  demoCommands: "Command-Line Guide",
   guidedTour: "Guided Tour",
   tourSkip: "Skip",
   tourPrev: "Back",

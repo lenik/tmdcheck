@@ -12,6 +12,7 @@ SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd)
 # shellcheck source=tauri-build-env.sh
 . "$SCRIPT_DIR/tauri-build-env.sh"
 tmdcheck_prepare_build_env
+tmdcheck_select_target "${5:-}" "${6:-}"
 
 PROFILE="${TMDCHECK_PROFILE:-}"
 if [ -z "$PROFILE" ]; then
@@ -22,14 +23,19 @@ if [ -z "$PROFILE" ]; then
   fi
 fi
 
-cargo build --locked --profile "$PROFILE" \
-  --manifest-path "$SOURCE_ROOT/crates/tmd-cli/Cargo.toml" \
-  --target-dir "$TMDCHECK_CARGO_TARGET" --bin tmd
+CARGO_ARGS=(build --locked --profile "$PROFILE"
+  --manifest-path "$SOURCE_ROOT/crates/tmd-cli/Cargo.toml"
+  --target-dir "$TMDCHECK_CARGO_TARGET" --bin tmd)
+if [ -n "$TMDCHECK_RUST_TARGET" ]; then
+  CARGO_ARGS+=(--target "$TMDCHECK_RUST_TARGET")
+fi
+cargo "${CARGO_ARGS[@]}"
 
-BIN="$TMDCHECK_CARGO_TARGET/$PROFILE/tmd"
-if [ -f "$BIN.exe" ]; then
+BIN="$TMDCHECK_BIN_DIR/$PROFILE/tmd$TMDCHECK_EXE_SUFFIX"
+if [ -z "$TMDCHECK_RUST_TARGET" ] && [ -f "$BIN.exe" ]; then
   BIN="$BIN.exe"
 fi
+tmdcheck_verify_windows_binary "$BIN"
 install -d "$(dirname "$OUT")"
 if [ -x "$OUT" ] && cmp -s "$BIN" "$OUT"; then
   exit 0

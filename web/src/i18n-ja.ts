@@ -644,6 +644,7 @@ export const ja: Partial<Messages> = {
   demoRoadmap: "ロードマップ",
   demoSchedules: "スケジュール",
   demoSdk: "SDK ガイド",
+  demoCommands: "コマンドラインガイド",
   guidedTour: "ガイドツアー",
   tourSkip: "スキップ",
   tourPrev: "戻る",

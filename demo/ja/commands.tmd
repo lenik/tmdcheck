@@ -1,0 +1,918 @@
+<!-- tmd: mode=preview; sidebar=outline; outline_numbering=true -->
+
+# コマンドラインガイド
+
+`tmd` は、タスク文書の読み取り、編集、レポート作成を行う独立したコマンドラインユーティリティです。`tmdcheck` は別のプログラムで、デスクトップアプリケーションを開くほか、画面表示なしで実行できるいくつかのコマンドも提供します。
+
+## はじめに
+
+サンプルファイルを作業ディレクトリにコピーし、そこで例を実行してください。リポジトリのルートから次のように実行します。
+
+```bash
+mkdir -p ~/tmd-demo
+cp -a demo/commands/. ~/tmd-demo/
+cd ~/tmd-demo
+mkdir -p .tmdcheck
+```
+
+インストール済みのサンプルは `/usr/share/doc/tmdcheck/demo/commands/` にあります。隠しディレクトリ `.tmdcheck` は、作業ディレクトリをプロジェクトとして示します。
+
+- [project.tmd](../commands/project.tmd)：すべての状態のタスクを含み、サブタスク、タグ、担当者、日付が設定されています。
+- [backlog.tmd](../commands/backlog.tmd)：タスクの移動先およびコピー先です。
+- [team/meeting.md](../commands/team/meeting.md)：サブディレクトリにある文書です。
+- [reference.md](../commands/reference.md)：タスクを含まない文書です。
+- `.hidden.tmd`：隠し文書です。
+- `formats/`：ChronoArchive（`.car`）、Parlang（`.par`）、および変換とチェックに使うプレーンテキストの入力です。
+
+例では Bash を使用します。プリンター名などのプレースホルダーは必要に応じて置き換えてください。最初からやり直すには、元のサンプルを新しいディレクトリにコピーします。
+
+## 構文とグローバルオプション
+
+```text
+tmd [global options] [filters] <command> [filters] [options] ...
+```
+
+| オプション | 意味 |
+| --- | --- |
+| `-s`, `--strict` | 一致する対象が1つ以下の場合のみ編集します（デフォルト）。文書または見出しは1つの対象として数えられます。 |
+| `-m`, `--multiple` | 複数の対象に対する編集を許可します。`--strict` とは併用できません。 |
+| `--index-db DB` | 指定した SQLite インデックスを使用します。 |
+| `--no-index` | 一時的なメモリ内インデックスを使用します。元に戻すための履歴は保持されません。 |
+| `-C`, `--project-dir DIR` | DIR をプロジェクトディレクトリとして使用します。 |
+| `--path DIR` | 検索ディレクトリを追加します。繰り返すと複数追加できます。 |
+| `--hidden` | 隠し文書と隠しディレクトリを含めます。 |
+| `-n`, `--dry-run` | ファイルに書き込まずに、予定されている編集を表示します。コマンド固有のオプションとの競合を避けるため、`-n` はコマンドの前に置いてください。 |
+| `--json` | 機械可読な JSON を出力します。 |
+| `-q`, `--quiet` | 編集が成功したことを示すメッセージを抑制します。 |
+| `-h`, `--help` | ヘルプを表示します。 |
+| `-V`, `--version` | バージョンを表示します。 |
+
+```bash
+tmd -C ~/tmd-demo --path ./team --path ../shared paths
+tmd --index-db ../tmd-index.db index --status
+tmd --no-index --json ls --tasks
+tmd --hidden ls -R
+tmd -n -s ^notes check
+tmd -m -q '#release' --open tag reviewed
+```
+
+一部の短いオプションは、コマンドの後では意味が変わります。たとえば `grep` の後では、`-m` は一致数を制限し、`-n` は行番号を表示し、`-q` は出力を抑制します。長い形式のグローバルオプションを使うか、グローバルオプションをコマンドの前に置いてください。
+
+フィルター文字またはハイフンで始まるリテラルテキストの前には `--` を使用します。
+
+```bash
+tmd add ./backlog.tmd -- "--literal task"
+```
+
+## 検索ディレクトリと環境変数
+
+`tmd` は次の検索場所を組み合わせます。
+
+1. プロジェクトディレクトリ。上位に向かって `.tmdcheck` または `.git` を含むディレクトリを探すことで検出されるか、`-C` で指定されます。
+2. `~/.config/tmdcheck/search.dirs` に1行ずつ記載されたディレクトリ。空行と `#` で始まる行は無視されます。パスは `~/` で始めることができ、相対パスは設定ディレクトリを基準に解決されます。
+3. `TMDPATH` のディレクトリ。Linux と macOS ではコロン、Windows ではセミコロンで区切ります。
+4. `--path DIR` で追加されたディレクトリ。
+
+利用できる場所がない場合、`tmd` は現在のディレクトリを検索します。明示的なパスフィルターを指定すると、コマンドの対象は選択したファイルまたはディレクトリに限定されます。
+
+```text
+# ~/.config/tmdcheck/search.dirs
+~/Documents/tasks
+~/work/project
+```
+
+| 変数 | 意味 |
+| --- | --- |
+| `TMDPATH` | 追加の検索ディレクトリ。 |
+| `XDG_CONFIG_HOME` | 設定のベースディレクトリ。`~/.config` の代わりに使用されます。 |
+| `TMD_INDEX_DB` | デフォルトの SQLite インデックス。`--index-db` が優先されます。 |
+| `XDG_CACHE_HOME` | キャッシュのベースディレクトリ。`~/.cache` の代わりに使用されます。 |
+| `VISUAL`, `EDITOR` | `tmd edit` で使用するエディター。`VISUAL` が優先されます。 |
+| `TMDCHECK_BIN` | `--gui` が使用するデスクトップアプリケーションのパス。 |
+| `NO_COLOR` | 検索結果の自動色付けを無効にします。 |
+
+```bash
+TMDPATH="$PWD/team:$PWD/../shared" tmd paths
+TMD_INDEX_DB=../tmd-index.db tmd index --status
+NO_COLOR=1 tmd grep release
+```
+
+デフォルトのインデックスは `~/.cache/tmdcheck/index-<hash>.db` です。各コマンドの実行前に自動的に同期されます。
+
+## フィルター
+
+フィルターはコマンドの前にも後にも置けます。異なるフィルターは AND で組み合わされます。複数のパス、複数の ID、複数のアウトライン番号、または同じレベルの複数の見出しを指定すると、それらのいずれかが選択されます。
+
+| 短いフィルター | 長いオプション | 選択対象 |
+| --- | --- | --- |
+| `'#release'` | `--tag release` | このタグを持つタスク。シェルは `#` をコメントの開始として扱うため、引用符で囲んでください。 |
+| `@alex` | `--assignee alex` | このユーザーに割り当てられたタスク。 |
+| `/website` | `--search website` | 大文字と小文字を区別せず、指定したテキストを含む見出しとタスク。 |
+| `'==Release'` | `--heading 2:Release` | 見出しとそのセクション。見出しレベル1～6に対して、`=` を1～6個使用します。 |
+| `./project.tmd`, `../tmd-demo/` | `--file /abs/project.tmd` | 文書またはディレクトリ。絶対パスには `--file` を使用します。`//abs/path` も使用できます。 |
+| `:1.1.1` | `--outline 1.1.1` | `tmd tree` で番号付けされたアウトライン項目。 |
+| `^notes` | `--id notes` | ID で指定したタスク。 |
+| `'!#later'`, `'!@sam'`, `'!/test'` | | タグ、担当者、またはテキストのフィルターに一致しないタスク。 |
+
+読み取りコマンドは次のフィルターにも対応しています。
+
+| フィルター | 選択対象 |
+| --- | --- |
+| `--open` | 未完了のタスク。 |
+| `--completed` | 完了したタスク。別名：`--completion`、`--done`。 |
+| `--closed` | クローズしたタスク。 |
+| `--canceled` | キャンセルしたタスク。別名：`--cancelled`。 |
+| `--finished` | 完了、クローズ、キャンセルしたタスク。 |
+| `--state open,done` | カンマ区切りで指定したいずれかの状態のタスク。 |
+| `--priority 1,2` | 指定したいずれかの優先度（1～5）を持つタスク。 |
+| `--due WHEN` | 期限が `today`（今日）、`tomorrow`（明日）、`week`（今後1週間）、または `YYYY-MM-DD` のタスク。`overdue` は期限切れの未完了タスク、`none` は期限のないタスクを選択します。 |
+
+```bash
+tmd ls '#release' @alex --open
+tmd ./project.tmd ./backlog.tmd ls --tasks
+tmd ls --file "$PWD/project.tmd" --heading 2:Release '!#docs'
+tmd ls --id notes --id test
+tmd ./project.tmd ls --outline 1.2
+tmd ls --tag ops --assignee sam --search link
+tmd ls --state open,done --priority 1,2
+tmd ls --due overdue
+tmd ls --due none
+tmd ls --finished
+```
+
+`check` では、状態オプションが新しい状態を指定します。`add` と `set` では、コマンドの後の `--priority` と `--due` は値を書き込みます。優先度と期限のフィルターは、これらのコマンドの前に置いてください。
+
+編集コマンドで書き込む日付には、`YYYY-MM-DD`、`today`、`tomorrow`、`yesterday`、`+3d`、`-2d` を指定できます。その後に `09:30` のような時刻を付けることもできます。
+
+## 文書の閲覧
+
+### tmd ls
+
+別名：`list`、`l`。文書を一覧表示します。タスクフィルターを指定した場合はタスクを一覧表示します。
+
+| オプション | 意味 |
+| --- | --- |
+| `-R`, `--recursive` | サブディレクトリを含めます。 |
+| `-a`, `--all` | 隠し文書と隠しディレクトリを含めます。 |
+| `-l`, `--long` | 詳細情報を表示します。 |
+| `-1` | 1行に1項目を表示します。 |
+| `-t`, `--time` | 文書を更新日時の新しい順に並べます。 |
+| `-S` | 文書をファイルサイズの大きい順に並べます。 |
+| `-r`, `--reverse` | 並べ替えの順序を逆にします。 |
+| `-d`, `--docs` | 文書のみを一覧表示します。 |
+| `--tasks` | タスクを一覧表示します。 |
+| `--sort KEY` | タスクを `outline`、`priority`、`due`、`state`、`name` のいずれかで並べ替えます。 |
+| `--limit N` | 最大 N 件を表示します。 |
+
+```bash
+tmd ls -laR
+tmd ls -1 -t -r
+tmd ls -RS --limit 3
+tmd ls --docs '#release'
+tmd ls --tasks --sort priority --limit 5
+```
+
+### tmd tree
+
+文書、見出し、タスクを番号付きのツリーとして表示します。
+
+| オプション | 意味 |
+| --- | --- |
+| `-a`, `--all` | 隠し文書と隠しディレクトリを含めます。 |
+| `-L`, `--depth N` | 表示する深さを制限します。 |
+| `-l`, `--long` | ソースの行番号とメタデータを表示します。 |
+| `--ascii` | ツリーに ASCII 文字を使用します。 |
+
+```bash
+tmd tree ./project.tmd -l
+tmd tree -a -L 2 --ascii
+```
+
+### tmd find
+
+文書、ディレクトリ、またはタスクを検索します。
+
+| オプション | 意味 |
+| --- | --- |
+| `-name`, `--name GLOB` | 名前を glob パターンと照合します。 |
+| `-iname`, `--iname GLOB` | 大文字と小文字を区別せずに名前を照合します。 |
+| `-path`, `--path GLOB` | 表示されるパスを glob パターンと照合します。 |
+| `-type`, `--type TYPE` | `f`：文書、`d`：ディレクトリ、`t`：タスク。 |
+| `-maxdepth`, `--max-depth N` | ディレクトリの最大の深さ。 |
+| `-mindepth`, `--min-depth N` | ディレクトリの最小の深さ。 |
+| `--empty` | タスクのない文書のみを表示します。 |
+| `-a`, `--all` | 隠し文書と隠しディレクトリを含めます。 |
+| `-0`, `--print0` | 結果を NUL バイトで区切ります。 |
+| `-print` | 結果を出力します。これがデフォルトです。 |
+
+```bash
+tmd find -name '*.tmd'
+tmd find -iname 'PROJECT*'
+tmd find -path 'team/*'
+tmd find -type d -mindepth 1 -maxdepth 1
+tmd find -type t -name '*release*'
+tmd find --empty
+tmd find -a -name '*.tmd' -print
+tmd find -type f -0 | xargs -0 ls -l
+```
+
+`find` の後では、`--path` はパスのパターンです。検索ディレクトリを追加するには、グローバルオプション `--path DIR` を `find` の前に置いてください。
+
+## テキストの検索
+
+### tmd grep
+
+別名：`search`。正規表現で文書の行を検索します。
+
+| オプション | 意味 |
+| --- | --- |
+| `-e`, `--regexp PATTERN` | 検索パターン。繰り返すと、複数のパターンのいずれかに一致するものを検索します。 |
+| `-i`, `--ignore-case` | 大文字と小文字を区別しません。 |
+| `-F`, `--fixed-strings` | リテラルテキストに一致させます。 |
+| `-w`, `--word-regexp` | 単語全体に一致させます。 |
+| `-v`, `--invert-match` | 一致しない行を選択します。 |
+| `-c`, `--count` | 文書ごとに一致した行数を出力します。 |
+| `-l`, `--files-with-matches` | 一致する文書の名前のみを出力します。 |
+| `-L`, `--files-without-match` | 一致しない文書の名前を出力します。 |
+| `-n`, `--line-number` | 行番号を表示します（デフォルト）。 |
+| `-N`, `--no-line-number` | 行番号を隠します。 |
+| `-H`, `--with-filename` | ファイル名を表示します（デフォルト）。 |
+| `--no-filename` | ファイル名を隠します。 |
+| `-o`, `--only-matching` | 一致した部分のみを出力します。 |
+| `-C`, `--context N` | 一致した行の前後 N 行を表示します。 |
+| `-A`, `--after-context N` | 一致した行の後 N 行を表示します。 |
+| `-B`, `--before-context N` | 一致した行の前 N 行を表示します。 |
+| `-m`, `--max-count N` | 文書ごとの最大一致数。 |
+| `-q`, `--quiet` | 出力を抑制します。一致があったかどうかは終了ステータスで示されます。 |
+| `-R`, `-r`, `--recursive` | 再帰的に検索します（デフォルト）。 |
+| `-a`, `--all` | 隠し文書と隠しディレクトリを含めます。 |
+| `--tasks` | タスクの行のみを検索します。 |
+| `-g`, `--glob GLOB` | GLOB に一致する文書のみを検索します。 |
+| `--color WHEN` | 出力の色：`auto`、`always`、`never`。`--colour` は別名です。 |
+
+```bash
+tmd grep -i 'release|sprint'
+tmd grep -e release -e website --tasks
+tmd grep -F '[x]'
+tmd grep -w test -c
+tmd grep -v release ./reference.md
+tmd grep -l release
+tmd grep -L release
+tmd grep -n -H release -g '*.tmd' -m 2
+tmd grep -N --no-filename release ./project.tmd
+tmd grep -o -e '@[a-z]+'
+tmd grep -C 1 -F -e '^notes'
+tmd grep -A 2 'Prepare release'
+tmd grep -B 1 'Test the website'
+tmd grep -Ra reminder --color never
+tmd grep -q release && echo found
+```
+
+一致するものがない場合、`grep` と `rg` はステータス1で終了します。
+
+### tmd rg
+
+`grep` のすべてのオプションを受け付けます。パターンに大文字が含まれていない限り、大文字と小文字を区別しません。
+
+| オプション | 意味 |
+| --- | --- |
+| `-S`, `--smart-case` | 大文字と小文字を自動的に判別して検索します（デフォルト）。 |
+| `-s`, `--case-sensitive` | 大文字と小文字を区別して検索します。 |
+| `--files` | 検索対象となる文書を一覧表示します。 |
+
+```bash
+tmd rg release
+tmd rg -S Release
+tmd rg -s release
+tmd rg --files -g '*.md'
+```
+
+## レポート
+
+### tmd wc
+
+別名：`count`。文書、最上位のタスク、すべてのタスクを数えます。
+
+| オプション | 意味 |
+| --- | --- |
+| `-a`, `--all` | タスクの各状態の内訳を表示します。 |
+| `--per-file` | 文書ごとの集計を表示します。 |
+| `--lines` | ソースの行数、単語数、バイト数も数えます。 |
+| `-R`, `--recursive` | サブディレクトリを含めます（デフォルト）。 |
+
+```bash
+tmd wc -aR
+tmd wc --per-file --lines
+tmd wc --open --completed
+```
+
+### tmd trends
+
+別名：`trend`。折れ線グラフ、棒グラフ、データ表を含む TMD 文書を生成します。デフォルトでは、過去14日間の累計を表示します。
+
+| オプション | 意味 |
+| --- | --- |
+| `--gui` | 生成された TMD 文書を TMDCheck で開きます。 |
+| `-R`, `--recursive` | サブディレクトリを含めます（デフォルト）。 |
+| `--days N` | 表示する日数。1～3660の範囲で指定します。 |
+| `--since DATE` | 開始日（`YYYY-MM-DD`）。 |
+| `--until DATE` | 終了日（`YYYY-MM-DD`）。 |
+| `--by PERIOD` | `day`、`week`、`month` のいずれかでグループ化します（デフォルトは `day`）。 |
+| `--activity` | 累計ではなく、各期間のイベントを数えます。 |
+| `--format FORMAT` | `tmd`（デフォルト）、`text`、`csv`、`svg`、`html`、`json`。 |
+| `-o`, `--output FILE` | レポートまたはデータをファイルに書き込みます。 |
+| `-a`, `--all` | 隠し文書と隠しディレクトリを含めます。 |
+
+```bash
+tmd trends -R -o ../trends.tmd
+tmd trends --days 30 --gui
+tmd trends --since 2026-12-19 --until 2026-12-26 --by week
+tmd trends --since 2026-12-01 --by month --activity --format text
+tmd trends -a '#release' --format csv -o ../trends.csv
+tmd trends --format svg -o ../trends.svg
+tmd trends --format html -o ../trends.html
+tmd trends --format json
+tmd --dry-run trends --days 7
+```
+
+### tmd stats
+
+別名：`status`。完了状況の統計を表示します。
+
+| オプション | 意味 |
+| --- | --- |
+| `--by KEY` | `doc`、`tag`、`assignee`、`priority`、`state` のいずれかでグループ化します（デフォルトは `doc`）。 |
+
+```bash
+tmd stats
+for key in tag assignee priority state; do tmd stats --by "$key"; done
+```
+
+### tmd tags
+
+タグと、各タグを使用しているタスクの数を一覧表示します。
+
+| オプション | 意味 |
+| --- | --- |
+| `--sort KEY` | `name` または `count` で並べ替えます（デフォルトは `count`）。 |
+
+```bash
+tmd tags
+tmd tags --sort name
+```
+
+### tmd assignees
+
+担当者と、各担当者に割り当てられたタスクの数を一覧表示します。
+
+| オプション | 意味 |
+| --- | --- |
+| `--sort KEY` | `name` または `count` で並べ替えます（デフォルトは `count`）。 |
+
+```bash
+tmd assignees
+tmd assignees --sort name --open
+```
+
+### tmd agenda
+
+別名：`today`。期限切れの未完了タスクと、期限が近い未完了タスクを表示します。
+
+| オプション | 意味 |
+| --- | --- |
+| `--days N` | N 日以内が期限のタスクを含めます（デフォルトは7）。 |
+| `--overdue` | 期限切れのタスクのみを表示します。 |
+
+```bash
+tmd agenda
+tmd agenda --days 30 @alex
+tmd agenda --overdue
+```
+
+## 読み取り、編集、エクスポート
+
+### tmd cat
+
+別名：`show`。選択した文書またはアウトライン項目のソースを出力します。
+
+| オプション | 意味 |
+| --- | --- |
+| `-n`, `--line-number` | 行番号を表示します。 |
+
+```bash
+tmd cat ./project.tmd '==Release' -n
+tmd show ^release
+```
+
+### tmd edit
+
+別名：`open`。選択した文書をエディターで開きます。デフォルトでは `VISUAL`、次に `EDITOR` を使用し、どちらもなければ利用可能な場合に TMDCheck を使用します。
+
+| オプション | 意味 |
+| --- | --- |
+| `--gui` | TMDCheck で開きます。 |
+| `--editor CMD` | このエディターコマンドを使用します。引数を含めることもできます。 |
+
+```bash
+tmd edit ./project.tmd --editor nano
+tmd edit ^notes --gui
+EDITOR=nano tmd open ./backlog.tmd
+tmd -m edit ./project.tmd ./backlog.tmd --editor nano
+```
+
+### tmd print
+
+選択した内容を `lp` に送信するか、ファイルまたはプレビューに出力します。
+
+| オプション | 意味 |
+| --- | --- |
+| `--preview` | ブラウザーで印刷プレビューを開きます（HTML または PDF）。 |
+| `-o`, `--output FILE` | 印刷せずに、出力をファイルに書き込みます。 |
+| `--format FORMAT` | `html`、`pdf`、`text`、`markdown`。 |
+| `--printer NAME` | `lp` で使用するプリンターキュー。 |
+| `--copies N` | 印刷部数。 |
+| `--title TITLE` | 文書のタイトル。 |
+
+```bash
+tmd print ./project.tmd --preview --title "Website Project"
+tmd print ./project.tmd --format text -o ../print.txt
+tmd print ./project.tmd --format pdf -o ../print.pdf
+tmd print ./project.tmd --printer office --copies 2 --title "Release"
+```
+
+### tmd export
+
+選択した内容をエクスポートします。`--format` が指定されていない場合、出力ファイルの拡張子によって形式が決まります。
+
+| オプション | 意味 |
+| --- | --- |
+| `--format FORMAT` | `markdown`（デフォルト）、`html`、`pdf`、`json`、`csv`、`ics`、`text`。 |
+| `-o`, `--output FILE` | 標準出力ではなくファイルに書き込みます。 |
+| `--title TITLE` | HTML または PDF 出力のタイトル。 |
+
+```bash
+tmd export ./project.tmd --format markdown
+tmd export ./project.tmd --format html --title "Website Project" -o ../export.html
+tmd export ./project.tmd --format pdf -o ../export.pdf
+tmd export ./project.tmd --format json
+tmd export ./project.tmd --format csv -o ../tasks.csv
+tmd export ./project.tmd --format ics -o ../tasks.ics
+```
+
+PDF の出力には WeasyPrint または wkhtmltopdf が必要です。
+
+### tmd convert
+
+TMD、Markdown、ChronoArchive、Parlang の間で変換します。変換は可能な範囲で行われ、書式が失われる場合があります。出力ファイルを指定しない場合、TMD 以外の入力は TMD に変換されて標準出力に書き込まれます。
+
+| オプション | 意味 |
+| --- | --- |
+| `--from FORMAT` | 入力形式：`tmd`、`md`、`car`、`par`。 |
+| `--to FORMAT` | 出力形式：`tmd`、`md`、`car`、`par`。別名：`--format`。 |
+| `-o`, `--output FILE` | 新しいファイルに書き込み、拡張子から形式を推定します。 |
+
+```bash
+tmd convert ./project.tmd --to car -o ../project.car
+tmd convert ./formats/backlog.car
+tmd convert ./formats/backlog.par -o ../from-par.tmd
+tmd convert ./formats/input.txt --from tmd --to par
+tmd convert - --from tmd --to par < ./project.tmd
+```
+
+標準入力を読み取るには、入力ファイルとして `-` を指定します。既存の出力ファイルへの書き込みは失敗します。
+
+## タスクの変更
+
+### tmd new
+
+新しい文書を作成します。文書がすでに存在する場合は失敗します。
+
+| オプション | 意味 |
+| --- | --- |
+| `--title TITLE` | レベル1の見出しを追加します。 |
+
+```bash
+tmd new ./ideas.tmd --title "Ideas"
+tmd new ./empty.tmd
+```
+
+### tmd add
+
+別名：`new-task`。文書またはセクションにタスクを追加するか、選択したタスクの下にサブタスクを追加します。
+
+| オプション | 意味 |
+| --- | --- |
+| `--first` | 既存のタスクの前に挿入します。 |
+| `--before` | 選択したタスクの前に、同じ階層のタスクとして挿入します。 |
+| `--after` | 選択したタスクの後に、同じ階層のタスクとして挿入します。 |
+| `--root` | 選択したセクション内に最上位のタスクを追加します。 |
+| `--create` | 文書が存在しない場合は作成します。 |
+| `--priority N` | 優先度（1～5）を設定します。 |
+| `--due DATE` | 期限を設定します。 |
+| `--start DATE` | 開始日を設定します。 |
+| `--repeat RULE` | 繰り返しを設定します。例：`every mon 09:00`。 |
+| `--add-tag TAG` | タグを追加します。繰り返し指定できます。 |
+| `--assign NAME` | ユーザーを割り当てます。繰り返し指定できます。 |
+| `--state STATE` | 初期状態：`open`（デフォルト）、`done`、`closed`、`canceled`。 |
+
+```bash
+tmd add ./project.tmd '==Backlog' "Prepare announcement" --first --priority 2 --start today --due +3d --add-tag release --add-tag docs --assign alex --assign sam
+tmd add ^release "Update changelog"
+tmd add ^notes "Collect screenshots" --before
+tmd add ^notes "Proofread notes" --after
+tmd add ^test "Announce beta" --root
+tmd add ./weekly.tmd --create "Weekly review" --repeat "every mon 09:00"
+tmd add ./backlog.tmd "Imported completed task" --state done
+printf 'Buy domain\nRenew certificate\n' | tmd add ./backlog.tmd --stdin
+```
+
+`--stdin` は標準入力から1行に1タスクずつ読み取ります。
+
+### tmd check
+
+別名：`done`。選択したタスクの状態を変更します。状態オプションがない場合は完了にします。
+
+| オプション | 意味 |
+| --- | --- |
+| `--completion`, `--completed`, `--done` | 完了にします。 |
+| `--canceled`, `--cancelled` | キャンセルにします。 |
+| `--closed` | クローズにします。 |
+| `--open`, `--reopen` | 再び未完了にします。 |
+| `--toggle` | 未完了と完了を切り替えます。 |
+| `--cycle` | 未完了、完了、クローズの順に切り替えます。 |
+| `--to STATE` | `open`、`done`、`closed`、`canceled` のいずれかに設定します。 |
+| `-R`, `--recursive` | 子孫タスクも変更します。 |
+
+```bash
+tmd check ^notes --completion
+tmd check ^fix --canceled
+tmd check ^plan --closed
+tmd check ^fix --open
+tmd check ^test --toggle
+tmd check ^test --cycle
+tmd check ^release --to done -R
+tmd ./project.tmd '==Release' check --reopen
+```
+
+### tmd toggle
+
+選択したタスクを未完了と完了の間で切り替えます。
+
+| オプション | 意味 |
+| --- | --- |
+| `-R`, `--recursive` | 子孫タスクも切り替えます。 |
+
+```bash
+tmd toggle ^notes
+tmd toggle ^release -R
+```
+
+### tmd rename
+
+選択したタスクのメタデータを保持したまま、テキストを置き換えます。
+
+```bash
+tmd rename ^notes "Write and publish release notes"
+```
+
+### tmd set
+
+別名：`update`。`FIELD=VALUE` 形式の引数またはオプションを使用して、タスクのメタデータを設定または削除します。
+
+| オプション | 意味 |
+| --- | --- |
+| `--priority N` | 優先度（1～5）を設定します。 |
+| `--due DATE` | 期限を設定します。 |
+| `--start DATE` | 開始日を設定します。 |
+| `--scheduled DATE` | 予定日を設定します。 |
+| `--repeat RULE` | 繰り返しを設定します。 |
+| `--field KEY=VALUE` | 任意のメタデータフィールドを設定します。繰り返し指定できます。 |
+| `--unset KEY` | メタデータフィールドを削除します。繰り返し指定できます。 |
+| `-R`, `--recursive` | 子孫タスクも更新します。 |
+
+優先度、日付、繰り返しを削除するには `none` を使用します。
+
+```bash
+tmd set ^notes --priority 1 --due tomorrow --start today --scheduled "tomorrow 10:00"
+tmd set ^plan --repeat "every fri 15:00" --field est=30m --field spent=10m
+tmd set ^test priority=2 due=2026-12-30
+tmd --priority 4 set ^plan --priority 3
+tmd set ^plan --unset est --unset spent --repeat none
+tmd set ^release -R --due +5d
+```
+
+### tmd tag
+
+選択したタスクにタグを追加します。
+
+| オプション | 意味 |
+| --- | --- |
+| `--remove` | 代わりに、指定したタグを削除します。 |
+| `-R`, `--recursive` | 子孫タスクも更新します。 |
+
+```bash
+tmd tag ^release urgent web -R
+tmd tag ^release web --remove -R
+```
+
+### tmd untag
+
+選択したタスクからタグを削除します。
+
+| オプション | 意味 |
+| --- | --- |
+| `-R`, `--recursive` | 子孫タスクも更新します。 |
+
+```bash
+tmd untag ^release urgent -R
+```
+
+### tmd assign
+
+タスクをユーザーに割り当てます。
+
+| オプション | 意味 |
+| --- | --- |
+| `--remove` | 代わりに、指定した担当者を削除します。 |
+| `--clear` | すべての担当者を削除します。 |
+| `-R`, `--recursive` | 子孫タスクも更新します。 |
+
+```bash
+tmd assign ^release kim -R
+tmd assign ^release kim --remove -R
+tmd assign ^meeting --clear
+```
+
+### tmd note
+
+選択したタスクまたはセクションにメモを追加します。
+
+```bash
+tmd note ^notes "Include screenshots of the new interface."
+tmd note ./project.tmd '==Backlog' "Review this section every Friday."
+```
+
+## タスクの再編成
+
+### tmd remove
+
+別名：`rm`、`delete`。選択したタスクとそのサブタスクを削除します。
+
+| オプション | 意味 |
+| --- | --- |
+| `--section` | 選択した見出しのセクション全体を削除します。 |
+| `--keep-children` | 直接のサブタスクを残し、1つ上の階層に移動します。 |
+| `-i`, `--interactive` | 削除前に確認を求めます。 |
+
+```bash
+tmd --dry-run remove ^scratch
+tmd remove ^scratch -i
+tmd undo
+tmd remove ^release --keep-children
+tmd undo
+tmd remove ./project.tmd '==Backlog' --section
+tmd undo
+```
+
+### tmd move
+
+別名：`mv`。選択したタスクを別の文書またはアウトライン項目に移動します。`--to`、`--under`、またはその両方を指定します。
+
+| オプション | 意味 |
+| --- | --- |
+| `--to PATH` | 移動先またはコピー先の文書。 |
+| `--under FILTER` | 移動先またはコピー先のタスク、見出し、アウトライン項目。 |
+| `--first` | 移動先またはコピー先の先頭に挿入します。 |
+| `--create` | 必要に応じて移動先またはコピー先の文書を作成します。 |
+
+```bash
+tmd move ^plan --to ./backlog.tmd --under '==Inbox' --first
+tmd move ^fix --under ^release
+tmd mv ^scratch --to ./later.tmd --create
+```
+
+### tmd copy
+
+別名：`cp`。選択したタスクをコピーします。コピー先を指定しない場合は、その場で複製します。コピーには元の ID は保持されません。
+
+| オプション | 意味 |
+| --- | --- |
+| `--to PATH` | 移動先またはコピー先の文書。 |
+| `--under FILTER` | 移動先またはコピー先のタスク、見出し、アウトライン項目。 |
+| `--first` | 移動先またはコピー先の先頭に挿入します。 |
+| `--create` | 必要に応じて移動先またはコピー先の文書を作成します。 |
+
+```bash
+tmd copy ^feedback
+tmd copy ^notes --to ./backlog.tmd --under '==Inbox' --first
+tmd cp ^test --to ./copies.tmd --create
+```
+
+### tmd sort
+
+文書内の同じ階層のタスクを並べ替えます。サブタスクは親タスクと一緒に保持されます。
+
+| オプション | 意味 |
+| --- | --- |
+| `--by KEY` | `priority`（デフォルト）、`due`、`state`、`name`、`created`。 |
+| `-r`, `--reverse` | 順序を逆にします。 |
+
+```bash
+tmd sort ./project.tmd --by priority
+tmd sort ./project.tmd '==Release' --by name -r
+```
+
+### tmd archive
+
+終了したタスクをアーカイブ文書に移動し、必要に応じてその文書を作成します。未完了のサブタスクを持つ親タスクは元の場所に残ります。
+
+| オプション | 意味 |
+| --- | --- |
+| `--to PATH` | アーカイブ文書（必須）。 |
+| `--before-date DATE` | この日付より前に終了したタスクのみをアーカイブします。 |
+
+```bash
+tmd archive ^mobile --to ../archive.tmd --before-date 2026-12-25
+tmd -m archive ./project.tmd --to ../archive.tmd
+```
+
+## メンテナンスとヘルプ
+
+### tmd lint
+
+別名：`validate`。重複した ID、空のタスク、無効なメタデータ、閉じられていないコードブロック、未完了のサブタスクを持つ完了済みタスクをチェックします。問題が見つかるとステータス1で終了します。
+
+```bash
+tmd lint ./backlog.tmd
+cp ./formats/lint.txt ./lint-example.tmd
+tmd lint ./lint-example.tmd --json
+```
+
+### tmd index
+
+SQLite インデックスを同期または確認します。オプションなしで `tmd index` を実行すると同期します。
+
+| オプション | 意味 |
+| --- | --- |
+| `--rebuild` | 文書インデックスを再構築します。 |
+| `--status` | インデックスの場所と統計を表示します。 |
+| `--clear` | 元に戻すための履歴と傾向データを保持したまま、キャッシュされた文書を消去します。`--rebuild` とは併用できません。 |
+
+```bash
+tmd index
+tmd index --status
+tmd index --rebuild
+tmd index --clear
+```
+
+### tmd undo
+
+現在のインデックスに記録されている最新の編集を元に戻します。
+
+| オプション | 意味 |
+| --- | --- |
+| `--list` | 記録された編集を一覧表示します。 |
+| `--force` | 編集後に文書が変更されていても元に戻し、その後の変更を破棄します。 |
+
+```bash
+tmd undo --list
+tmd --dry-run undo
+tmd undo
+tmd undo --force
+```
+
+### tmd paths
+
+現在のディレクトリ、プロジェクトディレクトリ、検索パス、インデックスの場所を表示します。
+
+```bash
+tmd paths
+tmd --json paths
+```
+
+### tmd completion
+
+`bash`、`zsh`、`fish` 用のシェル補完スクリプトを出力します。引数がない場合は Bash 用のスクリプトを出力します。
+
+```bash
+source <(tmd completion bash)
+tmd completion zsh > ../_tmd
+tmd completion fish > ../tmd.fish
+```
+
+### tmd help
+
+一般的なヘルプまたは特定のコマンドのヘルプを表示します。
+
+```bash
+tmd help
+tmd help trends
+tmd trends --help
+tmd --version
+```
+
+終了ステータス：0は成功、1はエラー（検索の場合は一致なし）、2は通常、コマンドラインの使い方が無効であることを示します。引数なしで `tmd` を実行すると、ヘルプを出力してステータス2で終了します。
+
+## デスクトップアプリケーション：tmdcheck
+
+```text
+tmdcheck [OPTION]... [FILE]
+```
+
+ファイルを指定すると、`tmdcheck` はその文書を開きます。ファイルを指定しない場合は、前回の文書を再び開くか、空の状態で起動します。
+
+| オプション | 意味 |
+| --- | --- |
+| `--layout NAME` | `editor`、`applet`、`desktop`、`panel`、`compiz`、または保存済みのレイアウトで起動します。 |
+| `--panel` | 常駐するデスクトップのタスクパネルを表示します。 |
+| `--preview` | プレビューモードで起動します。 |
+| `--geom W[xH]` | ウィンドウのサイズを設定します。幅のみを指定した場合、高さはデフォルトのままです。最小幅は200、最小の高さは160です。 |
+| `--placement WHERE` | 現在のモニター上にウィンドウを配置します：`top-left`、`top-right`、`bottom-left`、`bottom-right`、`center`、`top`、`bottom`、`left`、`right`、または `tl`、`tr`、`bl`、`br`、`c`、`t`、`b`、`l`、`r`。 |
+| `--borderless` | システムの枠がないウィンドウを開きます。 |
+| `--opacity NUM` | ウィンドウの不透明度を0～1.0、または `80%` のようなパーセントで設定します。 |
+| `-T`, `--topmost` | ウィンドウを他のウィンドウより手前に保ちます。 |
+| `--no-tabs` | 起動時にタブを無効にします。 |
+| `-d`, `--project-dir DIR` | ファイルツリーのルートを設定します。 |
+| `-t`, `--today` | ドキュメントディレクトリ内の `Daily Logs` で、今日の日誌を開くか作成します。 |
+| `-f`, `--fragment ANCHOR` | `#Release` や `#1.1` などの見出しまたはセクションのアンカーに移動します。 |
+| `-h`, `--help` | ヘルプを表示して終了します。 |
+| `--version` | バージョンとライセンスの情報を表示して終了します。 |
+
+```bash
+tmdcheck
+tmdcheck ./project.tmd
+tmdcheck --layout editor --preview -d . -f '#Release' ./project.tmd
+tmdcheck --geom 1000x700 --placement top-right --no-tabs ./project.tmd
+tmdcheck --geom 800 ./backlog.tmd
+tmdcheck --layout applet --borderless --opacity 80% -T ./project.tmd
+tmdcheck --panel
+tmdcheck --today
+tmdcheck --help
+tmdcheck --version
+```
+
+値を取る長いオプションは、`--option=value` の形式も受け付けます。例：`tmdcheck --layout=desktop ./project.tmd`。
+
+`AUDIO_SRC` を指定すると、音声入力はマイクの代わりに音声ファイルを読み取ります。相対パスは作業ディレクトリを基準に解決されます。
+
+```bash
+AUDIO_SRC=./speech.wav tmdcheck ./project.tmd
+```
+
+### tmdcheck agenda
+
+ディレクトリ内のタスクを一覧表示します。ディレクトリを指定しない場合は現在のディレクトリが対象です。`--open` は未完了のタスクのみを表示し、`--json` は JSON を出力します。
+
+```bash
+tmdcheck agenda .
+tmdcheck agenda --open --json .
+```
+
+### tmdcheck check-due
+
+予定または期限が設定されている未完了のタスクを一覧表示します。`--json` は JSON を出力します。該当するタスクがある場合はステータス2、ない場合は0で終了します。
+
+```bash
+tmdcheck check-due .
+tmdcheck check-due --json ./team
+```
+
+### tmdcheck export
+
+文書を単独で表示できる HTML としてエクスポートします。`-o` または `--output` はファイルに書き込みます。指定しない場合、HTML は標準出力に送られます。
+
+```bash
+tmdcheck export ./project.tmd -o ../desktop.html
+tmdcheck export ./project.tmd > ../desktop-copy.html
+```
+
+### tmdcheck query
+
+ファイルまたはディレクトリ内のタスクを検索します。
+
+| オプション | 意味 |
+| --- | --- |
+| `--state STATES` | `open`、`done`、`closed`、`canceled` で絞り込みます。カンマ区切りで複数の値を指定できます。 |
+| `--tag TAG` | 指定したタグを必須にします。繰り返すと複数のタグを必須にできます。 |
+| `--priority N` | 優先度（1～5）で絞り込みます。カンマ区切りで複数の値を指定できます。 |
+| `--search TEXT` | 大文字と小文字を区別せずにタスクのテキストを検索します。 |
+| `--json` | JSON を出力します。 |
+
+```bash
+tmdcheck query . --state open --tag release --priority 1,2 --search release --json
+```
+
+### tmdcheck set
+
+既存のファイル内の1つのタスクを直接変更します。`--line N`（1から開始）または `--id ID` でタスクを選択します。`--state` は必須で、`open`、`done`、`closed`、`canceled` を指定できます。
+
+```bash
+tmdcheck set ./project.tmd --id notes --state done
+tmdcheck set ./backlog.tmd --line 5 --state closed
+```
+
+デスクトップアプリケーションの各サブコマンドは `-h` または `--help` を受け付けます。
+
+```bash
+tmdcheck query --help
+```

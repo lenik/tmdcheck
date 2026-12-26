@@ -128,6 +128,15 @@ pub(crate) fn resolve_today_doc() -> (PathBuf, PathBuf) {
 }
 
 fn today_ymd() -> (String, String, String) {
+    #[cfg(windows)]
+    {
+        let n = tmd_core::LocalNow::current();
+        return (
+            format!("{:04}", n.year),
+            format!("{:04}-{:02}", n.year, n.month),
+            format!("{:04}-{:02}-{:02}", n.year, n.month, n.day),
+        );
+    }
     #[cfg(target_os = "linux")]
     {
         let now = glib::DateTime::now_local()
